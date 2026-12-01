@@ -75,6 +75,64 @@ karar-veren: kullanici
 ```
 Yalnız jpg, png ve webp kabul edilir, dosya başına en çok 10 MB.
 
+## k01 - Dosyanın wwwroot dışında, yapılandırılan klasörde durması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/DosyaApiTests.cs::Upload_PutsTheFileInTheConfiguredFolderOutsideWwwroot_AndTheDatabaseKeepsOnlyItsInfo
+
+## k02 - Klasörün yapılandırmadan okunması test edilir; Docker volume bağı sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: backend.Tests/DosyaApiTests.cs::Upload_PutsTheFileInTheConfiguredFolderOutsideWwwroot_AndTheDatabaseKeepsOnlyItsInfo
+kısmen: sınanmayan kısım Docker'da klasörün volume olarak bağlanmasıdır; bu dağıtım dosyasının (deploy/compose.yaml) içeriğidir, testlenemez: sunucuda koşan kapsayıcı olmadan denenemez
+
+## k03 - Dosyanın yalnız girişli uçtan verilmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: backend.Tests/DosyaApiTests.cs::TheFile_IsServedOnlyToASignedInUser
+kısmen: sınanmayan kısım policy'nin hangi izinleri istediğidir (alışkanlık ya da yakalama okuma izni); oturumsuz istek 401 alır, girişli Sahip dosyayı alır
+
+## k04 - Veritabanında dosyanın yalnız bilgisinin tutulması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: backend.Tests/DosyaApiTests.cs::Upload_PutsTheFileInTheConfiguredFolderOutsideWwwroot_AndTheDatabaseKeepsOnlyItsInfo
+
+## k05 - Disk adının sunucu Guid'i olması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+test: backend.Tests/DosyaApiTests.cs::Upload_PutsTheFileInTheConfiguredFolderOutsideWwwroot_AndTheDatabaseKeepsOnlyItsInfo
+
+## k06 - Dosya türü ve boyut sınırı test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+test: backend.Tests/DosyaApiTests.cs::Jpg_Png_AndWebp_AreAccepted
+test: backend.Tests/DosyaApiTests.cs::OtherTypes_AreRefused_WhateverTheNameAndContentTypeSay
+test: backend.Tests/DosyaApiTests.cs::TheSizeLimit_Is10MB_ExactlyThatIsAccepted_OneByteMoreIsRefused
+
 ## g01 - wwwroot içindeki dosya girişsiz verilir, izin matrisi devreye girmez
 ```yaml
 tur: g

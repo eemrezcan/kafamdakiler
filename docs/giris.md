@@ -11,13 +11,15 @@ Bu dosya üretilir, elle düzenlenmez: `beyin karar giris --yaz`. Kayıtlar değ
 | kararlar | kararlar/ | karar | evet | 29 |
 | planlar | planlar/ | plan | hayır | 0 |
 | rehber | rehber/ | rehber | evet | 5 |
-| uyumsuzluk | uyumsuzluk/ | uyumsuzluk | evet | 3 (açık 3) |
+| uyumsuzluk | uyumsuzluk/ | uyumsuzluk | evet | 5 (açık 5) |
 
 ## Açık işler
 
 - A-0001 · [Panelde izin değişince security stamp güncellenmiyor](uyumsuzluk/A-0001-panelde-izin-degisince-security-stamp-guncellenmiy.md) · ihlal K-0009/m04 · tam set faz 9: hüküm kodla karşılaştırıldı
 - A-0002 · [Sunucu veritabanı kullanıcısı süper kullanıcı olarak kuruluyor](uyumsuzluk/A-0002-sunucu-veritabani-kullanicisi-super-kullanici-olar.md) · ihlal K-0012/m06 · tam set faz 9: hüküm kodla karşılaştırıldı
 - A-0003 · [Sunucu .env dosya izni örnekte 640 yazılı, kararda 600](uyumsuzluk/A-0003-sunucu-env-dosya-izni-ornekte-640-yazili-kararda-6.md) · ihlal K-0012/m03 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0004 · [Bazı tabloların birincil anahtarı Guid değil, doğal anahtar](uyumsuzluk/A-0004-bazi-tablolarin-birincil-anahtari-guid-degil-dogal.md) · ihlal K-0013/m01 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0005 · [Sayfalarda Bootstrap ızgara sınıfları kullanılmıyor](uyumsuzluk/A-0005-sayfalarda-bootstrap-izgara-siniflari-kullanilmiyo.md) · ihlal K-0018/m02 · tam set faz 9: hüküm kodla karşılaştırıldı
 
 ## Rehber
 

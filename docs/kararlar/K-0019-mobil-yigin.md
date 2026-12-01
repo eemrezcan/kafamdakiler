@@ -89,6 +89,76 @@ karar-veren: kullanici
 ```
 Seçim: `image_picker`. Kural: Kamera ya da galeri; sunucuya K-0015'teki girişli uçla gider. Faz 2 Paylaş menüsü: `receive_sharing_intent`.
 
+## k01 - Durum yönetimi seçimi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: setState ve provider ayrımı kodun yapı tercihidir; ekranların davranışı ekran testlerinde sınanır, hangi aracın kullanıldığı çalışma zamanında görünmez
+
+## k02 - 401'de bir kez yenileyip tekrarlama test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: mobile/test/data/token_interceptor_test.dart::401 -> refresh -> repeats the request once with the new token
+test: mobile/test/data/token_interceptor_test.dart::refresh also 401 -> session closes, tokens cleared, original 401 surfaces
+
+## k03 - Önce telefona yazıp eşitleme test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: mobile/test/data/yakalama_kuyruk_test.dart::is written to the phone while offline and sent later with the same id
+test: mobile/test/data/esitleyici_test.dart::200 ("this id already exists") counts as sent
+kısmen: sınanmayan kısım drift (SQLite) seçiminin kendisidir; testler bellek içi drift kullanır
+
+## k04 - Token'ın şifreli depoda tutulması ve çıkışta silinmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: mobile/test/data/token_depo_test.dart::both tokens are written to the secure storage, and read back from it
+test: mobile/test/data/token_depo_test.dart::sign-out clears both tokens from the secure storage
+kısmen: sınanmayan kısım depoyu gerçekte Android Keystore'un şifrelemesidir (testlenemez: platform eklentisi, birim testte taklit depo kullanılır)
+
+## k05 - Girişsiz kullanıcının giriş ekranına yönlenmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+test: mobile/test/routing/yetki_test.dart::signed-out users only get the login screen
+kısmen: sınanmayan kısım refreshListenable: Oturum bağıdır; yönlendirme kuralı saf işlev olarak sınanır
+
+## k06 - Yerel bildirimin yeniden kurulması kısmen test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+test: mobile/test/data/hatirlatici_bildirim_yoneticisi_test.dart::after a sync the cache is refreshed and the plan is set up from the new data
+kısmen: sınanmayan kısım zonedSchedule ile Europe/Istanbul'a kurma ve Android izinleridir (testlenemez: bildirim eklentisi ve izinler cihaza bağlıdır, birim testte taklit servis kullanılır)
+
+## k07 - Fotoğraf seçici sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m07
+```
+testlenemez: image_picker kamera ve galeri açan platform eklentisidir, birim testte çalışmaz; sunucudaki yükleme ucu K-0015 hükümlerinde sınanır
+
 ## g01 - Hepsi işini yapan olgun, yaygın paketlerdir
 ```yaml
 tur: g
