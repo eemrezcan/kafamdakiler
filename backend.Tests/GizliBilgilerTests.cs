@@ -98,9 +98,35 @@ public sealed partial class GizliBilgilerTests
         Assert.Matches(@"Seed__AsistanPassword:\s*\$\{ASISTAN_PASSWORD\}", compose);
     }
 
+    // K-0039: the old local files stay out of the public repo (the ignore rules hold them), including the one folder they move to.
+    [Theory]
+    [InlineData("docs-yerel/deneme.md")]
+    [InlineData("docs/seviye.md")]
+    [InlineData("docs/gundem.md")]
+    [InlineData("docs/yz-kayitlari.md")]
+    [InlineData("CLAUDE.md")]
+    [InlineData("docs/kararlar/K-0026-acik-ve-ozel-dosyalar.md")]
+    public void TheOldLocalFiles_AreIgnoredByGit(string yol) =>
+        Assert.True(GitIgnoreMi(yol), $"{yol} is not ignored by git");
+
+    // K-0039: the new shelves, the shelf list, the exemption list, the generated entry page and the tool are public, so no rule may hide them.
+    [Theory]
+    [InlineData("docs/kararlar/K-0039-acik-ve-yerel-dosya-ayrimi.md")]
+    [InlineData("docs/gundem/ornek.md")]
+    [InlineData("docs/uyumsuzluk/A-0001-ornek.md")]
+    [InlineData("docs/dersler/ornek.md")]
+    [InlineData("docs/rehber/ornek.md")]
+    [InlineData("docs/planlar/ornek.md")]
+    [InlineData("docs/raflar.yaml")]
+    [InlineData("docs/muaf.yaml")]
+    [InlineData("docs/giris.md")]
+    [InlineData("tools/beyin/OZET")]
+    public void TheNewShelvesAndTheTool_AreNotIgnoredByGit(string yol) =>
+        Assert.False(GitIgnoreMi(yol), $"{yol} is hidden by an ignore rule");
+
     private static bool GitIgnoreMi(string yol)
     {
-        var bilgi = new ProcessStartInfo("git", ["check-ignore", "-q", "--", yol]) { WorkingDirectory = Kok(), RedirectStandardError = true, RedirectStandardOutput = true };
+        var bilgi = new ProcessStartInfo("git", ["check-ignore", "-q", "--no-index", "--", yol]) { WorkingDirectory = Kok(), RedirectStandardError = true, RedirectStandardOutput = true };
         using var islem = Process.Start(bilgi) ?? throw new InvalidOperationException("git did not start.");
         islem.WaitForExit();
         return islem.ExitCode == 0;
