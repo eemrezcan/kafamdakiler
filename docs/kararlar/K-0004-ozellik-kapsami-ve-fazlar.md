@@ -262,7 +262,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-15
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kullanıcı kullanmıyor.
@@ -285,7 +285,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-15
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Geçişi kullanıcı kendisi yapıyor.
@@ -297,4 +297,31 @@ durum: guncel
 tarih: 2026-10-15
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)
+
+## k01 - Kapsamın üç faza bölünmesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: faz bölümü ve maddelerin belgede durması planlama kararıdır; çalışma zamanı davranışı yok
+
+## k02 - Faz 1 kapsam listesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: Faz 1 listesi ürün planıdır; her özelliğin davranışı kendi kararlarının hükümlerinde sınanır, bu hüküm kapsamı seçer
+
+## k03 - Web ile mobil iş bölümü sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+testlenemez: web yönetim ve analiz, mobil günlük giriş için olsun ilkesi kullanım amacıdır; tek bir davranışa dönüşmez

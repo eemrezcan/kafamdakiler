@@ -152,7 +152,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-16
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Daha az iş ama kullanıcı baştan hazır olmasını istedi.
@@ -163,7 +163,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-16
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Identity claim'leri aynı işi görüyor.
@@ -186,4 +186,70 @@ durum: guncel
 tarih: 2026-10-16
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)
+
+## k02 - Sahip ve Asistan rolleri test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/YonetimApiTests.cs::Management_IsForTheSahipOnly
+test: backend.Tests/HesapGirisiTests.cs::SeededAccounts_AreInTheirRoles_AndTakeThePasswordsOfTheSettings
+
+## k03 - İzinlerin claim olarak saklanması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: backend.Tests/YonetimApiTests.cs::Permission_OpenedTwice_IsStoredOnce
+
+## k04 - İzin policy'leri test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: backend.Tests/YonetimApiTests.cs::Permission_OfAnotherModule_DoesNotOpenThisOne
+test: backend.Tests/HesapGirisiTests.cs::TheSahip_PassesAPermissionPolicy_WithoutAnyClaim_WhereTheAsistanIsRefused
+
+## k05 - İzin değişince security stamp güncellenmesi koda uymuyor
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+uyumsuz: A-0001
+
+## k06 - MCP kapısı henüz yazılmadı
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+testlenemez: Faz 2 MCP kapısı henüz yazılmamış özelliktir
+
+## k07 - Web yalnız Sahip'e açıktır, test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+test: backend.Tests/AsistanSayfalariTests.cs::ThePage_IsClosedToVisitors_AndToTheAsistanEvenWithItsPermission
+test: backend.Tests/EylemSayfalariTests.cs::Pages_AreForTheSahipOnly
+
+## k08 - İzinlerin her istekte veritabanından okunması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m07
+```
+test: backend.Tests/YonetimApiTests.cs::Permission_OpenedAndClosed_TakesEffectOnTheNextRequest_WithTheSameToken

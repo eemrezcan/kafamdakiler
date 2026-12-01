@@ -78,4 +78,22 @@ durum: guncel
 tarih: 2026-10-15
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)
+
+## k01 - Hedef platform seçimi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: hedef platform seçimi ürün kapsamı kararıdır; kodda sınanacak bir çalışma zamanı davranışına dönüşmez
+
+## k02 - APK dağıtımı sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: dağıtım yolu insan sürecidir (APK telefona elle kurulur, mağaza yayını yapılmaz); depoda sınanacak kod yok

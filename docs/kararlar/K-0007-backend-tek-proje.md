@@ -76,6 +76,24 @@ karar-veren: kullanici
 tur: b
 durum: guncel
 tarih: 2026-10-16
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+`Program.cs` kalabalıklaşabilir; klasörlerle düzenlenir. Karşılaştırma tablosu çıkarımdır, tek proje seçimi kullanıcıdan (kullanıcı, sohbet, 2026-10-16).
+
+## k01 - Razor Pages ve API aynı uygulamada çalışır
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/AsistanSayfalariTests.cs::ThePage_IsClosedToVisitors_AndToTheAsistanEvenWithItsPermission
+
+## k02 - Testlerin ayrı projede durması sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: depo yerleşimi kararıdır, sınanacak çalışma zamanı davranışı yok; test projesinin varlığı kendiliğinden görünür

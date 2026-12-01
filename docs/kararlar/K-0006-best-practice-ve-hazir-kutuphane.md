@@ -84,7 +84,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-15
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 kavramlar: [kimlik-doğrulama]
 karar-veren: kullanici
 ```
@@ -97,4 +97,31 @@ durum: guncel
 tarih: 2026-10-15
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)
+
+## k01 - Ders örneklerinin referans sayılması sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: dersten ayrılma ilkesi geliştirme sürecinde uygulanır (yazanın davranışı); çalışma zamanı davranışı yok
+
+## k02 - Sektör yolu ve hazır kütüphane ilkesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: kütüphanenin olgun ve bakımlı olup olmadığı insan yargısıdır, süreç ilkesidir; çalışma zamanı davranışı yok
+
+## k03 - Ödev şartının önceliği sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+testlenemez: puanlanan şartın önceliği teslim ve puanlama sürecinin kuralıdır; çalışma zamanı davranışı yok

@@ -121,7 +121,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-26
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Dosya proje klasöründe durduğu için sızma riski taşır; framework'ün zaten yaptığı iş için ek kütüphane gerekir.
@@ -132,7 +132,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-26
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Aynı sızma riski; gizli olmayan geliştirme ayarları da repodan düşer.
@@ -154,7 +154,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-26
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Şimdilik gerekmez, push protection yeterli.
@@ -164,6 +164,74 @@ karar-veren: kullanici
 tur: b
 durum: guncel
 tarih: 2026-10-26
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+İki yer olur: uygulama user-secrets'tan, Docker'daki Postgres `.env` dosyasından okur. Karşılaştırma tablosu çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-10-26).
+
+## k01 - Gizli bilgilerin repoya girmemesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/GizliBilgilerTests.cs::Appsettings_HoldsOnlyTheKeys_OfTheSecrets
+test: backend.Tests/GizliBilgilerTests.cs::TheFilledInEnvFiles_AreIgnoredByGit
+test: backend.Tests/GizliBilgilerTests.cs::TheEnvExample_HasNoSecretValues
+
+## k02 - user-secrets deposu test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: backend.Tests/GizliBilgilerTests.cs::TheProject_NamesItsUserSecretsStore
+
+## k03 - Compose .env kullanımı ve boş örnek test edilir; dosya izni uyumsuz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: backend.Tests/GizliBilgilerTests.cs::TheFilledInEnvFiles_AreIgnoredByGit
+test: backend.Tests/GizliBilgilerTests.cs::TheEnvExample_HasNoSecretValues
+uyumsuz: A-0003
+
+## k04 - Sunucuda ortam değişkeni geçişi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: backend.Tests/GizliBilgilerTests.cs::TheServerCompose_PassesTheSecretsAsEnvironmentVariables_FromTheEnvFile
+
+## k05 - appsettings yalnız anahtar tutar ve kod IConfiguration okur, test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+test: backend.Tests/GizliBilgilerTests.cs::Appsettings_HoldsOnlyTheKeys_OfTheSecrets
+test: backend.Tests/GizliBilgilerTests.cs::TheCode_ReadsValuesOnlyThroughIConfiguration
+
+## k06 - Veritabanı kullanıcısı süper kullanıcı değil hükmü koda uymuyor
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+uyumsuz: A-0002
+
+## k07 - GitHub secret scanning ayarı sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m07
+```
+testlenemez: secret scanning ve push protection GitHub'ın depo ayarıdır (dış hizmet); depoda sınanacak kod yok
