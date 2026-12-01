@@ -317,7 +317,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-29
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Caddy aynı işi tek satırla yapar.
@@ -327,6 +327,6 @@ Caddy aynı işi tek satırla yapar.
 tur: b
 durum: guncel
 tarih: 2026-10-29
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Gece yedeği için bir yedek hesabı açılması gerekir; yedek şifresi kaybolursa yedek açılmaz (şifre parola yöneticisinde saklanır). Karşılaştırma tablosu çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-07).

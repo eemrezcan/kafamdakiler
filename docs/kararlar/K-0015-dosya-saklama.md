@@ -158,7 +158,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-29
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Policy atlanır.
@@ -169,7 +169,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-29
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Yedeği şişirir, sorguları yavaşlatır.
@@ -192,4 +192,4 @@ durum: guncel
 tarih: 2026-10-29
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)

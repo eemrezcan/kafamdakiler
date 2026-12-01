@@ -196,7 +196,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kullanıcı "cırtlak" ve gerçekçi sahneyle uyumsuz buldu.
@@ -207,7 +207,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0031/r01
 ```
@@ -219,7 +219,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0031/r02
 ```
@@ -231,7 +231,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0031/r03
 ```
@@ -243,7 +243,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0031/r04
 ```
@@ -255,7 +255,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kullanıcı ayarlar alanında olmasını istedi.
@@ -266,7 +266,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0032/r01
 ```
@@ -278,7 +278,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0032/r02
 ```
@@ -314,7 +314,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0032/r05
 ```
@@ -326,7 +326,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kullanıcı mor-pembeyi seçti.
@@ -345,6 +345,6 @@ testlenemez: görsel dil ('sakin', 'ince çizgili', 'gradyansız') öznel bir ta
 tur: b
 durum: guncel
 tarih: 2026-10-30
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Hata mesajı için ayrılan sabit alan kartı baştan biraz uzatır (alan başına yaklaşık bir satır boşluk); sinaps sahnesi hazır kütüphane değil, kendi yazdığımız küçük bir çizim döngüsüdür. Karşılaştırma tabloları çıkarımdır, seçimler kullanıcıdan (kullanıcı, sohbet, 2026-10-30).

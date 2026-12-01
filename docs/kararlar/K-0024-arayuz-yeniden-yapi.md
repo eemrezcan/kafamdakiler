@@ -247,7 +247,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0037/r01
 ```
@@ -259,7 +259,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0037/r02
 ```
@@ -271,7 +271,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0037/r03
 ```
@@ -317,7 +317,7 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 yerini-alan: K-0038/r02
 ```
@@ -329,7 +329,7 @@ tur: r
 durum: guncel
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "Arayüz revizyonu bittikten sonra projelerin gerçek işlevi (proje panosu, ilerleme, asistana proje işi verme) ayrı iş olarak tasarlanır. Seçenek açıklaması çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-10)."
 karar-veren: kullanici
 ```
 Revizyonu uzatır ya da web ile mobil ayrışır.
@@ -339,6 +339,6 @@ Revizyonu uzatır ya da web ile mobil ayrışır.
 tur: b
 durum: guncel
 tarih: 2026-11-10
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Projelerin gerçek işlevi (proje panosu, ilerleme, asistana proje işi verme) bu revizyondan sonra ayrı iş olarak tasarlanır; şimdilik yalnız okunur. Seçenek açıklaması çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-10).

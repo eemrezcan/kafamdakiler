@@ -150,7 +150,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-29
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Atlanabilir, güvenlik sağlamaz.
@@ -160,6 +160,6 @@ Atlanabilir, güvenlik sağlamaz.
 tur: b
 durum: guncel
 tarih: 2026-10-29
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Karmaşık kurallarda attribute'lar dağınık kalabilir. Karşılaştırma tablosu çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-10-29).
