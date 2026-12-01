@@ -61,6 +61,17 @@ karar-veren: kullanici
 ```
 Seçenek B3. Temizleme elle ya da kalıpla yapılır ve bir kalıbı kaçırma riski taşır; kaçan şey açık depoda kalıcı olur.
 
+## k02 - Yerel dosyaların Git dışı, yeni rafların ve aracın açık olması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/GizliBilgilerTests.cs::TheOldLocalFiles_AreIgnoredByGit
+test: backend.Tests/GizliBilgilerTests.cs::TheNewShelvesAndTheTool_AreNotIgnoredByGit
+kısmen: sınanmayan kısım yerel dosyaların taşınacağı klasörün içeriği ve açık depoya girmeyen yerel kararların eksiksiz listesi (test örnek yollarla .gitignore kurallarını sınar)
+
 ## b01 - Eski yerel içerik yalnız yerelde ve aramada kalır
 ```yaml
 tur: b

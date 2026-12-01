@@ -11,7 +11,7 @@ Bu dosya üretilir, elle düzenlenmez: `beyin karar giris --yaz`. Kayıtlar değ
 | kararlar | kararlar/ | karar | evet | 29 |
 | planlar | planlar/ | plan | hayır | 0 |
 | rehber | rehber/ | rehber | evet | 5 |
-| uyumsuzluk | uyumsuzluk/ | uyumsuzluk | evet | 6 (açık 6) |
+| uyumsuzluk | uyumsuzluk/ | uyumsuzluk | evet | 7 (açık 7) |
 
 ## Açık işler
 
@@ -21,6 +21,7 @@ Bu dosya üretilir, elle düzenlenmez: `beyin karar giris --yaz`. Kayıtlar değ
 - A-0004 · [Bazı tabloların birincil anahtarı Guid değil, doğal anahtar](uyumsuzluk/A-0004-bazi-tablolarin-birincil-anahtari-guid-degil-dogal.md) · ihlal K-0013/m01 · tam set faz 9: hüküm kodla karşılaştırıldı
 - A-0005 · [Sayfalarda Bootstrap ızgara sınıfları kullanılmıyor](uyumsuzluk/A-0005-sayfalarda-bootstrap-izgara-siniflari-kullanilmiyo.md) · ihlal K-0018/m02 · tam set faz 9: hüküm kodla karşılaştırıldı
 - A-0006 · [Gmail taraması etiketli mailleri değil, ana gelen kutusunun tüm maillerini işliyor](uyumsuzluk/A-0006-gmail-taramasi-etiketli-mailleri-degil-ana-gelen-k.md) · ihlal K-0028/m04 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0007 · [Asistan emin olamayınca soruya üç seçenek ekliyor, karar seçenek listesi sunmaz diyor](uyumsuzluk/A-0007-asistan-emin-olamayinca-soruya-uc-secenek-ekliyor.md) · ihlal K-0038/m01 · tam set faz 9: hüküm kodla karşılaştırıldı
 
 ## Rehber
 

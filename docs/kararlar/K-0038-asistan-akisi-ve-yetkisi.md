@@ -53,6 +53,30 @@ karar-veren: kullanici
 ```
 Dışarıdan gelen metin asistanı yanlış işe yönlendirebilir.
 
+## k02 - Asistanın sormadan yaptıkları ve dış kaynağın onaya düşmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/AsistanGirdiApiTests.cs::Girdi_EveryKindIsAppliedAtOnce_WithItsFlagsItsTargetAndANotificationRowWithoutAPush
+test: backend.Tests/AsistanGirdiApiTests.cs::Undo_AQueueResultIsUndoneWithTheExistingEndpoint_AndTheReminderGoesToTheArchive
+test: backend.Tests/AsistanGirdiApiTests.cs::Soru_WhenClaudeIsNotSure_NothingIsAppliedAndOneQuestionWithThreeOptionsComesBack_ThenTheAnswerAppliesIt
+test: backend.Tests/AsistanPaylasApiTests.cs::Paylas_OnlyTheNoteIsDoneAtOnce_EveryOtherKindWaitsInTheQueueAsAnOutsideAction
+test: backend.Tests/AsistanPaylasApiTests.cs::Paylas_EvenTheModeKendinYapDoesNotApplyAnOutsideAction
+test: backend.Tests/GmailTarayiciTests.cs::ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNotApplied_EvenWhenTheKindIsSetToKendinYap
+kısmen: sınanmayan kısım Düzelt düğmesi, silme, push ve deploy fiillerinin onaya düşmesi (asistanın böyle bir eylem türü yok, kod ve iş kartı açma için paylaşım menüsü yolu sınanır); 'seçenek listesi sunmaz' kısmı için k03
+
+## k03 - Soruya seçenek eklenmesi hükümle çelişiyor
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+uyumsuz: A-0007
+
 ## b01 - Seçilenin bedeli belgede yazılmamış
 ```yaml
 tur: b
