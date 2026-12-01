@@ -38,7 +38,7 @@ tarih: 2026-10-15
 dayanak: kullanici
 karar-veren: kullanici
 ```
-Tek sınır, ödevin puanlanan şartlarıdır (`docs/gereksinimler.md`): kütüphane ya da yöntem bir şartı karşılamıyorsa şart kazanır.
+Tek sınır, ödevin puanlanan şartlarıdır (`docs/rehber/gereksinimler.md`): kütüphane ya da yöntem bir şartı karşılamıyorsa şart kazanır.
 
 ## g01 - Kullanıcı sektörde geçerli beceri kazanmak istiyor
 ```yaml

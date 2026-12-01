@@ -21,14 +21,14 @@ karar-veren: kullanici
 ```
 2026-12-01, kullanıcı. Yeni raflar (`docs/kararlar/`, `docs/gundem/`, `docs/uyumsuzluk/`, `docs/dersler/`, `docs/rehber/`, `docs/planlar/`), `docs/raflar.yaml`, `docs/muaf.yaml`, üretilen `docs/giris.md` ve belge aracı (`tools/beyin/`) herkese açık depoda durur. Bugünkü yerel dosyalar (özel çalışma dosyaları, öğrenme dosyaları, eski planlar, yerel kalan on karar kaydı) yerel kalır; eski yerel dosyaların taşınacağı tek klasör Git dışı `docs-yerel/`dir ve yerel satırlar `.gitignore`da durur. İşe yarayan yerel içerik temizlenip yeni raflara yeniden yazılır. Bu hüküm `kafamdakiler:K-0026/m01` (2026-10-15) hükmünü değiştirir; o kayıt yerel olduğu için yerini-alma işareti orada konur.
 
-## g01 - Yerel dosyaların bir kısmı kişisel yol, sunucu adresi ve e-posta içerir
+## g01 - Yerel dosyalar kişisel ve yerel çalışma bilgisi içerir
 ```yaml
 tur: g
 durum: guncel
 tarih: 2026-12-01
-dayanak: kullanici
+dayanak: olcum
 ```
-Seçimden sonra yerel dosyalarda kişisel yol, sunucu adresi ve e-posta kalıpları ölçüldü (2026-12-01, içerik okunmadan kalıp sayımı). Yerel dosyaları olduğu gibi açmak geri alınamaz, temizleyip açmak ise bir kalıbı kaçırma riski taşır; yalnız yeni raflar ve araç açıldığı için herkese açık depoya yerel bir şey sızmaz.
+Seçimden sonra yerel dosyalarda kişisel ve yerel çalışma bilgisi kalıpları ölçüldü (2026-12-01, içerik okunmadan kalıp sayımı). Yerel dosyaları olduğu gibi açmak geri alınamaz, temizleyip açmak ise bir kalıbı kaçırma riski taşır; yalnız yeni raflar ve araç açıldığı için herkese açık depoya yerel bir şey sızmaz.
 
 ## k01 - Yerel dosyalar Git'e girmez
 ```yaml
@@ -48,7 +48,7 @@ dayanak: kullanici
 yeniden-ac: "bilinmiyor (arandı, 2026-12-01)"
 karar-veren: kullanici
 ```
-Seçenek B2. Yerel dosyalardaki kişisel yol, sunucu adresi ve e-posta herkese açık depoda kalıcı olur ve push sonrası geri alınamaz.
+Seçenek B2. Yerel dosyalardaki kişisel ve yerel çalışma bilgisi herkese açık depoda kalıcı olur ve push sonrası geri alınamaz.
 
 ## r02 - Yerel dosyaları temizleyip açmak
 ```yaml

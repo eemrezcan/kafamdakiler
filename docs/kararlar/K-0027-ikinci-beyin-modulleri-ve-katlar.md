@@ -84,7 +84,7 @@ karar-veren: kullanici
 ```
 Ek (2026-11-04):
 - Hazır: hesap ve roller, alışkanlıklar.
-- Kat 1 (1. gösterime hedef): beyin onarımı (beynin kendi reposunda, K-0035 eki 2026-11-04), Yakala, beyne ham kart (sunucuya kadar Tailscale ile laptop), beyin okuma, okuma ekranları (Projeler, Günler, Arama; Yakala'ya proje seçici), yönetim ekranları.
+- Kat 1 (1. gösterime hedef): beyin onarımı (beynin kendi reposunda, kafamdakiler:K-0035 eki 2026-11-04), Yakala, beyne ham kart (sunucuya kadar Tailscale ile laptop), beyin okuma, okuma ekranları (Projeler, Günler, Arama; Yakala'ya proje seçici), yönetim ekranları.
 - Kat 2: sunucu, gelen kutusu ve yerleştirme, görevler ve hatırlatıcılar (son tarihli işi günlere bölme, geri sayım, sözler, özel tarihler, Google Takvim'den yalnız okuma), ses, repo köprüsü.
 - Kat 3 (bağımsız, araya girebilir): telefon verisi (ekran süresi, adım, uyku tahmini), zaman takibi (gün paneli sayacının telefon yüzü, Claude Code oturum süreleri), spor ve kilo.
 - Kat 4: proaktif yardımcı (sabah brifingi, akşam kapanışı, gün hesabı, ayarlanabilir ton; günde tek bildirimle başlar), Beynime sor ve akışlar, MCP, haftalık örüntüler.
@@ -98,7 +98,7 @@ dayanak: kullanici
 kavramlar: [gizli-not, bütçe-sınırı, öğrenme-kipi]
 karar-veren: kullanici
 ```
-Ek (2026-11-04): İlkeler: kendiliğinden gelen veri elle girilenden önce gelir; her modülden sonra birkaç gün gerçek kullanım; Claude API için aylık bütçe sınırı; `gizli: true` notlar yapay zekâya gitmez. Kat 1 öğrenme kipindedir; sonraki katların kipi ayrıca konuşulur (K-0001).
+Ek (2026-11-04): İlkeler: kendiliğinden gelen veri elle girilenden önce gelir; her modülden sonra birkaç gün gerçek kullanım; Claude API için aylık bütçe sınırı; `gizli: true` notlar yapay zekâya gitmez. Kat 1 öğrenme kipindedir; sonraki katların kipi ayrıca konuşulur (kafamdakiler:K-0001).
 
 ## m08 - Kat 1'e paylaşımdan yakalama, kısayol, widget ve sürüm uyumu eklenir
 ```yaml
@@ -115,7 +115,7 @@ Ek (2026-11-06): Kat 1'e dört ek. Kullanıcı kararı. Benzer uygulamalar taram
 - Ana ekran widget'ı: tek dokunuşla Yakala. Yukarıdaki 2026-11-03 sırasında "ders sonrası" sayılan widget bununla öne alındı (yalnız yakalama düğmesi; veri gösteren widget yine sonraya).
 - Sürüm uyumu: API en düşük uygulama sürümünü söyler, eski uygulama "güncelle" der. Sunucuya taşınınca APK ile API ayrı güncelleneceği için.
 
-Ayrıntı ve sıra `docs/planlar/kat1.md` F7'de. Bu ekin yeniden açma koşulu: F7 gösterime (2026-11-18) yetişmeyecek gibi görünürse widget çıkarılır, önce anlatım yapılır (K-0001 eki 2026-11-05).
+Ayrıntı ve sıra `docs-yerel/planlar/kat1.md` F7'de. Bu ekin yeniden açma koşulu: F7 gösterime (2026-11-18) yetişmeyecek gibi görünürse widget çıkarılır, önce anlatım yapılır (kafamdakiler:K-0001 eki 2026-11-05).
 
 ## d01 - Konum, ilgili notlar, kaydırarak ayıklama ve cihaz oturumları havuzda kalır
 ```yaml

@@ -25,7 +25,7 @@ dayanak: kullanici
 kavramlar: [gereksinimler]
 karar-veren: kullanici
 ```
-2026-10-15, kullanıcı. Kapsam üç fazdır; maddeler `docs/gereksinimler.md` içinde.
+2026-10-15, kullanıcı. Kapsam üç fazdır; maddeler `docs/rehber/gereksinimler.md` içinde.
 
 ## m02 - Faz 1 iki ödevi karşılar ve belirli özellikleri kapsar
 ```yaml

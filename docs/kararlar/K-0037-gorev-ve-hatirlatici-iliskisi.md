@@ -21,7 +21,7 @@ dayanak: kullanici
 kavramlar: [yaptım, veri-sahipliği, birleşik-liste]
 karar-veren: kullanici
 ```
-**Görev ile hatırlatıcı: hatırlatıcı görevin özelliğidir.** Görev beyinde durur (K-0023); saat, tekrar ve bildirim uygulamanın veritabanında, göreve bağlı. "Yaptım" görevi bitirir, hatırlatıcı susar; görev bitince hatırlatıcı da kapanır. Bugün ve Takvim'de plan maddesi, görev, hatırlatıcı ve takvim etkinliği tek listede, tek "yaptım" ile görünür. Hatırlatıcı elle (işin sayfasından, yeni iş formundan) ya da asistanla kurulur.
+**Görev ile hatırlatıcı: hatırlatıcı görevin özelliğidir.** Görev beyinde durur (kafamdakiler:K-0023); saat, tekrar ve bildirim uygulamanın veritabanında, göreve bağlı. "Yaptım" görevi bitirir, hatırlatıcı susar; görev bitince hatırlatıcı da kapanır. Bugün ve Takvim'de plan maddesi, görev, hatırlatıcı ve takvim etkinliği tek listede, tek "yaptım" ile görünür. Hatırlatıcı elle (işin sayfasından, yeni iş formundan) ya da asistanla kurulur.
 
 ## k01 - Görev ile hatırlatıcı zincirinin testleri
 ```yaml
@@ -62,7 +62,7 @@ dayanak: kullanici
 yeniden-ac: "belgede yazılmamış"
 karar-veren: kullanici
 ```
-K-0023'te reddedildi.
+kafamdakiler:K-0023'te reddedildi.
 
 ## b01 - Seçilenin bedeli belgede yazılmamış
 ```yaml

@@ -12,7 +12,7 @@ tags: [karar]
 
 Kapsamı bölündü, devamı K-0037, K-0038. Bu kayıtta kalan maddeler yerinde durur; taşınan maddelerin metni yeni kayıtlardadır (2026-11-27).
 
-Kullanıcı, 2026-11-10. Maket: `docs/planlar/maket/index.html`, gerekçeli taslak: `docs/planlar/ui-vizyon.md` (iş bitince silinir; özü bu karardadır).
+Kullanıcı, 2026-11-10. Maket: `docs-yerel/planlar/maket/index.html`, gerekçeli taslak: `docs-yerel/planlar/ui-vizyon.md` (iş bitince silinir; özü bu karardadır).
 
 ## m01 - Uygulama dört fiil üzerine kurulur, her biri tek yerde
 ```yaml
@@ -158,7 +158,7 @@ tarih: 2026-11-10
 dayanak: cikarim
 kavramlar: [veri-sahipliği, k-0023]
 ```
-Kök nedenler: modül modül büyüyüp ekran tasarımı yapılmaması, K-0023'teki veri sahipliği ayrımının arayüze sızması, yapay zekânın ekran ekran eklenmesi. Veri sahipliği kararı doğru kalır; arayüz onu gizler.
+Kök nedenler: modül modül büyüyüp ekran tasarımı yapılmaması, kafamdakiler:K-0023'teki veri sahipliği ayrımının arayüze sızması, yapay zekânın ekran ekran eklenmesi. Veri sahipliği kararı doğru kalır; arayüz onu gizler.
 
 ## r01 - Görev ile hatırlatıcının yalnız görünümde birleşmesi
 ```yaml
