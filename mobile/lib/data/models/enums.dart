@@ -1,6 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 
-// Wire values follow the API contract (docs/planlar/aliskanlik-takibi.md).
+// Wire values follow the API contract (docs-yerel/planlar/aliskanlik-takibi.md).
 
 enum AliskanlikTuru {
   @JsonValue('sayac')

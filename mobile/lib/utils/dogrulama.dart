@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../data/models/enums.dart';
 
-// Form validators. They repeat the API rules (docs/planlar/aliskanlik-takibi.md)
+// Form validators. They repeat the API rules (docs-yerel/planlar/aliskanlik-takibi.md)
 // so the user sees the message before a request is made (M05); the server
 // still validates and its messages are shown when it disagrees.
 

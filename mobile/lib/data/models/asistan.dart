@@ -3,7 +3,7 @@ import 'eylem.dart';
 import 'is_karti.dart';
 import 'yakalama.dart';
 
-// The assistant feed of the UI revision (K-0024, docs/planlar/ui-revizyon/sozlesme.md §7): what is sent to the one input
+// The assistant feed of the UI revision (K-0024, docs-yerel/planlar/ui-revizyon/sozlesme.md §7): what is sent to the one input
 // `POST /api/asistan/girdi`, what it answers, and the items of `GET /api/asistan/akis`. Hand-written JSON (camelCase, like
 // the API); the same shape is kept on the phone, so the last page of the feed shows offline.
 

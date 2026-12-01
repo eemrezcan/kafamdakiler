@@ -16,7 +16,8 @@ Course project for BLM4581 (web) and BLM4587 (mobile).
 | `backend/` | ASP.NET Core app: Razor Pages and `/api` endpoints |
 | `backend.Tests/` | xUnit v3 tests |
 | `compose.yaml` | PostgreSQL for local development |
-| `docs/` | Decisions (`docs/kararlar/`) and project notes |
+| `docs/` | Document shelves, start at `docs/giris.md`: decisions (`docs/kararlar/`), guides (`docs/rehber/`), open items (`docs/gundem/`, `docs/uyumsuzluk/`), lessons (`docs/dersler/`), plans (`docs/planlar/`) |
+| `tools/beyin/` | The small tool that checks the document shelves and writes `docs/giris.md`; a copy, not edited by hand |
 | `ornek-beyin/` | Sample "second brain" (Markdown notes, all made up) used in development, tests and demos. Treat it as read-only: the API works on a git-ignored copy, `.ornek-beyin-calisma/` (see "Brain" below) |
 
 ## Database
