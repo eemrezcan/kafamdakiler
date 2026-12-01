@@ -6,6 +6,7 @@ Metin yalnız belge dosyalarına (raflar.yaml ve kayıtlar) bağlıdır: tarih, 
 from .bulgu import Bulgu
 
 KOMUT = "beyin karar"
+ACIK_SINIRI = 20    # açık iş bundan çoksa en küçük numaralı ACIK_SINIRI kayıt listelenir, gerisi sayı olur (boyut sınırı N1: giriş her kayıtla büyümesin)
 TUR_ADLARI = {"karar": "karar", "gundem": "gündem", "uyumsuzluk": "uyumsuzluk", "ders": "ders", "rehber": "rehber",
               "plan": "plan"}
 KOMUTLAR = (
@@ -42,10 +43,14 @@ def uret(k):
     acik = [x for t in ("gundem", "uyumsuzluk") for x in k.turu(t) if x.acik_mi]
     if not acik:
         s.append("Açık iş yok.")
-    for x in sorted(acik, key=lambda x: x.ad_kimligi or x.yol):
+    sirali = sorted(acik, key=lambda x: x.ad_kimligi or x.yol)
+    for x in sirali[:ACIK_SINIRI]:
         ek = x.alan("soru") if x.raf.tur == "gundem" else f"ihlal {x.alan('ihlal')}"
         s.append(f"- {x.ad_kimligi} · {_baglanti(x)} · {_hucre(ek or '')} · "
                  f"{_hucre(x.alan('sahip') or x.alan('tetik') or 'sahipsiz')}")
+    if len(sirali) > ACIK_SINIRI:
+        yollar = ", ".join(f"`{y}/`" for y in sorted({x.raf.yol for x in sirali[ACIK_SINIRI:]}))
+        s.append(f"- … ve {len(sirali) - ACIK_SINIRI} açık kayıt daha ({yollar} klasöründe, hepsi `beyin ara` ile bulunur)")
     s += ["", "## Rehber", ""]
     rehber = k.turu("rehber")
     if not rehber:
