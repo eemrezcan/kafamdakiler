@@ -23,6 +23,15 @@ karar-veren: kullanici
 ```
 Ek (2026-11-03): Sesi yazıya çevirmede Google Speech-to-Text (Chirp 3, `tr-TR`) aday; OpenAI gpt-4o-transcribe ile kullanıcının kendi sesiyle denenip seçilir.
 
+## g01 - Google tek hesapta toplanır, OpenAI daha ucuzdur; ikisi kullanıcının sesiyle denenir
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-11-03
+dayanak: cikarim
+```
+Google Chirp 3 modeli Türkçeyi (`tr-TR`) destekliyor (belge özetinden görüldü, sayfanın tamamı okunmadı); sunucu, ses ve yedek tek hesapta ve tek kredide toplanır. OpenAI dakikada daha ucuz ama ayrı hesap, anahtar ve fatura demek. Bu yüzden Google aday olur, ikisi kullanıcının kendi sesiyle denenip seçilir. Gerekçe çıkarımdır.
+
 ## k01 - Ses yazıya çevirme sağlayıcısının seçimi sınanamaz
 ```yaml
 tur: k

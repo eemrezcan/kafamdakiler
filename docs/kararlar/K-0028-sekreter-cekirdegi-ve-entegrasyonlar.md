@@ -23,6 +23,15 @@ karar-veren: kullanici
 ```
 Ek (2026-11-07): sekreter çekirdeği ve entegrasyonlar. Kullanıcı kararı. Ölçü değişti: uygulama yalnız ödev değil, kullanıcının gerçekten kullanacağı ikinci beyin, takip mekanizması ve onun adına iş hazırlayan sekreterdir. Benzer uygulama taramaları ve üç yeni araştırma (beyinde `projects/kafamdakiler/notlar/sekreter-entegrasyon-arastirmasi.md`) sonunda aşağıdaki maddeler belirlendi.
 
+## g01 - Kullanıcı uygulamanın gerçekten kullanacağı bir sekreter olmasını istedi
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-11-07
+dayanak: kullanici
+```
+Kullanıcı uygulamayı yalnız ödev için değil, gerçekte kullanacağı ikinci beyin, takip mekanizması ve gerekirse kendi yerine iş yapacak sekreter olarak istedi; ölçü bu yüzden "derse yetişir mi"den "gerçekten kullanılır mı"ya kaydı. Kaynak: kullanıcı, sohbet, 2026-11-07.
+
 ## m02 - Kat 1'e veri gösteren ana ekran widget'ı eklenir
 ```yaml
 tur: m
@@ -159,7 +168,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-15
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kişisel kullanıma göre ağır. Ek (2026-11-07): Banka entegrasyonu reddi yeniden açılmadı: o, bankanın API'sine bağlanmaktı; burada yalnız bankanın zaten mail attığı ekstre okunur.
@@ -170,6 +179,7 @@ tur: d
 durum: guncel
 tarih: 2026-11-07
 kavramlar: [özellik-havuzu]
+sahip: bilinmiyor (arandı, 2026-12-02)
 ```
 Ek (2026-11-07): Havuzda kalan: Türkçe doğal dille tarih, "Geçmişten bugün" kartı, hızlı ayar kutucuğu.
 
@@ -178,6 +188,6 @@ Ek (2026-11-07): Havuzda kalan: Türkçe doğal dille tarih, "Geçmişten bugün
 tur: b
 durum: guncel
 tarih: 2026-11-27
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Kat 2 büyür; eklerle ikinci gösterime hepsi yetişmeyebilir, gösterimde olmayan kısım sonra sürer. Önerinin eksisi çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-07).

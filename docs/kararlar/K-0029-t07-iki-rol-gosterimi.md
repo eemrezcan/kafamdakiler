@@ -23,6 +23,15 @@ karar-veren: kullanici
 ```
 Ek (2026-10-30): T07 gösterimi: Sahip panelden Asistan'ın bir iznini açar, Asistan (1. gösterimde Scalar'dan, 2. gösterimde MCP üzerinden Claude) veriye erişir; izni kapatınca aynı istek 403 alır.
 
+## g01 - İzni açıp kapatmak yetkilendirmenin canlı gösterimidir
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-10-30
+dayanak: cikarim
+```
+İzin açıkken çalışan, kapatılınca reddedilen aynı istek yetkilendirmenin canlı gösterimidir: izin varken istek çalışır, izin yokken reddedilir. Gösterim fikri kullanıcıdan (kullanıcı, sohbet, 2026-10-30), gerekçe çıkarımdır.
+
 ## m02 - Derste hocaya iki rol şartının karşılanıp karşılanmadığı sorulur
 ```yaml
 tur: m

@@ -23,6 +23,15 @@ karar-veren: kullanici
 ```
 **Asistan tek akıştır.** Yakala, Gelen, onay kuyruğu, iş kartları ve brifing aynı ekranda. Kullanıcının kendi girdisinden doğan, geri alınabilir işleri (görev, hatırlatıcı, not, takvim girdisi) **sormadan yapar** ve Geri al / Düzelt gösterir. Dış kaynaktan gelen içerik (mail vb.), silme, kod, push ve deploy onaya düşer (K-0009 izin kipi bunun üstünde çalışır). Emin olmadığında tek soru sorar; seçenek listesi sunmaz.
 
+## g01 - Kullanıcı asistandan çok fazla seçenek istenmesinden şikâyetçi
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-11-10
+dayanak: kullanici
+```
+Kullanıcı asistanın kendisinden çok fazla seçenek istemesinden şikâyet etti; daha basit, söylediğini anlayan ve işi kendisi yapan bir asistan istedi. Kaynak: kullanıcı, sohbet, 2026-11-10.
+
 ## k01 - Asistan akışının testleri
 ```yaml
 tur: k
@@ -48,7 +57,7 @@ tur: r
 durum: guncel
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Dışarıdan gelen metin asistanı yanlış işe yönlendirebilir.
@@ -82,6 +91,6 @@ uyumsuz: A-0007
 tur: b
 durum: guncel
 tarih: 2026-11-27
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Dış kaynaktan gelen içerik (mail vb.), silme, kod ve push yine onaya düşer; onay kuyruğu tümüyle kalkmaz. Seçenek açıklaması çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-10).

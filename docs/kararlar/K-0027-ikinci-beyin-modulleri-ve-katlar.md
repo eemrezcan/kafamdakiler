@@ -23,6 +23,15 @@ karar-veren: kullanici
 ```
 Ek (2026-11-03): kişisel bilgi yönetimi merkezli kapsam. Kullanıcı kararı. Uygulama kullanıcının kişisel bilgi sisteminin ("ikinci beyin") telefondaki yüzüdür; alışkanlık, spor ve kilo bu sistemin ölçülen alanlarıdır. Kapsamın tamamı korunur, şu modüller eklenir.
 
+## g01 - Kullanıcı uygulamayı kendi ikinci beyni olarak istedi
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-11-03
+dayanak: kullanici
+```
+Kullanıcı uygulamayı yalnız bir alışkanlık ve spor takibi olarak değil, kendi ikinci beyni olarak istedi: sesli notu hızlıca alıp doğru yere yazmak, projelerde nerede kaldığını ve günün planını tek yerde görmek. Kaynak: kullanıcı, sohbet, 2026-11-03.
+
 ## m02 - Yakala, Gelen kutusu, Projeler, Günler ve Arama modülleri eklenir
 ```yaml
 tur: m
@@ -190,5 +199,6 @@ tur: d
 durum: guncel
 tarih: 2026-11-06
 kavramlar: [özellik-havuzu]
+sahip: bilinmiyor (arandı, 2026-12-02)
 ```
 Ek (2026-11-06): Kalan seçimler (konum, ilgili notlar, kaydırarak ayıklama, cihaz oturumları) havuzda kalır; konum beynin `gelen ekle` komutunda alan olmadığı için Kat 1'e alınmadı.
