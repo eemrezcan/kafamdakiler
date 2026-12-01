@@ -44,6 +44,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [yaptım, veri-sahipliği, birleşik-liste]
 karar-veren: kullanici
+yerini-alan: K-0037/m01
 ```
 Kapsamı bölündü: bu madde K-0037/m01 olarak taşındı.
 
@@ -66,6 +67,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [geri-al, onay-kuyruğu, yakala, gelen, brifing, izin-kipi, dış-kaynak]
 karar-veren: kullanici
+yerini-alan: K-0038/m01
 ```
 Kapsamı bölündü: bu madde K-0038/m01 olarak taşındı.
 
@@ -118,6 +120,7 @@ karar-veren: kullanici
 tur: k
 durum: yerini-aldi
 tarih: 2026-11-10
+yerini-alan: K-0037/k01
 ```
 Kapsamı bölündü: bu madde K-0037/k01 olarak taşındı.
 
@@ -134,6 +137,7 @@ m02 ve m04: `backend.Tests/GunGorunumuApiTests.cs` (gün görünümü ve dünden
 tur: k
 durum: yerini-aldi
 tarih: 2026-11-10
+yerini-alan: K-0038/k01
 ```
 Kapsamı bölündü: bu madde K-0038/k01 olarak taşındı.
 
@@ -164,6 +168,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 yeniden-ac: "belgede yazılmamış"
 karar-veren: kullanici
+yerini-alan: K-0037/r01
 ```
 Kapsamı bölündü: bu madde K-0037/r01 olarak taşındı.
 
@@ -175,6 +180,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 yeniden-ac: "belgede yazılmamış"
 karar-veren: kullanici
+yerini-alan: K-0037/r02
 ```
 Kapsamı bölündü: bu madde K-0037/r02 olarak taşındı.
 
@@ -186,6 +192,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 yeniden-ac: "belgede yazılmamış"
 karar-veren: kullanici
+yerini-alan: K-0037/r03
 ```
 Kapsamı bölündü: bu madde K-0037/r03 olarak taşındı.
 
@@ -219,6 +226,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 yeniden-ac: "Kullanıcı yeni yapıyı telefonda bir hafta kullandıktan sonra bir fiilin yerini yanlış bulursa ya da asistanın sormadan yaptığı işlerde geri alma sık gerekiyorsa (yetki sınırı yeniden konuşulur)."
 karar-veren: kullanici
+yerini-alan: K-0038/r01
 ```
 Kapsamı bölündü: bu madde K-0038/r01 olarak taşındı.
 
@@ -230,6 +238,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 yeniden-ac: "belgede yazılmamış"
 karar-veren: kullanici
+yerini-alan: K-0038/r02
 ```
 Kapsamı bölündü: bu madde K-0038/r02 olarak taşındı.
 

@@ -74,6 +74,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [google-cloud, kredi]
 karar-veren: kullanici
+yerini-alan: K-0020/m11
 ```
 Ek (2026-11-03): Sağlayıcı Google Cloud Compute Engine (kullanıcı kararı). Ücreti kullanıcının Google Developer Program Premium üyeliğindeki aylık $10 GenAI ve Cloud kredisi ile ücretsiz katman karşılar; kredinin kapsamı ve süresi konsolda (Faturalandırma → Krediler) doğrulanacak.
 
@@ -85,6 +86,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [google-cloud, e2-micro]
 karar-veren: kullanici
+yerini-alan: K-0020/m11
 ```
 Ek (2026-11-03): Önce ücretsiz katmandaki e2-micro (yalnız ABD bölgeleri, 1 GB bellek) denenir; uygulama, Postgres ve Python'a yetmezse e2-small'a geçilir. Kurulum aynı kalır: tek makine, Docker Compose, Caddy, Postgres.
 
@@ -96,6 +98,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [cloud-storage]
 karar-veren: kullanici
+yerini-alan: K-0020/m13
 ```
 Ek (2026-11-03): Gecelik yedekler Cloud Storage'a gider.
 
@@ -107,6 +110,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [ses, speech-to-text]
 karar-veren: kullanici
+yerini-alan: K-0030/m01
 ```
 Kapsamı bölündü: bu madde K-0030/m01 olarak taşındı.
 
@@ -118,6 +122,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [bütçe-uyarısı, google-cloud]
 karar-veren: kullanici
+yerini-alan: K-0020/m11
 ```
 Ek (2026-11-03): İlk iş $10'luk bütçe uyarısı. Kredi aboneliğe bağlıdır; abonelik biterse ücret karta geçer. Veri ABD bölgesinde durur.
 

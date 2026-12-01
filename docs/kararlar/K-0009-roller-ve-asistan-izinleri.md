@@ -95,6 +95,7 @@ tarih: 2026-10-30
 dayanak: kullanici
 kavramlar: [gösterim]
 karar-veren: kullanici
+yerini-alan: K-0029/m01
 ```
 Kapsamı bölündü: bu madde K-0029/m01 olarak taşındı.
 
@@ -106,6 +107,7 @@ tarih: 2026-10-30
 dayanak: kullanici
 kavramlar: [hoca]
 karar-veren: kullanici
+yerini-alan: K-0029/m02
 ```
 Kapsamı bölündü: bu madde K-0029/m02 olarak taşındı.
 

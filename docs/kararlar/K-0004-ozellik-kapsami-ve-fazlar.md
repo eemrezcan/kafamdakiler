@@ -12,6 +12,10 @@ tags: [karar]
 
 Kapsamı bölündü, devamı K-0027, K-0028. Bu kayıtta kalan maddeler yerinde durur; taşınan maddelerin metni yeni kayıtlardadır (2026-11-27).
 
+### Yeniden açma koşulu
+
+Faz 1 teslimden önce yetişmeyecek gibi görünürse kapsam yeniden kırpılır.
+
 ## m01 - Kapsam üç fazdır, maddeler gereksinimler.md içindedir
 ```yaml
 tur: m
@@ -53,6 +57,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [kişisel-bilgi-yönetimi, alışkanlık, spor, kilo]
 karar-veren: kullanici
+yerini-alan: K-0027/m01
 ```
 Kapsamı bölündü: bu madde K-0027/m01 olarak taşındı.
 
@@ -64,6 +69,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [gelen-kutusu, projeler, günler, arama, beynime-sor, paylaş-menüsü]
 karar-veren: kullanici
+yerini-alan: K-0027/m02
 ```
 Kapsamı bölündü: bu madde K-0027/m02 olarak taşındı.
 
@@ -75,6 +81,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [haftalık-sıra, gösterim, widget]
 karar-veren: kullanici
+yerini-alan: K-0027/m03
 ```
 Kapsamı bölündü: bu madde K-0027/m03 olarak taşındı.
 
@@ -86,6 +93,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [crud, ders]
 karar-veren: kullanici
+yerini-alan: K-0027/m04
 ```
 Kapsamı bölündü: bu madde K-0027/m04 olarak taşındı.
 
@@ -97,6 +105,7 @@ tarih: 2026-11-04
 dayanak: kullanici
 kavramlar: [bağımlılık-sırası]
 karar-veren: kullanici
+yerini-alan: K-0027/m05
 ```
 Kapsamı bölündü: bu madde K-0027/m05 olarak taşındı.
 
@@ -108,6 +117,7 @@ tarih: 2026-11-04
 dayanak: kullanici
 kavramlar: [kat-1, kat-2, kat-3, kat-4]
 karar-veren: kullanici
+yerini-alan: K-0027/m06
 ```
 Kapsamı bölündü: bu madde K-0027/m06 olarak taşındı.
 
@@ -119,6 +129,7 @@ tarih: 2026-11-04
 dayanak: kullanici
 kavramlar: [gizli-not, bütçe-sınırı, öğrenme-kipi]
 karar-veren: kullanici
+yerini-alan: K-0027/m07
 ```
 Kapsamı bölündü: bu madde K-0027/m07 olarak taşındı.
 
@@ -130,6 +141,7 @@ tarih: 2026-11-06
 dayanak: kullanici
 kavramlar: [paylaşımdan-yakalama, uygulama-kısayolu, widget, sürüm-uyumu]
 karar-veren: kullanici
+yerini-alan: K-0027/m08
 ```
 Kapsamı bölündü: bu madde K-0027/m08 olarak taşındı.
 
@@ -139,6 +151,7 @@ tur: d
 durum: yerini-aldi
 tarih: 2026-11-06
 kavramlar: [özellik-havuzu]
+yerini-alan: K-0027/d01
 ```
 Kapsamı bölündü: bu madde K-0027/d01 olarak taşındı.
 
@@ -150,6 +163,7 @@ tarih: 2026-11-07
 dayanak: kullanici
 kavramlar: [sekreter-çekirdeği, ölçü-değişikliği]
 karar-veren: kullanici
+yerini-alan: K-0028/m01
 ```
 Kapsamı bölündü: bu madde K-0028/m01 olarak taşındı.
 
@@ -161,6 +175,7 @@ tarih: 2026-11-07
 dayanak: kullanici
 kavramlar: [widget]
 karar-veren: kullanici
+yerini-alan: K-0028/m02
 ```
 Kapsamı bölündü: bu madde K-0028/m02 olarak taşındı.
 
@@ -172,6 +187,7 @@ tarih: 2026-11-07
 dayanak: kullanici
 kavramlar: [izin-kipi, sabah-brifingi, sesten-iş-çıkarma, ısrarlı-hatırlatma, zaman-çizelgesi, google-takvim]
 karar-veren: kullanici
+yerini-alan: K-0028/m03
 ```
 Kapsamı bölündü: bu madde K-0028/m03 olarak taşındı.
 
@@ -183,6 +199,7 @@ tarih: 2026-11-07
 dayanak: kullanici
 kavramlar: [gmail, finans, ekstre, abonelik, taksit]
 karar-veren: kullanici
+yerini-alan: K-0028/m04
 ```
 Kapsamı bölündü: bu madde K-0028/m04 olarak taşındı.
 
@@ -194,6 +211,7 @@ tarih: 2026-11-07
 dayanak: kullanici
 kavramlar: [google-drive, mail-taslağı]
 karar-veren: kullanici
+yerini-alan: K-0028/m05
 ```
 Kapsamı bölündü: bu madde K-0028/m05 olarak taşındı.
 
@@ -203,6 +221,7 @@ tur: d
 durum: yerini-aldi
 tarih: 2026-11-07
 kavramlar: [özellik-havuzu]
+yerini-alan: K-0028/d01
 ```
 Kapsamı bölündü: bu madde K-0028/d01 olarak taşındı.
 
@@ -214,6 +233,7 @@ tarih: 2026-11-07
 dayanak: kullanici
 kavramlar: [güvenlik, dış-içerik, kişisel-veri]
 karar-veren: kullanici
+yerini-alan: K-0028/m06
 ```
 Kapsamı bölündü: bu madde K-0028/m06 olarak taşındı.
 
@@ -255,6 +275,7 @@ tarih: 2026-10-15
 dayanak: kullanici
 yeniden-ac: "belgede yazılmamış"
 karar-veren: kullanici
+yerini-alan: K-0028/r01
 ```
 Kapsamı bölündü: bu madde K-0028/r01 olarak taşındı.
 
@@ -277,7 +298,3 @@ tarih: 2026-10-15
 dayanak: bilinmiyor
 ```
 Belgede yazılmamış.
-
-## Yeniden açma koşulu
-
-Faz 1 teslimden önce yetişmeyecek gibi görünürse kapsam yeniden kırpılır.

@@ -10,6 +10,10 @@ tags: [karar]
 
 # K-0016 - Testler xUnit ile, önce saf hesap kuralları
 
+### Yeniden açma koşulu
+
+API uçlarının (policy, 401/403) testi gerektiğinde `WebApplicationFactory` ve gerçek Postgres için Testcontainers eklenir; bu yeni bir karar olur.
+
 ## m01 - Testler backend.Tests projesinde xUnit ile yazılır ve dotnet test ile koşar
 ```yaml
 tur: m
@@ -100,7 +104,3 @@ tarih: 2026-10-29
 dayanak: bilinmiyor
 ```
 Belgede yazılmamış.
-
-## Yeniden açma koşulu
-
-API uçlarının (policy, 401/403) testi gerektiğinde `WebApplicationFactory` ve gerçek Postgres için Testcontainers eklenir; bu yeni bir karar olur.

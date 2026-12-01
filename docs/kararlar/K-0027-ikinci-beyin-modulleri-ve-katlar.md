@@ -47,6 +47,7 @@ tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [haftalık-sıra, gösterim, widget]
 karar-veren: kullanici
+yerini-alan: K-0027/m05
 ```
 Ek (2026-11-03): Sıra: Yakala (hafta 3), bilgi okuma ekranları (hafta 4), 1. gösterim, sunucu ve sesli not (hafta 5), hatırlatıcı ve yapay zekâ ile yerleştirme (hafta 6), spor temeli (hafta 7), Beynime sor, haftalık özet, kilo ve MCP (hafta 8), son hafta test ve APK. Yetişmeyen kısım (plana işaret, spor rekor ve 1RM, OAuth, widget) ders sonrasında sürer. (2026-11-04 eki bu sırayı değiştirdi: "Yukarıdaki 2026-11-03 sırası bunun yerine geçer.")
 
