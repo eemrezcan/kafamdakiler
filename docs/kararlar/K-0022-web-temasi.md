@@ -331,6 +331,15 @@ karar-veren: kullanici
 ```
 Kullanıcı mor-pembeyi seçti.
 
+## k01 - Görsel dilin sakin ve ince çizgili olması sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: görsel dil ('sakin', 'ince çizgili', 'gradyansız') öznel bir tasarım yargısıdır, ölçülebilir bir ölçüt yok
+
 ## b01 - Seçilenin bedeli belgede yazılmamış
 ```yaml
 tur: b

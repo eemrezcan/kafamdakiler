@@ -196,6 +196,83 @@ dayanak: olcum
 ```
 Ek (2026-11-06, kayıt 2026-11-07): Ölçülen yük (2026-11-06): API ~210 MB, Postgres ~65 MB, `beyin.py` ~30 MB; 2 GB bellekli makine yoğun anda sıkışır.
 
+## k01 - Tek VPS üzerinde uygulama ve Postgres compose ile çalışır
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/DeployDosyalariTests.cs::TheServerCompose_RunsTheAppAndPostgres_AsServicesOfOneFile
+kısmen: sınanmayan kısım tek bir VPS olması (kiralık makine, dış hizmet) ve Caddy servisi; sunucu compose dosyasında Caddy yok, erişimi K-0020/m12 Tailscale'e bırakır
+
+## k02 - Gece yedeği betiği veritabanını ve dosya klasörünü sunucu dışına yollar
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: backend.Tests/DeployDosyalariTests.cs::TheBackup_DumpsTheDatabase_AndSendsTheFolderEncryptedToB2_EveryDay
+kısmen: sınanmayan kısım yedeğin gerçekten çalışıp sunucu dışına ulaşması (çalışan sunucu ve dış depo gerekir) ve saati; test yalnız betik, zamanlayıcı ve örnek ayar dosyasının içeriğini sınar, zamanlayıcı her gün sabah 06:00'da çalıştırır
+
+## k03 - Kurulum sırası ve GitHub Actions eklenmesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+testlenemez: süreç hükmü: önce elle kurulum, oturunca otomatik dağıtım eklenir; otomatik dağıtım iş akışı henüz yazılmamış (depoda yok), sınanacak davranış yok
+
+## k04 - APK'nın doğrudan kurulması sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+testlenemez: dağıtım biçimi bir süreçtir (APK elle kurulur, mağaza yayını yapılmaz); kodda sınanacak davranış yok
+
+## k05 - Geliştirmede yalnız Postgres compose ile çalışır
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+test: backend.Tests/DeployDosyalariTests.cs::TheDevelopmentCompose_HasOnlyPostgres
+kısmen: sınanmayan kısım sunucu ve alan adı alınana kadar yerelde çalışılması (zamana bağlı süreç); test yalnız geliştirme compose dosyasının Postgres'ten ibaret olmasını sınar
+
+## k06 - Sağlayıcı seçimi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m11
+```
+testlenemez: sağlayıcı ve işletim sistemi seçimi dış hizmettir (kiralık VPS), depodan görülmez
+
+## k07 - Uygulama yalnız yerel adreste yayımlanır, veritabanı hiç yayımlanmaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m12
+```
+test: backend.Tests/DeployDosyalariTests.cs::TheServerCompose_PublishesTheAppOnLoopbackOnly_AndTheDatabaseNotAtAll
+kısmen: sınanmayan kısım HTTPS'in tailscale serve ile verilmesi ve ağa Tailscale dışından erişilememesi (sunucudaki Tailscale kurulumu, dış hizmet); test yalnız kapıların yerel adrese bağlı olmasını sınar
+
+## k08 - Yedek restic ile şifreli olarak B2'ye gider
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m13
+```
+test: backend.Tests/DeployDosyalariTests.cs::TheBackup_DumpsTheDatabase_AndSendsTheFolderEncryptedToB2_EveryDay
+kısmen: sınanmayan kısım şifrelemenin ve B2'ye yazmanın gerçekten çalışması (dış hizmet); test betikte restic kullanıldığını, örnek ayarda B2'nin S3 uyumlu deposunu ve parola alanını sınar
+
 ## g01 - Tek kullanıcılı uygulamaya tek sunucu yeter
 ```yaml
 tur: g

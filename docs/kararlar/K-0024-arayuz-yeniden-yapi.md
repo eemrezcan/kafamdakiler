@@ -141,6 +141,87 @@ yerini-alan: K-0038/k01
 ```
 Kapsamı bölündü: bu madde K-0038/k01 olarak taşındı.
 
+## k04 - Dört fiil ve beş sekmenin sırası test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; the Asistan is the round button in the middle
+test: backend.Tests/BugunSayfasiTests.cs::TheTopMenu_HasTheFiveEntriesInOrder_AndTheProfileMenuTheRest
+test: backend.Tests/BugunSayfasiTests.cs::TheApprovalPointer_IsOnTheInboxOnlyWhileSomethingWaits_AndNoLongerOnBugun
+test: backend.Tests/BugunSayfasiTests.cs::TheHabitsPage_IsOnlyHabits_TheBriefingAndTheTimelineAreGone
+kısmen: sınanmayan kısım 'her biri tek yerde' ilkesinin geneli; yalnız onay işaretçisinin Bugün'de, brifing ve zaman çizelgesinin Alışkanlıklar sayfasında olmaması sınanır
+
+## k05 - Mobil alt menü ve üst bar test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; the Asistan is the round button in the middle
+test: mobile/test/routing/gezinme_test.dart::tabs are switched in the order of the bar
+test: mobile/test/routing/gezinme_test.dart::every tab has the bell and the profile button; search is in the top bar of none (it is on the Beyin tab itself)
+test: backend.Tests/BugunSayfasiTests.cs::TheTopMenu_HasTheFiveEntriesInOrder_AndTheProfileMenuTheRest
+kısmen: sınanmayan kısım kaldırılan sekmelerin (Gelen, Daha fazla) içeriklerinin Asistan ve profil sayfasına dağılışının tamamı
+
+## k06 - Bugün özeti, gün yükü ve birleşik liste test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: backend.Tests/GunSayfalariTests.cs::Bugun_ShowsTheSummary_TheWeightOfTheDay_AndOneListByTheClock
+test: backend.Tests/GunSayfalariTests.cs::Bugun_TheCapacitySetting_ChangesTheBarAndTheOverflowMessage
+test: backend.Tests/GunSayfalariTests.cs::Bugun_LeftoversOfYesterday_CanBeCarried_OrLetGo_AndLettingGoIsTheRowThePhoneShares
+test: backend.Tests/BugunSayfasiTests.cs::Home_IsTodaysPage_WithTheAssistantsSummary_AndSaysTheBrainIsOffInsteadOfFailing
+test: backend.Tests/BugunSayfasiTests.cs::Home_ListsALateReminderInTheOneList_AndTodaysHabits_ButAnotherDayDoesNot
+kısmen: sınanmayan kısım 'Yaklaşanlar' ve 'zaman çizelgesi' kartlarının Bugün'de olmaması; yalnız 'Yaklaşan hatırlatıcılar' başlığının olmaması sınanır
+
+## k07 - Raflı alışkanlığın detayı ve okuma kaydı test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+test: backend.Tests/GunSayfalariTests.cs::ShelfHabit_ShowsItsShelfOnItsOwnPage_AndTheOldShelfAddressRedirectsThere
+test: backend.Tests/GunSayfalariTests.cs::ReadingLog_FromTheModal_AddsASession_AndComesBackToTheShelf
+test: mobile/test/ui/okuma_kaydi_test.dart::saving queues the session with the start position and the minutes, closes the sheet and says so
+kısmen: sınanmayan kısım mobilde raflı alışkanlığın detay sayfasının rafı içermesi
+
+## k08 - Projelerin Beyin sekmesinde listelenmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m07
+```
+test: mobile/test/routing/gezinme_test.dart::the projects are listed on the tab itself: a row opens the project, back returns to the tab
+test: backend.Tests/GunSayfalariTests.cs::Beyin_HasTheSearchOnTop_AndTheProjectsBelow
+kısmen: sınanmayan kısım 'yalnız okunur' (proje üzerinde yazma yolunun olmaması); testler yalnız listelemeyi ve açmayı sınar
+
+## k09 - Temanın korunması ayrı bir davranış değildir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m08
+```
+testlenemez: değişmezlik kısıtıdır (renk, yazı tipi ve görünüş bu işte değişmez); kendi başına sınanacak davranış yok, ayrıntısı K-0022 hükümleridir
+
+## k10 - Dört fazın yazılması ve birleştirme sırası sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m09
+```
+testlenemez: süreç hükmü (dal, kimin yazdığı ve kullanıcının telefonda denedikten sonra onayıyla birleştirme); kodda sınanacak davranış yok
+
 ## g01 - Kullanıcı uygulamayı kullanması zor buldu
 ```yaml
 tur: g

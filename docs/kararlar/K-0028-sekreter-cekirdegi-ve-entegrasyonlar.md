@@ -87,6 +87,72 @@ karar-veren: kullanici
 ```
 Ek (2026-11-07): Güvenlik kuralı: mail ve dış kaynaklı içerik Claude'a veri olarak gider; bu içeriği işleyen çağrıya araç verilmez, yalnız şemalı çıktı alınır; dış kaynaktan doğan her öneri izin kipinden bağımsız olarak Sor kipine düşer. Bu yüzden Gmail, onay kuyruğundan sonra gelir. Kişisel veri (kart numarası, IBAN, ad) Claude'a gitmez.
 
+## k01 - Ölçü değişikliği sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: ürünün ölçüsü ve niyetidir (gerçekten kullanılacak ikinci beyin); ölçülebilir bir davranış yok
+
+## k02 - Veri gösteren ana ekran widget'ı henüz yok
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: henüz yazılmamış özellik: veri gösteren widget kodda yok, yalnız Yakala düğmeli widget var
+
+## k03 - Onay kuyruğu, izin kipi, brifing ve zaman çizelgesi kısmen test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: backend.Tests/EylemApiTests.cs::Suggestion_FollowsTheDecisionOrder
+test: backend.Tests/EylemApiTests.cs::FirstTime_WithoutAModeRow_AsksFirst
+test: backend.Tests/EylemApiTests.cs::Reject_WithNeverAgain_MakesTheKindYasak_ForGood
+test: backend.Tests/EylemApiTests.cs::ThreeRejectionsInARow_TakeKendinYapBackToSor
+test: backend.Tests/EylemApiTests.cs::Undo_ArchivesTheReminder_AndOnlyAnAppliedActionCanBeUndone
+test: backend.Tests/ZamanCizelgesiTests.cs::ItemsWithAnHour_AreInTheOrderOfTheClock_AndTheOnesWithoutAreApart
+kısmen: sınanmayan kısım bildirimden Onayla ve Reddet düğmeleri, brifingin günde tek bildirim ve kart sayısı, kart oyları, N gün taşınan görevin 'Bir gün'e düşmesi, sesten iş çıkarma, ısrarlı hatırlatmanın yeniden çalması ve sessiz modu delmesi; izin kipinin sırası (Yasak, dış kaynak, Kendin yap), ilk seferde sorma, kalıcı 'bir daha önerme', art arda üç redde Sor'a düşme, geri alma ve zaman çizelgesinin saat sırası sınanır
+
+## k04 - Gmail kapsamı kodla uyumsuz; finans henüz yok
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+uyumsuz: A-0006
+testlenemez: ekstreden finans takibi (harcama satırları, abonelik, taksit, aylık özet) henüz yazılmamış özelliktir; Gmail'in salt okunur olması hükmün ayrı bir kısmıdır ve bu kayıtta sınanmaz
+
+## k05 - Drive ve mail yanıtı taslağı henüz yok
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+testlenemez: henüz yazılmamış özellik: Google Drive bağlantısı ve mail yanıtı taslağı kodda yok (Kat 4)
+
+## k06 - Dış içerik veri olarak gider, araç verilmez, öneri Sor kipine düşer
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+test: backend.Tests/GmailTarayiciTests.cs::TheCallToClaude_CarriesTheSubjectSenderDateAndBody_AsDataBetweenDelimiters_AndTheImportantEventRule
+test: backend.Tests/ClaudeIstemcisiTests.cs::EveryCall_CarriesTheFixedFlags_AndNothingElse
+test: backend.Tests/GmailTarayiciTests.cs::ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNotApplied_EvenWhenTheKindIsSetToKendinYap
+test: backend.Tests/EylemApiTests.cs::Suggestion_FollowsTheDecisionOrder
+kısmen: sınanmayan kısım kişisel verinin (kart numarası, IBAN, ad) Claude'a gitmemesi
+testlenemez: kişisel veri süzgeci finans ve ekstre hattına aittir ve o hat henüz yazılmamış; Gmail taramasında gönderen adı ve gövde veri olarak Claude'a gider (test gövdeyi ve göndereni gösterir), kararın 'ad' ibaresinin Gmail'i kapsayıp kapsamadığı hükümden okunamıyor
+
 ## r01 - Banka entegrasyonu
 ```yaml
 tur: r

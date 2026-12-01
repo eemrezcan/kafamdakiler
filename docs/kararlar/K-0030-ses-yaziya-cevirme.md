@@ -22,3 +22,12 @@ kavramlar: [ses, speech-to-text]
 karar-veren: kullanici
 ```
 Ek (2026-11-03): Sesi yazıya çevirmede Google Speech-to-Text (Chirp 3, `tr-TR`) aday; OpenAI gpt-4o-transcribe ile kullanıcının kendi sesiyle denenip seçilir.
+
+## k01 - Ses yazıya çevirme sağlayıcısının seçimi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: iki dış hizmetin kullanıcının kendi sesiyle denenip seçilmesi insan değerlendirmesidir; sınanacak davranış yok

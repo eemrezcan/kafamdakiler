@@ -117,6 +117,73 @@ Ek (2026-11-06): Kat 1'e dört ek. Kullanıcı kararı. Benzer uygulamalar taram
 
 Ayrıntı ve sıra `docs-yerel/planlar/kat1.md` F7'de. Bu ekin yeniden açma koşulu: F7 gösterime (2026-11-18) yetişmeyecek gibi görünürse widget çıkarılır, önce anlatım yapılır (kafamdakiler:K-0001 eki 2026-11-05).
 
+## k01 - Kapsamın ikinci beyin merkezli olması sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: ürün tanımı ve kapsam niteliğidir; ölçülecek bir davranış yok, modüller ayrı hükümlerde sınanır
+
+## k02 - Yakala, Gelen kutusu, Projeler, Günler ve Arama modülleri test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: mobile/test/data/yakalama_kuyruk_test.dart::is written to the phone while offline and sent later with the same id
+test: mobile/test/ui/yakala_baslangic_test.dart::shared text fills the text field
+test: mobile/test/ui/gelen_screen_test.dart::swipe left puts the card aside without deciding anything
+test: backend.Tests/GelenApiTests.cs::Place_SendsTheRightArgumentsToTheBrain
+test: mobile/test/routing/gezinme_test.dart::the projects are listed on the tab itself: a row opens the project, back returns to the tab
+test: backend.Tests/BeyinSayfalariTests.cs::Day_DefaultsToToday_ShowsThePlan_AndDropsTheHiddenLine
+test: mobile/test/routing/gezinme_test.dart::search is here only: words typed -> the results page already searched -> a hit opens the note -> back keeps the results
+kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi, Gelen kutusunda etiket ve başlık önerisi başka kayıtlarda
+
+## k03 - Haftalık bölmenin kalkması sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+testlenemez: planlama sırası kararıdır (haftalık bölme yerine bağımlılık sırası); kodda sınanacak davranış yok
+
+## k04 - Dört katın içeriği sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+testlenemez: kat listesi yol haritasıdır (hangi modülün hangi katta yapılacağı); her modülün davranışı kendi kararında sınanır
+
+## k05 - Gizli notların yapay zekâya gitmemesi ve çağrı sınırı test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m07
+```
+test: backend.Tests/GelenOnericiTests.cs::CardThatTheBrainRefusesToRead_NeverReachesClaude
+test: backend.Tests/GelenOnericiTests.cs::CardAimedAtAHiddenProjectOrAClosedFolder_NeverReachesClaude
+test: backend.Tests/ClaudeIstemcisiTests.cs::DailyLimit_StopsTheCall_AndResetsNextDay
+kısmen: sınanmayan kısım 'kendiliğinden gelen veri önce' ve 'her modülden sonra gerçek kullanım' (süreç ilkeleri) ve bütçe sınırının birimi: kodda sınır aylık değil, günlük ve model başına çağrı sayısıdır; gizli not engelinin tamamı yalnız gelen kutusu önerisi için sınanır
+
+## k06 - Paylaşımdan yakalama, kısayol, widget ve sürüm uyumu
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m08
+```
+test: mobile/test/ui/yakala_baslangic_test.dart::shared text fills the text field
+test: mobile/test/data/surum_denetcisi_test.dart::older build number blocks
+test: backend.Tests/SurumUcuTests.cs::Deger_ayardan_okunur
+kısmen: sınanmayan kısım uygulama kısayolu ve ana ekran widget'ı (Android yerel bileşenleri; çalıştırmak için cihaz ya da emülatör gerekir, testlerde yok) ve eski uygulamanın 'güncelle' yazısının görünüşü
+
 ## d01 - Konum, ilgili notlar, kaydırarak ayıklama ve cihaz oturumları havuzda kalır
 ```yaml
 tur: d
