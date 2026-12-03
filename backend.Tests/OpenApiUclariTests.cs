@@ -50,4 +50,16 @@ public sealed class OpenApiUclariTests(UygulamaFabrikasi uygulama) : IClassFixtu
                 Assert.True(tanim.TryGetProperty(yontem, out _), $"{yontem} {yol} is not in the document");
         }
     }
+
+    // K-0011: the document carries the Bearer scheme (a token from /api/hesap/login), applied to the whole API, so the reference page can sign in.
+    [Fact]
+    public async Task TheDocumentDeclaresTheBearerScheme_ForTheWholeApi()
+    {
+        var belge = await BelgeAsync();
+
+        var sema = belge.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer");
+        Assert.Equal("http", sema.GetProperty("type").GetString());
+        Assert.Equal("bearer", sema.GetProperty("scheme").GetString());
+        Assert.Contains(belge.GetProperty("security").EnumerateArray(), g => g.TryGetProperty("Bearer", out _));
+    }
 }

@@ -87,7 +87,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-16
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 K-0006 ile çelişir, güvenlik riski.
@@ -109,7 +109,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-16
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Entity'den DTO'ya kopyalama birkaç satır, elle yazılınca görünür kalır.
@@ -121,4 +121,40 @@ durum: guncel
 tarih: 2026-10-16
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)
+
+## k01 - Olgun kütüphane ilkesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: kütüphane seçimi tasarım ilkesidir, kod incelemesinde uygulanır; çalışma zamanı davranışı yok
+
+## k02 - Kalıp kütüphaneleri ve ek katmanlar ilkesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: eklenmemesi bir yokluktur ve tasarım ilkesidir, kod incelemesinde uygulanır; çalışma zamanı davranışı yok
+
+## k03 - Okunabilir yapı ilkesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+testlenemez: junior seviyede okunup açıklanabilirlik insan yargısıdır; ölçülebilir bir davranış yok
+
+## k04 - Güvenlikten ödün verilmemesi ilkesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+testlenemez: genel ilkedir; yetki ve giriş ayrıntıları K-0009 ve K-0010 hükümlerinde, girdi doğrulama K-0017'de ayrı sınanır, entity'nin dışarı verilmemesi tek davranış değil kod incelemesi konusudur

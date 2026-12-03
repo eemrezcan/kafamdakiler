@@ -1,9 +1,17 @@
+---
+baslik: "Kafamdakiler: gereksinimler"
+tur: not
+soru: "Teslim için hangi şartlar ve ürün maddeleri karşılanmalı, durumları ne?"
+kavramlar: [gereksinimler, blm4581, blm4587, faz-1]
+---
+
 # Kafamdakiler: gereksinimler
 
 Teslim için karşılanması gereken maddeler. Her madde için kanıt (dosya yolu, commit, test ya da ekran görüntüsü) yazılmadan "karşılandı" denmez.
 
 ## BLM4581 proje kuralları (puanlanan şartlar)
-Kaynak: `Proje kuralları.pdf` (yolu `giris.md` içinde), 2026-2027 Güz. Tarihler hocanın ilanıyla değişebilir.
+kavramlar: blm4581, proje-kuralları, teslim
+Kaynak: `Proje kuralları.pdf` (yolu `ders-kaynaklari.md` içinde), 2026-2027 Güz. Tarihler hocanın ilanıyla değişebilir.
 
 ### Takvim
 | Ne | Tarih |
@@ -43,7 +51,8 @@ Kaynak: `Proje kuralları.pdf` (yolu `giris.md` içinde), 2026-2027 Güz. Tarihl
 Puanlama: vize = plan belgesi 15, hafta 1-4 videoları 30, GitHub düzenliliği 30, 1. gösterim 25; final = hafta 5-9 videoları 30, GitHub düzenliliği 15, teknik isterler 30, 2. gösterim 25.
 
 ## BLM4587 proje kuralları (puanlanan şartlar)
-Kaynak: `Proje kuralları (Flutter).pdf` (yolu `giris.md` içinde), 2026-2027 Güz, 2026-10-31'de geldi. Takvim, plan belgesi, video, GitHub ve puanlama BLM4581 ile aynıdır (yukarıdaki S01-S08 bu derste de geçerli); farklar ve ek şartlar aşağıda.
+kavramlar: blm4587, proje-kuralları, teslim
+Kaynak: `Proje kuralları (Flutter).pdf` (yolu `ders-kaynaklari.md` içinde), 2026-2027 Güz, 2026-10-31'de geldi. Takvim, plan belgesi, video, GitHub ve puanlama BLM4581 ile aynıdır (yukarıdaki S01-S08 bu derste de geçerli); farklar ve ek şartlar aşağıda.
 
 ### Süreç farkları
 | No | Şart | Karşılandı mı | Kanıt |
@@ -68,6 +77,7 @@ Kaynak: `Proje kuralları (Flutter).pdf` (yolu `giris.md` içinde), 2026-2027 G�
 Tasarımda hazır UI paketleri serbest; değerlendirme işlevsellik ve mühendislik üzerinden. Yapay zekâ serbest, her kod ve soru açıklanabilmeli (S07).
 
 ## Ürün kapsamı: Faz 1 (K-0004)
+kavramlar: faz-1, kapsam, gereksinimler
 
 | No | Madde | Karşılandı mı | Kanıt |
 | --- | --- | --- | --- |
@@ -86,7 +96,9 @@ Tasarımda hazır UI paketleri serbest; değerlendirme işlevsellik ve mühendis
 | G13 | Deploy: HTTPS, yedek | evet | HTTPS: `tailscale serve` (`*.ts.net` sertifikası), 2026-11-07. Yedek: her sabah 06:00 `pg_dump` + restic → Backblaze B2 (`deploy/yedek/`); ilk yedek `dfdf1487` alındı, geri yükleme denendi (dosyalar birebir, döküm boş Postgres'e yüklendi: 15 tablo, 2 kullanıcı, 6 migration), 2026-11-07 |
 
 ## Faz 2
+kavramlar: faz-2, kapsam
 - MCP kapısı, haftalık değerlendirme, hayat dersleri günlüğü, vücut fotoğrafı, adım, kas grubu başına haftalık set grafiği, mobilite oynatıcısı, günlük ruh hali ve enerji, Android "Paylaş" menüsü (öneri).
 
 ## Faz 3
+kavramlar: faz-3, kapsam
 - Yemek kaydı, ekran süresi (telefon toplamı ve uygulama bazında), finans (elle giriş, PDF ek, Claude taslağı), bakım kalorisi tahmini.

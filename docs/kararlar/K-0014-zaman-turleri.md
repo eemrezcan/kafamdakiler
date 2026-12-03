@@ -64,6 +64,27 @@ karar-veren: kullanici
 ```
 Gösterim ve "gün" hesabı Europe/Istanbul saat dilimine göre yapılır. Yerel bir günün raporu, o günün UTC aralığına çevrilerek sorgulanır.
 
+## k01 - Zaman türü seçim ilkesi sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: alanın neyi anlattığına göre tür seçmek genel bir tasarım ilkesidir; her türün somut hükmü kararda ayrı ayrı yazılıdır
+
+## k02 - Gösterim ve gün hesabının İstanbul saatine göre yapılması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+test: backend.Tests/HatirlaticiHesapTests.cs::An_ConvertsIstanbulToUtc
+test: backend.Tests/HatirlaticiHesapTests.cs::IstanbulGunu_RollsOverAtUtcPlus3
+test: backend.Tests/HatirlaticiHesapTests.cs::Sonraki_UsesIstanbulMidnight_NotUtc
+kısmen: sınanmayan kısım yerel günün raporunun o günün UTC aralığına çevrilerek sorgulanmasıdır
+
 ## g01 - Takvim günü ya da saat kuralı an çevrilirse tarih kayar
 ```yaml
 tur: g
@@ -112,4 +133,4 @@ durum: guncel
 tarih: 2026-10-29
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)

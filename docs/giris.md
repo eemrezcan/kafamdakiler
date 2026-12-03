@@ -1,48 +1,43 @@
-# Kafamdakiler: giriş
+# docs - giriş
 
-Kurulum tarihi: 2026-10-15. Bu dosya kısa tutulur; ayrıntı ilgili belgeye bağlanır.
+Bu dosya üretilir, elle düzenlenmez: `beyin karar giris --yaz`. Kayıtlar değişince yeniden üretilir; kapı (G1) eskimiş halini reddeder.
 
-## Amaç
-Kişisel takip uygulaması: spor, görev ve sözler, hatırlatıcılar, alışkanlıklar (kitap), kilo, notlar; ileride mobilite, beslenme, ekran süresi ve finans. Tek kullanıcılı, kullanıcının kendisi için. Aynı zamanda BLM4581 (ASP.NET Core Razor Pages + EF Core) ve BLM4587 (Flutter) derslerinin bireysel projesi.
+## Raflar
 
-## Kapsam
-- Dahil: `gereksinimler.md` içindeki üç faz (K-0004)
-- Hariç: RPE, süperset, plaka hesaplayıcı, banka entegrasyonu, iOS, Play Store
+| raf | yol | tür | indeks | kayıt |
+|---|---|---|---|---|
+| dersler | dersler/ | ders | evet | 0 |
+| gundem | gundem/ | gündem | evet | 0 (açık 0) |
+| kararlar | kararlar/ | karar | evet | 29 |
+| planlar | planlar/ | plan | hayır | 0 |
+| rehber | rehber/ | rehber | evet | 5 |
+| uyumsuzluk | uyumsuzluk/ | uyumsuzluk | evet | 7 (açık 7) |
 
-## Nasıl çalıştırılır
-Kurulum, veritabanı, migration ve çalıştırma adımları kök dizindeki `README.md` içindedir; mobil için `mobile/README.md`. Kısaca:
+## Açık işler
 
-```sh
-docker compose up -d                       # geliştirme Postgres'i
-dotnet ef database update --project backend
-dotnet run --project backend --launch-profile http   # web ve API: http://localhost:5051, API belgesi /scalar
-cd mobile && flutter pub get && flutter run --dart-define=API_URL=http://localhost:5051
-```
+- A-0001 · [Panelde izin değişince security stamp güncellenmiyor](uyumsuzluk/A-0001-panelde-izin-degisince-security-stamp-guncellenmiy.md) · ihlal K-0009/m04 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0002 · [Sunucu veritabanı kullanıcısı süper kullanıcı olarak kuruluyor](uyumsuzluk/A-0002-sunucu-veritabani-kullanicisi-super-kullanici-olar.md) · ihlal K-0012/m06 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0003 · [Sunucu .env dosya izni örnekte 640 yazılı, kararda 600](uyumsuzluk/A-0003-sunucu-env-dosya-izni-ornekte-640-yazili-kararda-6.md) · ihlal K-0012/m03 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0004 · [Bazı tabloların birincil anahtarı Guid değil, doğal anahtar](uyumsuzluk/A-0004-bazi-tablolarin-birincil-anahtari-guid-degil-dogal.md) · ihlal K-0013/m01 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0005 · [Sayfalarda Bootstrap ızgara sınıfları kullanılmıyor](uyumsuzluk/A-0005-sayfalarda-bootstrap-izgara-siniflari-kullanilmiyo.md) · ihlal K-0018/m02 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0006 · [Gmail taraması etiketli mailleri değil, ana gelen kutusunun tüm maillerini işliyor](uyumsuzluk/A-0006-gmail-taramasi-etiketli-mailleri-degil-ana-gelen-k.md) · ihlal K-0028/m04 · tam set faz 9: hüküm kodla karşılaştırıldı
+- A-0007 · [Asistan emin olamayınca soruya üç seçenek ekliyor, karar seçenek listesi sunmaz diyor](uyumsuzluk/A-0007-asistan-emin-olamayinca-soruya-uc-secenek-ekliyor.md) · ihlal K-0038/m01 · tam set faz 9: hüküm kodla karşılaştırıldı
 
-## Yapı
-Önemli klasörler ve ne işe yaradıkları.
+## Rehber
 
-- `docs/`: bu belgeler
-- `docs/kararlar/`: kararlar
-- `backend/`: ASP.NET Core (Razor Pages + `/api`), tek proje (K-0007)
-- `mobile/`: Flutter uygulaması (Android)
-- `backend.Tests/`: xUnit testleri (K-0016)
-- `compose.yaml`: geliştirmede Postgres (K-0012, K-0020)
-- `deploy/`: sunucuya özgü dosyalar: Dockerfile, Compose, gece yedeği (K-0020)
-- `ornek-beyin/`: uydurma notlardan örnek ikinci beyin; geliştirme ve testler için (K-0034). Repodaki kopya şablondur, API Git dışı `.ornek-beyin-calisma/` kopyasında çalışır
+- [Kafamdakiler: nasıl çalıştırılır](rehber/calistirma.md) · Uygulama yerelde nasıl kurulup çalıştırılır?
+- [Kafamdakiler: ders kaynakları](rehber/ders-kaynaklari.md) · Hocaların slayt, kod ve kuralları nerede, nasıl kullanılır?
+- [Kafamdakiler: gereksinimler](rehber/gereksinimler.md) · Teslim için hangi şartlar ve ürün maddeleri karşılanmalı, durumları ne?
+- [Kafamdakiler: amaç ve kapsam](rehber/proje-amaci.md) · Kafamdakiler ne için yapıldı ve neyi kapsar?
+- [Kafamdakiler: klasör yapısı](rehber/yapi.md) · Repoda hangi klasör ne işe yarar?
 
-## Ders kaynakları
-Hocaların slaytları, kaynak kodları ve notları (repo dışında, yalnız okunur). Bunlar referanstır; birebir izlenmez (K-0006).
+## Komutlar
 
-- BLM4581 proje kuralları (puanlanan şartlar, takvim): `~/Belgeler/Okul/Dersler/2026-2027 Güz Dönemi/(BLM4581) Ağ Tabanlı Teknolojiler Ve Uygulamaları/Proje kuralları.pdf`; özeti `gereksinimler.md` içinde
-
-- BLM4581 Ağ Tabanlı Teknolojiler ve Uygulamaları: `~/Belgeler/Okul/Dersler/2026-2027 Güz Dönemi/(BLM4581) Ağ Tabanlı Teknolojiler Ve Uygulamaları/`
-  - `Slaytlar/`: Hafta01 ASP.NET Core Razor Pages giriş, Hafta02 doğrulama ve model geçişi, Hafta03 EF Core ve veritabanı (PDF)
-  - `Kaynak Kodlar/`: haftalık örnek projeler (`Hafta02_BLM4581Web`, `Hafta03_BLM4581Web`; .NET 10, EF Core, SQL Server LocalDB)
-- BLM4587 proje kuralları: `~/İndirilenler/Proje kuralları (Flutter).pdf` (2026-10-31; ders klasörüne taşınabilir); özeti `gereksinimler.md` içinde
-- BLM4587 iOS ile Mobil Uygulama Geliştirme I (Flutter/Dart): `~/Belgeler/Okul/Dersler/2026-2027 Güz Dönemi/(BLM4587) IOS İle Mobil Uygulama Geliştirme I/Ders Notları/FlutterVeDart_v2.pdf` (143 sayfa)
-
-Yeni hafta eklendikçe bu klasörlere bakılır.
-
-## Bağlantılar
-- Kararlar: `docs/kararlar/`
+| komut | ne yapar |
+|---|---|
+| `beyin karar yeni <raf> --baslik …` | yeni kayıt iskeleti yazar (numarayı araç verir) |
+| `beyin karar kapi [--taban REV]` | belge kapısı: bütün kurallar (ilk satır: N dosya, M kural tarandı) |
+| `beyin karar yerini-al <eski> <yeni>` | kararın bir maddesi başka maddeyle yer değiştirir |
+| `beyin karar dusur <madde> --sebep …` | maddeyi sebebiyle düşürür |
+| `beyin karar kapat <G-ya da A-NNNN> …` | açık gündemi ya da uyumsuzluğu kapatır |
+| `beyin karar giris [--yaz]` | bu sayfayı üretir |

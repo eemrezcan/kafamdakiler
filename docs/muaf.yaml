@@ -1,0 +1,22 @@
+# Eski kayıtların kapatılmamış eksikleri (tam set kurulumunda bir kez yazıldı, 2026-12-01). Liste yalnız kısalır (N3).
+# T1 dayanak, T3 ret koşulu ve kapsam dışı sahibi, N2 doğrulama (test bağı faz 9), N5 bedel.
+T1:
+T3:
+N2:
+  - K-0013/m02
+  - K-0014/m02
+  - K-0014/m03
+  - K-0014/m04
+  - K-0018/m03
+  - K-0018/m04
+  - K-0022/m01
+  - K-0022/m05
+  - K-0022/m07
+  - K-0022/m08
+  - K-0022/m09
+  - K-0022/m10
+  - K-0022/m11
+  - K-0027/m04
+  - K-0031/m01
+  - K-0032/m01
+N5:

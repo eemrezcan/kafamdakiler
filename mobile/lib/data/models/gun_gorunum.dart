@@ -6,7 +6,7 @@ import 'tarih_donusturucu.dart';
 
 part 'gun_gorunum.g.dart';
 
-// The day view of the UI revision (K-0024, docs/planlar/ui-revizyon/sozlesme.md §1-§5): `GET /api/gun/{tarih}`, the calendar
+// The day view of the UI revision (K-0024, docs-yerel/planlar/ui-revizyon/sozlesme.md §1-§5): `GET /api/gun/{tarih}`, the calendar
 // range, the new-item body and the day capacity setting. Only the fields the screens use.
 
 /// How long a day is in minutes, shown as "7 sa 20 dk".

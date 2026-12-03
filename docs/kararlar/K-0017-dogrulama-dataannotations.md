@@ -62,6 +62,49 @@ tarih: 2026-10-29
 ```
 `backend.Tests/HatirlaticiIsrarTests.cs` (sunucu ısrarlı hatırlatma alanlarını saklar ve denetler).
 
+## k02 - DTO'ların DataAnnotations ve IValidatableObject ile doğrulanması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/YakalamaDogrulamaTests.cs::NoTextAndNoPhoto_FailsOnMetin
+test: backend.Tests/YakalamaDogrulamaTests.cs::TooLongMetin_Fails
+test: backend.Tests/YakalamaDogrulamaTests.cs::MissingYakalandiAt_Fails
+kısmen: sınanmayan kısım yakalama DTO'su dışındaki DTO ve form modelleridir
+
+## k03 - Minimal API uçlarının otomatik doğrulanması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: backend.Tests/HatirlaticiApiTests.cs::Post_InvalidBody_IsA400ProblemDetails
+kısmen: sınanmayan kısım hatırlatıcı ucu dışındaki uçlardır
+
+## k04 - Razor Pages'te ModelState denetimi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: backend.Tests/SifreSayfalariTests.cs::OwnPassword_RuleBreakingAndMismatchedPasswords_ShowTurkishErrors
+kısmen: sınanmayan kısım tarayıcıda jQuery Validation'ın aynı kuralları göstermesidir (testlenemez: tarayıcı betiği, sunucu testi tarayıcı çalıştırmaz)
+
+## k05 - Sunucu doğrulamasının atlanmaması kısmen test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: backend.Tests/HatirlaticiApiTests.cs::Post_InvalidBody_IsA400ProblemDetails
+test: backend.Tests/SifreSayfalariTests.cs::OwnPassword_RuleBreakingAndMismatchedPasswords_ShowTurkishErrors
+kısmen: sınanmayan kısım öteki uçlardır; bütün uçların tek tek denenmesi gerekir
+
 ## g01 - T06 ve K-0008 girdi doğrulanmasını ister, istek formu atlayabilir
 ```yaml
 tur: g
@@ -107,7 +150,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-29
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Atlanabilir, güvenlik sağlamaz.
@@ -117,6 +160,6 @@ Atlanabilir, güvenlik sağlamaz.
 tur: b
 durum: guncel
 tarih: 2026-10-29
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Karmaşık kurallarda attribute'lar dağınık kalabilir. Karşılaştırma tablosu çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-10-29).

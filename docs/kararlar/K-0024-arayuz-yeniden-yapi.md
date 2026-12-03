@@ -12,7 +12,7 @@ tags: [karar]
 
 Kapsamı bölündü, devamı K-0037, K-0038. Bu kayıtta kalan maddeler yerinde durur; taşınan maddelerin metni yeni kayıtlardadır (2026-11-27).
 
-Kullanıcı, 2026-11-10. Maket: `docs/planlar/maket/index.html`, gerekçeli taslak: `docs/planlar/ui-vizyon.md` (iş bitince silinir; özü bu karardadır).
+Kullanıcı, 2026-11-10. Maket: `docs-yerel/planlar/maket/index.html`, gerekçeli taslak: `docs-yerel/planlar/ui-vizyon.md` (iş bitince silinir; özü bu karardadır).
 
 ## m01 - Uygulama dört fiil üzerine kurulur, her biri tek yerde
 ```yaml
@@ -44,6 +44,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [yaptım, veri-sahipliği, birleşik-liste]
 karar-veren: kullanici
+yerini-alan: K-0037/m01
 ```
 Kapsamı bölündü: bu madde K-0037/m01 olarak taşındı.
 
@@ -66,6 +67,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [geri-al, onay-kuyruğu, yakala, gelen, brifing, izin-kipi, dış-kaynak]
 karar-veren: kullanici
+yerini-alan: K-0038/m01
 ```
 Kapsamı bölündü: bu madde K-0038/m01 olarak taşındı.
 
@@ -118,6 +120,7 @@ karar-veren: kullanici
 tur: k
 durum: yerini-aldi
 tarih: 2026-11-10
+yerini-alan: K-0037/k01
 ```
 Kapsamı bölündü: bu madde K-0037/k01 olarak taşındı.
 
@@ -134,8 +137,90 @@ m02 ve m04: `backend.Tests/GunGorunumuApiTests.cs` (gün görünümü ve dünden
 tur: k
 durum: yerini-aldi
 tarih: 2026-11-10
+yerini-alan: K-0038/k01
 ```
 Kapsamı bölündü: bu madde K-0038/k01 olarak taşındı.
+
+## k04 - Dört fiil ve beş sekmenin sırası test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; the Asistan is the round button in the middle
+test: backend.Tests/BugunSayfasiTests.cs::TheTopMenu_HasTheFiveEntriesInOrder_AndTheProfileMenuTheRest
+test: backend.Tests/BugunSayfasiTests.cs::TheApprovalPointer_IsOnTheInboxOnlyWhileSomethingWaits_AndNoLongerOnBugun
+test: backend.Tests/BugunSayfasiTests.cs::TheHabitsPage_IsOnlyHabits_TheBriefingAndTheTimelineAreGone
+kısmen: sınanmayan kısım 'her biri tek yerde' ilkesinin geneli; yalnız onay işaretçisinin Bugün'de, brifing ve zaman çizelgesinin Alışkanlıklar sayfasında olmaması sınanır
+
+## k05 - Mobil alt menü ve üst bar test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; the Asistan is the round button in the middle
+test: mobile/test/routing/gezinme_test.dart::tabs are switched in the order of the bar
+test: mobile/test/routing/gezinme_test.dart::every tab has the bell and the profile button; search is in the top bar of none (it is on the Beyin tab itself)
+test: backend.Tests/BugunSayfasiTests.cs::TheTopMenu_HasTheFiveEntriesInOrder_AndTheProfileMenuTheRest
+kısmen: sınanmayan kısım kaldırılan sekmelerin (Gelen, Daha fazla) içeriklerinin Asistan ve profil sayfasına dağılışının tamamı
+
+## k06 - Bugün özeti, gün yükü ve birleşik liste test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: backend.Tests/GunSayfalariTests.cs::Bugun_ShowsTheSummary_TheWeightOfTheDay_AndOneListByTheClock
+test: backend.Tests/GunSayfalariTests.cs::Bugun_TheCapacitySetting_ChangesTheBarAndTheOverflowMessage
+test: backend.Tests/GunSayfalariTests.cs::Bugun_LeftoversOfYesterday_CanBeCarried_OrLetGo_AndLettingGoIsTheRowThePhoneShares
+test: backend.Tests/BugunSayfasiTests.cs::Home_IsTodaysPage_WithTheAssistantsSummary_AndSaysTheBrainIsOffInsteadOfFailing
+test: backend.Tests/BugunSayfasiTests.cs::Home_ListsALateReminderInTheOneList_AndTodaysHabits_ButAnotherDayDoesNot
+kısmen: sınanmayan kısım 'Yaklaşanlar' ve 'zaman çizelgesi' kartlarının Bugün'de olmaması; yalnız 'Yaklaşan hatırlatıcılar' başlığının olmaması sınanır
+
+## k07 - Raflı alışkanlığın detayı ve okuma kaydı test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+test: backend.Tests/GunSayfalariTests.cs::ShelfHabit_ShowsItsShelfOnItsOwnPage_AndTheOldShelfAddressRedirectsThere
+test: backend.Tests/GunSayfalariTests.cs::ReadingLog_FromTheModal_AddsASession_AndComesBackToTheShelf
+test: mobile/test/ui/okuma_kaydi_test.dart::saving queues the session with the start position and the minutes, closes the sheet and says so
+kısmen: sınanmayan kısım mobilde raflı alışkanlığın detay sayfasının rafı içermesi
+
+## k08 - Projelerin Beyin sekmesinde listelenmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m07
+```
+test: mobile/test/routing/gezinme_test.dart::the projects are listed on the tab itself: a row opens the project, back returns to the tab
+test: backend.Tests/GunSayfalariTests.cs::Beyin_HasTheSearchOnTop_AndTheProjectsBelow
+kısmen: sınanmayan kısım 'yalnız okunur' (proje üzerinde yazma yolunun olmaması); testler yalnız listelemeyi ve açmayı sınar
+
+## k09 - Temanın korunması ayrı bir davranış değildir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m08
+```
+testlenemez: değişmezlik kısıtıdır (renk, yazı tipi ve görünüş bu işte değişmez); kendi başına sınanacak davranış yok, ayrıntısı K-0022 hükümleridir
+
+## k10 - Dört fazın yazılması ve birleştirme sırası sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m09
+```
+testlenemez: süreç hükmü (dal, kimin yazdığı ve kullanıcının telefonda denedikten sonra onayıyla birleştirme); kodda sınanacak davranış yok
 
 ## g01 - Kullanıcı uygulamayı kullanması zor buldu
 ```yaml
@@ -154,7 +239,7 @@ tarih: 2026-11-10
 dayanak: cikarim
 kavramlar: [veri-sahipliği, k-0023]
 ```
-Kök nedenler: modül modül büyüyüp ekran tasarımı yapılmaması, K-0023'teki veri sahipliği ayrımının arayüze sızması, yapay zekânın ekran ekran eklenmesi. Veri sahipliği kararı doğru kalır; arayüz onu gizler.
+Kök nedenler: modül modül büyüyüp ekran tasarımı yapılmaması, kafamdakiler:K-0023'teki veri sahipliği ayrımının arayüze sızması, yapay zekânın ekran ekran eklenmesi. Veri sahipliği kararı doğru kalır; arayüz onu gizler.
 
 ## r01 - Görev ile hatırlatıcının yalnız görünümde birleşmesi
 ```yaml
@@ -162,8 +247,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0037/r01
 ```
 Kapsamı bölündü: bu madde K-0037/r01 olarak taşındı.
 
@@ -173,8 +259,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0037/r02
 ```
 Kapsamı bölündü: bu madde K-0037/r02 olarak taşındı.
 
@@ -184,8 +271,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0037/r03
 ```
 Kapsamı bölündü: bu madde K-0037/r03 olarak taşındı.
 
@@ -219,6 +307,7 @@ tarih: 2026-11-10
 dayanak: kullanici
 yeniden-ac: "Kullanıcı yeni yapıyı telefonda bir hafta kullandıktan sonra bir fiilin yerini yanlış bulursa ya da asistanın sormadan yaptığı işlerde geri alma sık gerekiyorsa (yetki sınırı yeniden konuşulur)."
 karar-veren: kullanici
+yerini-alan: K-0038/r01
 ```
 Kapsamı bölündü: bu madde K-0038/r01 olarak taşındı.
 
@@ -228,8 +317,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0038/r02
 ```
 Kapsamı bölündü: bu madde K-0038/r02 olarak taşındı.
 
@@ -239,7 +329,7 @@ tur: r
 durum: guncel
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "Arayüz revizyonu bittikten sonra projelerin gerçek işlevi (proje panosu, ilerleme, asistana proje işi verme) ayrı iş olarak tasarlanır. Seçenek açıklaması çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-10)."
 karar-veren: kullanici
 ```
 Revizyonu uzatır ya da web ile mobil ayrışır.
@@ -249,6 +339,6 @@ Revizyonu uzatır ya da web ile mobil ayrışır.
 tur: b
 durum: guncel
 tarih: 2026-11-10
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Projelerin gerçek işlevi (proje panosu, ilerleme, asistana proje işi verme) bu revizyondan sonra ayrı iş olarak tasarlanır; şimdilik yalnız okunur. Seçenek açıklaması çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-10).

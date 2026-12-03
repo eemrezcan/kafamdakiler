@@ -21,7 +21,16 @@ dayanak: kullanici
 kavramlar: [yaptım, veri-sahipliği, birleşik-liste]
 karar-veren: kullanici
 ```
-**Görev ile hatırlatıcı: hatırlatıcı görevin özelliğidir.** Görev beyinde durur (K-0023); saat, tekrar ve bildirim uygulamanın veritabanında, göreve bağlı. "Yaptım" görevi bitirir, hatırlatıcı susar; görev bitince hatırlatıcı da kapanır. Bugün ve Takvim'de plan maddesi, görev, hatırlatıcı ve takvim etkinliği tek listede, tek "yaptım" ile görünür. Hatırlatıcı elle (işin sayfasından, yeni iş formundan) ya da asistanla kurulur.
+**Görev ile hatırlatıcı: hatırlatıcı görevin özelliğidir.** Görev beyinde durur (kafamdakiler:K-0023); saat, tekrar ve bildirim uygulamanın veritabanında, göreve bağlı. "Yaptım" görevi bitirir, hatırlatıcı susar; görev bitince hatırlatıcı da kapanır. Bugün ve Takvim'de plan maddesi, görev, hatırlatıcı ve takvim etkinliği tek listede, tek "yaptım" ile görünür. Hatırlatıcı elle (işin sayfasından, yeni iş formundan) ya da asistanla kurulur.
+
+## g01 - Hatırlatıcı ile görev bağımsız ilerleyince ayrışıyordu
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-11-10
+dayanak: kullanici
+```
+Kullanıcı hatırlatıcı ile görevin birbirinden bağımsız ilerlemesinden şikâyet etti: bir işin hatırlatıcısı var ama görev listesinde karşılığı yok, "yaptım" da ayrı kayda yazılıyor. Hatırlatıcıyı görevin özelliği yapmak tek doğruluk kaynağı verir ve görevin beyinde durmasına uyar (kafamdakiler:K-0023); bu karşılaştırma çıkarımdır. Kaynak: kullanıcı, sohbet, 2026-11-10.
 
 ## k01 - Görev ile hatırlatıcı zincirinin testleri
 ```yaml
@@ -37,7 +46,7 @@ tur: r
 durum: guncel
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 "Yaptım" iki kayda yazılır, ayrışma sürer.
@@ -48,7 +57,7 @@ tur: r
 durum: guncel
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 İnternetsiz bildirim zorlaşır, iş büyür.
@@ -59,16 +68,32 @@ tur: r
 durum: guncel
 tarih: 2026-11-10
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
-K-0023'te reddedildi.
+kafamdakiler:K-0023'te reddedildi.
+
+## k02 - Görev bitince hatırlatıcının kapanması ve birleşik liste test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/HatirlaticiZinciriTests.cs::YapildiAsync_AFinishedTaskEndsEvenARepeatingReminder_ATickedItemOnlyCountsTheTurn
+test: backend.Tests/GunYaptimApiTests.cs::Chain_AFinishedTaskClosesTheRemindersOfThatTask
+test: backend.Tests/GunYaptimApiTests.cs::Chain_AFinishedTaskEndsTheRepeatingRemindersTiedToIt_WhicheverRouteFinishedIt
+test: backend.Tests/GunYaptimApiTests.cs::Chain_AReminderDoneTicksItsItem_OrFinishesItsTaskWhenItHasNoItem
+test: backend.Tests/GunSayfalariTests.cs::Bugun_Yaptim_OnATaskWithAReminder_FinishesTheTask_AndClosesTheReminder
+test: backend.Tests/GunSayfalariTests.cs::Bugun_ShowsTheSummary_TheWeightOfTheDay_AndOneListByTheClock
+test: backend.Tests/HatirlaticiBagiApiTests.cs::Link_TheItemAndTheTaskAreKeptAndShown_ThePlanItemNeedsItsDay
+kısmen: sınanmayan kısım Takvim sayfasındaki birleşik liste, hatırlatıcının işin sayfasından ve yeni iş formundan kurulması ve asistanla göreve bağlı kurulması; görevin beyinde durması (kafamdakiler:K-0023) bu kayıtta sınanmaz
 
 ## b01 - Seçilenin bedeli belgede yazılmamış
 ```yaml
 tur: b
 durum: guncel
 tarih: 2026-11-27
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Backend'de görev ile hatırlatıcı arasında bağ ve eşitleme işi gerekir; verinin gerçek birleşmesi ikinci faza kalır, ilk fazda yalnız ekranda birleşik görünür. Karşılaştırma tablosu çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-10).

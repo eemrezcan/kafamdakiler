@@ -64,6 +64,34 @@ karar-veren: kullanici
 ```
 Sayfayı yenilemeden güncelleme gerekirse htmx eklenir, gerekmedikçe eklenmez.
 
+## k01 - Sayfaların sunucuda Razor Pages ile üretilmesi kısmen test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/SifreSayfalariTests.cs::OwnPassword_RuleBreakingAndMismatchedPasswords_ShowTurkishErrors
+kısmen: sınanmayan kısım şifre sayfası dışındaki sayfalardır; sayfa HTML'i sunucudan hazır gelir
+
+## k02 - Bootstrap ızgarası kodla uyumsuz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+uyumsuz: A-0005
+
+## k03 - htmx kuralı sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+testlenemez: htmx'in gerekip gerekmediği bir tasarım yargısıdır; koşul gerçekleşince eklenir, gerekmedikçe eklenmez, yokluğu tek başına bir davranış değildir
+
 ## g01 - Kapsam T01, T09, G09 ve G11 şartlarını karşılar
 ```yaml
 tur: g
@@ -99,7 +127,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-29
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 CDN ya da internet erişilemezse grafik de görünmez.
@@ -110,7 +138,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-29
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Şablon zaten Bootstrap ile geliyor.
@@ -122,4 +150,4 @@ durum: guncel
 tarih: 2026-10-29
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)

@@ -44,7 +44,7 @@ Dio apiDioOlustur({
 }
 
 /// One method per endpoint of the API contract
-/// (docs/planlar/aliskanlik-takibi.md).
+/// (docs-yerel/planlar/aliskanlik-takibi.md).
 class ApiService {
   ApiService(this._dio);
 
@@ -561,7 +561,7 @@ class ApiService {
     return GoogleEsitlemeOzeti.fromJson(yanit.data!);
   }
 
-  // ---- Day view, calendar and settings of the UI revision (K-0024, docs/planlar/ui-revizyon/sozlesme.md) ----
+  // ---- Day view, calendar and settings of the UI revision (K-0024, docs-yerel/planlar/ui-revizyon/sozlesme.md) ----
 
   /// `GET /api/gun/{tarih}`: [tarih] is `yyyy-MM-dd` or `bugun`.
   Future<GunGorunum> gunGorunumu(String tarih) async {

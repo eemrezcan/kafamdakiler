@@ -108,7 +108,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-26
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Şablonun hazır belge üreticisini söküp yerine eskisini koymak demek.
@@ -132,3 +132,51 @@ tarih: 2026-10-26
 dayanak: cikarim
 ```
 Kaybolan: T05 metnindeki "Swagger" kelimesiyle birebir eşleşme; gösterimde Scalar'ın aynı OpenAPI belgesini okuduğu söylenir.
+
+## k01 - OpenAPI belgesinin framework aracıyla üretilmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/ApiBelgesiAcikligiTests.cs::WhenTheSettingIsTrue_DocumentAndScalar_AreServed_AsOnTheServer
+test: backend.Tests/OpenApiUclariTests.cs::TheNewEndpointsAreInTheDocument
+
+## k02 - Scalar var, Swagger UI yok, test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: backend.Tests/ApiBelgesiAcikligiTests.cs::WhenTheSettingIsTrue_DocumentAndScalar_AreServed_AsOnTheServer
+test: backend.Tests/ApiBelgesiAcikligiTests.cs::EvenWhenOpen_ThereIsNoSwaggerUi_AndTheEndpointsStillAskForAToken
+
+## k03 - Belge Development dışında kapalıdır, test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: backend.Tests/ApiBelgesiAcikligiTests.cs::OutsideDevelopment_DocumentAndScalar_AreNotServed
+
+## k04 - Bearer güvenlik şeması belgede test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: backend.Tests/OpenApiUclariTests.cs::TheDocumentDeclaresTheBearerScheme_ForTheWholeApi
+
+## k05 - ApiBelgesi:Acik ayarı test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+test: backend.Tests/ApiBelgesiAcikligiTests.cs::WhenTheSettingIsTrue_DocumentAndScalar_AreServed_AsOnTheServer
+test: backend.Tests/ApiBelgesiAcikligiTests.cs::EvenWhenOpen_ThereIsNoSwaggerUi_AndTheEndpointsStillAskForAToken

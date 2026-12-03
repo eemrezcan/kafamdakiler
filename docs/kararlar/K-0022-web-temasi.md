@@ -14,6 +14,10 @@ Kapsamı bölündü, devamı K-0031, K-0032. Bu kayıtta kalan maddeler yerinde 
 
 2026-10-30, kullanıcı. Tema beyin temalıdır.
 
+### Yeniden açma koşulu
+
+Kapsamı bölündü: bu bölüm K-0032 kaydına taşındı.
+
 ## m01 - Açık ve koyu mod birlikte sunulur, varsayılan Sistem'dir
 ```yaml
 tur: m
@@ -44,6 +48,7 @@ tarih: 2026-10-30
 dayanak: kullanici
 kavramlar: [inter, instrument-serif, ibm-plex-mono, ofl]
 karar-veren: kullanici
+yerini-alan: K-0022/m08
 ```
 **Yazı:** başlıklar Instrument Serif (italik vurgu), metin Inter, etiket ve ölçüm yazıları IBM Plex Mono. Hepsi OFL lisanslı, yerel kopya (`wwwroot/fonts/`, lisans metinleriyle).
 
@@ -55,6 +60,7 @@ tarih: 2026-10-30
 dayanak: kullanici
 kavramlar: [logo, giriş-paneli, ikon]
 karar-veren: kullanici
+yerini-alan: K-0031/m01
 ```
 Kapsamı bölündü: bu madde K-0031/m01 olarak taşındı.
 
@@ -77,6 +83,7 @@ tarih: 2026-10-30
 dayanak: kullanici
 kavramlar: [nöron, aksiyon-potansiyeli, hareketi-azalt, css]
 karar-veren: kullanici
+yerini-alan: K-0032/m01
 ```
 Kapsamı bölündü: bu madde K-0032/m01 olarak taşındı.
 
@@ -168,6 +175,7 @@ tur: g
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: cikarim
+yerini-alan: K-0032/g01
 ```
 Kapsamı bölündü: bu madde K-0032/g01 olarak taşındı.
 
@@ -178,6 +186,7 @@ durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kaynak
 kavramlar: [claude-motion]
+yerini-alan: K-0032/g02
 ```
 Kapsamı bölündü: bu madde K-0032/g02 olarak taşındı.
 
@@ -187,7 +196,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kullanıcı "cırtlak" ve gerçekçi sahneyle uyumsuz buldu.
@@ -198,8 +207,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0031/r01
 ```
 Kapsamı bölündü: bu madde K-0031/r01 olarak taşındı.
 
@@ -209,8 +219,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0031/r02
 ```
 Kapsamı bölündü: bu madde K-0031/r02 olarak taşındı.
 
@@ -220,8 +231,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0031/r03
 ```
 Kapsamı bölündü: bu madde K-0031/r03 olarak taşındı.
 
@@ -231,8 +243,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0031/r04
 ```
 Kapsamı bölündü: bu madde K-0031/r04 olarak taşındı.
 
@@ -242,7 +255,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kullanıcı ayarlar alanında olmasını istedi.
@@ -253,8 +266,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0032/r01
 ```
 Kapsamı bölündü: bu madde K-0032/r01 olarak taşındı.
 
@@ -264,8 +278,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0032/r02
 ```
 Kapsamı bölündü: bu madde K-0032/r02 olarak taşındı.
 
@@ -277,6 +292,7 @@ tarih: 2026-10-30
 dayanak: kullanici
 yeniden-ac: "Animasyon telefonlarda takılırsa sahne sadeleştirilir."
 karar-veren: kullanici
+yerini-alan: K-0032/r03
 ```
 Kapsamı bölündü: bu madde K-0032/r03 olarak taşındı.
 
@@ -288,6 +304,7 @@ tarih: 2026-10-30
 dayanak: kullanici
 yeniden-ac: "Analiz ekranlarında zengin, sıralı geçişler gerekirse GSAP."
 karar-veren: kullanici
+yerini-alan: K-0032/r04
 ```
 Kapsamı bölündü: bu madde K-0032/r04 olarak taşındı.
 
@@ -297,8 +314,9 @@ tur: r
 durum: yerini-aldi
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
+yerini-alan: K-0032/r05
 ```
 Kapsamı bölündü: bu madde K-0032/r05 olarak taşındı.
 
@@ -308,20 +326,25 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kullanıcı mor-pembeyi seçti.
+
+## k01 - Görsel dilin sakin ve ince çizgili olması sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: görsel dil ('sakin', 'ince çizgili', 'gradyansız') öznel bir tasarım yargısıdır, ölçülebilir bir ölçüt yok
 
 ## b01 - Seçilenin bedeli belgede yazılmamış
 ```yaml
 tur: b
 durum: guncel
 tarih: 2026-10-30
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
-
-## Yeniden açma koşulu
-
-Kapsamı bölündü: bu bölüm K-0032 kaydına taşındı.
+Hata mesajı için ayrılan sabit alan kartı baştan biraz uzatır (alan başına yaklaşık bir satır boşluk); sinaps sahnesi hazır kütüphane değil, kendi yazdığımız küçük bir çizim döngüsüdür. Karşılaştırma tabloları çıkarımdır, seçimler kullanıcıdan (kullanıcı, sohbet, 2026-10-30).

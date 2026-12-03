@@ -80,6 +80,43 @@ Token, anahtar ve refresh token yönetimini yazmak gerekir; hata alanı geniş, 
 tur: b
 durum: guncel
 tarih: 2026-10-16
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Token biçimi JWT değil, opaktır (içi okunmaz); hazır uçların şekli sabittir. Karşılaştırma tablosu çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-10-16).
+
+## k01 - Web cookie girişi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/HesapGirisiTests.cs::WebSignIn_IsACookie_ThatOpensTheSahipsPages_AndAnonymousVisitorsAreSentToSignIn
+
+## k02 - Hazır uçlarla bearer girişi ve yenileme test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+test: backend.Tests/YonetimApiTests.cs::ClosingSessions_RefusesTheRefreshToken
+
+## k03 - Herkese açık register ucunun kapalılığı test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: backend.Tests/HesapGirisiTests.cs::PublicRegister_IsClosed_AndCreatesNoAccount
+
+## k04 - Seed hesapları ve şifrelerin ayardan gelmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: backend.Tests/HesapGirisiTests.cs::SeededAccounts_AreInTheirRoles_AndTakeThePasswordsOfTheSettings
+test: backend.Tests/HesapGirisiTests.cs::SeedWithAMissingPassword_StopsTheStartup

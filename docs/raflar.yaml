@@ -1,0 +1,28 @@
+# Belge rafları (tasarım kararı 11, 13). Motor rafları, önekleri ve boyut sınırlarını BURADAN okur; raf adı,
+# önek ya da sınır kodda yazmaz. Yeni raf = bu dosyaya bir giriş.
+#
+# tur: karar | gundem | uyumsuzluk | ders | rehber | plan
+#   karar, gundem, uyumsuzluk, ders: önek ister (dosya adı ÖNEK-NNNN-konu.md); rehber ve plan: konu.md
+# indeks: evet | hayir   arama indeksine girer mi (varsayılan: plan hayir, öbürleri evet)
+# donuk: evet | hayir    kabul edilen madde metni değişmez (varsayılan: karar evet)
+#
+# Bu dosyada ya da muaf.yaml dışında bir kuralı GEVŞETEN değişiklik (raf silmek, önek değiştirmek, sınır
+# yükseltmek) yalnız `kural-degisiklikleri` listesine eklenen YENİ bir güncel hükümle geçer (K1). Liste yalnız uzar.
+kok-dosyalari: [raflar.yaml, muaf.yaml, giris.md]
+kural-degisiklikleri: []
+sinirlar:
+  giris: {uyari: 8000, ret: 12000}
+  rehber: {uyari: 20000, ret: 40000}
+  rehber-bolum: {uyari: 3000, ret: 6000}
+  plan: {uyari: 20000, ret: 40000}
+plan-bekleme-gun: 14
+test-kokleri:
+  backend.Tests: csharp
+  mobile/test: dart
+raflar:
+  kararlar: {yol: kararlar, tur: karar, onek: K, indeks: evet, donuk: evet}
+  gundem: {yol: gundem, tur: gundem, onek: G, indeks: evet}
+  uyumsuzluk: {yol: uyumsuzluk, tur: uyumsuzluk, onek: A, indeks: evet}
+  dersler: {yol: dersler, tur: ders, onek: D, indeks: evet}
+  rehber: {yol: rehber, tur: rehber, indeks: evet}
+  planlar: {yol: planlar, tur: plan, indeks: hayir}

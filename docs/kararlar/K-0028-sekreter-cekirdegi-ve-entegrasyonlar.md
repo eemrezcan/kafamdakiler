@@ -23,6 +23,15 @@ karar-veren: kullanici
 ```
 Ek (2026-11-07): sekreter çekirdeği ve entegrasyonlar. Kullanıcı kararı. Ölçü değişti: uygulama yalnız ödev değil, kullanıcının gerçekten kullanacağı ikinci beyin, takip mekanizması ve onun adına iş hazırlayan sekreterdir. Benzer uygulama taramaları ve üç yeni araştırma (beyinde `projects/kafamdakiler/notlar/sekreter-entegrasyon-arastirmasi.md`) sonunda aşağıdaki maddeler belirlendi.
 
+## g01 - Kullanıcı uygulamanın gerçekten kullanacağı bir sekreter olmasını istedi
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-11-07
+dayanak: kullanici
+```
+Kullanıcı uygulamayı yalnız ödev için değil, gerçekte kullanacağı ikinci beyin, takip mekanizması ve gerekirse kendi yerine iş yapacak sekreter olarak istedi; ölçü bu yüzden "derse yetişir mi"den "gerçekten kullanılır mı"ya kaydı. Kaynak: kullanıcı, sohbet, 2026-11-07.
+
 ## m02 - Kat 1'e veri gösteren ana ekran widget'ı eklenir
 ```yaml
 tur: m
@@ -63,7 +72,7 @@ dayanak: kullanici
 kavramlar: [gmail, finans, ekstre, abonelik, taksit]
 karar-veren: kullanici
 ```
-Ek (2026-11-07): Kat 3'e eklenen: Google ve finans. Gmail'e salt okunur bağlantı; sunucu yalnız kullanıcının Gmail filtresiyle etiketlediği mailleri işler. Kredi kartı ekstresinden harcama satırları (uygulamanın veritabanı, K-0005), abonelik ve zam tespiti, taksit takibi, son ödeme hatırlatıcısı önerisi, aylık özetin beynin `finans/aylik/` alanına yazılması, mailden etkinlik ya da hatırlatıcı önerisi. Toplamları sunucu hesaplar; Claude yalnız kişisel bilgisi çıkarılmış özeti yorumlar.
+Ek (2026-11-07): Kat 3'e eklenen: Google ve finans. Gmail'e salt okunur bağlantı; sunucu yalnız kullanıcının Gmail filtresiyle etiketlediği mailleri işler. Kredi kartı ekstresinden harcama satırları (uygulamanın veritabanı, kafamdakiler:K-0005), abonelik ve zam tespiti, taksit takibi, son ödeme hatırlatıcısı önerisi, aylık özetin beynin `finans/aylik/` alanına yazılması, mailden etkinlik ya da hatırlatıcı önerisi. Toplamları sunucu hesaplar; Claude yalnız kişisel bilgisi çıkarılmış özeti yorumlar.
 
 ## m05 - Kat 4'e Google Drive ve mail yanıtı taslağı eklenir
 ```yaml
@@ -87,13 +96,79 @@ karar-veren: kullanici
 ```
 Ek (2026-11-07): Güvenlik kuralı: mail ve dış kaynaklı içerik Claude'a veri olarak gider; bu içeriği işleyen çağrıya araç verilmez, yalnız şemalı çıktı alınır; dış kaynaktan doğan her öneri izin kipinden bağımsız olarak Sor kipine düşer. Bu yüzden Gmail, onay kuyruğundan sonra gelir. Kişisel veri (kart numarası, IBAN, ad) Claude'a gitmez.
 
+## k01 - Ölçü değişikliği sınanamaz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+testlenemez: ürünün ölçüsü ve niyetidir (gerçekten kullanılacak ikinci beyin); ölçülebilir bir davranış yok
+
+## k02 - Veri gösteren ana ekran widget'ı henüz yok
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m02
+```
+testlenemez: henüz yazılmamış özellik: veri gösteren widget kodda yok, yalnız Yakala düğmeli widget var
+
+## k03 - Onay kuyruğu, izin kipi, brifing ve zaman çizelgesi kısmen test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: backend.Tests/EylemApiTests.cs::Suggestion_FollowsTheDecisionOrder
+test: backend.Tests/EylemApiTests.cs::FirstTime_WithoutAModeRow_AsksFirst
+test: backend.Tests/EylemApiTests.cs::Reject_WithNeverAgain_MakesTheKindYasak_ForGood
+test: backend.Tests/EylemApiTests.cs::ThreeRejectionsInARow_TakeKendinYapBackToSor
+test: backend.Tests/EylemApiTests.cs::Undo_ArchivesTheReminder_AndOnlyAnAppliedActionCanBeUndone
+test: backend.Tests/ZamanCizelgesiTests.cs::ItemsWithAnHour_AreInTheOrderOfTheClock_AndTheOnesWithoutAreApart
+kısmen: sınanmayan kısım bildirimden Onayla ve Reddet düğmeleri, brifingin günde tek bildirim ve kart sayısı, kart oyları, N gün taşınan görevin 'Bir gün'e düşmesi, sesten iş çıkarma, ısrarlı hatırlatmanın yeniden çalması ve sessiz modu delmesi; izin kipinin sırası (Yasak, dış kaynak, Kendin yap), ilk seferde sorma, kalıcı 'bir daha önerme', art arda üç redde Sor'a düşme, geri alma ve zaman çizelgesinin saat sırası sınanır
+
+## k04 - Gmail kapsamı kodla uyumsuz; finans henüz yok
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+uyumsuz: A-0006
+testlenemez: ekstreden finans takibi (harcama satırları, abonelik, taksit, aylık özet) henüz yazılmamış özelliktir; Gmail'in salt okunur olması hükmün ayrı bir kısmıdır ve bu kayıtta sınanmaz
+
+## k05 - Drive ve mail yanıtı taslağı henüz yok
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+testlenemez: henüz yazılmamış özellik: Google Drive bağlantısı ve mail yanıtı taslağı kodda yok (Kat 4)
+
+## k06 - Dış içerik veri olarak gider, araç verilmez, öneri Sor kipine düşer
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m06
+```
+test: backend.Tests/GmailTarayiciTests.cs::TheCallToClaude_CarriesTheSubjectSenderDateAndBody_AsDataBetweenDelimiters_AndTheImportantEventRule
+test: backend.Tests/ClaudeIstemcisiTests.cs::EveryCall_CarriesTheFixedFlags_AndNothingElse
+test: backend.Tests/GmailTarayiciTests.cs::ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNotApplied_EvenWhenTheKindIsSetToKendinYap
+test: backend.Tests/EylemApiTests.cs::Suggestion_FollowsTheDecisionOrder
+kısmen: sınanmayan kısım kişisel verinin (kart numarası, IBAN, ad) Claude'a gitmemesi
+testlenemez: kişisel veri süzgeci finans ve ekstre hattına aittir ve o hat henüz yazılmamış; Gmail taramasında gönderen adı ve gövde veri olarak Claude'a gider (test gövdeyi ve göndereni gösterir), kararın 'ad' ibaresinin Gmail'i kapsayıp kapsamadığı hükümden okunamıyor
+
 ## r01 - Banka entegrasyonu
 ```yaml
 tur: r
 durum: guncel
 tarih: 2026-10-15
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kişisel kullanıma göre ağır. Ek (2026-11-07): Banka entegrasyonu reddi yeniden açılmadı: o, bankanın API'sine bağlanmaktı; burada yalnız bankanın zaten mail attığı ekstre okunur.
@@ -104,6 +179,7 @@ tur: d
 durum: guncel
 tarih: 2026-11-07
 kavramlar: [özellik-havuzu]
+sahip: bilinmiyor (arandı, 2026-12-02)
 ```
 Ek (2026-11-07): Havuzda kalan: Türkçe doğal dille tarih, "Geçmişten bugün" kartı, hızlı ayar kutucuğu.
 
@@ -112,6 +188,6 @@ Ek (2026-11-07): Havuzda kalan: Türkçe doğal dille tarih, "Geçmişten bugün
 tur: b
 durum: guncel
 tarih: 2026-11-27
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
+Kat 2 büyür; eklerle ikinci gösterime hepsi yetişmeyebilir, gösterimde olmayan kısım sonra sürer. Önerinin eksisi çıkarımdır, seçim kullanıcıdan (kullanıcı, sohbet, 2026-11-07).

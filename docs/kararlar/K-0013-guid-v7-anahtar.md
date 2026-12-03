@@ -64,6 +64,44 @@ karar-veren: kullanici
 ```
 Tutarlılık için Identity tabloları da `Guid` anahtar kullanır (`IdentityUser<Guid>`, `IdentityRole<Guid>`).
 
+## k01 - Her tablonun anahtarının Guid v7 olması kodla uyumsuz
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+uyumsuz: A-0004
+
+## k02 - Telefonun çevrimdışı Id üretmesi test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m03
+```
+test: mobile/test/data/yakalama_kuyruk_test.dart::is written to the phone while offline and sent later with the same id
+test: mobile/test/data/hatirlatici_kuyruk_test.dart::added offline: shown at once with its computed moment, sent when the connection is back
+
+## k03 - Gelen Id'nin yeniden gönderimde kopya açmaması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m04
+```
+test: backend.Tests/HatirlaticiApiTests.cs::Post_SameClientId_ReturnsTheExistingRecord
+kısmen: sınanmayan kısım yalnız hatırlatıcı ucunun ikinci gönderimde 200 dönmesidir; yanıtın gövdesinin ilk kayıtla aynı olması ve öteki uçlar sınanmaz
+
+## k04 - Identity tablolarının Guid anahtarı derleyiciyle denetlenir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m05
+```
+testlenemez: anahtar türü derleme zamanında sabittir (AppDbContext IdentityDbContext<IdentityUser<Guid>, IdentityRole<Guid>, Guid> türünden türer); başka tür seçilirse proje derlenmez, ayrı bir çalışma zamanı davranışı yoktur
+
 ## g01 - Çevrimdışıyken telefon sunucudan Id alamaz, kendisi üretmelidir
 ```yaml
 tur: g

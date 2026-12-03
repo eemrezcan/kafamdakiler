@@ -12,6 +12,10 @@ tags: [karar]
 
 K-0022 kaydından bölündü (2026-11-27; 8'den fazla geçerli hükmü olan kayıt tek soruluk kayıtlara bölündü). Madde eşlemesi: K-0022/m06 → m01, K-0022/g04 → g01, K-0022/g05 → g02, K-0022/r07 → r01, K-0022/r08 → r02, K-0022/r09 → r03, K-0022/r10 → r04, K-0022/r11 → r05. Maddelerin metni ve tarihi değişmedi.
 
+### Yeniden açma koşulu
+
+Analiz ekranlarında zengin, sıralı geçişler gerekirse GSAP; animasyon telefonlarda takılırsa sahne sadeleştirilir.
+
 ## m01 - Giriş sayfasının arka planında Canvas ile canlı nöron sahnesi çalışır
 ```yaml
 tur: m
@@ -48,7 +52,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Kullanıcı daha gerçekçi bir şey istedi; nöron yapısına benzemiyordu.
@@ -59,7 +63,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Büyük paket, sinaps atımı hazır gelmiyor, üstüne yine kod gerekir.
@@ -92,7 +96,7 @@ tur: r
 durum: guncel
 tarih: 2026-10-30
 dayanak: kullanici
-yeniden-ac: "belgede yazılmamış"
+yeniden-ac: "bilinmiyor (arandı, 2026-12-02)"
 karar-veren: kullanici
 ```
 Nöronlar sabit kalır, atım ve etkileşim kısıtlı.
@@ -102,10 +106,6 @@ Nöronlar sabit kalır, atım ve etkileşim kısıtlı.
 tur: b
 durum: guncel
 tarih: 2026-11-27
-dayanak: bilinmiyor
+dayanak: cikarim
 ```
-Belgede yazılmamış.
-
-## Yeniden açma koşulu
-
-Analiz ekranlarında zengin, sıralı geçişler gerekirse GSAP; animasyon telefonlarda takılırsa sahne sadeleştirilir.
+Hazır kütüphane değil, kendi yazdığımız küçük bir çizim döngüsüdür; mikroskop görünümü (derinlik katmanları, ışıma) düz hücre çiziminden biraz daha ağırdır. Karşılaştırma tabloları çıkarımdır; Canvas yolu kullanıcıdan onaylandı, görünüm seçimi kullanıcı tarafından yaratıcılığa bırakıldı (kullanıcı, sohbet, 2026-10-30).

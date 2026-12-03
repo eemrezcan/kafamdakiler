@@ -11,6 +11,8 @@ ornek-beyin/
 .ornek-beyin-calisma/
 .dosyalar/
 docs/
+docs-yerel/
+tools/
 deploy/
 *.md
 .env

@@ -56,4 +56,13 @@ durum: guncel
 tarih: 2026-10-15
 dayanak: bilinmiyor
 ```
-Belgede yazılmamış.
+bilinmiyor (arandı, 2026-12-02)
+
+## k01 - PostgreSQL üzerinde çalışması test edilir
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-02
+ilgili: m01
+```
+test: backend.Tests/VeritabaniSaglayiciTests.cs::TheAppsDbContext_RunsOnPostgreSql_ThroughNpgsql
