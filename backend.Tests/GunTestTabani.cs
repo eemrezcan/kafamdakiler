@@ -1,6 +1,7 @@
 using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
@@ -53,6 +54,26 @@ public abstract class GunTestTabani(UygulamaFabrikasi uygulama) : TakvimTestTaba
         db.Hatirlaticilar.Add(h);
         await db.SaveChangesAsync(Ct);
         return h;
+    }
+
+    // A to-do of the app, written straight into the database (what the day view lists).
+    protected async Task<Yapilacak> YapilacakEkleAsync(
+        string baslik, DateOnly? gun = null, int? tahmin = null, string? gorev = null, int sira = 0, TimeOnly? saat = null, YapilacakDurumu durum = YapilacakDurumu.Acik)
+    {
+        var y = new Yapilacak
+        {
+            Baslik = baslik, Gun = gun ?? BugunGunu, TahminDk = tahmin, TahminKimden = tahmin is null ? null : TahminKimden.Kisi, GorevKimligi = gorev, Sira = sira, Saat = saat, Durum = durum,
+        };
+        await using var db = YeniDb();
+        db.Yapilacaklar.Add(y);
+        await db.SaveChangesAsync(Ct);
+        return y;
+    }
+
+    protected async Task<Yapilacak> YapilacakOkuAsync(Guid id)
+    {
+        await using var db = YeniDb();
+        return await db.Yapilacaklar.AsNoTracking().SingleAsync(y => y.Id == id, Ct);
     }
 
     protected async Task<Hatirlatici> HatirlaticiOkuAsync(Guid id)
