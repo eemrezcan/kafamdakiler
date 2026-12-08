@@ -213,7 +213,7 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     }
 
     [Fact]
-    public async Task Takvim_WithNoBrain_StillShowsRemindersAndEvents_AndSaysThePlanIsMissing()
+    public async Task Takvim_WithNoBrain_StillShowsRemindersAndEvents_WithoutAWarning()
     {
         await GunTemizleAsync();
         await EtkinlikEkleAsync("Dişçi", IstAn(2026, 11, 9, 10), IstAn(2026, 11, 9, 11));
@@ -223,7 +223,7 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
 
         var metin = Metin(await HamAsync(tarayici, "/Takvim"));
 
-        Assert.Contains("beyin ayarlı değil", metin);
+        Assert.DoesNotContain("beyin ayarlı değil", metin);
         Assert.Contains("Dişçi", metin);
     }
 

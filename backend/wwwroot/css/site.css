@@ -4589,3 +4589,187 @@ button.kd-yaptim:focus-visible {
 .kd-asistan-kolon > :not(.kd-page-head) {
   max-width: 760px;
 }
+
+/* Bugün and Takvim, rebuilt on the app's own to-dos (K-0040): priority stripe, the form's fields, the weight of the day, the hour-by-hour view. */
+
+/* The left stripe of a to-do or task is its priority: high red, low grey; normal keeps the hue of its kind. */
+.kd-satir.kd-oncelik-yuksek { --kd-hue: var(--kd-danger); }
+.kd-satir.kd-oncelik-dusuk { --kd-hue: var(--kd-text-muted); }
+
+.kd-oge-oncelik { font-weight: 600; }
+.kd-oge-oncelik--yuksek { color: var(--kd-danger); }
+.kd-oge-oncelik--dusuk { color: var(--kd-text-muted); }
+
+.kd-satir.is-surukleniyor { opacity: 0.45; }
+.kd-gun-liste [data-kd-surukle="true"] { cursor: grab; }
+
+/* The fields of the new-item and edit forms: a grid that falls to one column on a phone. */
+.kd-alan-izgara {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.kd-alan-izgara .kd-alan-genis { grid-column: 1 / -1; }
+
+@media (max-width: 575.98px) {
+  .kd-alan-izgara { grid-template-columns: minmax(0, 1fr); }
+}
+
+.kd-sure-dugmeleri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.kd-sure-dugmeleri .kd-filter-chip { min-height: 2.25rem; cursor: pointer; }
+
+.kd-form-hata {
+  margin: 0 0 0.6rem;
+  color: var(--kd-danger);
+  font-size: 0.9rem;
+}
+
+.kd-form-hata[hidden] { display: none; }
+
+[aria-invalid="true"] { border-color: var(--kd-danger) !important; }
+
+.kd-gercek-sure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+/* The weight of the day: the word, the bar, what to do about a full day. */
+.kd-yuk-durum { font-size: 0.9rem; }
+.kd-yuk-durum.is-asim { color: var(--kd-danger); }
+.kd-yuk-durum.is-az { color: var(--kd-hue-amber); }
+.kd-yuk-durum.is-sigiyor { color: var(--kd-ok); }
+
+.kd-yuk-eylem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.kd-devret-panel { flex: 1 1 100%; }
+.kd-devret-panel > summary { display: inline-flex; cursor: pointer; list-style: none; }
+.kd-devret-panel > summary::-webkit-details-marker { display: none; }
+
+.kd-devret-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--kd-line);
+}
+
+/* A short message in the corner (gun.js). */
+.kd-gun-toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1080;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--kd-line-strong);
+  border-radius: 0.6rem;
+  background: var(--kd-surface-solid);
+  color: var(--kd-text);
+  box-shadow: var(--kd-shadow);
+  transition: opacity 0.4s ease;
+}
+
+.kd-gun-toast.is-hata { border-color: var(--kd-danger); color: var(--kd-danger); }
+.kd-gun-toast.is-gizli { opacity: 0; }
+
+/* Takvim: the week/month switch, the week's days, the Google warning. */
+.kd-mod-secici { display: inline-flex; gap: 0.25rem; }
+.kd-secili-baslik { margin-top: 0.5rem; }
+
+.kd-hafta .kd-ay-izgara { gap: 0.4rem; }
+.kd-hafta .kd-ay-gun { align-items: flex-start; min-height: 6.5rem; padding: 0.5rem 0.45rem; }
+.kd-hafta .kd-ay-gun.is-secili { background: rgba(var(--kd-violet-rgb), 0.1); }
+
+.kd-ay-sayilar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  font-size: 0.72rem;
+  color: var(--kd-text-muted);
+  text-align: left;
+}
+
+.kd-ay-asim { color: var(--kd-danger); font-weight: 600; }
+
+@media (max-width: 575.98px) {
+  .kd-hafta .kd-ay-gun { min-height: 5.25rem; padding: 0.35rem 0.2rem; }
+  .kd-ay-sayilar { font-size: 0.64rem; }
+}
+
+.kd-google-uyari {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.kd-google-form { margin: 0; }
+
+/* The hour-by-hour view (FullCalendar timeGrid): the library draws it, these lines paint it in the app's colours. */
+.kd-saatsaat-kutu > summary { cursor: pointer; }
+
+.kd-saatsaat-tepsi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.kd-saatsaat-cip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px dashed var(--kd-violet);
+  border-radius: 999px;
+  background: rgba(var(--kd-violet-rgb), 0.08);
+  font-size: 0.85rem;
+  cursor: grab;
+  touch-action: none;
+}
+
+.kd-fc {
+  --fc-border-color: var(--kd-line);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: rgba(var(--kd-violet-rgb), 0.06);
+  --fc-now-indicator-color: var(--kd-danger);
+  --fc-event-text-color: #fff;
+  font-size: 0.82rem;
+  color: var(--kd-text);
+}
+
+.kd-fc .fc-timegrid-slot-label,
+.kd-fc .fc-timegrid-axis,
+.kd-fc .fc-col-header-cell { color: var(--kd-text-muted); }
+.kd-fc .fc-col-header { display: none; }
+.kd-fc .fc-scrollgrid { border-radius: 0.5rem; overflow: hidden; }
+.kd-fc .fc-event { border-radius: 0.35rem; border-width: 0; cursor: default; }
+.kd-fc .fc-event-main { padding: 0.1rem 0.3rem; overflow: hidden; }
+.kd-fc .fc-event.fc-event-draggable { cursor: grab; }
+.kd-fc .fc-event.kd-fc-plan { --fc-event-bg-color: var(--kd-violet); --fc-event-border-color: var(--kd-violet); }
+.kd-fc .fc-event.kd-fc-plan.kd-fc-yuksek { --fc-event-bg-color: #b5361f; --fc-event-border-color: #b5361f; }
+.kd-fc .fc-event.kd-fc-plan.kd-fc-dusuk { --fc-event-bg-color: #6d6876; --fc-event-border-color: #6d6876; }
+.kd-fc .fc-event.kd-fc-etkinlik { --fc-event-bg-color: #1f7f7a; --fc-event-border-color: #1f7f7a; }
+.kd-fc .fc-event.kd-fc-hatirlatici { --fc-event-bg-color: #a8681a; --fc-event-border-color: #a8681a; }
+.kd-fc .fc-event.kd-fc-gorev { --fc-event-bg-color: #2f62b5; --fc-event-border-color: #2f62b5; }
+.kd-fc .fc-event.kd-fc-yapildi { opacity: 0.5; text-decoration: line-through; }
+.kd-fc .fc-event.kd-fc-tahminsiz { background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, 0.18) 6px 12px); }

@@ -1,0 +1,85 @@
+@using System.Text.Json
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Yapilacaklar
+@model SaatSaatModeli
+@* The hour-by-hour view of one day (FullCalendar timeGrid, wwwroot/lib): what has an hour as a block as long as its estimate (an event, as long as
+   it is). A to-do's block moves (the hour changes) and stretches (the estimate changes); a to-do without an hour is dragged from the tray onto
+   the grid and takes the hour it lands on; Google events and reminders stay where they are. The calls go to the page's own handlers
+   (handler=Saat, with the antiforgery header); gun-saat.js reloads the page after one, so the list and the weight of the day follow. *@
+@{
+    var g = Model.Gorunum;
+    var t = Model.Gun.ToString("yyyy-MM-dd");
+    var yaz = Model.Yazilabilir;
+    static string Bitis(string saat, int dk)
+    {
+        var bas = TimeOnly.ParseExact(saat, "HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        var bit = bas.AddMinutes(dk);
+        // A block never runs past midnight (the grid is one day).
+        return bit < bas ? "24:00" : bit.ToString("HH:mm");
+    }
+    var olaylar = new List<object>();
+    foreach (var o in g.Ogeler)
+    {
+        if (o.Tur == YapilacakTuru.Etkinlik && o.TumGun)
+        {
+            olaylar.Add(new { id = o.Kimlik, title = o.Baslik, start = t, allDay = true, editable = false, classNames = new[] { "kd-fc-etkinlik" } });
+            continue;
+        }
+        if (o.Saat is null || o.TumGun)
+            continue;
+
+        var plan = o.Tur == YapilacakTuru.Plan;
+        var yapildi = o.Durum == YapilacakDurumu.Yapildi;
+        var sure = o.Tur switch
+        {
+            YapilacakTuru.Etkinlik when o.BitisSaati is not null => 0,
+            YapilacakTuru.Plan => o.TahminDk ?? 30,
+            _ => 15,
+        };
+        var bitis = o.Tur == YapilacakTuru.Etkinlik && o.BitisSaati is not null ? o.BitisSaati : Bitis(o.Saat, Math.Max(sure, 15));
+        var siniflar = new List<string> { o.Tur switch { YapilacakTuru.Plan => "kd-fc-plan", YapilacakTuru.Etkinlik => "kd-fc-etkinlik", YapilacakTuru.Hatirlatici => "kd-fc-hatirlatici", _ => "kd-fc-gorev" } };
+        if (plan && o.Oncelik is "yuksek" or "dusuk")
+            siniflar.Add("kd-fc-" + o.Oncelik);
+        if (yapildi)
+            siniflar.Add("kd-fc-yapildi");
+        if (plan && o.TahminDk is null)
+            siniflar.Add("kd-fc-tahminsiz");
+        olaylar.Add(new
+        {
+            id = o.Kimlik, title = o.Baslik, start = $"{t}T{o.Saat}:00", end = bitis == "24:00" ? $"{Model.Gun.AddDays(1):yyyy-MM-dd}T00:00:00" : $"{t}T{bitis}:00",
+            editable = yaz && plan && !yapildi, classNames = siniflar,
+        });
+    }
+
+    var tepsi = g.Ogeler.Where(o => o is { Tur: YapilacakTuru.Plan, Durum: YapilacakDurumu.Acik, Saat: null }).ToList();
+    var veri = JsonSerializer.Serialize(new { gun = t, olaylar }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+}
+<section class="kd-blok kd-saatsaat" aria-labelledby="saatsaat-baslik-@Model.Gun.DayNumber" data-kd-saatsaat data-kd-gun="@t" data-kd-yazilabilir="@(yaz ? "true" : "false")"
+         data-kd-adres="@Model.SayfaAdresi">
+    <details class="kd-saatsaat-kutu" open>
+        <summary class="kd-eyebrow kd-section-title" id="saatsaat-baslik-@Model.Gun.DayNumber">Saat saat</summary>
+        @Html.AntiForgeryToken()
+        @if (tepsi.Count > 0 && yaz)
+        {
+            <div class="kd-saatsaat-tepsi" data-kd-tepsi aria-label="Saati olmayan yapılacaklar">
+                <span class="kd-muted">Saati olmayanlar: çizelgeye sürükle, bıraktığın saati alır.</span>
+                @foreach (var o in tepsi)
+                {
+                    <span class="kd-saatsaat-cip" data-kd-cip="@o.Kimlik" data-baslik="@o.Baslik" data-sure="@(o.TahminDk ?? 30)" tabindex="0">@o.Baslik@(o.TahminDk is { } dk ? $" · {dk} dk" : "")</span>
+                }
+            </div>
+        }
+        <div class="kd-fc" data-kd-fc></div>
+        <p class="kd-footnote">
+            @if (yaz)
+            {
+                <text>Yapılacağın bloğunu sürükleyince saati, alt ucundan çekince süre tahmini değişir (dokunmatikte biraz basılı tut). Etkinlikler ve hatırlatıcılar sabittir.</text>
+            }
+            else
+            {
+                <text>Bu gün kapandı; çizelge yalnız okunur.</text>
+            }
+        </p>
+        <script type="application/json" data-kd-fc-veri>@Html.Raw(veri.Replace("<", "\\u003c"))</script>
+    </details>
+</section>

@@ -8,12 +8,20 @@
     ViewData["Title"] = "Takvim";
     var tr = new CultureInfo("tr-TR");
     var donus = Model.SeciliAdres;
-    var onceki = Model.AyBasi.AddMonths(-1);
-    var sonraki = Model.AyBasi.AddMonths(1);
     var gunler = Model.Gunler.ToDictionary(g => g.Tarih);
     var haftaGunleri = new[] { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" };
     var haftaSayisi = (Model.AralikVar ? Model.Gunler.Count : 0) / 7;
     var seciliGorunum = Model.SeciliGun;
+    // The navigator goes by the month, or by the week in the week view.
+    var onceki = Model.Haftalik ? Model.Secili.AddDays(-7) : Model.AyBasi.AddMonths(-1);
+    var sonraki = Model.Haftalik ? Model.Secili.AddDays(7) : Model.AyBasi.AddMonths(1);
+    var oncekiAdres = Model.Haftalik ? Model.GunAdresi(onceki) : Model.Adres(onceki, onceki);
+    var sonrakiAdres = Model.Haftalik ? Model.GunAdresi(sonraki) : Model.Adres(sonraki, sonraki);
+    var baslik = Model.Haftalik
+        ? $"{Model.IlkGun.ToString("d MMM", tr)} – {Model.IlkGun.AddDays(6).ToString("d MMM yyyy", tr)}"
+        : Kafamdakiler.Pages.GunMetinleri.AyBasligi(Model.AyBasi);
+    var google = seciliGorunum?.Kaynaklar.Google;
+    var takvimAdresi = "/Takvim";
 }
 
 <div class="kd-page-head kd-rise kd-c-teal">
@@ -21,20 +29,34 @@
         <p class="kd-eyebrow">Planla</p>
         <h1 class="kd-page-title">Takvim</h1>
     </div>
-    <nav class="kd-gun-nav" aria-label="Ay gezinmesi">
-        <a class="kd-icon-btn" href="@Model.Adres(onceki, onceki)" aria-label="Önceki ay" title="Önceki ay">
+    <nav class="kd-gun-nav" aria-label="@(Model.Haftalik ? "Hafta" : "Ay") gezinmesi">
+        <a class="kd-icon-btn" href="@oncekiAdres" aria-label="@(Model.Haftalik ? "Önceki hafta" : "Önceki ay")" title="@(Model.Haftalik ? "Önceki hafta" : "Önceki ay")">
             <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
         </a>
-        <span class="kd-gun-nav-etiket">@Kafamdakiler.Pages.GunMetinleri.AyBasligi(Model.AyBasi)</span>
-        <a class="kd-icon-btn" href="@Model.Adres(sonraki, sonraki)" aria-label="Sonraki ay" title="Sonraki ay">
+        <span class="kd-gun-nav-etiket">@baslik</span>
+        <a class="kd-icon-btn" href="@sonrakiAdres" aria-label="@(Model.Haftalik ? "Sonraki hafta" : "Sonraki ay")" title="@(Model.Haftalik ? "Sonraki hafta" : "Sonraki ay")">
             <svg class="kd-icon kd-icon--sag" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
         </a>
         @if (Model.Secili != Model.Bugun)
         {
-            <a class="kd-filter-chip" href="@Model.Adres(new DateOnly(Model.Bugun.Year, Model.Bugun.Month, 1), Model.Bugun)">Bugün</a>
+            <a class="kd-filter-chip" href="@Model.GunAdresi(Model.Bugun)">Bugün</a>
         }
+        <span class="kd-mod-secici" role="group" aria-label="Görünüm">
+            <a class="kd-filter-chip @(Model.Haftalik ? "is-active" : "")" href="@Model.Adres(Model.AyBasi, Model.Secili, "hafta")" aria-current="@(Model.Haftalik ? "true" : null)">Hafta</a>
+            <a class="kd-filter-chip @(Model.Haftalik ? "" : "is-active")" href="@Model.Adres(Model.AyBasi, Model.Secili, "ay")" aria-current="@(Model.Haftalik ? null : "true")">Ay</a>
+        </span>
     </nav>
 </div>
+
+@if (google is "yenidenBaglan" or "bagliDegil")
+{
+    <div class="kd-gun-uyari kd-google-uyari" role="alert">
+        <span>@Kafamdakiler.Pages.GunMetinleri.GoogleNotu(google)</span>
+        <form method="post" asp-page="/Yonetim/Index" asp-page-handler="GoogleBagla" class="kd-google-form">
+            <button type="submit" class="btn btn-primary btn-sm">@(google == "yenidenBaglan" ? "Yeniden bağlan" : "Google'a bağlan")</button>
+        </form>
+    </div>
+}
 
 @if (Model.YazmaHatasi is not null)
 {
@@ -43,10 +65,10 @@
 
 <div class="kd-takvim">
     <div class="kd-takvim-ana">
-        <section class="kd-blok kd-ay" aria-label="@Kafamdakiler.Pages.GunMetinleri.AyBasligi(Model.AyBasi)">
+        <section class="kd-blok kd-ay @(Model.Haftalik ? "kd-hafta" : "")" aria-label="@baslik">
             @if (!Model.AralikVar)
             {
-                <p class="kd-muted">Ayın özeti şu an hazırlanamadı; seçili günün listesi aşağıda.</p>
+                <p class="kd-muted">Özet şu an hazırlanamadı; seçili günün listesi aşağıda.</p>
             }
             else
             {
@@ -59,14 +81,14 @@
                     {
                         var gun = Model.IlkGun.AddDays(i);
                         gunler.TryGetValue(gun, out var kayit);
-                        var disinda = gun.Month != Model.AyBasi.Month;
+                        var disinda = !Model.Haftalik && gun.Month != Model.AyBasi.Month;
                         var sayilar = kayit?.Sayilar;
                         var toplam = sayilar is null ? 0 : sayilar.Plan + sayilar.Gorev + sayilar.Hatirlatici + sayilar.Etkinlik;
                         var siniflar = "kd-ay-gun" + (disinda ? " is-disinda" : "") + (gun == Model.Bugun ? " is-bugun" : "") + (gun == Model.Secili ? " is-secili" : "");
                         var etiket = $"{Kafamdakiler.Pages.GunMetinleri.GunEtiketi(gun)}" + (toplam > 0
-                            ? $": {sayilar!.Plan} plan, {sayilar.Gorev} görev, {sayilar.Hatirlatici} hatırlatıcı, {sayilar.Etkinlik} etkinlik"
+                            ? $": {sayilar!.Plan} yapılacak, {sayilar.Gorev} görev, {sayilar.Hatirlatici} hatırlatıcı, {sayilar.Etkinlik} etkinlik"
                             : "") + (kayit?.YukAsimi == true ? ", gün sığmıyor" : "");
-                        <a class="@siniflar" href="@Model.Adres(new DateOnly(gun.Year, gun.Month, 1), gun)" role="gridcell" aria-label="@etiket"
+                        <a class="@siniflar" href="@Model.GunAdresi(gun)" role="gridcell" aria-label="@etiket"
                            aria-current="@(gun == Model.Secili ? "date" : null)">
                             <span class="kd-ay-sayi">@gun.Day</span>
                             <span class="kd-ay-noktalar" aria-hidden="true">
@@ -76,11 +98,22 @@
                                 @if (sayilar is { Etkinlik: > 0 }) { <i class="kd-nokta kd-nokta--etkinlik"></i> }
                                 @if (kayit?.YukAsimi == true) { <i class="kd-nokta kd-nokta--asim"></i> }
                             </span>
+                            @if (Model.Haftalik)
+                            {
+                                <span class="kd-ay-sayilar">
+                                    @if (toplam == 0) { <span>Boş</span> }
+                                    @if (sayilar is { Plan: > 0 }) { <span>@sayilar.Plan yapılacak</span> }
+                                    @if (sayilar is { Gorev: > 0 }) { <span>@sayilar.Gorev görev</span> }
+                                    @if (sayilar is { Hatirlatici: > 0 }) { <span>@sayilar.Hatirlatici hatırlatıcı</span> }
+                                    @if (sayilar is { Etkinlik: > 0 }) { <span>@sayilar.Etkinlik etkinlik</span> }
+                                    @if (kayit?.YukAsimi == true) { <span class="kd-ay-asim">Sığmıyor</span> }
+                                </span>
+                            }
                         </a>
                     }
                 </div>
                 <p class="kd-footnote kd-ay-aciklama">
-                    <span><i class="kd-nokta kd-nokta--plan"></i> plan</span>
+                    <span><i class="kd-nokta kd-nokta--plan"></i> yapılacak</span>
                     <span><i class="kd-nokta kd-nokta--gorev"></i> görev</span>
                     <span><i class="kd-nokta kd-nokta--hatirlatici"></i> hatırlatıcı</span>
                     <span><i class="kd-nokta kd-nokta--etkinlik"></i> etkinlik</span>
@@ -89,14 +122,8 @@
             }
         </section>
 
-        <section class="kd-blok" aria-labelledby="secili-baslik">
-            <h2 class="kd-eyebrow kd-section-title" id="secili-baslik">
-                @BeyinGorunum.GunBasligi(Model.Secili)
-                @if (seciliGorunum is not null)
-                {
-                    <span>@seciliGorunum.Ogeler.Count</span>
-                }
-            </h2>
+        <section aria-labelledby="secili-baslik">
+            <h2 class="kd-eyebrow kd-section-title kd-secili-baslik" id="secili-baslik">@BeyinGorunum.GunBasligi(Model.Secili)</h2>
             <p class="kd-footnote"><a asp-page="/Index" asp-route-tarih="@(Model.Secili == Model.Bugun ? null : Model.Secili.ToString("yyyy-MM-dd"))">Günün sayfasını aç</a></p>
             @if (seciliGorunum is null)
             {
@@ -106,35 +133,12 @@
             }
             else
             {
-                @if (seciliGorunum.Kaynaklar.Plan == "yok")
+                @if (seciliGorunum.Kaynaklar.Plan == "okunamadi")
                 {
-                    <div class="kd-gun-uyari" role="status">Bu makinede beyin ayarlı değil; planı gösterilemiyor. Hatırlatıcılar ve etkinlikler yine burada.</div>
-                }
-                else if (seciliGorunum.Kaynaklar.Plan == "okunamadi")
-                {
-                    <div class="kd-gun-uyari" role="status">Günün planı beyinden okunamadı; liste eksik olabilir.</div>
+                    <div class="kd-gun-uyari" role="status">Beyindeki görevler şu an okunamadı; görev satırları eksik olabilir.</div>
                 }
 
-                @if (Kafamdakiler.Pages.GunMetinleri.GoogleNotu(seciliGorunum.Kaynaklar.Google) is { } googleNotu)
-                {
-                    <p class="kd-muted">@googleNotu <a asp-page="/Yonetim/Index">Yönetim</a></p>
-                }
-
-                @if (seciliGorunum.Ogeler.Count == 0)
-                {
-                    <div class="kd-empty kd-empty--small">
-                        <p class="kd-empty-title">Bu gün için bir şey yok.</p>
-                    </div>
-                }
-                @if (seciliGorunum.Ogeler.Count > 0)
-                {
-                    <div class="kd-gun-liste">
-                        @foreach (var oge in seciliGorunum.Ogeler)
-                        {
-                            <partial name="_GunSatiri" model="new GunSatiriModeli(oge, Model.Secili, donus, !seciliGorunum.Kapandi, Model.ProjeAdlari)" />
-                        }
-                    </div>
-                }
+                <partial name="_GunListesi" model="new GunListesiModeli(seciliGorunum, Model.Secili, donus, !seciliGorunum.Kapandi, Model.ProjeAdlari)" />
 
                 @if (seciliGorunum.Kapandi)
                 {
@@ -145,11 +149,17 @@
     </div>
 
     <div class="kd-takvim-yan">
+        @if (seciliGorunum is not null)
+        {
+            <partial name="_GunOzeti" model="new GunOzetiModeli(seciliGorunum, Model.Secili, Model.Secili == Model.Bugun, donus, Model.GunAdresi(Model.Secili.AddDays(1)))" />
+            <partial name="_SaatSaat" model="new SaatSaatModeli(seciliGorunum, Model.Secili, donus, !seciliGorunum.Kapandi, takvimAdresi)" />
+        }
+
         @if (seciliGorunum is null or { Kapandi: false })
         {
             <section class="kd-blok" aria-labelledby="yeni-baslik">
                 <h2 class="kd-eyebrow kd-section-title" id="yeni-baslik">+ Yeni yapılacak <span>@Model.Secili.ToString("d MMM", tr)</span></h2>
-                <partial name="_YeniOge" model="new YeniOgeModeli(Model.Secili, donus)" />
+                <partial name="_YeniOge" model="new YeniOgeModeli(Model.Secili, donus, Model.AcikGorevler)" />
             </section>
         }
 
@@ -169,7 +179,7 @@
                     @foreach (var oge in Model.Yaklasan)
                     {
                         var hedef = oge.Tarih;
-                        <a class="kd-bugun-satir" href="@Model.Adres(new DateOnly(hedef.Year, hedef.Month, 1), hedef)">
+                        <a class="kd-bugun-satir" href="@Model.GunAdresi(hedef)">
                             <span>@oge.Baslik</span>
                             <small>@hedef.ToString("d MMM ddd", tr)@(oge.Saat is { } sa ? " · " + sa : "") · @Kafamdakiler.Pages.GunMetinleri.TurAdi(oge.Tur)</small>
                         </a>
@@ -185,5 +195,9 @@
 </div>
 
 @section Scripts {
+    <script src="~/lib/sortablejs-1.15.7/Sortable.min.js"></script>
+    <script src="~/lib/fullcalendar-6.1.22/index.global.min.js"></script>
+    <script src="~/lib/fullcalendar-6.1.22/tr.global.min.js"></script>
     <script src="~/js/gun.js" asp-append-version="true"></script>
+    <script src="~/js/gun-saat.js" asp-append-version="true"></script>
 }
