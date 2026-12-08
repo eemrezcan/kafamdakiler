@@ -17,7 +17,7 @@ class GonderilemeyenKayit {
   final String hata;
 }
 
-/// A sent write the server accepted without a clear "done" (202), or a split that stopped half way (207): the note to read.
+/// a sent write the server accepted without a clear "done" (202): the note to read.
 class UyariKaydi {
   const UyariKaydi({required this.id, required this.baslik, required this.metin});
 
@@ -76,13 +76,13 @@ class ProfilViewModel extends ChangeNotifier {
       BekleyenTur.eylemUygula => 'Onay kuyruğu: uygulama',
       BekleyenTur.eylemReddet => 'Onay kuyruğu: reddetme',
       BekleyenTur.eylemGeriAl => 'Onay kuyruğu: geri alma',
-      BekleyenTur.beyinMaddeEkle => 'Gün planı: madde ekleme (${b.tarih})',
-      BekleyenTur.beyinMaddeIsaretle => 'Gün planı: madde işaretleme (${b.tarih})',
-      BekleyenTur.beyinMaddeDevret => 'Gün planı: madde devretme (${b.tarih})',
-      BekleyenTur.beyinMaddeNot => 'Gün planı: madde notu (${b.tarih})',
+      BekleyenTur.eskiMaddeEkle ||
+      BekleyenTur.eskiMaddeIsaretle ||
+      BekleyenTur.eskiMaddeDevret ||
+      BekleyenTur.eskiMaddeNot ||
+      BekleyenTur.eskiGunlereBol => 'Eski gün planı yazısı',
       BekleyenTur.beyinGorevEkle => 'Görev: ekleme',
       BekleyenTur.beyinGorevBitir => 'Görev: bitirme',
-      BekleyenTur.beyinGunlereBol => 'Görev: günlere bölme',
       BekleyenTur.gelenIsle => 'Gelen kutusu: yerleştirme',
       BekleyenTur.gelenSil => 'Gelen kutusu: silme',
       BekleyenTur.gunYaptim => 'Yapılacak: yaptım (${b.tarih})',
@@ -92,6 +92,11 @@ class ProfilViewModel extends ChangeNotifier {
       BekleyenTur.dundenBirak => 'Dünden kalan: bırakma',
       BekleyenTur.ayarGunYaz => 'Gün kapasitesi ayarı',
       BekleyenTur.gunDevret => 'Yapılacak: devretme (${b.tarih})',
+      BekleyenTur.gunOgeDuzenle => 'Yapılacak: düzenleme (${b.tarih})',
+      BekleyenTur.gunOgeSil => 'Yapılacak: silme (${b.tarih})',
+      BekleyenTur.gunBugunCek => 'Yapılacak: görevi bugüne çekme (${b.tarih})',
+      BekleyenTur.gunDundenAl => 'Dünden kalan: bugüne alma',
+      BekleyenTur.gunSira => 'Yapılacak: sıra (${b.tarih})',
       BekleyenTur.asistanGirdi => 'Asistan: girdi',
       BekleyenTur.asistanCevap => 'Asistan: soruya cevap',
       BekleyenTur.bildirimOkundu => 'Bildirim: okundu işareti',

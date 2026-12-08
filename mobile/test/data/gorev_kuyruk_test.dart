@@ -21,25 +21,22 @@ void main() {
     setUp(() => ortam = TestOrtami());
     tearDown(() async => ortam.kapat());
 
-    test('added, finished and split offline: queued in order and sent later, each with its entry id as the Idempotency-Key', () async {
+    test('added and finished offline: queued in order and sent later, each with its entry id as the Idempotency-Key', () async {
       ortam.api.cevrimdisi = true;
 
       await ortam.gunPlani.gorevEkle(baslik: '  Yeni görev ', proje: 'kitap-kulubu', bitis: DateTime.utc(2026, 12, 1));
       await ortam.gunPlani.gorevBitir('uye-girisi');
-      await ortam.gunPlani.gunlereBol('uye-girisi', gunSayisi: 3, baslangic: sabitBugun);
       final kuyruk = await ortam.esitleyici.bekleyenler();
-      expect(kuyruk.map((b) => b.tur), [BekleyenTur.beyinGorevEkle, BekleyenTur.beyinGorevBitir, BekleyenTur.beyinGunlereBol]);
+      expect(kuyruk.map((b) => b.tur), [BekleyenTur.beyinGorevEkle, BekleyenTur.beyinGorevBitir]);
 
       ortam.api.cevrimdisi = false;
-      expect(await ortam.esitleyici.gonder(), 3);
+      expect(await ortam.esitleyici.gonder(), 2);
 
       expect(ortam.api.beyinYazimlari.map((y) => y.yol), [
         '/api/beyin/gorevler',
         '/api/beyin/gorevler/uye-girisi/bitir',
-        '/api/beyin/gorevler/uye-girisi/gunlere-bol',
       ]);
       expect(ortam.api.beyinYazimlari[0].govde, {'baslik': 'Yeni görev', 'proje': 'kitap-kulubu', 'bitis': '2026-12-01'});
-      expect(ortam.api.beyinYazimlari[2].govde, {'gunSayisi': 3, 'baslangic': '2026-10-31'});
       expect(ortam.api.beyinYazimlari.map((y) => y.anahtar), kuyruk.map((b) => b.id));
     });
 
@@ -70,27 +67,6 @@ void main() {
       final uyari = (await ortam.esitleyici.uyarilar()).single;
       expect(uyari.uyari, contains('yazılmış olabilir'));
       expect(uyari.hedefId, isNotEmpty);
-    });
-
-    test('207: the days written and the day that stopped the split are in the note', () async {
-      await ortam.gunPlani.gunlereBol('uye-girisi', gunSayisi: 4, baslangic: sabitBugun);
-      ortam.api.beyinYazmaKodlari = [207];
-      ortam.api.beyinYazmaGovdesi = {
-        'gorev': 'uye-girisi',
-        'tamamlandi': false,
-        'yazilanlar': [
-          {'tarih': '2026-10-31', 'madde': {'id': 'aaaaa1'}},
-        ],
-        'hata': {'tarih': '2026-11-01', 'durum': 409, 'baslik': 'Gün kapandı', 'ayrinti': 'Kapanmış güne yazılmaz.', 'yazilmisOlabilir': false},
-      };
-
-      await ortam.esitleyici.gonder();
-
-      final metin = (await ortam.esitleyici.uyarilar()).single.uyari!;
-      expect(metin, contains('2026-10-31'));
-      expect(metin, contains('2026-11-01'));
-      expect(metin, contains('Kapanmış güne yazılmaz.'));
-      expect(metin, contains('yarıda kaldı'));
     });
 
     test('a 5xx keeps the entry queued, and a note can be dismissed', () async {
@@ -143,19 +119,16 @@ void main() {
       kur((istek) => jsonYanit(200, {'kimlik': 'x'}));
       await repo.gorevEkle(baslik: 'G', proje: 'p');
       await repo.gorevBitir('g 1');
-      await repo.gunlereBol('g1', gunSayisi: 2);
       final idler = [for (final b in await esitleyici.bekleyenler()) b.id];
 
-      expect(await esitleyici.gonder(), 3);
+      expect(await esitleyici.gonder(), 2);
 
       expect(adapter.istekler.map((i) => '${i.method} ${i.path}'), [
         'POST /api/beyin/gorevler',
         'POST /api/beyin/gorevler/g%201/bitir',
-        'POST /api/beyin/gorevler/g1/gunlere-bol',
       ]);
       expect(adapter.istekler.map((i) => i.headers['Idempotency-Key']), idler);
       expect((adapter.istekler[1].data as Map), isEmpty, reason: 'no proof travels from the phone: the server adds the app\'s own');
-      expect((adapter.istekler[2].data as Map), {'gunSayisi': 2});
     });
 
     test('a failed send is repeated with the same key; "being processed" (409) waits instead of being refused', () async {
@@ -178,11 +151,10 @@ void main() {
       expect(adapter.istekler.map((i) => i.headers['Idempotency-Key']), [id, id, id], reason: 'the same key every time');
     });
 
-    test('202 and 207 are read from the status; a plain 200 has no note', () async {
+    test('202 is read from the status; a plain 200 has no note', () async {
       final yanitlar = [
         (200, {'kimlik': 'x'}),
         (202, {'belirsiz': true, 'ayrinti': 'Yazılmış olabilir.'}),
-        (207, {'yazilanlar': <Object>[], 'hata': {'tarih': '2026-11-01', 'ayrinti': 'Kapandı', 'yazilmisOlabilir': true}}),
       ];
       var i = 0;
       kur((istek) {
@@ -191,15 +163,11 @@ void main() {
       });
       await repo.gorevEkle(baslik: 'Bir', proje: 'p');
       await repo.gorevEkle(baslik: 'İki', proje: 'p');
-      await repo.gunlereBol('g1', gunSayisi: 2);
 
-      expect(await esitleyici.gonder(), 3);
+      expect(await esitleyici.gonder(), 2);
 
       final uyarilar = await esitleyici.uyarilar();
-      expect(uyarilar, hasLength(2));
-      expect(uyarilar[0].uyari, 'Yazılmış olabilir.');
-      expect(uyarilar[1].uyari, contains('yarıda kaldı'));
-      expect(uyarilar[1].uyari, contains('yazılmış olabilir, planı kontrol et'));
+      expect(uyarilar.single.uyari, 'Yazılmış olabilir.');
     });
   });
 }

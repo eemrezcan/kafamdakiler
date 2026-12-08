@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kafamdakiler/config/app_theme.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:kafamdakiler/data/models/beyin.dart';
 import 'package:kafamdakiler/data/models/gun_gorunum.dart';
 import 'package:kafamdakiler/data/models/hatirlatici.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
@@ -344,6 +343,56 @@ void main() {
     });
   });
 
+  group('Google link', () {
+    GunGorunum gunGoogle(String google) => GunGorunum(tarih: sabitBugun, kaynaklar: GunKaynaklari(google: google), ogeler: bugunIsleri);
+
+    testWidgets('a cut link is said plainly with "Yeniden bağlan"; a working one says nothing', (tester) async {
+      ortam.api.gunGorunumleri['2026-10-31'] = gunGoogle('yenidenBaglan');
+      await goster(tester);
+
+      expect(find.byKey(const ValueKey('takvim-google-uyari')), findsOneWidget);
+      expect(find.textContaining('bağlantısı koptu'), findsOneWidget);
+      expect(find.byKey(const ValueKey('takvim-google-baglan')), findsOneWidget);
+      expect(find.text('BLM4581 dersi'), findsOneWidget, reason: 'the rest of the day still shows');
+    });
+
+    testWidgets('connected, not connected and not set up: no warning', (tester) async {
+      for (final durum in ['bagli', 'bagliDegil', 'kapali']) {
+        ortam.api.gunGorunumleri['2026-10-31'] = gunGoogle(durum);
+        await goster(tester);
+        expect(find.byKey(const ValueKey('takvim-google-uyari')), findsNothing, reason: durum);
+      }
+    });
+
+    testWidgets('the Asistan sees the warning but no button to mend it', (tester) async {
+      ortam.api.gunGorunumleri['2026-10-31'] = gunGoogle('yenidenBaglan');
+      await goster(tester, rol: 'Asistan');
+
+      expect(find.byKey(const ValueKey('takvim-google-uyari')), findsOneWidget);
+      expect(find.byKey(const ValueKey('takvim-google-baglan')), findsNothing);
+    });
+
+    testWidgets('a refused reconnect (403, not the Sahip) is told in a sentence', (tester) async {
+      ortam.api.gunGorunumleri['2026-10-31'] = gunGoogle('yenidenBaglan');
+      ortam.api.googleAdresi = null;
+      final vm = await goster(tester);
+      ortam.api.cevrimdisi = false;
+
+      await tester.runAsync(() async {
+        final sonuc = await vm.googleAdresiAl();
+        expect(sonuc.adres, isNull);
+        expect(sonuc.hata, 'Bağlantıyı yalnız Sahip hesabı yenileyebilir.');
+      });
+      ortam.api.googleAdresi = 'https://accounts.google.com/x';
+      await tester.runAsync(() async {
+        final sonuc = await vm.googleAdresiAl();
+        expect(sonuc.adres.toString(), 'https://accounts.google.com/x');
+        ortam.api.cevrimdisi = true;
+        expect((await vm.googleAdresiAl()).hata, 'Bağlantı yok; internete bağlanınca tekrar dene.');
+      });
+    });
+  });
+
   group('states and roles', () {
     testWidgets('the Asistan account: no ＋ button, no ticking, no sheet actions', (tester) async {
       ortam.api.gunGorunumleri['2026-10-31'] = ornekGun(ogeler: bugunIsleri);
@@ -407,8 +456,8 @@ void main() {
         expect(tema.floatingActionButtonTheme.highlightElevation, 0);
         expect(tema.floatingActionButtonTheme.backgroundColor, tema.colorScheme.primary);
       }
-      final liste = tester.widget<ListView>(find.byType(ListView).first);
-      expect((liste.padding! as EdgeInsets).bottom, greaterThanOrEqualTo(72), reason: '56 dp FAB + its 16 dp margin');
+      final alt = tester.widgetList<SliverPadding>(find.byType(SliverPadding)).last;
+      expect((alt.padding as EdgeInsets).bottom, greaterThanOrEqualTo(72), reason: '56 dp FAB + its 16 dp margin');
     });
 
     testWidgets('the day cells and the arrows are at least 48 dp', (tester) async {
@@ -432,8 +481,3 @@ Yapilacak _yaklasan(Yapilacak o, DateTime tarih) => Yapilacak(
       hatirlaticiId: o.hatirlaticiId,
       tarih: tarih,
     );
-
-/// A project of the phone's list (the form's picker).
-abstract final class ProjeOzetOrnegi {
-  static const okul = ProjeOzet(kimlik: 'okul', baslik: 'Okul');
-}

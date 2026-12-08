@@ -277,16 +277,6 @@ class Esitleyici extends ChangeNotifier {
   // repeated after a lost answer is applied once. [govde]`['istek']` is the request body; the other keys are what the
   // screens need to show the write before it is sent.
 
-  Future<String> beyinMaddeNotKuyrugaAl(DateTime tarih, String madde, String metin) => _kuyrugaAl(
-        id: _uuid.v7(),
-        tur: BekleyenTur.beyinMaddeNot,
-        hedefId: madde,
-        tarih: tarihMetni(tarih),
-        govde: {
-          'istek': {'madde': madde, 'metin': metin},
-        },
-      );
-
   /// Queues a new task in project [proje] (optionally due on [bitis]).
   Future<String> beyinGorevEkleKuyrugaAl({required String baslik, required String proje, DateTime? bitis}) {
     final id = _uuid.v7();
@@ -304,16 +294,6 @@ class Esitleyici extends ChangeNotifier {
   Future<String> beyinGorevBitirKuyrugaAl(String kimlik) =>
       _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.beyinGorevBitir, hedefId: kimlik, govde: {'istek': const {}});
 
-  /// Queues "split task [kimlik] over [gunSayisi] days" from [baslangic] (default: the server's today).
-  Future<String> beyinGunlereBolKuyrugaAl(String kimlik, {required int gunSayisi, DateTime? baslangic}) => _kuyrugaAl(
-        id: _uuid.v7(),
-        tur: BekleyenTur.beyinGunlereBol,
-        hedefId: kimlik,
-        govde: {
-          'istek': {'gunSayisi': gunSayisi, 'baslangic': ?(baslangic == null ? null : tarihMetni(baslangic))},
-        },
-      );
-
   // The inbox (K2.2). A placement or a deletion is its own entry; sending it twice is harmless (the second try finds the
   // card gone, a 404, which counts as done).
 
@@ -330,13 +310,48 @@ class Esitleyici extends ChangeNotifier {
   // screens need to show the write before it is sent ([gunGorunumuneBekleyenleriUygula]).
 
   /// Queues "done" (or, with [geri], "not done") for the row [kimlik] of [tarih].
-  Future<String> gunYaptimKuyrugaAl(DateTime tarih, String kimlik, {bool geri = false}) => _kuyrugaAl(
+  /// [sureDk] is the real time entered with it.
+  Future<String> gunYaptimKuyrugaAl(DateTime tarih, String kimlik, {bool geri = false, int? sureDk}) => _kuyrugaAl(
         id: _uuid.v7(),
         tur: BekleyenTur.gunYaptim,
         hedefId: kimlik,
         tarih: tarihMetni(tarih),
-        govde: {'geri': geri},
+        govde: {'geri': geri, 'sureDk': ?sureDk},
       );
+
+  /// Queues "change the to-do [kimlik] of [tarih] to [duzenle]".
+  Future<String> gunOgeDuzenleKuyrugaAl(DateTime tarih, String kimlik, OgeDuzenle duzenle) =>
+      _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.gunOgeDuzenle, hedefId: kimlik, tarih: tarihMetni(tarih), govde: duzenle.toJson());
+
+  /// Queues "delete the to-do [kimlik] of [tarih]".
+  Future<String> gunOgeSilKuyrugaAl(DateTime tarih, String kimlik) =>
+      _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.gunOgeSil, hedefId: kimlik, tarih: tarihMetni(tarih), govde: const {});
+
+  /// Queues "make a to-do of [tarih] out of the task [yaz]`.gorevKimligi`".
+  Future<String> gunBugunCekKuyrugaAl(DateTime tarih, BugunCekYaz yaz) {
+    final id = _uuid.v7();
+    return _kuyrugaAl(id: id, tur: BekleyenTur.gunBugunCek, hedefId: id, tarih: tarihMetni(tarih), govde: yaz.toJson());
+  }
+
+  /// Queues "yesterday's to-do [maddeId] comes to [tarih]" (today). [baslik] and [tahminDk] keep the row for the list until it is sent.
+  Future<String> gunDundenAlKuyrugaAl(DateTime tarih, String maddeId, {required String baslik, int? tahminDk, String? proje}) => _kuyrugaAl(
+        id: _uuid.v7(),
+        tur: BekleyenTur.gunDundenAl,
+        hedefId: maddeId,
+        tarih: tarihMetni(tarih),
+        govde: {'baslik': baslik, 'tahminDk': ?tahminDk, 'proje': ?proje},
+      );
+
+  /// Queues the order of the to-dos of [tarih] that have no hour, first to last (`m:<guid>`). A queued order of the same day that
+  /// has not been sent is replaced, so one drag after another sends one write.
+  Future<String> gunSiraKuyrugaAl(DateTime tarih, List<String> kimlikler) async {
+    final gun = tarihMetni(tarih);
+    await (_db.delete(_db.bekleyenIslemler)
+          ..where((t) => t.tur.equals(BekleyenTur.gunSira.index) & t.tarih.equals(gun) & t.gonderildi.equals(false) & t.hata.isNull()))
+        .go();
+    final id = _uuid.v7();
+    return _kuyrugaAl(id: id, tur: BekleyenTur.gunSira, hedefId: id, tarih: gun, govde: {'kimlikler': kimlikler});
+  }
 
   /// Queues a new "yapılacak" on [tarih].
   Future<String> gunOgeEkleKuyrugaAl(DateTime tarih, YeniOgeYaz yaz) {
@@ -366,14 +381,13 @@ class Esitleyici extends ChangeNotifier {
     return _kuyrugaAl(id: id, tur: BekleyenTur.ayarGunYaz, hedefId: id, govde: ayar.toJson());
   }
 
-  /// Queues "carry [kimlik] of [tarih] to the next day" (sözleşme E2). [baslik], [bolum] and [tahminDk] are kept so the next
-  /// day's list can show the row before it is sent.
-  Future<String> gunDevretKuyrugaAl(DateTime tarih, String kimlik, {required String baslik, String? bolum, int? tahminDk}) => _kuyrugaAl(
+  /// Queues "carry [kimlik] of [tarih] to the next day" (sözleşme E2); [gun] names another day.
+  Future<String> gunDevretKuyrugaAl(DateTime tarih, String kimlik, {DateTime? gun}) => _kuyrugaAl(
         id: _uuid.v7(),
         tur: BekleyenTur.gunDevret,
         hedefId: kimlik,
         tarih: tarihMetni(tarih),
-        govde: {'baslik': baslik, 'bolum': ?bolum, 'tahminDk': ?tahminDk},
+        govde: {'gun': ?(gun == null ? null : tarihMetni(gun))},
       );
 
   // The assistant's one input and the notification marks (M2).
@@ -406,14 +420,7 @@ class Esitleyici extends ChangeNotifier {
   }
 
   static bool _beyinTuru(BekleyenTur t) => switch (t) {
-        BekleyenTur.beyinMaddeEkle ||
-        BekleyenTur.beyinMaddeIsaretle ||
-        BekleyenTur.beyinMaddeDevret ||
-        BekleyenTur.beyinMaddeNot ||
-        BekleyenTur.beyinGorevEkle ||
-        BekleyenTur.beyinGorevBitir ||
-        BekleyenTur.beyinGunlereBol =>
-          true,
+        BekleyenTur.beyinGorevEkle || BekleyenTur.beyinGorevBitir => true,
         _ => false,
       };
 
@@ -428,6 +435,11 @@ class Esitleyici extends ChangeNotifier {
         BekleyenTur.dundenBirak ||
         BekleyenTur.ayarGunYaz ||
         BekleyenTur.gunDevret ||
+        BekleyenTur.gunOgeDuzenle ||
+        BekleyenTur.gunOgeSil ||
+        BekleyenTur.gunBugunCek ||
+        BekleyenTur.gunDundenAl ||
+        BekleyenTur.gunSira ||
         BekleyenTur.asistanGirdi ||
         BekleyenTur.asistanCevap ||
         BekleyenTur.bildirimOkundu ||
@@ -529,7 +541,7 @@ class Esitleyici extends ChangeNotifier {
           if (e.response?.statusCode != 404) rethrow;
         }
       case BekleyenTur.gunYaptim:
-        await _api.gunYaptim(islem.tarih!, islem.hedefId, geri: govde['geri'] == true, anahtar: islem.id);
+        await _api.gunYaptim(islem.tarih!, islem.hedefId, geri: govde['geri'] == true, sureDk: govde['sureDk'] as int?, anahtar: islem.id);
       case BekleyenTur.gunOgeEkle:
         await _api.gunOgeEkle(islem.tarih!, YeniOgeYaz.fromJson(govde), anahtar: islem.id);
       case BekleyenTur.ogeHatirlaticiYaz:
@@ -554,7 +566,38 @@ class Esitleyici extends ChangeNotifier {
       case BekleyenTur.ayarGunYaz:
         await _api.gunAyariYaz(GunAyari.fromJson(govde));
       case BekleyenTur.gunDevret:
-        await _api.gunDevret(islem.tarih!, islem.hedefId, anahtar: islem.id);
+        await _api.gunDevret(
+          islem.tarih!,
+          islem.hedefId,
+          gun: govde['gun'] == null ? null : tarihCoz(govde['gun'] as String),
+          anahtar: islem.id,
+        );
+      case BekleyenTur.gunOgeDuzenle:
+        try {
+          await _api.gunOgeDuzenle(islem.tarih!, islem.hedefId, OgeDuzenle.fromJson(govde));
+        } on DioException catch (e) {
+          if (e.response?.statusCode != 404) rethrow; // deleted elsewhere meanwhile
+        }
+      case BekleyenTur.gunOgeSil:
+        try {
+          await _api.gunOgeSil(islem.tarih!, islem.hedefId);
+        } on DioException catch (e) {
+          if (e.response?.statusCode != 404) rethrow; // already gone
+        }
+      case BekleyenTur.gunBugunCek:
+        await _api.gunBugunCek(islem.tarih!, BugunCekYaz.fromJson(govde), anahtar: islem.id);
+      case BekleyenTur.gunDundenAl:
+        try {
+          await _api.gunDundenAl(islem.tarih!, islem.hedefId);
+        } on DioException catch (e) {
+          if (e.response?.statusCode != 404) rethrow; // the to-do is gone from yesterday's list already
+        }
+      case BekleyenTur.gunSira:
+        try {
+          await _api.gunSira(islem.tarih!, [for (final k in govde['kimlikler'] as List) k as String]);
+        } on DioException catch (e) {
+          if (e.response?.statusCode != 404) rethrow; // a name of the list was deleted meanwhile
+        }
       case BekleyenTur.asistanGirdi:
         await _asistanGonder(islem, govde);
       case BekleyenTur.asistanCevap:
@@ -573,32 +616,25 @@ class Esitleyici extends ChangeNotifier {
         }
       case BekleyenTur.bildirimHepsiOkundu:
         await _api.bildirimlerinHepsiOkundu();
-      case BekleyenTur.beyinMaddeEkle ||
-            BekleyenTur.beyinMaddeIsaretle ||
-            BekleyenTur.beyinMaddeDevret ||
-            BekleyenTur.beyinMaddeNot ||
-            BekleyenTur.beyinGorevEkle ||
-            BekleyenTur.beyinGorevBitir ||
-            BekleyenTur.beyinGunlereBol:
+      case BekleyenTur.beyinGorevEkle || BekleyenTur.beyinGorevBitir:
         break; // handled above
+      case BekleyenTur.eskiMaddeEkle ||
+            BekleyenTur.eskiMaddeIsaretle ||
+            BekleyenTur.eskiMaddeDevret ||
+            BekleyenTur.eskiMaddeNot ||
+            BekleyenTur.eskiGunlereBol:
+        break; // the brain's day plan is gone; the upgrade drops these entries, one that slipped through is skipped
     }
     return null;
   }
 
-  /// The brain writes. 200 is done; 202 and 207 are accepted with a note for the user and are never sent again (the
+  /// The brain writes. 200 is done; 202 is accepted with a note for the user and are never sent again (the
   /// write may have happened). A 4xx the server means (the item is gone, the day is closed, no permission) is a refusal
   /// kept on the entry; 5xx and "being processed right now" stay queued and are tried again with the same key.
   Future<String?> _beyinGonder(BekleyenIslemlerData islem, Map<String, dynamic> govde) async {
-    final tarih = islem.tarih;
-    final yol = switch (islem.tur) {
-      BekleyenTur.beyinMaddeEkle => '/api/beyin/gunler/$tarih/maddeler',
-      BekleyenTur.beyinMaddeIsaretle => '/api/beyin/gunler/$tarih/isaretle',
-      BekleyenTur.beyinMaddeDevret => '/api/beyin/gunler/$tarih/devret',
-      BekleyenTur.beyinMaddeNot => '/api/beyin/gunler/$tarih/not',
-      BekleyenTur.beyinGorevEkle => '/api/beyin/gorevler',
-      BekleyenTur.beyinGorevBitir => '/api/beyin/gorevler/${Uri.encodeComponent(islem.hedefId)}/bitir',
-      _ => '/api/beyin/gorevler/${Uri.encodeComponent(islem.hedefId)}/gunlere-bol',
-    };
+    final yol = islem.tur == BekleyenTur.beyinGorevEkle
+        ? '/api/beyin/gorevler'
+        : '/api/beyin/gorevler/${Uri.encodeComponent(islem.hedefId)}/bitir';
     final sonuc = await _api.beyinYaz(yol, Map<String, dynamic>.from(govde['istek'] as Map), anahtar: islem.id);
     return sonuc.uyari;
   }

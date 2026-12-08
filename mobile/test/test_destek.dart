@@ -465,8 +465,8 @@ class SahteApi extends ApiService {
   }
 
   @override
-  Future<YaptimYaniti> gunYaptim(String tarih, String kimlik, {bool geri = false, required String anahtar}) async {
-    _gunYazma('yaptim', tarih, kimlik, {'geri': geri}, anahtar);
+  Future<YaptimYaniti> gunYaptim(String tarih, String kimlik, {bool geri = false, int? sureDk, required String anahtar}) async {
+    _gunYazma('yaptim', tarih, kimlik, {'geri': geri, 'sureDk': ?sureDk}, anahtar);
     final oge = gunGorunumleri[tarih]?.ogeler.where((o) => o.kimlik == kimlik).firstOrNull;
     return YaptimYaniti(oge: (oge ?? Yapilacak(kimlik: kimlik, tur: YapilacakTuru.plan, baslik: kimlik)).copyWith(durum: geri ? 'acik' : 'yapildi'));
   }
@@ -514,9 +514,43 @@ class SahteApi extends ApiService {
   }
 
   @override
-  Future<Yapilacak> gunDevret(String tarih, String kimlik, {required String anahtar}) async {
-    _gunYazma('devret', tarih, kimlik, null, anahtar);
+  Future<Yapilacak> gunDevret(String tarih, String kimlik, {DateTime? gun, required String anahtar}) async {
+    _gunYazma('devret', tarih, kimlik, gun == null ? null : {'gun': tarihMetni(gun)}, anahtar);
     return Yapilacak(kimlik: kimlik, tur: YapilacakTuru.plan, baslik: kimlik);
+  }
+
+  @override
+  Future<void> gunDundenAl(String tarih, String maddeId) async => _gunYazma('dundenAl', tarih, maddeId, null);
+
+  @override
+  Future<Yapilacak> gunOgeDuzenle(String tarih, String kimlik, OgeDuzenle duzenle) async {
+    _gunYazma('ogeDuzenle', tarih, kimlik, duzenle.toJson());
+    return Yapilacak(kimlik: kimlik, tur: YapilacakTuru.plan, baslik: duzenle.baslik);
+  }
+
+  @override
+  Future<void> gunOgeSil(String tarih, String kimlik) async => _gunYazma('ogeSil', tarih, kimlik, null);
+
+  @override
+  Future<Yapilacak> gunBugunCek(String tarih, BugunCekYaz yaz, {required String anahtar}) async {
+    _gunYazma('bugunCek', tarih, yaz.gorevKimligi, yaz.govde(), anahtar);
+    return Yapilacak(kimlik: 'm:bbbbbb', tur: YapilacakTuru.plan, baslik: yaz.baslik ?? yaz.gorevKimligi, gorevKimligi: yaz.gorevKimligi);
+  }
+
+  @override
+  Future<void> gunSira(String tarih, List<String> kimlikler) async => _gunYazma('sira', tarih, '', {'kimlikler': kimlikler});
+
+  /// What `POST /api/google/baglan` answers; null means 403.
+  String? googleAdresi = 'https://accounts.google.com/o/oauth2/v2/auth?x=1';
+
+  @override
+  Future<String> googleBaglanAdresi() async {
+    _kontrol('googleBaglanAdresi');
+    if (googleAdresi == null) {
+      final istek = RequestOptions(path: 'googleBaglan');
+      throw DioException.badResponse(statusCode: 403, requestOptions: istek, response: Response(requestOptions: istek, statusCode: 403));
+    }
+    return googleAdresi!;
   }
 
   // ---- Notification centre (sözleşme §6) ----
@@ -1103,8 +1137,13 @@ Yapilacak ornekYapilacak({
   String durum = 'acik',
   String? proje,
   HatirlaticiOzet? hatirlatici,
-  BolunmusBilgi? bolunmus,
+  String? oncelik,
+  String? tahminKimden,
+  bool tumGun = false,
+  String? bitisSaati,
+  int? sureDk,
   int? gecikmeGun,
+  DateTime? tarih,
 }) {
   final onek = kimlik.substring(0, 2);
   final id = kimlik.substring(2);
@@ -1123,7 +1162,12 @@ Yapilacak ornekYapilacak({
     durum: durum,
     proje: proje,
     hatirlatici: hatirlatici,
-    bolunmus: bolunmus,
+    oncelik: oncelik ?? (onek == 'm:' ? 'normal' : null),
+    tahminKimden: tahminKimden,
+    tumGun: tumGun,
+    bitisSaati: bitisSaati,
+    sureDk: sureDk,
+    tarih: tarih,
     gecikmeGun: gecikmeGun,
     maddeId: onek == 'm:' ? id : null,
     gorevKimligi: onek == 'g:' ? id : null,
@@ -1409,4 +1453,9 @@ Widget testSarmalayici(TestOrtami ortam, KullaniciRepository kullanici, Widget c
     ],
     child: child,
   );
+}
+
+/// A project of the phone's list (the form's picker).
+abstract final class ProjeOzetOrnegi {
+  static const okul = ProjeOzet(kimlik: 'okul', baslik: 'Okul');
 }
