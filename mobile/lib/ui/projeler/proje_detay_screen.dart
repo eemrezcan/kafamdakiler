@@ -102,10 +102,6 @@ class _Icerik extends StatelessWidget {
               child: _Gorev(
                 g,
                 onBitir: () => viewModel.gorevBitir(g.kimlik),
-                onBol: () async {
-                  final gunSayisi = await gunlereBolDialogu(context, g.baslik);
-                  if (gunSayisi != null) await viewModel.bol(g.kimlik, gunSayisi);
-                },
               ),
             ),
         Align(
@@ -214,11 +210,10 @@ class _RepoKarti extends StatelessWidget {
 }
 
 class _Gorev extends StatelessWidget {
-  const _Gorev(this.gorev, {required this.onBitir, required this.onBol});
+  const _Gorev(this.gorev, {required this.onBitir});
 
   final ProjeGorev gorev;
   final VoidCallback onBitir;
-  final VoidCallback onBol;
 
   @override
   Widget build(BuildContext context) {
@@ -242,10 +237,9 @@ class _Gorev extends StatelessWidget {
                   tooltip: 'Görev işlemleri: ${gorev.baslik}',
                   icon: const Icon(Icons.more_vert, size: 20),
                   padding: EdgeInsets.zero,
-                  onSelected: (v) => v == 'bitir' ? onBitir() : onBol(),
+                  onSelected: (_) => onBitir(),
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'bitir', child: Text('Görevi bitir')),
-                    PopupMenuItem(value: 'bol', child: Text('Günlere böl')),
                   ],
                 ),
               ],

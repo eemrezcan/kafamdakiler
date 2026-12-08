@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/models/aliskanlik.dart';
 import '../../data/models/gun_gorunum.dart';
@@ -11,6 +12,8 @@ import '../core/widgets.dart';
 import '../gun/gun_view_model.dart';
 import '../oturum/okuma_kaydi_sheet.dart';
 import '../gun/oge_sheet.dart';
+import '../gun/saat_cizelgesi.dart';
+import '../gun/yapilacak_formu.dart';
 import '../gun/yapilacak_satiri.dart';
 import '../shell/ust_sag.dart';
 import 'aliskanlik_seridi.dart';
@@ -21,7 +24,7 @@ import 'dunden_bandi.dart';
 import 'gun_ozeti_karti.dart';
 import 'sayi_giris_dialog.dart';
 
-/// The Bugün tab (K-0024): the assistant's summary with the day's load, what yesterday left, today's habits as rings and the
+/// The Bugün tab (K-0024, K-0040): the day's summary with its load, what yesterday left, today's habits as rings and the
 /// one list of things to do (plan items, tasks, reminders and events), each with its own "yaptım".
 class BugunScreen extends StatelessWidget {
   const BugunScreen({super.key, required this.viewModel, required this.gun, this.bildirimIzni, this.yazabilir = true});
@@ -88,6 +91,15 @@ class BugunScreen extends StatelessWidget {
         ),
         actions: const [UstSagDugmeleri()],
       ),
+      floatingActionButton: yazabilir
+          ? FloatingActionButton(
+              key: const ValueKey('bugun-yeni'),
+              heroTag: 'bugun-yeni',
+              tooltip: 'Yeni yapılacak',
+              onPressed: () => yapilacakFormuAc(context, viewModel: gun, tarih: gun.tarih, bugun: gun.bugun),
+              child: const Icon(LucideIcons.plus),
+            )
+          : null,
       body: ListenableBuilder(
         listenable: Listenable.merge([viewModel, gun]),
         builder: (context, _) {
@@ -109,62 +121,90 @@ class BugunScreen extends StatelessWidget {
     final tema = Theme.of(context);
     final planli = viewModel.planli;
     final devretAday = devredilecekler(g);
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      children: [
-        if (gun.cevrimdisi || viewModel.cevrimdisi)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              'Çevrimdışısın; kaydettiklerin telefona yazılıyor, bağlantı gelince gönderilecek.',
-              style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-            ),
-          ),
-        if (bildirimIzni != null) BildirimKapaliUyarisi(izin: bildirimIzni!),
+    final ustte = <Widget>[
+      if (gun.cevrimdisi || viewModel.cevrimdisi)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: GunOzetiKarti(
-            gun: g,
-            onDevret: yazabilir && devretAday.isNotEmpty ? () => devretAc(context, viewModel: gun) : null,
-            onYarinaBak: () => context.go(Rotalar.takvim),
+          child: Text(
+            'Çevrimdışısın; kaydettiklerin telefona yazılıyor, bağlantı gelince gönderilecek.',
+            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
           ),
         ),
-        for (final d in g.dundenKalanlar)
-          DundenBandi(
-            dunden: d,
-            onAl: yazabilir ? () => gun.bugunAl(d) : null,
-            onBirak: yazabilir ? () => gun.dundenBirak(d) : null,
-          ),
-        if (planli.isNotEmpty) ...[
-          _Baslik('Alışkanlıklar', eylem: 'Tümü', onEylem: () => context.go(Rotalar.aliskanliklar)),
-          AliskanlikSeridi(
-            aliskanliklar: planli,
-            yazabilir: yazabilir,
-            onTik: (a) => _tik(context, a),
-            onArti: (a) => viewModel.miktarYaz(a, (a.bugun?.miktar ?? 0) + 1),
-            onSayiGir: (a) => _sayiGir(context, a),
-            onRafAc: (a) => okumaKaydiAc(context, aliskanlik: a),
-          ),
-        ],
-        _Baslik('Yapılacaklar · ${g.acikSayi}', eylem: 'Takvim', onEylem: () => context.go(Rotalar.takvim)),
+      if (bildirimIzni != null) BildirimKapaliUyarisi(izin: bildirimIzni!),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: GunOzetiKarti(
+          gun: g,
+          onDevret: yazabilir && devretAday.isNotEmpty ? () => devretAc(context, viewModel: gun) : null,
+          onYarinaBak: () => context.go(Rotalar.takvim),
+        ),
+      ),
+      for (final d in g.dundenKalanlar)
+        DundenBandi(
+          dunden: d,
+          onAl: yazabilir ? () => gun.bugunAl(d) : null,
+          onBirak: yazabilir ? () => gun.dundenBirak(d) : null,
+        ),
+      if (planli.isNotEmpty) ...[
+        _Baslik('Alışkanlıklar', eylem: 'Tümü', onEylem: () => context.go(Rotalar.aliskanliklar)),
+        AliskanlikSeridi(
+          aliskanliklar: planli,
+          yazabilir: yazabilir,
+          onTik: (a) => _tik(context, a),
+          onArti: (a) => viewModel.miktarYaz(a, (a.bugun?.miktar ?? 0) + 1),
+          onSayiGir: (a) => _sayiGir(context, a),
+          onRafAc: (a) => okumaKaydiAc(context, aliskanlik: a),
+        ),
+      ],
+      _Baslik('Yapılacaklar · ${g.acikSayi}', eylem: 'Takvim', onEylem: () => context.go(Rotalar.takvim)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: GorunumSecici(saatSaat: gun.saatSaat, onDegisti: (v) => gun.saatSaat = v)),
+    ];
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          sliver: SliverList(delegate: SliverChildListDelegate(ustte)),
+        ),
         if (g.ogeler.isEmpty)
-          const BosKart(key: ValueKey('gun-bos'), metin: 'Bugün için yapılacak yok.')
-        else ...[
-          YapilacakListesi(
-            ogeler: g.ogeler,
-            onAc: (o) => ogeAc(context, viewModel: gun, oge: o, yazabilir: yazabilir),
-            onYaptim: yazabilir ? (o) => _yaptim(context, o) : null,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              'Bir işe dokun: hatırlatıcı, devret, böl, not',
-              textAlign: TextAlign.center,
-              style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(child: BosKart(key: ValueKey('gun-bos'), metin: 'Bugün için yapılacak yok.')),
+          )
+        else if (gun.saatSaat)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: SaatCizelgesi(
+                ogeler: g.ogeler,
+                onAc: (o) => ogeAc(context, viewModel: gun, oge: o, yazabilir: yazabilir),
+                onSaat: yazabilir ? gun.saatDegistir : null,
+                onSure: yazabilir ? gun.sureDegistir : null,
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: GunListesiSliver(
+              ogeler: g.ogeler,
+              onAc: (o) => ogeAc(context, viewModel: gun, oge: o, yazabilir: yazabilir),
+              onYaptim: yazabilir ? (o) => _yaptim(context, o) : null,
+              onYerDegistir: yazabilir ? gun.yerDegistir : null,
             ),
           ),
-        ],
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
+          sliver: SliverToBoxAdapter(
+            child: g.ogeler.isEmpty || gun.saatSaat
+                ? null
+                : Text(
+                    yazabilir ? 'Bir işe dokun: düzenle, devret, hatırlatıcı. Saatsiz bir işi basılı tutup sürükleyerek sırala.' : 'Bir işe dokun.',
+                    textAlign: TextAlign.center,
+                    style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+                  ),
+          ),
+        ),
       ],
     );
   }

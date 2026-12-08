@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../data/models/gun_gorunum.dart';
 import '../core/renkler.dart';
 
-/// The card at the top of Bugün (K-0024): the assistant's short summary and the day's load, the open work against the
+/// The card at the top of Bugün (K-0024, K-0040): the day's summary (the briefing's first sentence, else one made of the counts) and the day's load, the open work against the
 /// capacity. Too much: "devret"; very little: the free time and a way to look at tomorrow.
 class GunOzetiKarti extends StatelessWidget {
   const GunOzetiKarti({super.key, required this.gun, this.onDevret, this.onYarinaBak});
@@ -37,7 +37,7 @@ class GunOzetiKarti extends StatelessWidget {
               children: [
                 Icon(LucideIcons.sparkles, size: 14, color: tema.colorScheme.primary),
                 const SizedBox(width: 6),
-                Text('Asistan', style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.primary, fontWeight: FontWeight.w600)),
+                Text('Günün özeti', key: const ValueKey('gun-ozet-baslik'), style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.primary, fontWeight: FontWeight.w600)),
               ],
             ),
             const SizedBox(height: 4),
@@ -46,11 +46,6 @@ class GunOzetiKarti extends StatelessWidget {
               const Divider(height: 20),
               _Yuk(yuk: yuk, onDevret: onDevret, onYarinaBak: onYarinaBak),
             ],
-            if (gun.kaynaklar.planOkunamadi)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text('Beyindeki plan okunamadı; plan işleri görünmüyor olabilir.', style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.error)),
-              ),
           ],
         ),
       ),

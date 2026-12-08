@@ -71,21 +71,22 @@ enum BekleyenTur {
   /// `POST /api/eylemler/{hedefId}/geri-al`.
   eylemGeriAl,
 
-  // The day plan and task writes (K2.3a, `/api/beyin`). The queue id doubles as the `Idempotency-Key`, so a send repeated
-  // after a lost answer is not applied twice. Each body is `{"istek": <the request body>, ...what the screen needs to
-  // show the write before it is sent}`; [BekleyenIslemler.tarih] is the plan day of the route. Appended last.
+  // The brain's task writes (K2.3a, `/api/beyin/gorevler`). The queue id doubles as the `Idempotency-Key`, so a send repeated
+  // after a lost answer is not applied twice. Each body is `{"istek": <the request body>, ...what the screen needs to show the
+  // write before it is sent}`. The day plan writes of the brain (`/api/beyin/gunler`) are gone with the plan (K-0040/m05): their
+  // slots stay so the stored indexes of the others keep their meaning; the upgrade to version 14 drops the entries of them.
 
-  /// `POST /api/beyin/gunler/{tarih}/maddeler`; [hedefId] is the queue id (the new item has no id yet).
-  beyinMaddeEkle,
+  /// Retired: `POST /api/beyin/gunler/{tarih}/maddeler`.
+  eskiMaddeEkle,
 
-  /// `POST /api/beyin/gunler/{tarih}/isaretle`; [hedefId] is the plan item id.
-  beyinMaddeIsaretle,
+  /// Retired: `POST /api/beyin/gunler/{tarih}/isaretle`.
+  eskiMaddeIsaretle,
 
-  /// `POST /api/beyin/gunler/{tarih}/devret`; [hedefId] is the plan item id.
-  beyinMaddeDevret,
+  /// Retired: `POST /api/beyin/gunler/{tarih}/devret`.
+  eskiMaddeDevret,
 
-  /// `POST /api/beyin/gunler/{tarih}/not`; [hedefId] is the plan item id.
-  beyinMaddeNot,
+  /// Retired: `POST /api/beyin/gunler/{tarih}/not`.
+  eskiMaddeNot,
 
   /// `POST /api/beyin/gorevler`; [hedefId] is the queue id.
   beyinGorevEkle,
@@ -93,8 +94,8 @@ enum BekleyenTur {
   /// `POST /api/beyin/gorevler/{hedefId}/bitir`; [hedefId] is the task id.
   beyinGorevBitir,
 
-  /// `POST /api/beyin/gorevler/{hedefId}/gunlere-bol`; [hedefId] is the task id.
-  beyinGunlereBol,
+  /// Retired: `POST /api/beyin/gorevler/{hedefId}/gunlere-bol`.
+  eskiGunlereBol,
 
   // The inbox (K2.2, `/api/gelen`). Appended last.
 
@@ -143,6 +144,23 @@ enum BekleyenTur {
 
   /// `POST /api/bildirimler/okundu` (all of them).
   bildirimHepsiOkundu,
+
+  // The to-dos of the app (K-0040/m05). Appended last; [BekleyenIslemler.tarih] is the day of the route.
+
+  /// `PUT /api/gun/{tarih}/ogeler/{hedefId}` with an `OgeDuzenle` body; [hedefId] is the to-do's typed id (`m:`).
+  gunOgeDuzenle,
+
+  /// `DELETE /api/gun/{tarih}/ogeler/{hedefId}`.
+  gunOgeSil,
+
+  /// `POST /api/gun/{tarih}/bugune-cek` with a `BugunCekYaz` body; [hedefId] is the queue id.
+  gunBugunCek,
+
+  /// `POST /api/gun/{tarih}/dunden/{hedefId}/al`; [tarih] is today, [hedefId] the to-do's Guid.
+  gunDundenAl,
+
+  /// `PUT /api/gun/{tarih}/sira` with `{"kimlikler": [...]}`; [hedefId] is the queue id.
+  gunSira,
 }
 
 /// Cache of `GET /api/yakalamalar` (`YakalamaDto` JSON, newest first), replaced as a whole.
@@ -303,7 +321,7 @@ class BekleyenIslemler extends Table {
   TextColumn get hata => text().nullable()();
 
   /// A sent entry the user should still look at: the server said the write may have happened without a clear answer
-  /// (202), or a split stopped half way (207). Cleared by dismissing it.
+  /// (202). Cleared by dismissing it.
   TextColumn get uyari => text().nullable()();
 
   @override
@@ -334,7 +352,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'kafamdakiler'));
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -382,6 +400,17 @@ class AppDatabase extends _$AppDatabase {
             // The day plan cache and the "let go" list of the old plan card: the day view replaced them.
             await m.database.customStatement('DROP TABLE IF EXISTS gun_plani_onbellek');
             await m.database.customStatement('DROP TABLE IF EXISTS sabah_birakilanlar');
+          }
+          if (from < 14) {
+            // The brain's day plan is gone: writes queued for it would only be refused.
+            final eski = [
+              BekleyenTur.eskiMaddeEkle,
+              BekleyenTur.eskiMaddeIsaretle,
+              BekleyenTur.eskiMaddeDevret,
+              BekleyenTur.eskiMaddeNot,
+              BekleyenTur.eskiGunlereBol,
+            ].map((t) => t.index).join(', ');
+            await m.database.customStatement('DELETE FROM bekleyen_islemler WHERE tur IN ($eski)');
           }
         },
       );

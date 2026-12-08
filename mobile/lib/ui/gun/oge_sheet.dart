@@ -4,12 +4,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/models/gun_gorunum.dart';
+import '../core/renkler.dart';
+import '../bugun/sayi_giris_dialog.dart';
 import 'gun_view_model.dart';
 import 'hatirlatici_alanlari.dart';
+import 'yapilacak_formu.dart';
 import 'yapilacak_satiri.dart';
 
-/// The sheet of one row (K-0024): add or change its reminder, carry it to tomorrow, split it over days, add a note, see its
-/// estimate. [yazabilir] false (the Asistan account) leaves only the information.
+/// The sheet of one row (K-0024, K-0040): add or change its reminder, carry it to tomorrow, edit or delete a to-do, pull a late task to
+/// the day, enter the real time, see its estimate. [yazabilir] false (the Asistan account) leaves only the information.
 ///
 /// Every action is kept on the phone at once ([GunViewModel]) and the sheet closes.
 Future<void> ogeAc(BuildContext context, {required GunViewModel viewModel, required Yapilacak oge, required bool yazabilir}) {
@@ -47,8 +50,11 @@ class _OgeSayfasiState extends State<_OgeSayfasi> {
   bool get _bagsizHatirlatici => _oge.tur == YapilacakTuru.hatirlatici;
   bool get _hatirlaticiKurulabilir => widget.yazabilir && !_oge.yerel && _oge.tur != YapilacakTuru.etkinlik && !_bagsizHatirlatici;
   bool get _devredilebilir => widget.yazabilir && !_oge.yerel && _oge.tur != YapilacakTuru.etkinlik && !_oge.yapildi;
-  bool get _bolunebilir => widget.yazabilir && !_oge.yerel && _oge.gorevKimligi != null && !_oge.yapildi;
-  bool get _notEklenebilir => widget.yazabilir && !_oge.yerel && _oge.tur == YapilacakTuru.plan && _oge.maddeId != null;
+  bool get _duzenlenebilir => widget.yazabilir && !_oge.yerel && _oge.yapilacakMi;
+
+  /// A task row (a late one, say) becomes a to-do of the shown day.
+  bool get _cekilebilir => widget.yazabilir && !_oge.yerel && _oge.tur == YapilacakTuru.gorev && !_oge.yapildi;
+  bool get _sureGirilebilir => widget.yazabilir && !_oge.yerel && _oge.yapilacakMi;
 
   Future<void> _kaydet() async {
     final nav = Navigator.of(context);
@@ -66,32 +72,46 @@ class _OgeSayfasiState extends State<_OgeSayfasi> {
     nav.pop();
   }
 
-  Future<void> _bol() async {
-    final gun = await showDialog<int>(
+  Future<void> _duzenle() async {
+    final nav = Navigator.of(context);
+    final kok = widget.kok;
+    nav.pop();
+    if (!kok.mounted) return;
+    await yapilacakFormuAc(kok, viewModel: _vm, tarih: _vm.tarih, bugun: _vm.bugun, duzenle: _oge);
+  }
+
+  Future<void> _sil() async {
+    final onay = await showDialog<bool>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Kaç güne bölünsün?'),
-        children: [
-          for (final n in const [2, 3, 4, 5, 7])
-            SimpleDialogOption(
-              key: ValueKey('bol-$n'),
-              onPressed: () => Navigator.pop(context, n),
-              child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('$n gün')),
-            ),
+      builder: (context) => AlertDialog(
+        title: const Text('Silinsin mi?'),
+        content: Text('"${_oge.baslik}" ve ona bağlı hatırlatıcılar silinir.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
+          FilledButton(key: const ValueKey('oge-sil-onay'), onPressed: () => Navigator.pop(context, true), child: const Text('Sil')),
         ],
       ),
     );
-    if (gun == null || !mounted) return;
+    if (onay != true || !mounted) return;
     final nav = Navigator.of(context);
-    await _vm.gunlereBol(_oge, gun);
+    await _vm.ogeSil(_oge);
     nav.pop();
   }
 
-  Future<void> _notEkle() async {
-    final metin = await showDialog<String>(context: context, builder: (_) => const _NotDialogu());
-    if (metin == null || metin.trim().isEmpty || !mounted) return;
+  Future<void> _bugunCek() async {
     final nav = Navigator.of(context);
-    await _vm.notEkle(_oge, metin);
+    await _vm.bugunCek(_oge);
+    nav.pop();
+  }
+
+  /// The real time of a to-do: a number of minutes, kept with the to-do.
+  Future<void> _sureGir() async {
+    final yeni = await sayiGirisDialogu(context, baslik: 'Gerçek süre', mevcut: (_oge.sureDk ?? _oge.tahminDk ?? 0).toDouble(), birim: 'dk');
+    if (yeni == null || !mounted) return;
+    final dk = yeni.round();
+    if (dk < 1 || dk > 1440) return;
+    final nav = Navigator.of(context);
+    await _vm.ogeDuzenle(_oge, OgeDuzenle(baslik: _oge.baslik, saat: _oge.saat, tahminDk: _oge.tahminDk, sureDk: dk, proje: _oge.proje, oncelik: _oge.oncelik));
     nav.pop();
   }
 
@@ -115,6 +135,8 @@ class _OgeSayfasiState extends State<_OgeSayfasi> {
     final alt = [
       DateFormat('d MMMM', 'tr').format(_vm.tarih),
       if (_oge.tahminDk != null) 'tahmin ${sureMetni(_oge.tahminDk!)}',
+      if (_oge.sureDk != null && _oge.yapilacakMi) 'gerçek ${sureMetni(_oge.sureDk!)}',
+      if (_oge.oncelik != null && _oge.yapilacakMi) 'öncelik ${oncelikAdi(_oge.oncelik).toLowerCase()}',
       if (_oge.proje != null) _oge.proje!,
     ].join(' · ');
     return Padding(
@@ -139,15 +161,17 @@ class _OgeSayfasiState extends State<_OgeSayfasi> {
                 child: Text('Henüz gönderilmedi; bağlantı gelince gönderilecek.', style: tema.textTheme.bodyMedium?.copyWith(color: soluk)),
               ),
             const SizedBox(height: 12),
-            if (_hatirlaticiKurulabilir || _devredilebilir || _bolunebilir || _notEklenebilir)
-              Row(
-                children: [
-                  if (_hatirlaticiKurulabilir) Expanded(child: _Eylem(anahtar: 'oge-hatirlatici', ikon: LucideIcons.bell, ad: 'Hatırlatıcı', onTap: _hatirlaticiBolumuneGit)),
-                  if (_devredilebilir) Expanded(child: _Eylem(anahtar: 'oge-devret', ikon: LucideIcons.arrowRight, ad: 'Yarına devret', onTap: _devret)),
-                  if (_bolunebilir) Expanded(child: _Eylem(anahtar: 'oge-bol', ikon: LucideIcons.scissors, ad: 'Günlere böl', onTap: _bol)),
-                  if (_notEklenebilir) Expanded(child: _Eylem(anahtar: 'oge-not-ekle', ikon: LucideIcons.pencil, ad: 'Not ekle', onTap: _notEkle)),
-                ],
-              ),
+            Wrap(
+              alignment: WrapAlignment.start,
+              children: [
+                if (_hatirlaticiKurulabilir) _Eylem(anahtar: 'oge-hatirlatici', ikon: LucideIcons.bell, ad: 'Hatırlatıcı', onTap: _hatirlaticiBolumuneGit),
+                if (_devredilebilir) _Eylem(anahtar: 'oge-devret', ikon: LucideIcons.arrowRight, ad: 'Yarına devret', onTap: _devret),
+                if (_cekilebilir) _Eylem(anahtar: 'oge-bugune-cek', ikon: LucideIcons.calendarPlus, ad: 'Bugüne çek', onTap: _bugunCek),
+                if (_duzenlenebilir) _Eylem(anahtar: 'oge-duzenle', ikon: LucideIcons.pencil, ad: 'Düzenle', onTap: _duzenle),
+                if (_sureGirilebilir) _Eylem(anahtar: 'oge-sure', ikon: LucideIcons.timer, ad: 'Gerçek süre', onTap: _sureGir),
+                if (_duzenlenebilir) _Eylem(anahtar: 'oge-sil', ikon: LucideIcons.trash2, ad: 'Sil', onTap: _sil),
+              ],
+            ),
             if (_bagsizHatirlatici && widget.yazabilir && _oge.hatirlaticiId != null)
               OutlinedButton.icon(
                 key: const ValueKey('oge-hatirlatici-duzenle'),
@@ -192,7 +216,7 @@ class _Eylem extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 72),
+        constraints: const BoxConstraints(minHeight: 72, minWidth: 84, maxWidth: 84),
         child: Padding(
           padding: const EdgeInsets.all(6),
           child: Column(
@@ -210,42 +234,6 @@ class _Eylem extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The note box: the dialog owns its controller, so it is not used after the closing animation has begun.
-class _NotDialogu extends StatefulWidget {
-  const _NotDialogu();
-
-  @override
-  State<_NotDialogu> createState() => _NotDialoguState();
-}
-
-class _NotDialoguState extends State<_NotDialogu> {
-  final _denetleyici = TextEditingController();
-
-  @override
-  void dispose() {
-    _denetleyici.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Not ekle'),
-      content: TextField(
-        key: const ValueKey('oge-not'),
-        controller: _denetleyici,
-        autofocus: true,
-        maxLines: 3,
-        textCapitalization: TextCapitalization.sentences,
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-        FilledButton(onPressed: () => Navigator.pop(context, _denetleyici.text), child: const Text('Kaydet')),
-      ],
     );
   }
 }

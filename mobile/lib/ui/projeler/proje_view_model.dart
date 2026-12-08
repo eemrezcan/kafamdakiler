@@ -60,10 +60,6 @@ class ProjeDetayViewModel extends BeyinYukleyici<ProjeDetay> {
     await _yaz(() => _gunPlani.gorevBitir(gorevKimlik));
   }
 
-  /// Splits the task over [gunSayisi] days starting today.
-  Future<void> bol(String gorevKimlik, int gunSayisi) =>
-      _yaz(() => _gunPlani.gunlereBol(gorevKimlik, gunSayisi: gunSayisi, baslangic: _gunPlani.bugun));
-
   Future<void> _yaz(Future<void> Function() yaz) async {
     await yaz();
     unawaited(_esitleyici.gonder());

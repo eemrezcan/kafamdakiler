@@ -199,25 +199,6 @@ void main() {
       expect(ortam.api.beyinYazimlari.single.yol, '/api/beyin/gorevler/mobil/bitir');
     });
 
-    testWidgets('"Günlere böl" asks the day count and queues the split from today', (tester) async {
-      ortam.api.projeDetaylari = {'kitap-kulubu': proje};
-      await goster(tester);
-
-      await tester.tap(find.byTooltip('Görev işlemleri: Buluşma takvimi sayfası'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Günlere böl'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Artır'));
-      await tester.pump();
-      await tester.tap(find.text('Böl'));
-      await gercekZaman(tester);
-
-      expect(ortam.api.beyinYazimlari.single.yol, '/api/beyin/gorevler/takvim/gunlere-bol');
-      expect(ortam.api.beyinYazimlari.single.govde['gunSayisi'], 3);
-      await tester.pumpAndSettle();
-      expect(find.text('Buluşma takvimi sayfası'), findsOneWidget, reason: 'a split task stays open');
-    });
-
     testWidgets('journal rows line up on the left, a short one too (seen drifting to the middle on a phone)', (tester) async {
       ortam.api.projeDetaylari = {
         'kitap-kulubu': const ProjeDetay(

@@ -87,7 +87,7 @@ void main() {
       hatirlatici: const HatirlaticiOzet(id: 'r1', saat: '14:00'),
     ),
     ornekYapilacak(kimlik: 'm:cc22dd', baslik: 'Vize slaytlarını oku', tahminDk: 120, proje: 'Okul'),
-    ornekYapilacak(kimlik: 'm:ee33ff', baslik: 'Gösterim videosunu çek', tahminDk: 90, proje: 'Kafamdakiler', bolunmus: const BolunmusBilgi(sira: 1, toplam: 2)),
+    ornekYapilacak(kimlik: 'm:ee33ff', baslik: 'Gösterim videosunu çek', tahminDk: 90, proje: 'Kafamdakiler', oncelik: 'yuksek'),
   ];
 
   group('the list', () {
@@ -99,7 +99,7 @@ void main() {
       expect(find.text('15 dk'), findsOneWidget);
       expect(find.text('2 sa'), findsOneWidget);
       expect(find.text('Okul'), findsOneWidget);
-      expect(find.text('Kafamdakiler · 2 günden 1.'), findsOneWidget);
+      expect(find.text('Kafamdakiler'), findsOneWidget);
       expect(find.byIcon(Icons.check), findsNothing);
       expect(find.byKey(const ValueKey('yaptim-e:1')), findsNothing, reason: 'an event cannot be ticked');
       expect(find.byKey(const ValueKey('yaptim-m:aa11bb')), findsOneWidget);
@@ -265,7 +265,7 @@ void main() {
       expect(stil.backgroundColor!.resolve({}), isNot(Theme.of(tester.element(bant)).colorScheme.onSurface), reason: 'not the solid ink button');
     });
 
-    testWidgets('"Bugüne al" carries it with a plan write dated yesterday and it joins the list', (tester) async {
+    testWidgets('"Bugüne al" brings it with the call of its own, dated today, and it joins the list', (tester) async {
       await goster(tester, gun: ornekGun(dunden: market));
 
       expect(find.textContaining('Dünden kaldı: '), findsOneWidget);
@@ -273,9 +273,9 @@ void main() {
       await bekle(tester);
 
       final satirlar = await kuyruk(tester);
-      expect(satirlar.single.tur, BekleyenTur.gunDevret);
-      expect(satirlar.single.hedefId, 'm:ab12cd');
-      expect(satirlar.single.tarih, '2026-10-30');
+      expect(satirlar.single.tur, BekleyenTur.gunDundenAl);
+      expect(satirlar.single.hedefId, 'ab12cd');
+      expect(satirlar.single.tarih, '2026-10-31');
       expect(find.textContaining('Dünden kaldı: '), findsNothing);
       expect(find.text('Market'), findsOneWidget);
       expect(dun.day, 30);
@@ -474,7 +474,7 @@ void main() {
       expect(find.text('Vize slaytlarını oku'), findsNothing);
     });
 
-    testWidgets('a task can be split over days and carried; a plan item without a task cannot be split', (tester) async {
+    testWidgets('a task can be carried but not edited or deleted; a to-do can be edited, deleted and given a real time', (tester) async {
       await goster(
         tester,
         gun: ornekGun(ogeler: [
@@ -483,39 +483,72 @@ void main() {
         ]),
       );
 
-      await satirAc(tester, 'Düz madde');
-      expect(find.byKey(const ValueKey('oge-bol')), findsNothing);
+      await satirAc(tester, 'Raporu yaz');
+      expect(find.byKey(const ValueKey('oge-devret')), findsOneWidget, reason: 'the one carry-over takes tasks too (sözleşme E2)');
+      expect(find.byKey(const ValueKey('oge-duzenle')), findsNothing);
+      expect(find.byKey(const ValueKey('oge-sil')), findsNothing);
+      expect(find.byKey(const ValueKey('oge-bugune-cek')), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
+      await satirAc(tester, 'Düz madde');
+      expect(find.byKey(const ValueKey('oge-duzenle')), findsOneWidget);
+      expect(find.byKey(const ValueKey('oge-sil')), findsOneWidget);
+      expect(find.byKey(const ValueKey('oge-sure')), findsOneWidget);
+      expect(find.byKey(const ValueKey('oge-bugune-cek')), findsNothing, reason: 'only a task row is pulled to the day');
+    });
+
+    testWidgets('"Bugüne çek" on a late task queues the pull with the task\'s priority and the row becomes a to-do', (tester) async {
+      await goster(tester, gun: ornekGun(ogeler: [ornekYapilacak(kimlik: 'g:rapor', baslik: 'Raporu yaz', tahminDk: 60, gecikmeGun: 3, oncelik: 'yuksek')]));
+
+      expect(find.text('3 gün gecikti'), findsOneWidget);
       await satirAc(tester, 'Raporu yaz');
-      expect(find.byKey(const ValueKey('oge-devret')), findsOneWidget, reason: 'the one carry-over takes tasks too (sözleşme E2)');
-      await tester.tap(find.byKey(const ValueKey('oge-bol')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('bol-3')));
+      await tester.tap(find.byKey(const ValueKey('oge-bugune-cek')));
       await tester.pumpAndSettle();
       await bekle(tester);
 
       final satir = (await kuyruk(tester)).single;
-      expect(satir.tur, BekleyenTur.beyinGunlereBol);
-      expect(satir.hedefId, 'rapor');
-      expect(satir.govde, contains('"gunSayisi":3'));
+      expect(satir.tur, BekleyenTur.gunBugunCek);
+      expect(satir.govde, contains('"gorevKimligi":"rapor"'));
+      expect(satir.govde, contains('"oncelik":"yuksek"'));
+      expect(find.text('3 gün gecikti'), findsNothing, reason: 'the task row is replaced by the to-do tied to it');
+      expect(find.text('Raporu yaz'), findsOneWidget);
     });
 
-    testWidgets('a note on a plan item is queued', (tester) async {
+    testWidgets('"Sil" asks first; confirming queues the delete and the row goes at once', (tester) async {
       await goster(tester, gun: ornekGun(ogeler: yedekIsler));
 
       await satirAc(tester, 'Vize slaytlarını oku');
-      await tester.tap(find.byKey(const ValueKey('oge-not-ekle')));
+      await tester.tap(find.byKey(const ValueKey('oge-sil')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('oge-not')), 'Önce 3. üniteden başla');
+      expect(find.text('Silinsin mi?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('oge-sil-onay')));
+      await tester.pumpAndSettle();
+      await bekle(tester);
+
+      final satir = (await kuyruk(tester)).single;
+      expect(satir.tur, BekleyenTur.gunOgeSil);
+      expect(satir.hedefId, 'm:cc22dd');
+      expect(find.text('Vize slaytlarını oku'), findsNothing);
+    });
+
+    testWidgets('"Gerçek süre" keeps the minutes with the to-do (an edit that keeps the rest)', (tester) async {
+      await goster(tester, gun: ornekGun(ogeler: yedekIsler));
+
+      await satirAc(tester, 'Vize slaytlarını oku');
+      await tester.tap(find.byKey(const ValueKey('oge-sure')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), '95');
       await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Kaydet')));
       await tester.pumpAndSettle();
       await bekle(tester);
 
       final satir = (await kuyruk(tester)).single;
-      expect(satir.tur, BekleyenTur.beyinMaddeNot);
-      expect(satir.govde, contains('Önce 3. üniteden başla'));
+      expect(satir.tur, BekleyenTur.gunOgeDuzenle);
+      expect(satir.govde, contains('"sureDk":95'));
+      expect(satir.govde, contains('"tahminDk":120'));
+      expect(satir.govde, contains('"baslik":"Vize slaytlarını oku"'));
+      expect(find.text('Okul · gerçek 1 sa 35 dk'), findsOneWidget);
     });
 
     testWidgets('an event is only looked at; a reminder-only row goes to the reminder form', (tester) async {
@@ -565,13 +598,15 @@ void main() {
       expect(find.textContaining('Gün alınamadı'), findsOneWidget);
     });
 
-    testWidgets('a plan the brain could not read is said, the rest of the day still shows', (tester) async {
+    testWidgets('the card is the day\'s summary: no "Asistan" label and no warning about the brain\'s plan', (tester) async {
       final gun = ornekGun(ogeler: yedekIsler);
       await goster(
         tester,
         gun: GunGorunum(tarih: gun.tarih, yuk: gun.yuk, ogeler: gun.ogeler, kaynaklar: const GunKaynaklari(plan: 'okunamadi')),
       );
-      expect(find.textContaining('plan okunamadı'), findsOneWidget);
+      expect(find.text('Günün özeti'), findsOneWidget);
+      expect(find.text('Asistan'), findsNothing);
+      expect(find.textContaining('okunamadı'), findsNothing);
       expect(find.text('BLM4581 dersi'), findsOneWidget);
     });
 

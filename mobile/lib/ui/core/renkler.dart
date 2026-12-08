@@ -56,3 +56,18 @@ Color tamamRengi(BuildContext context) =>
 
 /// The amber of "this waits on you" (approval cards): the habit palette's amber of the current theme.
 Color uyariRengi(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? _koyuRenkler['amber']! : _acikRenkler['amber']!;
+
+/// The side stripe of a to-do's priority ("yuksek", "normal", "dusuk"): red, the theme's accent and a quiet grey. No priority (a
+/// reminder, an event) has none.
+Color? oncelikRengi(BuildContext context, String? oncelik) {
+  final tema = Theme.of(context);
+  return switch (oncelik) {
+    'yuksek' => tema.colorScheme.error,
+    'normal' => tema.colorScheme.primary,
+    'dusuk' => tema.colorScheme.outline,
+    _ => null,
+  };
+}
+
+/// The words for a priority.
+String oncelikAdi(String? oncelik) => switch (oncelik) { 'yuksek' => 'Yüksek', 'dusuk' => 'Düşük', _ => 'Normal' };

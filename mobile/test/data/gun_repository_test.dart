@@ -18,7 +18,6 @@ void main() {
 
   final bugun = sabitBugun; // 2026-10-31
   final yarin = DateTime.utc(2026, 11, 1);
-  final dun = DateTime.utc(2026, 10, 30);
 
   final isler = [
     ornekYapilacak(kimlik: 'e:1', baslik: 'Ders', saat: '09:00'),
@@ -69,7 +68,7 @@ void main() {
         'ozet': 'Bugün 7 iş var.',
         'yuk': {'acikTahminDk': 440, 'etkinlikDk': 60, 'kapasiteDk': 360, 'asimDk': 140, 'bosDk': 0, 'tahminsizSayi': 1},
         'dundenKalanlar': [
-          {'maddeId': 'ab12cd', 'baslik': 'Market', 'tahminDk': 45, 'proje': null},
+          {'maddeId': 'ab12cd', 'baslik': 'Market', 'tahminDk': 45, 'proje': null, 'gun': '2026-10-30'},
         ],
         'ogeler': [
           {
@@ -81,7 +80,9 @@ void main() {
             'tumGun': false,
             'tahminDk': 90,
             'durum': 'acik',
-            'bolunmus': {'sira': 1, 'toplam': 2},
+            'oncelik': 'yuksek',
+            'tahminKimden': 'claude',
+            'sureDk': 85,
             'hatirlatici': {'id': 'f3a1', 'saat': '18:30', 'tekrar': 'haftalik', 'gunler': ['sal', 'per'], 'acil': false, 'israrli': true, 'onceGun': 1},
             'maddeId': 'aa11bb',
           },
@@ -96,7 +97,10 @@ void main() {
       expect(gun.dundenKalanlar.single.maddeId, 'ab12cd');
       final spor = gun.ogeler.first;
       expect(spor.tur, YapilacakTuru.plan);
-      expect(spor.bolunmus!.toplam, 2);
+      expect(spor.oncelik, 'yuksek');
+      expect(spor.tahminKimden, 'claude');
+      expect(spor.sureDk, 85);
+      expect(gun.dundenKalanlar.single.gun, DateTime.utc(2026, 10, 30));
       expect(spor.hatirlatici!.tekrar, Tekrar.haftalik);
       expect(spor.hatirlatici!.gunler, [HaftaGunu.sal, HaftaGunu.per]);
       expect(spor.hatirlatici!.israrli, isTrue);
@@ -231,9 +235,9 @@ void main() {
       expect(fatura.yerel, isTrue);
       expect(fatura.tahminDk, 20);
       final tasi = (await ortam.esitleyici.bekleyenler()).last;
-      expect(tasi.tur, BekleyenTur.gunDevret);
-      expect(tasi.hedefId, 'm:cd34ef');
-      expect(tasi.tarih, tarihMetni(dun), reason: 'the carry-over is dated yesterday');
+      expect(tasi.tur, BekleyenTur.gunDundenAl);
+      expect(tasi.hedefId, 'cd34ef');
+      expect(tasi.tarih, tarihMetni(bugun), reason: 'the route of the new call is dated today');
     });
 
     test('carrying rows to tomorrow takes plan items, tasks and reminders off today; events and rows without an id are left alone', () async {
@@ -262,19 +266,104 @@ void main() {
       expect(y.anahtar, satir.id);
     });
 
-    test('a note and a split are the old plan and task writes, with the ids they need', () async {
+    test('an edit shows on the row at once: title, hour (the row moves in the order), estimate (the person gave it) and priority', () async {
       await gunuAl();
 
-      await ortam.gun.notEkle(bugun, isler[2], '  önce 3. ünite  ');
-      await ortam.gun.gunlereBol(bugun, isler[3], 3);
-      await ortam.gun.gunlereBol(bugun, isler[2], 3); // a plan row without a task: nothing to split
+      await ortam.gun.ogeDuzenle(bugun, isler[2], const OgeDuzenle(baslik: 'Slaytlar 3. ünite', saat: '11:00', tahminDk: 45, proje: 'okul', oncelik: 'yuksek'));
+
+      final gun = await yerel();
+      final satir = gun.ogeler.firstWhere((o) => o.kimlik == 'm:cc22dd');
+      expect(satir.baslik, 'Slaytlar 3. ünite');
+      expect(satir.saat, '11:00');
+      expect(satir.tahminDk, 45);
+      expect(satir.tahminKimden, 'kisi');
+      expect(satir.oncelik, 'yuksek');
+      expect(gun.ogeler.indexOf(satir), 1, reason: 'between 09:00 and 14:00 now');
+      expect(gun.yuk.acikTahminDk, 120, reason: '15 + 45 + 60');
+      final kuyruk = (await ortam.esitleyici.bekleyenler()).single;
+      expect(kuyruk.tur, BekleyenTur.gunOgeDuzenle);
+      expect(kuyruk.hedefId, 'm:cc22dd');
+    });
+
+    test('an edit without an hour or an estimate clears them; a task, a reminder, an event and a row not sent yet have no edit', () async {
+      await gunuAl();
+
+      await ortam.gun.ogeDuzenle(bugun, isler[1], const OgeDuzenle(baslik: 'E-kampüs'));
+      final satir = (await yerel()).ogeler.firstWhere((o) => o.kimlik == 'm:aa11bb');
+      expect(satir.saat, isNull);
+      expect(satir.tahminDk, isNull);
+
+      await ortam.gun.ogeDuzenle(bugun, isler[3], const OgeDuzenle(baslik: 'x'));
+      await ortam.gun.ogeDuzenle(bugun, isler[0], const OgeDuzenle(baslik: 'x'));
+      await ortam.gun.ogeSil(bugun, isler[3]);
+      expect(await ortam.esitleyici.bekleyenler(), hasLength(1), reason: 'only the to-do\'s edit is queued');
+    });
+
+    test('a delete takes the row off the list and its estimate off the load', () async {
+      await gunuAl();
+
+      await ortam.gun.ogeSil(bugun, isler[2]);
+
+      final gun = await yerel();
+      expect(gun.ogeler.any((o) => o.kimlik == 'm:cc22dd'), isFalse);
+      expect(gun.yuk.acikTahminDk, 75);
+      expect((await ortam.esitleyici.bekleyenler()).single.tur, BekleyenTur.gunOgeSil);
+    });
+
+    test('a late task pulled to the day becomes a "yerel:" to-do tied to it, in place of the task row', () async {
+      final gecikmis = ornekYapilacak(kimlik: 'g:rapor', baslik: 'Rapor', tahminDk: 60, gecikmeGun: 3, oncelik: 'yuksek');
+      await gunuAl(gun: ornekGun(ogeler: [gecikmis, isler[2]]));
+
+      await ortam.gun.bugunCek(bugun, gecikmis);
+
+      final gun = await yerel();
+      expect(gun.ogeler.any((o) => o.kimlik == 'g:rapor'), isFalse);
+      final yeni = gun.ogeler.firstWhere((o) => o.yerel);
+      expect(yeni.baslik, 'Rapor');
+      expect(yeni.gorevKimligi, 'rapor');
+      expect(yeni.oncelik, 'yuksek');
+      expect(yeni.tahminDk, 60);
+      expect(gun.ogeler.indexOf(yeni), lessThan(gun.ogeler.indexOf(gun.ogeler.firstWhere((o) => o.kimlik == 'm:cc22dd'))), reason: 'the high priority is first among the ones without an hour');
+      final y = (await ortam.esitleyici.bekleyenler()).single;
+      expect(y.tur, BekleyenTur.gunBugunCek);
+      expect(y.govde, contains('"baslik":"Rapor"'), reason: 'the title is kept for the phone\'s own row; the send leaves it out (see "sending")');
+    });
+
+    test('a priority comes first among the rows without an hour; the queued order is laid on the rows of a priority', () async {
+      final a = ornekYapilacak(kimlik: 'm:a00001', baslik: 'A');
+      final b = ornekYapilacak(kimlik: 'm:b00002', baslik: 'B');
+      final c = ornekYapilacak(kimlik: 'm:c00003', baslik: 'C', oncelik: 'yuksek');
+      await gunuAl(gun: ornekGun(ogeler: [c, a, b]));
+
+      await ortam.gun.sirala(bugun, ['m:b00002', 'm:a00001']);
+
+      final gun = await yerel();
+      expect(gun.ogeler.map((o) => o.baslik), ['C', 'B', 'A']);
+      final y = (await ortam.esitleyici.bekleyenler()).single;
+      expect(y.tur, BekleyenTur.gunSira);
+      expect(y.tarih, '2026-10-31');
+    });
+
+    test('a second order of the same day replaces the first that was not sent', () async {
+      await ortam.gun.sirala(bugun, ['m:a00001', 'm:b00002']);
+      await ortam.gun.sirala(bugun, ['m:b00002', 'm:a00001']);
+      await ortam.gun.sirala(yarin, ['m:c00003']);
 
       final kuyruk = await ortam.esitleyici.bekleyenler();
-      expect(kuyruk.map((b) => b.tur), [BekleyenTur.beyinMaddeNot, BekleyenTur.beyinGunlereBol]);
-      expect(kuyruk[0].hedefId, 'cc22dd');
-      expect(kuyruk[0].govde, contains('önce 3. ünite'));
-      expect(kuyruk[1].hedefId, 'rapor');
-      expect(kuyruk[1].govde, contains('"baslangic":"2026-10-31"'));
+      expect(kuyruk, hasLength(2));
+      expect(kuyruk.first.govde, contains('"m:b00002","m:a00001"'));
+      expect(kuyruk.last.tarih, '2026-11-01');
+    });
+
+    test('a tick with a real time keeps it on the row', () async {
+      await gunuAl();
+
+      await ortam.gun.yaptim(bugun, isler[2], sureDk: 95);
+
+      final satir = (await yerel()).ogeler.firstWhere((o) => o.kimlik == 'm:cc22dd');
+      expect(satir.yapildi, isTrue);
+      expect(satir.sureDk, 95);
+      expect((await ortam.esitleyici.bekleyenler()).single.govde, '{"geri":false,"sureDk":95}');
     });
 
     test('a write the server refused is no longer laid on the day', () async {
@@ -300,12 +389,17 @@ void main() {
       await ortam.gun.hatirlaticiSil(bugun, isler[1]);
       await ortam.gun.dundenBirak(bugun, const DundenKalan(maddeId: 'ab12cd', baslik: 'Market'));
       await ortam.gun.gunAyariYaz(const GunAyari(haftaIciDk: 420, haftaSonuDk: 120));
+      await ortam.gun.ogeDuzenle(bugun, isler[2], const OgeDuzenle(baslik: 'Slaytlar', saat: '10:00', tahminDk: 90));
+      await ortam.gun.ogeSil(bugun, isler[4]);
+      await ortam.gun.bugunCek(bugun, ornekYapilacak(kimlik: 'g:rapor', baslik: 'Rapor', tahminDk: 60, oncelik: 'yuksek'));
+      await ortam.gun.bugunAl(bugun, const DundenKalan(maddeId: 'cd34ef', baslik: 'Fatura'));
+      await ortam.gun.sirala(bugun, ['m:cc22dd', 'm:ee33ff']);
       final kuyruk = await ortam.esitleyici.bekleyenler();
 
-      expect(await ortam.esitleyici.gonder(), 6);
+      expect(await ortam.esitleyici.gonder(), 11);
 
       final y = ortam.api.gunYazimlari;
-      expect(y.map((e) => e.tur), ['yaptim', 'ogeEkle', 'hatirlaticiKur', 'hatirlaticiSil', 'dundenBirak', 'ayarYaz']);
+      expect(y.map((e) => e.tur), ['yaptim', 'ogeEkle', 'hatirlaticiKur', 'hatirlaticiSil', 'dundenBirak', 'ayarYaz', 'ogeDuzenle', 'ogeSil', 'bugunCek', 'dundenAl', 'sira']);
       expect(y[0].kimlik, 'm:cc22dd');
       expect(y[0].govde, {'geri': false});
       expect(y[0].anahtar, kuyruk[0].id);
@@ -318,6 +412,15 @@ void main() {
       expect(y[3].kimlik, 'm:aa11bb');
       expect(y[4].kimlik, 'ab12cd');
       expect(y[5].govde, {'haftaIciDk': 420, 'haftaSonuDk': 120});
+      expect(y[6].kimlik, 'm:cc22dd');
+      expect(y[6].govde, {'baslik': 'Slaytlar', 'saat': '10:00', 'tahminDk': 90, 'sureDk': null, 'proje': null, 'oncelik': null}, reason: 'PUT replaces: the nulls are sent');
+      expect(y[7].kimlik, 'm:ee33ff');
+      expect(y[8].kimlik, 'rapor');
+      expect(y[8].govde, {'gorevKimligi': 'rapor', 'tahminDk': 60, 'oncelik': 'yuksek'});
+      expect(y[8].anahtar, kuyruk[8].id);
+      expect(y[9].kimlik, 'cd34ef');
+      expect(y[9].tarih, '2026-10-31');
+      expect(y[10].govde, {'kimlikler': ['m:cc22dd', 'm:ee33ff']});
       expect(await ortam.esitleyici.bekleyenler(), isEmpty);
     });
 

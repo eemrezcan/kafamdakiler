@@ -66,7 +66,6 @@ void main() {
       expect(plan.maddeId, 'be3fb6');
       expect(plan.saat, '14:00');
       expect(plan.tahminDk, 30);
-      expect(plan.bolum, 'Yapılacaklar');
       expect(plan.hatirlatici!.tekrar, Tekrar.haftalik);
       expect(plan.hatirlatici!.gunler, [HaftaGunu.sal, HaftaGunu.per]);
       expect(plan.hatirlatici!.israrli, isTrue);

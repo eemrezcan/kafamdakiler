@@ -5,7 +5,7 @@ import '../models/beyin.dart';
 import 'beyin_repository.dart';
 import 'esitleyici.dart';
 
-/// The writes on the brain's tasks (K2.3a): add, finish and split over days. The day itself is read and written through the day
+/// The writes on the brain's tasks (K2.3a): add and finish. The day itself is read and written through the day
 /// view ([GunRepository]); this is what the project page uses for its tasks.
 ///
 /// Every write is queued on the phone first ([Esitleyici]); the caller then asks [Esitleyici.gonder] to send. Listeners are told
@@ -31,11 +31,6 @@ class GunPlaniRepository extends ChangeNotifier {
 
   Future<void> gorevBitir(String kimlik) async {
     await _esitleyici.beyinGorevBitirKuyrugaAl(kimlik);
-    notifyListeners();
-  }
-
-  Future<void> gunlereBol(String kimlik, {required int gunSayisi, DateTime? baslangic}) async {
-    await _esitleyici.beyinGunlereBolKuyrugaAl(kimlik, gunSayisi: gunSayisi, baslangic: baslangic);
     notifyListeners();
   }
 

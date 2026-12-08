@@ -19,6 +19,25 @@ String sureMetni(int dakika) {
   return '$s sa $d dk';
 }
 
+/// "09:30" as minutes since midnight; null for no value or a value that is not an hour.
+int? saatDakika(String? saat) {
+  if (saat == null) return null;
+  final p = saat.split(':');
+  if (p.length < 2) return null;
+  final s = int.tryParse(p[0]);
+  final d = int.tryParse(p[1]);
+  return s == null || d == null ? null : s * 60 + d;
+}
+
+/// Minutes since midnight as "09:30".
+String dakikaSaat(int dakika) {
+  final d = dakika.clamp(0, 24 * 60 - 1);
+  return '${(d ~/ 60).toString().padLeft(2, '0')}:${(d % 60).toString().padLeft(2, '0')}';
+}
+
+/// How a priority word orders: 0 first. A row without one counts as normal.
+int oncelikSirasi(String? oncelik) => switch (oncelik) { 'yuksek' => 0, 'dusuk' => 2, _ => 1 };
+
 /// `GunYukuDto`: open work against the capacity of the day.
 @JsonSerializable()
 class GunYuku {
@@ -61,12 +80,16 @@ class GunYuku {
 /// `DundenKalanDto`: an item yesterday's plan left open.
 @JsonSerializable()
 class DundenKalan {
-  const DundenKalan({required this.maddeId, required this.baslik, this.tahminDk, this.proje});
+  const DundenKalan({required this.maddeId, required this.baslik, this.tahminDk, this.proje, this.gun});
 
   final String maddeId;
   final String baslik;
   final int? tahminDk;
   final String? proje;
+
+  /// The day it was on.
+  @NullableTarihDonusturucu()
+  final DateTime? gun;
 
   factory DundenKalan.fromJson(Map<String, dynamic> json) => _$DundenKalanFromJson(json);
   Map<String, dynamic> toJson() => _$DundenKalanToJson(this);
@@ -99,18 +122,6 @@ class HatirlaticiOzet {
   Map<String, dynamic> toJson() => _$HatirlaticiOzetToJson(this);
 }
 
-/// `YapilacakDto.bolunmus`: "2 günden 1.".
-@JsonSerializable()
-class BolunmusBilgi {
-  const BolunmusBilgi({required this.sira, required this.toplam});
-
-  final int sira;
-  final int toplam;
-
-  factory BolunmusBilgi.fromJson(Map<String, dynamic> json) => _$BolunmusBilgiFromJson(json);
-  Map<String, dynamic> toJson() => _$BolunmusBilgiToJson(this);
-}
-
 /// The four kinds of row in the one list: a plan item, a task, a reminder and a calendar event.
 enum YapilacakTuru {
   @JsonValue('plan')
@@ -138,9 +149,7 @@ class Yapilacak {
     this.sureDk,
     this.durum = 'acik',
     this.proje,
-    this.bolum,
     this.gecikmeGun,
-    this.bolunmus,
     this.hatirlatici,
     this.maddeId,
     this.gorevKimligi,
@@ -148,6 +157,8 @@ class Yapilacak {
     this.etkinlikId,
     this.yer,
     this.tarih,
+    this.tahminKimden,
+    this.oncelik,
   });
 
   static const yerelOnek = 'yerel:';
@@ -164,9 +175,7 @@ class Yapilacak {
   /// "acik" or "yapildi".
   final String durum;
   final String? proje;
-  final String? bolum;
   final int? gecikmeGun;
-  final BolunmusBilgi? bolunmus;
   final HatirlaticiOzet? hatirlatici;
   final String? maddeId;
   final String? gorevKimligi;
@@ -178,6 +187,12 @@ class Yapilacak {
   @NullableTarihDonusturucu()
   final DateTime? tarih;
 
+  /// Who gave [tahminDk]: "kisi" or "claude" (null without an estimate).
+  final String? tahminKimden;
+
+  /// "yuksek", "normal" or "dusuk": a plan item's own priority, a task's from the brain (null for a reminder and an event).
+  final String? oncelik;
+
   bool get yapildi => durum == 'yapildi';
 
   /// Events have no "yaptım".
@@ -186,30 +201,46 @@ class Yapilacak {
   /// An item added on the phone that has not been sent yet: it can only be looked at until it is.
   bool get yerel => kimlik.startsWith(yerelOnek);
 
+  /// A plan item of the app (not a task row, a reminder or an event): what can be edited, deleted and dragged.
+  bool get yapilacakMi => tur == YapilacakTuru.plan;
+
+  /// The row's own hour as minutes since midnight; null without one (or for an all-day event).
+  int? get baslangicDk => tur == YapilacakTuru.etkinlik && tumGun ? null : saatDakika(saat);
+
+  /// A plan item can be put in the day's order by hand while it has no hour and is open.
+  bool get siralanabilir => yapilacakMi && !yerel && !yapildi && saat == null;
+
   /// A task or a plan item counts towards the load of the day while it is open.
   bool get yuke => !yapildi && (tur == YapilacakTuru.plan || tur == YapilacakTuru.gorev);
 
   Yapilacak copyWith({
     String? durum,
+    String? baslik,
     String? saat,
+    bool saatTemizle = false,
     int? tahminDk,
+    bool tahminTemizle = false,
+    int? sureDk,
+    bool sureTemizle = false,
+    String? proje,
+    bool projeTemizle = false,
+    String? oncelik,
+    String? tahminKimden,
     HatirlaticiOzet? hatirlatici,
     bool hatirlaticiTemizle = false,
   }) =>
       Yapilacak(
         kimlik: kimlik,
         tur: tur,
-        baslik: baslik,
-        saat: saat ?? this.saat,
+        baslik: baslik ?? this.baslik,
+        saat: saatTemizle ? null : (saat ?? this.saat),
         bitisSaati: bitisSaati,
         tumGun: tumGun,
-        tahminDk: tahminDk ?? this.tahminDk,
-        sureDk: sureDk,
+        tahminDk: tahminTemizle ? null : (tahminDk ?? this.tahminDk),
+        sureDk: sureTemizle ? null : (sureDk ?? this.sureDk),
         durum: durum ?? this.durum,
-        proje: proje,
-        bolum: bolum,
+        proje: projeTemizle ? null : (proje ?? this.proje),
         gecikmeGun: gecikmeGun,
-        bolunmus: bolunmus,
         hatirlatici: hatirlaticiTemizle ? null : (hatirlatici ?? this.hatirlatici),
         maddeId: maddeId,
         gorevKimligi: gorevKimligi,
@@ -217,10 +248,46 @@ class Yapilacak {
         etkinlikId: etkinlikId,
         yer: yer,
         tarih: tarih,
+        tahminKimden: tahminKimden ?? this.tahminKimden,
+        oncelik: oncelik ?? this.oncelik,
       );
 
   factory Yapilacak.fromJson(Map<String, dynamic> json) => _$YapilacakFromJson(json);
   Map<String, dynamic> toJson() => _$YapilacakToJson(this);
+}
+
+/// The server's order of one day, worked out again on the phone for a row that was added, moved or edited before the server has
+/// answered: what has an hour by the clock (an event before another row at the same minute), then late ones (the later first), all-day
+/// events, the to-dos and tasks by priority and then the order they were in, and reminders without an hour last.
+List<Yapilacak> gunSirala(Iterable<Yapilacak> ogeler) {
+  int grup(Yapilacak o) => o.saat != null && !o.tumGun
+      ? 0
+      : o.gecikmeGun != null
+          ? 1
+          : o.tumGun
+              ? 2
+              : o.tur == YapilacakTuru.hatirlatici
+                  ? 4
+                  : 3;
+  final liste = [for (final (i, o) in ogeler.indexed) (o: o, i: i)];
+  liste.sort((a, b) {
+    final ga = grup(a.o), gb = grup(b.o);
+    if (ga != gb) return ga.compareTo(gb);
+    if (ga == 0) {
+      final c = a.o.saat!.compareTo(b.o.saat!);
+      if (c != 0) return c;
+    }
+    final ea = a.o.tur == YapilacakTuru.etkinlik ? 0 : 1, eb = b.o.tur == YapilacakTuru.etkinlik ? 0 : 1;
+    if (ea != eb) return ea.compareTo(eb);
+    final gc = (b.o.gecikmeGun ?? 0).compareTo(a.o.gecikmeGun ?? 0);
+    if (gc != 0) return gc;
+    if (ga == 3) {
+      final oc = oncelikSirasi(a.o.oncelik).compareTo(oncelikSirasi(b.o.oncelik));
+      if (oc != 0) return oc;
+    }
+    return a.i.compareTo(b.i);
+  });
+  return [for (final x in liste) x.o];
 }
 
 /// `GunGorunumuDto.kaynaklar`: where the day's data came from, for the "okunamadı" notes.
@@ -234,8 +301,6 @@ class GunKaynaklari {
   /// "kapali", "bagliDegil", "bagli" or "yenidenBaglan".
   final String google;
   final DateTime? sonEsitleme;
-
-  bool get planOkunamadi => plan == 'okunamadi';
 
   factory GunKaynaklari.fromJson(Map<String, dynamic> json) => _$GunKaynaklariFromJson(json);
   Map<String, dynamic> toJson() => _$GunKaynaklariToJson(this);
@@ -380,7 +445,7 @@ class HatirlaticiGovde {
   Map<String, dynamic> toJson() => _$HatirlaticiGovdeToJson(this);
 }
 
-/// Body of `POST /api/gun/{tarih}/ogeler` (the new "yapılacak" form).
+/// Body of `POST /api/gun/{tarih}/ogeler` (the "yapılacak" form). [oncelik] left out: the tied task's, else normal.
 @JsonSerializable(includeIfNull: false)
 class YeniOgeYaz {
   const YeniOgeYaz({
@@ -388,7 +453,8 @@ class YeniOgeYaz {
     this.saat,
     this.tahminDk,
     this.proje,
-    this.bolum,
+    this.oncelik,
+    this.gorevKimligi,
     this.hatirlatici,
   });
 
@@ -396,11 +462,52 @@ class YeniOgeYaz {
   final String? saat;
   final int? tahminDk;
   final String? proje;
-  final String? bolum;
+  final String? oncelik;
+  final String? gorevKimligi;
   final HatirlaticiGovde? hatirlatici;
 
   factory YeniOgeYaz.fromJson(Map<String, dynamic> json) => _$YeniOgeYazFromJson(json);
   Map<String, dynamic> toJson() => _$YeniOgeYazToJson(this);
+}
+
+/// Body of `PUT /api/gun/{tarih}/ogeler/{kimlik}`: the fields are replaced as given, so a null clears the hour, the estimate, the
+/// real time or the project (the nulls are sent). [oncelik] null leaves the priority as it is.
+@JsonSerializable()
+class OgeDuzenle {
+  const OgeDuzenle({required this.baslik, this.saat, this.tahminDk, this.sureDk, this.proje, this.oncelik});
+
+  final String baslik;
+  final String? saat;
+  final int? tahminDk;
+  final int? sureDk;
+  final String? proje;
+  final String? oncelik;
+
+  /// The edit that keeps everything of [o] as it is.
+  factory OgeDuzenle.dan(Yapilacak o) =>
+      OgeDuzenle(baslik: o.baslik, saat: o.saat, tahminDk: o.tahminDk, sureDk: o.sureDk, proje: o.proje, oncelik: o.oncelik);
+
+  factory OgeDuzenle.fromJson(Map<String, dynamic> json) => _$OgeDuzenleFromJson(json);
+  Map<String, dynamic> toJson() => _$OgeDuzenleToJson(this);
+}
+
+/// Body of `POST /api/gun/{tarih}/bugune-cek`: a task of the brain becomes a to-do of the day, tied to it. [baslik] is only for the
+/// phone's own copy of the row until the write is sent (the server reads the title from the task).
+@JsonSerializable(includeIfNull: false)
+class BugunCekYaz {
+  const BugunCekYaz({required this.gorevKimligi, this.saat, this.tahminDk, this.oncelik, this.baslik});
+
+  final String gorevKimligi;
+  final String? saat;
+  final int? tahminDk;
+  final String? oncelik;
+  final String? baslik;
+
+  factory BugunCekYaz.fromJson(Map<String, dynamic> json) => _$BugunCekYazFromJson(json);
+
+  /// What goes over the wire.
+  Map<String, dynamic> toJson() => _$BugunCekYazToJson(this);
+  Map<String, dynamic> govde() => toJson()..remove('baslik');
 }
 
 /// `GET/PUT /api/ayarlar/gun`: minutes a day holds, on weekdays and at the weekend.
