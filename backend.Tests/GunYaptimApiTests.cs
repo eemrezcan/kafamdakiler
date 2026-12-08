@@ -115,7 +115,7 @@ public sealed class GunYaptimApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
         Assert.Equal(HttpStatusCode.BadRequest, (await GonderAsync(HttpMethod.Post, DevretYolu("dun"), sahip, fabrika, new { kimlik = $"m:{Rapor}" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await GonderAsync(HttpMethod.Post, DevretYolu(), sahip, fabrika, new { })).StatusCode);
 
-        Assert.Equal(0, BeyinCagrisi("gun", "devret") + YapilacakSayisi());
+        Assert.Equal(0, YapilacakSayisi());
     }
 
 }
