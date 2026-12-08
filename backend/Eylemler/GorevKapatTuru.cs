@@ -50,7 +50,7 @@ public partial class GorevKapatTuru(BeyinIstemcisi beyin, ILogger<GorevKapatTuru
         // The reminders tied to the task close with it (K-0037). They are changed in the context; the queue saves it with the action.
         // The task's slug is its file name.
         await HatirlaticiZinciri.YapildiAsync(
-            baglam.Db, null, null, Path.GetFileNameWithoutExtension(y.Yol), (hatirlaticiAyari ?? new HatirlaticiAyari()).VarsayilanSaat, baglam.Simdi, ct);
+            baglam.Db, null, Path.GetFileNameWithoutExtension(y.Yol), (hatirlaticiAyari ?? new HatirlaticiAyari()).VarsayilanSaat, baglam.Simdi, ct);
 
         return JsonSerializer.SerializeToElement(y, JsonSerializerOptions.Web);
     }
@@ -64,7 +64,7 @@ public partial class GorevKapatTuru(BeyinIstemcisi beyin, ILogger<GorevKapatTuru
         if (!liste.Basarili)
             throw new EylemHatasi($"Görev okunamadı ({liste.Durum}).");
 
-        var gorev = BeyinOkuma.Dizi(liste.Veri!.Value).FirstOrDefault(g => BeyinOkuma.Metin(g, "yol") == bilgi.Yol);
+        var gorev = BeyinOkuma.GorevDizisi(liste.Veri!.Value).FirstOrDefault(g => BeyinOkuma.Metin(g, "yol") == bilgi.Yol);
         // Gone, open again, or closed by somebody with a proof that is not ours: nothing to take back.
         if (gorev.ValueKind != JsonValueKind.Object || BeyinOkuma.Metin(gorev, "durum") != "bitti"
             || !BeyinOkuma.DiziAlani(gorev, "kanit").Any(k => k.ValueKind == JsonValueKind.String && k.GetString() == bilgi.Kanit))

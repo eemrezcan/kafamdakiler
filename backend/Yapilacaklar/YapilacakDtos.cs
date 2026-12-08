@@ -7,6 +7,7 @@ namespace Kafamdakiler.Yapilacaklar;
 // The day and calendar views of K-0024 (API sözleşmesi §1-§4): one list of what a day holds, whatever it is made of. The names and shapes
 // are the contract's; enums travel as camelCase text ("plan", "yapildi").
 
+// `Plan` is the app's own to-do (K-0040/m05: what used to be an item of the brain's day plan); the name stays so the phone's model keeps working.
 public enum YapilacakTuru { Plan, Gorev, Hatirlatici, Etkinlik }
 
 public enum YapilacakDurumu { Acik, Yapildi }
@@ -17,19 +18,24 @@ public record BolunmusDto(int Sira, int Toplam);
 // The reminder tied to an item. `Gunler` is set only for a weekly reminder that names days.
 public record HatirlaticiOzetDto(Guid Id, string? Saat, Tekrar Tekrar, List<Gunler>? Gunler, bool Acil, bool Israrli, int OnceGun);
 
-// `Kimlik` is typed and unique: "m:<maddeId>", "g:<gorevKimligi>", "h:<hatirlaticiGuid>", "e:<etkinlikGuid>".
+// `Kimlik` is typed and unique: "m:<yapilacakGuid>" (a to-do of the app; `MaddeId` is that Guid), "g:<gorevKimligi>", "h:<hatirlaticiGuid>",
+// "e:<etkinlikGuid>". `SureDk` is the real time of a to-do that is done (the length of an event for an event). `TahminKimden` is "kisi" or
+// "claude" for a to-do that has an estimate. `Bolum` and `Bolunmus` are not filled any more (the brain's plan sections and the split of a
+// task over days are gone); the fields stay so the phone's model reads the same body.
 // `Tarih` is the day of the item (E1): the day of the list for a plan item and an event, the moment's day for a reminder, the due day
 // for a task (a late one keeps its old day: `GecikmeGun` says how late), and the day it is coming on for a row of `yaklasan`.
 public record YapilacakDto(
     string Kimlik, YapilacakTuru Tur, string Baslik, string? Saat, string? BitisSaati, bool TumGun, int? TahminDk, int? SureDk,
     YapilacakDurumu Durum, string? Proje, string? Bolum, int? GecikmeGun, BolunmusDto? Bolunmus, HatirlaticiOzetDto? Hatirlatici,
-    string? MaddeId, string? GorevKimligi, Guid? HatirlaticiId, Guid? EtkinlikId, string? Yer, DateOnly Tarih);
+    string? MaddeId, string? GorevKimligi, Guid? HatirlaticiId, Guid? EtkinlikId, string? Yer, DateOnly Tarih, string? TahminKimden = null);
 
 public record GunYukuDto(int AcikTahminDk, int EtkinlikDk, int KapasiteDk, int AsimDk, int BosDk, int TahminsizSayi);
 
-public record DundenKalanDto(string MaddeId, string Baslik, int? TahminDk, string? Proje);
+// What an earlier day left open (the last week's open to-dos): `MaddeId` is the to-do's Guid, `Gun` the day it was on.
+public record DundenKalanDto(string MaddeId, string Baslik, int? TahminDk, string? Proje, DateOnly? Gun = null);
 
-// `Plan`: yok (no brain here), tamam or okunamadi. `Google`: kapali, bagliDegil, bagli or yenidenBaglan.
+// `Plan` now says how the brain's tasks were read for the day (the plan itself is the app's, K-0040/m05): yok (no brain here), tamam or
+// okunamadi (the tasks could not be read: the to-dos are still all there). `Google`: kapali, bagliDegil, bagli or yenidenBaglan.
 public record GunKaynaklariDto(string Plan, string Google, DateTimeOffset? SonEsitleme);
 
 public record GunGorunumuDto(
@@ -52,6 +58,10 @@ public class YaptimGirdisi
     public string? Kimlik { get; set; }
 
     public bool Geri { get; set; }
+
+    // The real time of the to-do, entered when it is ticked (optional).
+    [Range(1, 1440, ErrorMessage = "Gerçek süre 1 ile 1440 dakika arasında olmalı.")]
+    public int? SureDk { get; set; }
 }
 
 public class DevretGirdisi
@@ -59,12 +69,18 @@ public class DevretGirdisi
     [Required(ErrorMessage = "Kimlik zorunlu.")]
     [StringLength(140, ErrorMessage = "Kimlik en çok 140 karakter olabilir.")]
     public string? Kimlik { get; set; }
+
+    // The day it goes to; the next day when it is left out.
+    public DateOnly? Gun { get; set; }
 }
 
 public record YaptimYanitiDto(YapilacakDto Oge, List<string> Zincir, string? ZincirHatasi);
 
 // Carrying an item to another day (E2): the item as it is on its new day.
 public record DevretYanitiDto(YapilacakDto Oge);
+
+// A deleted to-do: its id (the reminders tied to it went with it).
+public record SilindiDto(string MaddeId);
 
 // The reminder part of a new item and of the "set a reminder on this item" shortcut (§2, §4). Same words as the reminder itself.
 public class OgeHatirlaticiDto : IValidatableObject
@@ -89,7 +105,15 @@ public class OgeHatirlaticiDto : IValidatableObject
     }
 }
 
-// A new item (§4). The plan has no hour of its own: `Saat` is the hour of the reminder when there is one (and the reminder has none of its own).
+// The permanent id of a brain task: lower case, digits and dashes.
+public static class YapilacakDogrulama
+{
+    public const string GorevKimligiKalibi = @"^[a-z0-9]+(-[a-z0-9]+)*$";
+}
+
+// A new to-do (§4). `Saat` is the to-do's own hour; the reminder part has an hour of its own and takes the to-do's when it has none.
+// `TahminKimden` is "kisi" when left out; it is only meant with a `TahminDk`. `GorevKimligi` ties it to a task of the brain (the task must
+// exist and be one the API may show). `Bolum` is read and ignored: the brain's plan sections are gone.
 public class YeniOgeGirdisi
 {
     [Required(ErrorMessage = "Başlık zorunlu.")]
@@ -101,11 +125,51 @@ public class YeniOgeGirdisi
     [Range(1, 720, ErrorMessage = "Tahmin 1 ile 720 dakika arasında olmalı.")]
     public int? TahminDk { get; set; }
 
+    public TahminKimden? TahminKimden { get; set; }
+
     [StringLength(100, ErrorMessage = "Proje en çok 100 karakter olabilir.")]
     public string? Proje { get; set; }
+
+    [StringLength(100, ErrorMessage = "Görev kimliği en çok 100 karakter olabilir.")]
+    [RegularExpression(YapilacakDogrulama.GorevKimligiKalibi, ErrorMessage = "Görev kimliği küçük harf, rakam ve tire olmalı.")]
+    public string? GorevKimligi { get; set; }
 
     [StringLength(60, ErrorMessage = "Bölüm en çok 60 karakter olabilir.")]
     public string? Bolum { get; set; }
 
     public OgeHatirlaticiDto? Hatirlatici { get; set; }
+}
+
+// Editing a to-do (PUT): the fields below are replaced as given, so a null clears the hour, the estimate, the project or the real time.
+// The estimate's giver becomes the person when the estimate changes; the day, the task link and the reminder have their own calls.
+public class DuzenleGirdisi
+{
+    [Required(ErrorMessage = "Başlık zorunlu.")]
+    [StringLength(200, ErrorMessage = "Başlık en çok 200 karakter olabilir.")]
+    public string? Baslik { get; set; }
+
+    public TimeOnly? Saat { get; set; }
+
+    [Range(1, 720, ErrorMessage = "Tahmin 1 ile 720 dakika arasında olmalı.")]
+    public int? TahminDk { get; set; }
+
+    [Range(1, 1440, ErrorMessage = "Gerçek süre 1 ile 1440 dakika arasında olmalı.")]
+    public int? SureDk { get; set; }
+
+    [StringLength(100, ErrorMessage = "Proje en çok 100 karakter olabilir.")]
+    public string? Proje { get; set; }
+}
+
+// "Bugüne çek": an overdue (or due) task of the brain becomes a to-do of the day in the path, tied to the task.
+public class BugunCekGirdisi
+{
+    [Required(ErrorMessage = "Görev kimliği zorunlu.")]
+    [StringLength(100, ErrorMessage = "Görev kimliği en çok 100 karakter olabilir.")]
+    [RegularExpression(YapilacakDogrulama.GorevKimligiKalibi, ErrorMessage = "Görev kimliği küçük harf, rakam ve tire olmalı.")]
+    public string? GorevKimligi { get; set; }
+
+    public TimeOnly? Saat { get; set; }
+
+    [Range(1, 720, ErrorMessage = "Tahmin 1 ile 720 dakika arasında olmalı.")]
+    public int? TahminDk { get; set; }
 }

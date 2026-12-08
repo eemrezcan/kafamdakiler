@@ -332,7 +332,7 @@ public static partial class BeyinYazma
 
         try
         {
-            var gorev = BeyinOkuma.Dizi(sonuc.Veri!.Value)
+            var gorev = BeyinOkuma.GorevDizisi(sonuc.Veri!.Value)
                 .FirstOrDefault(g => BeyinOkuma.Metin(g, "kimlik") == kimlik && BeyinOkuma.Gorunur(g) && BeyinOkuma.AcikYol(g));
             return gorev.ValueKind == JsonValueKind.Object
                 ? (null, BeyinOkuma.Gerekli(gorev, "baslik"))

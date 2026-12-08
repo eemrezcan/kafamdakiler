@@ -119,7 +119,7 @@ public static partial class BeyinOkuma
         CalistirAsync(beyin, log, ["proje", "liste"], null, ProjeListesi, ct);
 
     public static Task<BeyinYaniti<List<AcikGorevDto>>> AcikGorevlerAl(BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
-        CalistirAsync(beyin, log, ["gorev", "liste"], null, veri => Dizi(veri).Where(Gorunur).Where(AcikYol).Select(g => new AcikGorevDto(
+        CalistirAsync(beyin, log, ["gorev", "liste"], null, veri => GorevDizisi(veri).Where(Gorunur).Where(AcikYol).Select(g => new AcikGorevDto(
             Gerekli(g, "kimlik"), Gerekli(g, "baslik"), Metin(g, "proje"), Metin(g, "alan"), Tarih(g, "bitis"), Metin(g, "sonraki_adim"))).ToList(), ct);
 
     public static Task<BeyinYaniti<ProjeDto>> ProjeAl(string kimlik, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
@@ -229,7 +229,7 @@ public static partial class BeyinOkuma
 
         try
         {
-            var gorevler = Dizi(sonuc.Veri!.Value).Select(g => (Kimlik: Metin(g, "kimlik"), Izinli: Gorunur(g) && AcikYol(g))).Where(g => g.Kimlik is not null).ToList();
+            var gorevler = GorevDizisi(sonuc.Veri!.Value).Select(g => (Kimlik: Metin(g, "kimlik"), Izinli: Gorunur(g) && AcikYol(g))).Where(g => g.Kimlik is not null).ToList();
             var yasak = gorevler.Where(g => !g.Izinli).Select(g => g.Kimlik!).ToHashSet(StringComparer.Ordinal);
             return gorevler.Where(g => g.Izinli && !yasak.Contains(g.Kimlik!)).Select(g => g.Kimlik!).ToHashSet(StringComparer.Ordinal);
         }
@@ -295,6 +295,13 @@ public static partial class BeyinOkuma
 
     internal static IEnumerable<JsonElement> Dizi(JsonElement e) =>
         e.ValueKind == JsonValueKind.Array ? e.EnumerateArray() : throw new InvalidDataException("liste bekleniyordu");
+
+    // The answer of `gorev liste --json` (K-0040/m02): an object whose `gorevler` is the list of tasks (it also says how many are waiting:
+    // `bekleyen_sayisi`). A bare list is not the shape any more.
+    internal static IEnumerable<JsonElement> GorevDizisi(JsonElement veri) =>
+        veri.ValueKind == JsonValueKind.Object && veri.TryGetProperty("gorevler", out var gorevler) && gorevler.ValueKind == JsonValueKind.Array
+            ? gorevler.EnumerateArray()
+            : throw new InvalidDataException("'gorevler' listesi bekleniyordu");
 
     internal static IEnumerable<JsonElement> DiziAlani(JsonElement e, string ad) =>
         e.TryGetProperty(ad, out var d) && d.ValueKind == JsonValueKind.Array ? d.EnumerateArray() : [];

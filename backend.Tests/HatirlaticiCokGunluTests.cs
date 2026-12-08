@@ -233,39 +233,4 @@ public class HatirlaticiCokGunluTests
         Assert.Equal(new GunYukuDto(300, 60, 360, 0, 0, 0), YapilacakYardimcisi.Yuk(ogeler, 60, 360));
         Assert.Equal(new GunYukuDto(0, 0, 360, 0, 360, 0), YapilacakYardimcisi.Yuk([], 0, 360));
     }
-
-    // Titles
-
-    [Theory]
-    [InlineData("Rapor yaz ~30dk", "Rapor yaz")]
-    [InlineData("Rapor yaz ~1s", "Rapor yaz")]
-    [InlineData("Rapor yaz ~1s30dk", "Rapor yaz")]
-    [InlineData("Rapor ~45d yaz", "Rapor yaz")]
-    [InlineData("Rapor yaz", "Rapor yaz")]
-    [InlineData("~30dk", "")]
-    public void BaslikTemizle_TakesTheEstimateMarkerOut(string baslik, string beklenen) =>
-        Assert.Equal(beklenen, YapilacakYardimcisi.BaslikTemizle(baslik));
-
-    [Theory]
-    [InlineData("Kitap oku (2/3)", "Kitap oku", 2, 3)]
-    [InlineData("Kitap oku (1/14) ~30dk", "Kitap oku", 1, 14)]
-    [InlineData("Kitap oku", "Kitap oku", 0, 0)]
-    [InlineData("Kitap oku (3/2)", "Kitap oku (3/2)", 0, 0)]
-    [InlineData("Kitap oku (0/3)", "Kitap oku (0/3)", 0, 0)]
-    [InlineData("Kitap oku (1/1)", "Kitap oku (1/1)", 0, 0)]
-    [InlineData("(1/3) başta", "(1/3) başta", 0, 0)]
-    public void BaslikAyir_ReadsTheCountOfASplitTask_OnlyWhenItMakesSense(string baslik, string beklenenBaslik, int sira, int toplam)
-    {
-        var (sade, bolunmus) = YapilacakYardimcisi.BaslikAyir(baslik);
-
-        Assert.Equal(beklenenBaslik, sade);
-        Assert.Equal(sira == 0 ? null : new BolunmusDto(sira, toplam), bolunmus);
-    }
-
-    [Fact]
-    public void Kimlikle_AnIdOfATaskOnlyItemIsATask_AnyOtherIsAPlanItem()
-    {
-        Assert.Equal((YapilacakTuru.Gorev, "g:uye-girisi", (string?)null, (string?)"uye-girisi"), YapilacakYardimcisi.Kimlikle("g:uye-girisi", null));
-        Assert.Equal((YapilacakTuru.Plan, "m:a3f09c", (string?)"a3f09c", (string?)"uye-girisi"), YapilacakYardimcisi.Kimlikle("a3f09c", "uye-girisi"));
-    }
 }
