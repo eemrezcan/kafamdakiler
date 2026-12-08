@@ -5,7 +5,7 @@
   var kutu = document.querySelector('[data-kd-saatsaat]');
   if (!kutu || typeof FullCalendar === 'undefined') return;
 
-  var veri = JSON.parse(kutu.querySelector('[data-kd-fc-veri]').textContent);
+  var veri = JSON.parse(kutu.querySelector('[data-kd-fc-veri]').getAttribute('data-kd-fc-veri'));
   var yazilabilir = kutu.dataset.kdYazilabilir === 'true';
   var el = kutu.querySelector('[data-kd-fc]');
   var olaylar = veri.olaylar;

@@ -3304,6 +3304,8 @@ textarea.form-control {
   .kd-bugun-yan > .kd-brifing,
   .kd-bugun-yan > .kd-onay-karti { order: 3; }
   .kd-bugun-plan { order: 4; }
+  /* The hour-by-hour view comes after the list on a phone: the list is what is done there, the grid is for planning. */
+  .kd-bugun-yan > .kd-saatsaat { order: 5; }
 
   /* display: contents drops the box, so the plan's children carry the order. */
   .kd-bugun-plan > * { order: 4; }
@@ -4611,6 +4613,7 @@ button.kd-yaptim:focus-visible {
   margin-bottom: 0.6rem;
 }
 
+.kd-alan-izgara { align-items: start; }
 .kd-alan-izgara .kd-alan-genis { grid-column: 1 / -1; }
 
 @media (max-width: 575.98px) {
@@ -4752,6 +4755,7 @@ button.kd-yaptim:focus-visible {
   --fc-page-bg-color: transparent;
   --fc-neutral-bg-color: rgba(var(--kd-violet-rgb), 0.06);
   --fc-now-indicator-color: var(--kd-danger);
+  --fc-today-bg-color: transparent;
   --fc-event-text-color: #fff;
   font-size: 0.82rem;
   color: var(--kd-text);

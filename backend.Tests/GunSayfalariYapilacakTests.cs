@@ -397,9 +397,9 @@ public sealed partial class GunSayfalariTests
     // The data the hour-by-hour view is drawn from: the timed to-dos as long as their estimates, events as long as they are (and fixed).
     private static JsonElement CizelgeVerisi(string ham)
     {
-        var eslesme = Regex.Match(ham, "<script type=\"application/json\" data-kd-fc-veri>(.*?)</script>", RegexOptions.Singleline);
+        var eslesme = Regex.Match(ham, "data-kd-fc-veri=\"([^\"]*)\"");
         Assert.True(eslesme.Success, "the hour-by-hour data is not on the page");
-        return JsonDocument.Parse(eslesme.Groups[1].Value).RootElement;
+        return JsonDocument.Parse(WebUtility.HtmlDecode(eslesme.Groups[1].Value)).RootElement;
     }
 
     [Fact]
