@@ -7,6 +7,7 @@ import '../../data/models/gun_gorunum.dart';
 import '../../utils/metin.dart';
 import '../core/widgets.dart';
 import '../gun/oge_sheet.dart';
+import '../gun/saat_cizelgesi.dart';
 import '../gun/yapilacak_formu.dart';
 import '../gun/yapilacak_satiri.dart';
 import '../shell/ust_sag.dart';
@@ -127,6 +128,7 @@ class TakvimScreen extends StatelessWidget {
         ),
       const SizedBox(height: 8),
       _Girinti(child: _GunBasligi(tarih: viewModel.secili, yuk: gun?.yuk)),
+      _Girinti(child: Padding(padding: const EdgeInsets.only(bottom: 8), child: GorunumSecici(saatSaat: vm.saatSaat, onDegisti: (v) => vm.saatSaat = v))),
     ];
     final alt = <Widget>[
       const SizedBox(height: 8),
@@ -161,6 +163,18 @@ class TakvimScreen extends StatelessWidget {
         SliverPadding(padding: const EdgeInsets.only(top: 8), sliver: SliverList(delegate: SliverChildListDelegate(ust))),
         if (gun == null || gun.ogeler.isEmpty)
           SliverToBoxAdapter(child: _Girinti(child: _GunBos(viewModel: viewModel, gun: gun)))
+        else if (vm.saatSaat)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: SaatCizelgesi(
+                ogeler: gun.ogeler,
+                onAc: (o) => ogeAc(context, viewModel: vm, oge: o, yazabilir: yazabilir),
+                onSaat: yazabilir ? vm.saatDegistir : null,
+                onSure: yazabilir ? vm.sureDegistir : null,
+              ),
+            ),
+          )
         else
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

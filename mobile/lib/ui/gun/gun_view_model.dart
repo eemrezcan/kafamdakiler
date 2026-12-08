@@ -52,6 +52,16 @@ class GunViewModel extends ChangeNotifier {
   /// True while the view shows today (the day's own rows and the "left over" band belong to it).
   bool get bugunMu => _tarih == _repo.bugun;
 
+  var _saatSaat = false;
+
+  /// True while the rows are shown hour by hour instead of as a list (Bugün and Takvim's chosen day share the choice).
+  bool get saatSaat => _saatSaat;
+  set saatSaat(bool v) {
+    if (v == _saatSaat) return;
+    _saatSaat = v;
+    notifyListeners();
+  }
+
   GunGorunum? _gun;
   GunGorunum? get gun => _gun;
 

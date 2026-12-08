@@ -12,6 +12,7 @@ import '../core/widgets.dart';
 import '../gun/gun_view_model.dart';
 import '../oturum/okuma_kaydi_sheet.dart';
 import '../gun/oge_sheet.dart';
+import '../gun/saat_cizelgesi.dart';
 import '../gun/yapilacak_formu.dart';
 import '../gun/yapilacak_satiri.dart';
 import '../shell/ust_sag.dart';
@@ -156,6 +157,7 @@ class BugunScreen extends StatelessWidget {
         ),
       ],
       _Baslik('Yapılacaklar · ${g.acikSayi}', eylem: 'Takvim', onEylem: () => context.go(Rotalar.takvim)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: GorunumSecici(saatSaat: gun.saatSaat, onDegisti: (v) => gun.saatSaat = v)),
     ];
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -168,6 +170,18 @@ class BugunScreen extends StatelessWidget {
           const SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverToBoxAdapter(child: BosKart(key: ValueKey('gun-bos'), metin: 'Bugün için yapılacak yok.')),
+          )
+        else if (gun.saatSaat)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: SaatCizelgesi(
+                ogeler: g.ogeler,
+                onAc: (o) => ogeAc(context, viewModel: gun, oge: o, yazabilir: yazabilir),
+                onSaat: yazabilir ? gun.saatDegistir : null,
+                onSure: yazabilir ? gun.sureDegistir : null,
+              ),
+            ),
           )
         else
           SliverPadding(
@@ -182,7 +196,7 @@ class BugunScreen extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
           sliver: SliverToBoxAdapter(
-            child: g.ogeler.isEmpty
+            child: g.ogeler.isEmpty || gun.saatSaat
                 ? null
                 : Text(
                     yazabilir ? 'Bir işe dokun: düzenle, devret, hatırlatıcı. Saatsiz bir işi basılı tutup sürükleyerek sırala.' : 'Bir işe dokun.',
