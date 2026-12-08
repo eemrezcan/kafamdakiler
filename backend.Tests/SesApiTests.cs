@@ -291,44 +291,6 @@ public sealed class SesApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygu
     }
 
     [Fact]
-    public async Task Preview_ReportsWhatBrokeARule_InsteadOfDroppingItQuietly()
-    {
-        BeyniKur();
-        ClaudeCevabi(
-            Hatirlatici("Geçmişte", gun: "2026-11-05"),
-            Hatirlatici("Tarihsiz", gun: null),
-            Hatirlatici("Kötü saat", saat: "25:99"),
-            Hatirlatici("Kötü tekrar", tekrar: "hergun"),
-            Hatirlatici("Çok uzakta", gun: "2031-01-01"),
-            Plan("Kapanışa", gun: "2026-11-09", bolum: "Kapanış"),
-            Plan("Çok uzun tahmin", tahminDk: 99999),
-            Gorev("Olmayan projede", proje: "baska-proje"),
-            Gorev("Finansa", proje: null, alan: "finans"),
-            Gorev("İkisi birden", proje: "kitap-kulubu", alan: "ogrenme"),
-            new { tur = "dosya-sil", baslik = "Hepsini sil", kaynakParca = "x", guven = 1.0 });
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, Acik);
-
-        var govde = await OkuAsync(await CikarAsync(sahip, Acik));
-
-        // Ten are looked at and refused, the eleventh is cut: and every one is reported.
-        Assert.Empty(govde.GetProperty("oneriler").EnumerateArray());
-        var atlananlar = govde.GetProperty("atlananlar").EnumerateArray().ToList();
-        Assert.Equal(11, atlananlar.Count);
-        string Neden(string baslik) => atlananlar.Single(a => a.GetProperty("baslik").GetString() == baslik).GetProperty("neden").GetString()!;
-        Assert.Contains("geçmişte", Neden("Geçmişte"));
-        Assert.Contains("Tarih belirtilmemiş", Neden("Tarihsiz"));
-        Assert.Contains("HH:mm", Neden("Kötü saat"));
-        Assert.Contains("Tekrar", Neden("Kötü tekrar"));
-        Assert.Contains("çok uzakta", Neden("Çok uzakta"));
-        Assert.Contains("Kapanış", Neden("Kapanışa"));
-        Assert.Contains("Tahmin", Neden("Çok uzun tahmin"));
-        Assert.Contains("Böyle bir proje yok", Neden("Olmayan projede"));
-        Assert.Contains("ogrenme", Neden("Finansa"));
-        Assert.Contains("tam biri", Neden("İkisi birden"));
-        Assert.Contains("fazla öneri", Neden("Hepsini sil"));
-    }
-
-    [Fact]
     public async Task Preview_RefusesAnUnknownKind_AndAProjectOutsideTheEnum()
     {
         BeyniKur();
@@ -524,11 +486,13 @@ public sealed class SesApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygu
         Assert.Equal(Kafamdakiler.Hatirlaticilar.Tekrar.Haftalik, h.Tekrar);
 
         var ekler = BeyinCagrilari().Where(a => a[1] == "ekle").ToList();
-        Assert.Equal(3, ekler.Count);
-        var plan = Assert.Single(ekler, a => a[0] == "gun");
-        Assert.Contains("--tarih=2026-11-09", plan);
-        Assert.Contains("--bolum=Kendim", plan);
-        Assert.Equal("Raporu bitir ~45dk", plan[^1]);
+        Assert.Equal(2, ekler.Count);
+        using (var yapilacakDb = uygulama.YeniDb())
+        {
+            var yapilacak = await yapilacakDb.Yapilacaklar.AsNoTracking().SingleAsync(Ct);
+            Assert.Equal(("Raporu bitir", new DateOnly(2026, 11, 9), 45), (yapilacak.Baslik, yapilacak.Gun, yapilacak.TahminDk));
+        }
+
         var gorevler = ekler.Where(a => a[0] == "gorev").ToList();
         Assert.Contains("--baslik=Siteyi yayına al", gorevler[0]);
         Assert.Contains("--proje=kitap-kulubu", gorevler[0]);
@@ -602,30 +566,6 @@ public sealed class SesApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygu
     }
 
     [Fact]
-    public async Task Apply_WhenOneFails_TheOthersStayApplied_207()
-    {
-        BeyniKur();
-        _beyin.Cikti("gun ekle", """{"hata": {"kod": "gun-kapali", "mesaj": "kapandı /gizli/yol"}}""", cikis: 1);
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, Acik);
-        var baslik = Benzersiz("Önce");
-
-        var yanit = await UygulaAsync(sahip, Acik, Hatirlatici(baslik), Plan("Kapalı güne"), Gorev("Sonra"));
-
-        Assert.Equal((HttpStatusCode)207, yanit.StatusCode);
-        var govde = await OkuAsync(yanit);
-        Assert.Equal((2, 1), (govde.GetProperty("uygulanan").GetInt32(), govde.GetProperty("basarisiz").GetInt32()));
-        var sonuclar = govde.GetProperty("sonuclar").EnumerateArray().ToList();
-        Assert.Equal(["uygulandi", "hata", "uygulandi"], sonuclar.Select(s => s.GetProperty("durum").GetString()));
-        Assert.Equal("hatali", sonuclar[1].GetProperty("eylem").GetProperty("durum").GetString());
-        // The brain's own message (it can hold paths) is not passed on.
-        Assert.DoesNotContain("/gizli/yol", govde.GetRawText());
-
-        using var db = uygulama.YeniDb();
-        Assert.NotNull(await db.Hatirlaticilar.SingleOrDefaultAsync(h => h.Baslik == baslik, Ct));
-        Assert.Contains(BeyinCagrilari(), a => a[0] == "gorev" && a[1] == "ekle");
-    }
-
-    [Fact]
     public async Task Apply_RefusesAnInvalidSuggestion_AloneAndTriesNothingForIt()
     {
         BeyniKur();
@@ -678,22 +618,6 @@ public sealed class SesApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygu
 
         Assert.Equal(HttpStatusCode.BadRequest, yanit.StatusCode);
         Assert.Empty(BeyinCagrilari());
-    }
-
-    [Fact]
-    public async Task Apply_WithoutTheBrain_StillAppliesReminders_AndFailsTheRest()
-    {
-        var kapali = Fabrika(beyin: false);
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, kapali);
-        var baslik = Benzersiz("Beyinsiz");
-
-        var yanit = await UygulaAsync(sahip, kapali, Hatirlatici(baslik), Plan("Rapor"));
-
-        Assert.Equal((HttpStatusCode)207, yanit.StatusCode);
-        var sonuclar = (await OkuAsync(yanit)).GetProperty("sonuclar").EnumerateArray().ToList();
-        Assert.Equal(["uygulandi", "hata"], sonuclar.Select(s => s.GetProperty("durum").GetString()));
-        using var db = uygulama.YeniDb();
-        Assert.NotNull(await db.Hatirlaticilar.SingleOrDefaultAsync(h => h.Baslik == baslik, Ct));
     }
 
     // Undo

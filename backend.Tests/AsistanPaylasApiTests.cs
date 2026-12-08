@@ -27,7 +27,7 @@ public sealed class AsistanPaylasApiTests(UygulamaFabrikasi uygulama) : AsistanT
         return await sorgu(db).AsNoTracking().ToListAsync(Ct);
     }
 
-    private int BeyinYazmalari() => BeyinCagrisi("gun", "ekle") + BeyinCagrisi("gorev", "ekle") + BeyinCagrisi("is", "ekle");
+    private int BeyinYazmalari() => YapilacakSayisi() + BeyinCagrisi("gorev", "ekle") + BeyinCagrisi("is", "ekle");
 
     [Fact]
     public async Task Paylas_OnlyTheNoteIsDoneAtOnce_EveryOtherKindWaitsInTheQueueAsAnOutsideAction()

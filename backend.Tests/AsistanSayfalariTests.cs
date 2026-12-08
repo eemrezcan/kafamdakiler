@@ -135,7 +135,7 @@ public sealed partial class AsistanSayfalariTests(UygulamaFabrikasi uygulama) : 
         var hatirlatici = Assert.Single(await SatirlarAsync(db => db.Hatirlaticilar));
         Assert.Equal(("Ali'yi ara", new TimeOnly(9, 0)), (hatirlatici.Baslik, hatirlatici.Saat));
         Assert.Single(await SatirlarAsync(db => db.Yakalamalar));
-        Assert.Equal(1, BeyinCagrisi("gun", "ekle"));
+        Assert.Equal(1, YapilacakSayisi());
 
         var ham = await HamAsync(tarayici);
         // The person's words, then one card per result with what it said.
@@ -351,7 +351,7 @@ public sealed partial class AsistanSayfalariTests(UygulamaFabrikasi uygulama) : 
         Assert.Contains("Cevap gönderildi", kendi);
         Assert.Equal(2, AsistanClaude.Cagrilar().Count);
         Assert.Contains("İkisi de değil, plana ekle", ClaudeCagrilari()[1].Veri);
-        Assert.Equal(1, BeyinCagrisi("gun", "ekle"));
+        Assert.Equal(1, YapilacakSayisi());
     }
 
     // The approval card
@@ -600,7 +600,7 @@ public sealed partial class AsistanSayfalariTests(UygulamaFabrikasi uygulama) : 
         var yanit = await GirdiGonderAsync(fabrika, sahip, Guid.NewGuid(), "Başka uygulamadan: Raporu bugün bitir.", "paylas");
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
         // Nothing was written to the plan: it is an action in the queue.
-        Assert.Equal(0, BeyinCagrisi("gun", "ekle"));
+        Assert.Equal(0, YapilacakSayisi());
 
         var ham = await HamAsync(tarayici);
         var sonuc = Assert.Single(Regex.Matches(Ogeler(ham, "sonuc")[0], "<article class=\"kd-akis-oge kd-akis-kart ([^\"]*)\" data-kd-sonuc=\"plan-ekle\".*?</article>", RegexOptions.Singleline));
@@ -615,7 +615,7 @@ public sealed partial class AsistanSayfalariTests(UygulamaFabrikasi uygulama) : 
         var sonraki = await SonrakiAsync(tarayici, await PostAsync(tarayici, "Uygula", new() { ["id"] = id }));
 
         Assert.Contains("Eklendi", sonraki);
-        Assert.Equal(1, BeyinCagrisi("gun", "ekle"));
+        Assert.Equal(1, YapilacakSayisi());
         Assert.Empty(Ogeler(await HamAsync(tarayici), "onay"));
     }
 

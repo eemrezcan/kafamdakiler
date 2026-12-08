@@ -34,6 +34,7 @@ public abstract class GunTestTabani(UygulamaFabrikasi uygulama) : TakvimTestTaba
         await using var db = YeniDb();
         await db.HatirlaticiOlaylari.ExecuteDeleteAsync(Ct);
         await db.BirakilanMaddeler.ExecuteDeleteAsync(Ct);
+        await db.Yapilacaklar.ExecuteDeleteAsync(Ct);
         await db.GunAyarlari.ExecuteDeleteAsync(Ct);
         await db.BeyinIslemleri.ExecuteDeleteAsync(Ct);
     }
@@ -76,6 +77,13 @@ public abstract class GunTestTabani(UygulamaFabrikasi uygulama) : TakvimTestTaba
     protected const string GorevListesi =
         """[{"kimlik": "uye-girisi", "baslik": "Üye girişi", "durum": "aktif", "proje": "kitap-kulubu", "yol": "projects/kitap-kulubu/gorevler/uye-girisi.md", "gizli": false, "bitis": "2026-11-12"},""" +
         """ {"kimlik": "rapor", "baslik": "Rapor", "durum": "aktif", "proje": null, "alan": "ogrenme", "yol": "ogrenme/gorevler/rapor.md", "gizli": false, "bitis": null}]""";
+
+    // The to-dos the app holds (what a plan-ekle writes now, instead of a call to the brain).
+    protected int YapilacakSayisi()
+    {
+        using var db = YeniDb();
+        return db.Yapilacaklar.Count();
+    }
 
     protected int BeyinCagrisi(string komut, string alt) =>
         Beyin.Cagrilar().Select(SahteBeyin.Argumanlar).Count(a => a[0] == komut && a[1] == alt);

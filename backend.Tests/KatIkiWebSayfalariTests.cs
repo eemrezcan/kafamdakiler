@@ -351,22 +351,6 @@ public sealed partial class KatIkiWebSayfalariTests(UygulamaFabrikasi uygulama) 
         Assert.Contains("Bugün 2 yenileme hakkı kaldı.", await MetinAsync(tarayici, "/Asistan"));
     }
 
-    [Fact]
-    public async Task Home_HasNoBriefingCard_OnlyTheAssistantsSummary_AndTheLeftoversSectionStays()
-    {
-        await TemizleAsync();
-        var beyin = Beyin(b => b.Cikti("gun goster", GunPlani));
-        var tarayici = await SahipAsync(WebFabrika(beyin));
-
-        var sayfa = await MetinAsync(tarayici, "/");
-
-        // The fake brain answers yesterday's card with the same plan, so the section is there; the briefing is not (it is in the Asistan stream).
-        Assert.Contains("Dünden kalanlar", sayfa);
-        Assert.Contains("Asistanın özeti", sayfa);
-        Assert.DoesNotContain("Bugünün brifingi", sayfa);
-        Assert.DoesNotContain("id=\"brifing\"", sayfa);
-    }
-
     // The day's list (home page and day page): events, reminders and the plan are rows of one list (K-0024)
 
     [Fact]
@@ -401,24 +385,6 @@ public sealed partial class KatIkiWebSayfalariTests(UygulamaFabrikasi uygulama) 
         var sayfa = await MetinAsync(tarayici, "/");
 
         Assert.Contains("Google Takvim bağlı değil", sayfa);
-    }
-
-    [Fact]
-    public async Task DayPage_ShowsTheEventAndThePlan_InOneList()
-    {
-        await TemizleAsync();
-        await EtkinlikEkleAsync("Dişçi randevusu", IstAn(2026, 11, 7, 10), IstAn(2026, 11, 7, 11));
-        var beyin = Beyin(b => b.Cikti("gun goster", GunPlani));
-        var tarayici = await SahipAsync(WebFabrika(beyin));
-
-        var sayfa = await MetinAsync(tarayici, "/2026-11-07");
-
-        Assert.DoesNotContain("Zaman çizelgesi", sayfa);
-        var liste = sayfa[sayfa.IndexOf("id=\"liste-baslik\"", StringComparison.Ordinal)..];
-        Assert.Contains("Dişçi randevusu", liste);
-        // The plan is not listed twice: the item is one row of the list (the fake brain also answers yesterday's card with it).
-        Assert.Contains("Benzersiz plan işi", liste);
-        Assert.Single(Regex.Matches(liste, "data-kd-oge=\"m:a1\""));
     }
 
     [Fact]

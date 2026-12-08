@@ -13,6 +13,25 @@ public sealed class SahteBeyin : IDisposable
         mod = open(os.path.join(d, "mod.txt")).read().strip()
         argv = sys.argv[1:]
         kayit = {"argv": argv}
+        # Like the new beyin.py: `gorev liste --json` answers {"gorevler": [...]} and `ara --json` {"sonuclar": [...]}. A fixture that prints the list is wrapped;
+        # a test that wants the old bare list asks for it with HamGorevListesi.
+        if (argv[:2] == ["gorev", "liste"] or argv[:1] == ["ara"]) and not os.path.exists(os.path.join(d, "ham.txt")):
+            import io, atexit
+            _gercek = sys.stdout
+            _tampon = io.StringIO()
+            sys.stdout = _tampon
+            def _bosalt():
+                t = _tampon.getvalue()
+                try:
+                    j = json.loads(t)
+                    if isinstance(j, list):
+                        j = {"gorevler": j, "bekleyen_sayisi": 0} if argv[:1] == ["gorev"] else {"sonuclar": j}
+                        t = json.dumps(j, ensure_ascii=False) + "\n"
+                except Exception:
+                    pass
+                _gercek.write(t)
+                _gercek.flush()
+            atexit.register(_bosalt)
         for a in argv:
             if a.startswith("--metin-dosya="):
                 kayit["metin"] = open(a.split("=", 1)[1], encoding="utf-8").read()
@@ -76,6 +95,9 @@ public sealed class SahteBeyin : IDisposable
         File.WriteAllText(Komut, Betik);
         Mod = mod;
     }
+
+    // From now on `gorev liste` prints exactly what Cikti says, a bare list included (the shape the brain had before the new one).
+    public void HamGorevListesi() => File.WriteAllText(Path.Combine(Klasor, "ham.txt"), "1");
 
     public string Klasor { get; }
     public string Vault { get; }

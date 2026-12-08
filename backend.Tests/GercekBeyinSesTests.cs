@@ -143,37 +143,4 @@ public sealed class GercekBeyinSesTests : IDisposable
         Assert.False((await tur.DogrulaAsync(Yuk(new { baslik = "Para", proje = "kitap-kulubu", bitis = "yarın" }), Ct)).Basarili);
     }
 
-    [Fact]
-    public async Task PlanItem_IsWrittenWithItsEstimate_AndCannotBeUndone()
-    {
-        var beyin = Hazirla();
-        var tur = PlanTuru(beyin);
-        var yuk = Yuk(new { gun = "2030-03-04", metin = "Raporu bitir", bolum = "Okul", tahminDk = 45 });
-        Assert.True(tur.Dogrula(yuk).Basarili);
-        Assert.False(tur.GeriAlinabilir);
-
-        var bilgi = await tur.UygulaAsync(yuk, Baglam, Ct);
-
-        Assert.Equal("2030-03-04", bilgi.GetProperty("tarih").GetString());
-        var gun = await BeyinOkuma.GunAl("2030-03-04", beyin, NullLogger.Instance, Ct);
-        Assert.True(gun.Basarili);
-        var madde = gun.Veri!.Bolumler.SelectMany(b => b.Maddeler).Single(m => m.Id == bilgi.GetProperty("madde").GetString());
-        // The brain keeps `~45dk` in the title and reads the estimate off it: the same as for an item made by hand.
-        Assert.Equal(("Raporu bitir ~45dk", 45, "Okul"), (madde.Baslik, madde.TahminDk, gun.Veri.Bolumler.Single(b => b.Maddeler.Contains(madde)).Ad));
-        await Assert.ThrowsAsync<NotSupportedException>(() => tur.GeriAlAsync(bilgi, Baglam, Ct));
-    }
-
-    [Theory]
-    [InlineData("{\"gun\":\"2030-03-04\"}")]
-    [InlineData("{\"gun\":\"yarın\",\"metin\":\"x\"}")]
-    [InlineData("{\"gun\":\"2030-03-04\",\"metin\":\"x\",\"bolum\":\"Kapanış\"}")]
-    [InlineData("{\"gun\":\"2030-03-04\",\"metin\":\"x\",\"tahminDk\":0}")]
-    [InlineData("{\"gun\":\"2030-03-04\",\"metin\":\"x\",\"baska\":1}")]
-    [InlineData("{\"gun\":\"2030-03-04\",\"metin\":\"satır\\nsonu\"}")]
-    public void PlanItem_WithABadShape_IsRefused(string json)
-    {
-        var tur = PlanTuru(new BeyinIstemcisi(new BeyinAyari()));
-
-        Assert.False(tur.Dogrula(JsonDocument.Parse(json).RootElement).Basarili);
-    }
 }

@@ -19,8 +19,8 @@ public sealed class YapilacakApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
 
     // The new shape: an object. `uye-girisi` is two days late on Monday 2026-11-09, `rapor` has no date.
     private const string YeniGorevListesi =
-        """{"gorevler": [{"kimlik": "uye-girisi", "baslik": "Üye girişi", "durum": "aktif", "proje": "kitap-kulubu", "alan": null, "yol": "projects/kitap-kulubu/gorevler/uye-girisi.md", "gizli": false, "bitis": "2026-11-07", "tarihi_gelen": true},""" +
-        """ {"kimlik": "rapor", "baslik": "Rapor", "durum": "aktif", "proje": null, "alan": "ogrenme", "yol": "ogrenme/gorevler/rapor.md", "gizli": false, "bitis": null}], "bekleyen_sayisi": 0}""";
+        """{"gorevler": [{"kimlik": "uye-girisi", "baslik": "Üye girişi", "durum": "aktif", "oncelik": "yuksek", "proje": "kitap-kulubu", "alan": null, "yol": "projects/kitap-kulubu/gorevler/uye-girisi.md", "gizli": false, "bitis": "2026-11-07", "tarihi_gelen": true},""" +
+        """ {"kimlik": "rapor", "baslik": "Rapor", "durum": "aktif", "oncelik": "dusuk", "proje": null, "alan": "ogrenme", "yol": "ogrenme/gorevler/rapor.md", "gizli": false, "bitis": null}], "bekleyen_sayisi": 0}""";
 
     private async Task<(WebApplicationFactory<Program> Fabrika, string Sahip)> HazirlaAsync(string? kapasiteSaat = null)
     {
@@ -34,12 +34,12 @@ public sealed class YapilacakApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
     }
 
     private async Task<Yapilacak> EkleAsync(
-        string baslik, string gun = BugunMetni, int? tahmin = null, YapilacakDurumu durum = YapilacakDurumu.Acik, string? gorev = null, int sira = 0, TimeOnly? saat = null)
+        string baslik, string gun = BugunMetni, int? tahmin = null, YapilacakDurumu durum = YapilacakDurumu.Acik, string? gorev = null, int sira = 0, TimeOnly? saat = null, Oncelik oncelik = Oncelik.Normal)
     {
         var y = new Yapilacak
         {
             Baslik = baslik, Gun = DateOnly.Parse(gun), TahminDk = tahmin, TahminKimden = tahmin is null ? null : TahminKimden.Kisi, Durum = durum, GorevKimligi = gorev,
-            Sira = sira, Saat = saat,
+            Sira = sira, Saat = saat, Oncelik = oncelik,
         };
         await using var db = YeniDb();
         db.Yapilacaklar.Add(y);
@@ -616,6 +616,7 @@ public sealed class YapilacakApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
     public async Task GorevListesi_TheOldBareListIsNotTheShapeAnyMore_ItIsABadAnswer()
     {
         using var beyin = new SahteBeyin("ok");
+        beyin.HamGorevListesi();
         beyin.Cikti("gorev liste", """[{"kimlik": "a", "baslik": "A", "yol": "projects/p/gorevler/a.md"}]""");
 
         var yanit = await BeyinOkuma.AcikGorevlerAl(beyin.Istemci(), NullLogger.Instance, Ct);
@@ -647,5 +648,268 @@ public sealed class YapilacakApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
         Assert.Contains(govde.GetProperty("yaklasan").EnumerateArray(), o => o.GetProperty("kimlik").GetString() == $"m:{gelecek.Id}");
         // No `gun` command is asked for any day.
         Assert.DoesNotContain(Beyin.Cagrilar().Select(SahteBeyin.Argumanlar), a => a[0] == "gun");
+    }
+
+    // Priority
+
+    [Fact]
+    public async Task Oncelik_IsNormalByDefault_TheTiedTasksOwnWhenThereIsATask_AndTheGivenOneWins()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+
+        var sade = await OkuAsync(await GonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/ogeler", sahip, fabrika, new { baslik = "Sade" }));
+        var gorevli = await OkuAsync(await GonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/ogeler", sahip, fabrika, new { baslik = "Görevli", gorevKimligi = "uye-girisi" }));
+        var dusuk = await OkuAsync(await GonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/ogeler", sahip, fabrika, new { baslik = "Düşük", gorevKimligi = "uye-girisi", oncelik = "dusuk" }));
+        var gorevDusuk = await OkuAsync(await GonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/ogeler", sahip, fabrika, new { baslik = "Rapor", gorevKimligi = "rapor" }));
+
+        Assert.Equal("normal", sade.GetProperty("oncelik").GetString());
+        Assert.Equal("yuksek", gorevli.GetProperty("oncelik").GetString());
+        Assert.Equal("dusuk", dusuk.GetProperty("oncelik").GetString());
+        Assert.Equal("dusuk", gorevDusuk.GetProperty("oncelik").GetString());
+    }
+
+    [Fact]
+    public async Task Oncelik_BugunCekTakesTheTasksPriority_AndAnUnknownWordIsRefused()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+
+        var cekilen = await OkuAsync(await GonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/bugune-cek", sahip, fabrika, new { gorevKimligi = "uye-girisi" }));
+        var kotu = await GonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/ogeler", sahip, fabrika, new { baslik = "x", oncelik = "acil" });
+
+        Assert.Equal("yuksek", cekilen.GetProperty("oncelik").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, kotu.StatusCode);
+    }
+
+    [Fact]
+    public async Task Oncelik_Duzenle_ChangesItWhenGiven_AndKeepsItWhenLeftOut()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        var y = await EkleAsync("Rapor");
+
+        await GonderAsync(HttpMethod.Put, $"/api/gun/{BugunMetni}/ogeler/m:{y.Id}", sahip, fabrika, new { baslik = "Rapor", oncelik = "yuksek" });
+        Assert.Equal(Oncelik.Yuksek, (await OkuYapilacakAsync(y.Id)).Oncelik);
+
+        await GonderAsync(HttpMethod.Put, $"/api/gun/{BugunMetni}/ogeler/m:{y.Id}", sahip, fabrika, new { baslik = "Rapor 2" });
+        var son = await OkuYapilacakAsync(y.Id);
+        Assert.Equal(Oncelik.Yuksek, son.Oncelik);
+        Assert.Equal("Rapor 2", son.Baslik);
+    }
+
+    [Fact]
+    public async Task Gun_TheUnhouredToDosComeByPriorityThenByOrder_TheHouredOnesStayByTheClock()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        await EkleAsync("Düşük", sira: 0, oncelik: Oncelik.Dusuk);
+        await EkleAsync("Normal bir", sira: 1);
+        await EkleAsync("Yüksek iki", sira: 3, oncelik: Oncelik.Yuksek);
+        await EkleAsync("Normal iki", sira: 2);
+        await EkleAsync("Yüksek bir", sira: 2, oncelik: Oncelik.Yuksek);
+        await EkleAsync("Saatli düşük", sira: 4, oncelik: Oncelik.Dusuk, saat: new TimeOnly(8, 0));
+
+        var gun = await GunuAlAsync(fabrika, sahip);
+
+        var basliklar = gun.GetProperty("ogeler").EnumerateArray().Where(o => o.GetProperty("tur").GetString() == "plan").Select(o => o.GetProperty("baslik").GetString()).ToList();
+        Assert.Equal(["Saatli düşük", "Yüksek bir", "Yüksek iki", "Normal bir", "Normal iki", "Düşük"], basliklar);
+    }
+
+    // The order in one call
+
+    [Fact]
+    public async Task Sira_WritesTheOrderOfTheNamedOnes_TheOthersFollowInTheirOldOrder_AndTheAnswerIsTheNewList()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        var a = await EkleAsync("A", sira: 0);
+        var b = await EkleAsync("B", sira: 1);
+        var c = await EkleAsync("C", sira: 2);
+        var d = await EkleAsync("D", sira: 3);
+
+        var yanit = await GonderAsync(HttpMethod.Put, $"/api/gun/{BugunMetni}/sira", sahip, fabrika, new { kimlikler = new[] { $"m:{c.Id}", $"m:{a.Id}" } });
+
+        Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
+        Assert.Equal(["C", "A", "B", "D"], (await OkuAsync(yanit)).EnumerateArray().Select(o => o.GetProperty("baslik").GetString()).ToList());
+        Assert.Equal([0, 1, 2, 3], new[] { c.Id, a.Id, b.Id, d.Id }.Select(id => OkuYapilacakAsync(id).Result.Sira));
+        var gun = await GunuAlAsync(fabrika, sahip);
+        Assert.Equal(["C", "A", "B", "D"], gun.GetProperty("ogeler").EnumerateArray().Where(o => o.GetProperty("tur").GetString() == "plan").Select(o => o.GetProperty("baslik").GetString()).ToList());
+    }
+
+    [Fact]
+    public async Task Sira_AnIdOfAnotherDayOrUnknown_Is404_ADuplicateOrABadIdOrNoneIs400_AndNothingChanges()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        var a = await EkleAsync("A", sira: 0);
+        var b = await EkleAsync("B", sira: 1);
+        var baska = await EkleAsync("Başka gün", Yarin);
+
+        var baskaGun = await GonderAsync(HttpMethod.Put, $"/api/gun/{BugunMetni}/sira", sahip, fabrika, new { kimlikler = new[] { $"m:{b.Id}", $"m:{baska.Id}" } });
+        var yok = await GonderAsync(HttpMethod.Put, $"/api/gun/{BugunMetni}/sira", sahip, fabrika, new { kimlikler = new[] { $"m:{Guid.NewGuid()}" } });
+        var iki = await GonderAsync(HttpMethod.Put, $"/api/gun/{BugunMetni}/sira", sahip, fabrika, new { kimlikler = new[] { $"m:{a.Id}", $"m:{a.Id}" } });
+        var kotu = await GonderAsync(HttpMethod.Put, $"/api/gun/{BugunMetni}/sira", sahip, fabrika, new { kimlikler = new[] { "g:uye-girisi" } });
+        var bos = await GonderAsync(HttpMethod.Put, $"/api/gun/{BugunMetni}/sira", sahip, fabrika, new { kimlikler = Array.Empty<string>() });
+
+        Assert.Equal(HttpStatusCode.NotFound, baskaGun.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, yok.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, iki.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, kotu.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, bos.StatusCode);
+        Assert.Equal(0, (await OkuYapilacakAsync(a.Id)).Sira);
+        Assert.Equal(1, (await OkuYapilacakAsync(b.Id)).Sira);
+    }
+
+    // What stays out, and the new shapes of the other readers
+
+    [Fact]
+    public async Task Gun_AHiddenTaskAndOneInAClosedFolder_NeverShowAmongTheLateOnes()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        Beyin.Cikti("gorev liste", """
+            {"gorevler": [
+              {"kimlik": "gizli", "baslik": "Gizli", "durum": "aktif", "yol": "projects/p/gorevler/gizli.md", "gizli": true, "bitis": "2026-11-01"},
+              {"kimlik": "kisisel-is", "baslik": "Kişisel", "durum": "aktif", "yol": "kisisel/gorevler/kisisel-is.md", "gizli": false, "bitis": "2026-11-01"},
+              {"kimlik": "acik", "baslik": "Açık", "durum": "aktif", "yol": "projects/p/gorevler/acik.md", "gizli": false, "bitis": "2026-11-01"}],
+             "bekleyen_sayisi": 3}
+            """);
+
+        var gun = await GunuAlAsync(fabrika, sahip);
+
+        Assert.Equal(["g:acik"], gun.GetProperty("ogeler").EnumerateArray().Select(o => o.GetProperty("kimlik").GetString()).ToList());
+        Assert.DoesNotContain("Kişisel", gun.GetRawText());
+    }
+
+    [Fact]
+    public async Task Ara_IsReadFromTheSonuclarKey()
+    {
+        using var beyin = new SahteBeyin("ok");
+        beyin.Cikti("""{"sonuclar": [{"yol": "notlar/a.md", "baslik": "A", "proje": "p", "alan": null, "alinti": "bir <b>alıntı</b>"}, {"yol": "kisisel/b.md", "baslik": "B"}]}""");
+
+        var yanit = await BeyinOkuma.AraAl("kitap", null, null, beyin.Istemci(), NullLogger.Instance, Ct);
+
+        Assert.True(yanit.Basarili);
+        var hit = Assert.Single(yanit.Veri!);
+        Assert.Equal("notlar/a.md", hit.Yol);
+        Assert.Equal("A", hit.Baslik);
+    }
+
+    [Theory]
+    [InlineData("a3f09c", false)]
+    [InlineData("g:uye-girisi", false)]
+    [InlineData("01a256b7-322d-75cb-994a-23b69669806b", true)]
+    public void HatirlaticiMaddeId_IsAToDosGuid_NotTheOldSixHex(string maddeId, bool gecerli)
+    {
+        var dto = new HatirlaticiYazDto { Baslik = "x", Gun = new DateOnly(2026, 11, 9), MaddeId = maddeId };
+        var hatalar = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+
+        var tamam = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(dto, new System.ComponentModel.DataAnnotations.ValidationContext(dto), hatalar, validateAllProperties: true);
+
+        Assert.Equal(gecerli, tamam);
+    }
+
+    // The reminder's side of the chain, the timeline, plan-ekle and the reminder shortcut
+
+    [Fact]
+    public async Task HatirlaticiYaptim_TicksTheToDoItIsTiedTo_AndFinishesItsTask()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        var y = await EkleAsync("Girişi bitir", gorev: "uye-girisi");
+        var h = await HatirlaticiEkleAsync("hatırlat", BugunGunu, maddeId: y.Id.ToString());
+
+        var yanit = await GonderAsync(HttpMethod.Post, $"/api/hatirlaticilar/{h.Id}/yaptim", sahip, fabrika);
+
+        Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
+        Assert.Equal(YapilacakDurumu.Yapildi, (await OkuYapilacakAsync(y.Id)).Durum);
+        Assert.Single(Beyin.Cagrilar().Select(SahteBeyin.Argumanlar), a => a[0] == "gorev" && a[1] == "bitir");
+        Assert.Equal(HatirlaticiDurumu.Tamam, (await HatirlaticiOkuAsync(h.Id)).Durum);
+    }
+
+    [Fact]
+    public async Task HatirlaticiYaptim_WhenTheBrainRefuses_TheToDoIsStillTicked_AndTheAnswerSays()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        Beyin.Cikti("gorev bitir", """{"hata": {"kod": "hata", "mesaj": "kanıt yok"}}""", 1);
+        var y = await EkleAsync("Girişi bitir", gorev: "uye-girisi");
+        var h = await HatirlaticiEkleAsync("hatırlat", BugunGunu, maddeId: y.Id.ToString());
+
+        var yanit = await GonderAsync(HttpMethod.Post, $"/api/hatirlaticilar/{h.Id}/yaptim", sahip, fabrika);
+
+        Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
+        Assert.Contains("Bağlı görev bitirilemedi", (await OkuAsync(yanit)).GetProperty("zincirHatasi").GetString());
+        Assert.Equal(YapilacakDurumu.Yapildi, (await OkuYapilacakAsync(y.Id)).Durum);
+    }
+
+    [Fact]
+    public async Task ZamanCizelgesi_ShowsTheToDos_ByTheClockWithABlockWhenTheyHaveAnHour_AndTheirWeight()
+    {
+        var (fabrika, sahip) = await HazirlaAsync(kapasiteSaat: "1");
+        await EkleAsync("Saatli", tahmin: 40, saat: new TimeOnly(10, 0));
+        await EkleAsync("Saatsiz", tahmin: 30);
+
+        var yanit = await GonderAsync(HttpMethod.Get, $"/api/zaman-cizelgesi?gun={BugunMetni}", sahip, fabrika);
+
+        Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
+        var govde = await OkuAsync(yanit);
+        var saatli = govde.GetProperty("saatli").EnumerateArray().Single(o => o.GetProperty("tur").GetString() == "plan");
+        Assert.Equal("10:00", saatli.GetProperty("saat").GetString());
+        Assert.Equal("10:40", saatli.GetProperty("bitisSaati").GetString());
+        Assert.Equal(["Saatsiz"], govde.GetProperty("saatsiz").EnumerateArray().Where(o => o.GetProperty("tur").GetString() == "plan").Select(o => o.GetProperty("baslik").GetString()));
+        Assert.Equal("tamam", govde.GetProperty("plan").GetString());
+        Assert.Equal(70, govde.GetProperty("kapasite").GetProperty("toplamDk").GetInt32());
+        Assert.Equal(10, govde.GetProperty("kapasite").GetProperty("asimDk").GetInt32());
+    }
+
+    [Fact]
+    public async Task PlanEkle_WritesAToDoInTheContext_FromTheTasksPriority_RefusesAnUnknownTask_AndIgnoresTheOldSection()
+    {
+        using var beyin = new SahteBeyin("ok");
+        beyin.Cikti("gorev liste", YeniGorevListesi);
+        var tur = new Kafamdakiler.Eylemler.PlanEkleTuru(beyin.Istemci(), NullLogger<Kafamdakiler.Eylemler.PlanEkleTuru>.Instance);
+        await using var db = YeniDb();
+        await db.Yapilacaklar.ExecuteDeleteAsync(Ct);
+
+        var yuk = JsonSerializer.SerializeToElement(new { gun = BugunMetni, metin = "Girişi bitir", bolum = "Sabah", tahminDk = 45, gorev = "uye-girisi" });
+        Assert.True(tur.Dogrula(yuk).Basarili);
+        await tur.UygulaAsync(yuk, new Kafamdakiler.Eylemler.EylemBaglami(db, DateTimeOffset.UtcNow), Ct);
+        await db.SaveChangesAsync(Ct);
+
+        var y = await db.Yapilacaklar.AsNoTracking().SingleAsync(Ct);
+        Assert.Equal(("Girişi bitir", new DateOnly(2026, 11, 9), 45, "uye-girisi", Oncelik.Yuksek), (y.Baslik, y.Gun, y.TahminDk, y.GorevKimligi, y.Oncelik));
+        Assert.Equal("kitap-kulubu", y.Proje);
+        Assert.DoesNotContain(beyin.Cagrilar().Select(SahteBeyin.Argumanlar), a => a[0] == "gun");
+
+        var yok = JsonSerializer.SerializeToElement(new { gun = BugunMetni, metin = "x", gorev = "olmayan" });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => tur.UygulaAsync(yok, new Kafamdakiler.Eylemler.EylemBaglami(db, DateTimeOffset.UtcNow), Ct));
+        Assert.False(tur.Dogrula(JsonSerializer.SerializeToElement(new { gun = BugunMetni, metin = "x", tahminDk = 721 })).Basarili);
+    }
+
+    [Fact]
+    public async Task Kisayol_TheReminderOfAToDo_IsSetUpChangedAndRemoved_ByTheToDosId()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        var y = await EkleAsync("Rapor");
+        var yol = $"/api/gun/{BugunMetni}/ogeler/m:{y.Id}/hatirlatici";
+
+        var kur = await GonderAsync(HttpMethod.Post, yol, sahip, fabrika, new { saat = "09:30", tekrar = "yok" });
+        var ikinci = await GonderAsync(HttpMethod.Post, yol, sahip, fabrika, new { saat = "09:30" });
+        var degistir = await GonderAsync(HttpMethod.Put, yol, sahip, fabrika, new { saat = "11:00", tekrar = "yok", acil = true });
+        var kaldir = await GonderAsync(HttpMethod.Delete, yol, sahip, fabrika);
+
+        Assert.Equal(HttpStatusCode.Created, kur.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, ikinci.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, degistir.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, kaldir.StatusCode);
+        await using var db = YeniDb();
+        Assert.Empty(await db.Hatirlaticilar.ToListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Ekle_TheSameKeyTwice_IsAppliedOnce()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        var anahtar = Anahtar();
+
+        var ilk = await AnahtarliGonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/ogeler", sahip, fabrika, new { baslik = "Bir kez" }, anahtar);
+        var ikinci = await AnahtarliGonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/ogeler", sahip, fabrika, new { baslik = "Bir kez" }, anahtar);
+
+        Assert.Equal(HttpStatusCode.OK, ilk.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, ikinci.StatusCode);
+        Assert.Equal(1, YapilacakSayisi());
     }
 }

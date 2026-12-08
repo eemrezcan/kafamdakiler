@@ -37,41 +37,40 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     private static DateTimeOffset Ist(int yil, int ay, int gun, int saat, int dakika, int saniye = 0) =>
         new DateTimeOffset(yil, ay, gun, saat, dakika, saniye, TimeSpan.FromHours(3)).ToUniversalTime();
 
-    private static string GunJson(string tarih, params (string Id, string Baslik, string Durum, int? Tahmin)[] maddeler)
+    // The day's to-dos are rows of the app's database (K-0040/m05); "a1", "y1" are the names the tests use for them.
+    private static Guid Gid(string ad) => new(ad[0] * 1000 + int.Parse(ad[1..]), 0, 0, new byte[8]);
+
+    private static readonly string A1 = $"m:{Gid("a1")}", A2 = $"m:{Gid("a2")}", Y1 = $"m:{Gid("y1")}";
+
+    // `gunFarki` 0 is the briefing's day (2026-11-07), 1 the day before.
+    private void Tohumla(params (string Ad, string Baslik, bool Acik, int? Tahmin, int GunFarki)[] satirlar)
     {
-        var satirlar = string.Join(",", maddeler.Select(m =>
-            $$"""{"id": "{{m.Id}}", "baslik": "{{m.Baslik}}", "durum": "{{m.Durum}}", "tahmin_dk": {{(m.Tahmin?.ToString() ?? "null")}}}"""));
-        return $$"""{"tarih": "{{tarih}}", "plan_var": true, "kapandi": false, "geciken": [], "bolumler": [{"ad": "Yapılacaklar", "maddeler": [{{satirlar}}]}]}""";
+        var sira = 0;
+        foreach (var (ad, baslik, acik, tahmin, gunFarki) in satirlar)
+        {
+            _vt.Db.Yapilacaklar.Add(new Kafamdakiler.Yapilacaklar.Yapilacak
+            {
+                Id = Gid(ad), Baslik = baslik, Gun = Gun.AddDays(-gunFarki), TahminDk = tahmin,
+                Durum = acik ? Kafamdakiler.Yapilacaklar.YapilacakDurumu.Acik : Kafamdakiler.Yapilacaklar.YapilacakDurumu.Yapildi, Sira = sira++,
+            });
+        }
+
+        _vt.Db.SaveChanges();
     }
 
-    // The brain answers `gun goster` in turn: today first, then yesterday, then again (one pair per briefing made).
-    // With `ilkHata` the very first call fails, as a brain that is set up but not answering would.
-    private void BeyniKur(string bugun, string dun, int tur = 8, bool ilkHata = false)
-    {
-        var adimlar = Enumerable.Range(0, tur).SelectMany(_ => new[] { (bugun, 0), (dun, 0) }).ToList();
-        if (ilkHata)
-            adimlar.Insert(0, ("""{"hata": {"kod": "gecersiz", "mesaj": "kötü istek"}}""", 1));
-        _beyin.Sirali("gun goster", adimlar.ToArray());
-    }
-
-    private void DoluGunuKur(bool ilkHata = false) => BeyniKur(
-        GunJson("2026-11-07", ("a1", "Rapor", "acik", 30), ("a2", "Fatura", "acik", 20), ("a3", "Bitmiş iş", "yapildi", 10)),
-        GunJson("2026-11-06", ("y1", "Dünden kalan iş", "acik", 15), ("y2", "Dünkü bitmiş", "yapildi", 5)), ilkHata: ilkHata);
-
-    private void BosGunuKur() => BeyniKur(
-        """{"tarih": "2026-11-07", "plan_var": false, "kapandi": false, "geciken": [], "bolumler": []}""",
-        """{"tarih": "2026-11-06", "plan_var": false, "kapandi": false, "geciken": [], "bolumler": []}""");
+    private void DoluGunuKur() => Tohumla(
+        ("a1", "Rapor", true, 30, 0), ("a2", "Fatura", true, 20, 0), ("a3", "Bitmiş iş", false, 10, 0),
+        ("y1", "Dünden kalan iş", true, 15, 1), ("y2", "Dünkü bitmiş", false, 5, 1));
 
     private sealed record Takim(BrifingHazirlayici Hazirlayici, BrifingGirdiOkuyucu Okuyucu);
 
-    private Takim Kur(bool claudeBagli = true, int gunluk = 50, bool beyinBagli = true, AppDbContext? db = null, BrifingAyari? ayar = null, TimeSpan? zamanAsimi = null)
+    private Takim Kur(bool claudeBagli = true, int gunluk = 50, AppDbContext? db = null, BrifingAyari? ayar = null, TimeSpan? zamanAsimi = null)
     {
         db ??= _vt.Db;
-        var beyin = beyinBagli ? _beyin.Istemci() : new BeyinIstemcisi(new BeyinAyari());
         var claude = claudeBagli
             ? _claude.Istemci(zamanAsimi, gunluk: gunluk, saat: _saat)
             : new ClaudeIstemcisi(new ClaudeAyari(), _saat, NullLogger<ClaudeIstemcisi>.Instance);
-        var okuyucu = new BrifingGirdiOkuyucu(db, beyin, new GunAyari(), NullLogger<BrifingGirdiOkuyucu>.Instance);
+        var okuyucu = new BrifingGirdiOkuyucu(db, new GunAyari());
         return new Takim(new BrifingHazirlayici(db, okuyucu, claude, ayar ?? new BrifingAyari(), _saat, NullLogger<BrifingHazirlayici>.Instance), okuyucu);
     }
 
@@ -126,8 +125,8 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         var h = await HatirlaticiEkleAsync("Diş randevusu", Ist(2026, 11, 7, 14, 0));
         var e = await EylemEkleAsync("Görev: Kira öde", Ist(2026, 11, 5, 10, 0));
         ClaudeCevabi(
-            Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1", "a2"),
-            Kart("kalan", "Dünden kalan", "Bir iş açık kaldı.", "y1"),
+            Kart("plan", "Bugünün işleri", "İki açık iş var.", A1, A2),
+            Kart("kalan", "Dünden kalan", "Bir iş açık kaldı.", Y1),
             Kart("hatirlatici", "Diş randevusu", "Bugün 14:00.", h.Id.ToString()),
             Kart("onay", "Onay bekleyen", "Bir eylem bekliyor.", e.Id.ToString()),
             Kart("kapasite", "Kapasite", "Bugün sığıyor gibi ama sınırda."));
@@ -150,8 +149,8 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         Assert.DoesNotContain("Rapor", Talimat());
         Assert.DoesNotContain("Diş randevusu", Talimat());
         var girdi = cagri.GetProperty("stdin").GetString()!;
-        Assert.Contains("id=a1 | Rapor", girdi);
-        Assert.Contains("id=y1 | Dünden kalan iş", girdi);
+        Assert.Contains($"id={A1} | Rapor", girdi);
+        Assert.Contains($"id={Y1} | Dünden kalan iş", girdi);
         Assert.Contains($"id={h.Id} | Diş randevusu | bugün 14:00", girdi);
         Assert.Contains($"id={e.Id} | gorev-ekle | Görev: Kira öde", girdi);
         Assert.Contains("3 madde, 1 yapıldı, 2 açık", girdi);
@@ -159,7 +158,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         // The schema allows only the kinds the input has and only the ids it holds.
         var sema = JsonDocument.Parse(Sema()).RootElement.GetProperty("properties").GetProperty("kartlar").GetProperty("items").GetProperty("properties");
         Assert.Equal(["plan", "kalan", "hatirlatici", "onay"], sema.GetProperty("tur").GetProperty("enum").EnumerateArray().Select(x => x.GetString()));
-        Assert.Equal(["a1", "a2", "y1", h.Id.ToString(), e.Id.ToString()], sema.GetProperty("bagliKimlikler").GetProperty("items").GetProperty("enum").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal([A1, A2, Y1, h.Id.ToString(), e.Id.ToString()], sema.GetProperty("bagliKimlikler").GetProperty("items").GetProperty("enum").EnumerateArray().Select(x => x.GetString()));
     }
 
     [Fact]
@@ -168,10 +167,10 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         DoluGunuKur();
         var h = await HatirlaticiEkleAsync("Diş randevusu", Ist(2026, 11, 7, 14, 0));
         ClaudeCevabi(
-            Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1", "uydurma-kimlik", "a2"),
+            Kart("plan", "Bugünün işleri", "İki açık iş var.", A1, "uydurma-kimlik", A2),
             Kart("hatirlatici", "Hayali toplantı", "Yarın 10:00.", "11111111-1111-1111-1111-111111111111"),
             Kart("hatirlatici", "Diş randevusu", "Bugün 14:00.", h.Id.ToString()),
-            Kart("kalan", "Dünden kalan", "Bir iş açık kaldı.", "y1"));
+            Kart("kalan", "Dünden kalan", "Bir iş açık kaldı.", Y1));
         var t = Kur();
 
         await t.Hazirlayici.BugunAsync(Ct);
@@ -180,7 +179,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         Assert.Equal(BrifingYontemi.Claude, satir.Yontem);
         var kartlar = Kartlar(satir);
         Assert.Equal(["plan", "hatirlatici", "kalan"], kartlar.Select(k => k.Tur));
-        Assert.Equal(["a1", "a2"], kartlar[0].BagliKimlikler);
+        Assert.Equal([A1, A2], kartlar[0].BagliKimlikler);
         Assert.DoesNotContain("uydurma", satir.Kartlar);
         Assert.DoesNotContain("Hayali", satir.Kartlar);
         Assert.DoesNotContain("11111111", satir.Kartlar);
@@ -191,7 +190,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     {
         DoluGunuKur();
         ClaudeCevabi(
-            Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"),
+            Kart("plan", "Bugünün işleri", "İki açık iş var.", A1),
             Kart("hatirlatici", "Hayali 1", "Yarın.", "x1"),
             Kart("hatirlatici", "Hayali 2", "Yarın.", "x2"));
         var t = Kur();
@@ -201,7 +200,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         var satir = Assert.Single(await SatirlarAsync());
         Assert.Equal(BrifingYontemi.Hesap, satir.Yontem);
         Assert.DoesNotContain("Hayali", satir.Kartlar);
-        Assert.Contains(Kartlar(satir), k => k.Tur == "kalan" && k.BagliKimlikler.SequenceEqual(["y1"]));
+        Assert.Contains(Kartlar(satir), k => k.Tur == "kalan" && k.BagliKimlikler.SequenceEqual([Y1]));
     }
 
     [Fact]
@@ -276,7 +275,6 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     [Fact]
     public async Task Briefing_AnEmptyDay_NeedsNoClaudeCall_AndIsOneEmptyDayCard()
     {
-        BosGunuKur();
         var t = Kur();
 
         var sonuc = await t.Hazirlayici.BugunAsync(Ct);
@@ -289,30 +287,12 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         Assert.Empty(_claude.Cagrilar());
     }
 
-    // The brain set up but unreadable is not an empty day: nothing is stored, and the next try can still make the briefing.
-    [Fact]
-    public async Task Briefing_WhenTheBrainIsSetUpButCannotBeRead_NothingIsStored()
-    {
-        DoluGunuKur(ilkHata: true);
-        var t = Kur();
-
-        var sonuc = await t.Hazirlayici.BugunAsync(Ct);
-
-        Assert.Equal(BrifingDurumu.GirdiOkunamadi, sonuc.Durum);
-        Assert.Empty(await SatirlarAsync());
-        Assert.Empty(_claude.Cagrilar());
-
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
-        Assert.Equal(BrifingDurumu.Tamam, (await t.Hazirlayici.BugunAsync(Ct)).Durum);
-        Assert.Single(await SatirlarAsync());
-    }
-
     [Fact]
     public async Task Briefing_WhenTheBrainIsNotSetUpHere_IsMadeFromTheDatabaseAlone()
     {
         var h = await HatirlaticiEkleAsync("Diş randevusu", Ist(2026, 11, 7, 14, 0));
         ClaudeCevabi(Kart("hatirlatici", "Diş randevusu", "Bugün 14:00.", h.Id.ToString()));
-        var t = Kur(beyinBagli: false);
+        var t = Kur();
 
         var sonuc = await t.Hazirlayici.BugunAsync(Ct);
 
@@ -346,7 +326,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Briefing_AtItsHour_IsMade_ForTheDayOfThatMoment()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
 
         _saat.Simdi = Ist(2026, 11, 7, 6, 30);
@@ -360,7 +340,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Briefing_TheHourFollowsTheSetting()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur(ayar: new BrifingAyari { Saat = new TimeOnly(8, 15) });
 
         _saat.Simdi = Ist(2026, 11, 7, 8, 14, 59);
@@ -375,7 +355,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Briefing_AfterMidnight_BeforeFive_StillBelongsToYesterday()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
         _saat.Simdi = Ist(2026, 11, 7, 7, 0);
         await t.Hazirlayici.BugunAsync(Ct);
@@ -396,7 +376,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Briefing_AtFive_TheNewDayBegins_AndItsBriefingWaitsForItsHour()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
         _saat.Simdi = Ist(2026, 11, 7, 7, 0);
         await t.Hazirlayici.BugunAsync(Ct);
@@ -420,7 +400,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Briefing_AskedForAfterMidnight_ForADayThatHasNone_IsMadeForThatDay()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
 
         _saat.Simdi = Ist(2026, 11, 8, 2, 0);
@@ -428,9 +408,8 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
 
         Assert.Equal(Gun, sonuc.Brifing!.Gun);
         Assert.Equal(Gun, Assert.Single(await SatirlarAsync()).Gun);
-        // The plan asked for is the 7th's, yesterday's is the 6th.
-        var gunler = _beyin.Cagrilar().Select(SahteBeyin.Argumanlar).Where(a => a[0] == "gun").Select(a => a.Single(x => x.StartsWith("--tarih=", StringComparison.Ordinal))).ToArray();
-        Assert.Equal(["--tarih=2026-11-07", "--tarih=2026-11-06"], gunler);
+        // The to-dos read are the 7th's; the brain is not asked for any plan.
+        Assert.DoesNotContain(_beyin.Cagrilar().Select(SahteBeyin.Argumanlar), a => a[0] == "gun");
     }
 
     // Once a day
@@ -439,7 +418,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Briefing_AskedForTwice_IsMadeOnce()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
 
         var birinci = await t.Hazirlayici.BugunAsync(Ct);
@@ -454,7 +433,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Briefing_TwoRequestsAtOnce_MakeOneBriefing_AndOneClaudeCall()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         _claude.Mod("yavas");
         await using var db2 = _vt.YeniDb();
         var a = Kur();
@@ -474,12 +453,12 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Refresh_ReplacesTheBriefing_ClearsItsVotes_AndIsCountedUpToThree()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
         await t.Hazirlayici.BugunAsync(Ct);
         Assert.Equal(BrifingDurumu.Tamam, (await t.Hazirlayici.OyVerAsync(Gun, 0, 1, Ct)).Durum);
 
-        ClaudeCevabi(Kart("plan", "Yeni başlık", "Yeni cümle.", "a2"));
+        ClaudeCevabi(Kart("plan", "Yeni başlık", "Yeni cümle.", A2));
         _saat.Simdi = Ist(2026, 11, 7, 9, 0);
         var yenilenen = await t.Hazirlayici.YenileAsync(Ct);
 
@@ -505,7 +484,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Refresh_WhenThereIsNoBriefingYet_MakesIt_WithoutCountingIt()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
         _saat.Simdi = Ist(2026, 11, 7, 5, 30);
 
@@ -515,29 +494,13 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         Assert.Equal(0, Assert.Single(await SatirlarAsync()).YenilemeSayisi);
     }
 
-    [Fact]
-    public async Task Refresh_WhenTheBrainCannotBeRead_KeepsTheStoredBriefing_AndDoesNotCountIt()
-    {
-        DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
-        var t = Kur();
-        await t.Hazirlayici.BugunAsync(Ct);
-        _beyin.Mod = "hata";
-
-        var sonuc = await t.Hazirlayici.YenileAsync(Ct);
-
-        Assert.Equal(BrifingDurumu.GirdiOkunamadi, sonuc.Durum);
-        var satir = Assert.Single(await SatirlarAsync());
-        Assert.Equal((0, "Bugünün işleri"), (satir.YenilemeSayisi, Kartlar(satir).Single().Baslik));
-    }
-
     // Votes
 
     [Fact]
     public async Task Vote_IsStored_ChangedAndTakenBack_OneRowPerCard()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"), Kart("kalan", "Dünden kalan", "Bir iş açık kaldı.", "y1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1), Kart("kalan", "Dünden kalan", "Bir iş açık kaldı.", Y1));
         var t = Kur();
         await t.Hazirlayici.BugunAsync(Ct);
 
@@ -568,7 +531,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Vote_ThatIsNotAThumbOrOnNoCard_IsRefused_AndStoresNothing(int oy, int sira)
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
         await t.Hazirlayici.BugunAsync(Ct);
 
@@ -594,7 +557,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Votes_OfTheLastFourteenDays_ReachTheNextInstruction()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         BrifingOyu Oy(string tur, int oy, int gunOnce, int sira) => new() { Gun = Gun.AddDays(-gunOnce), Sira = sira, Tur = tur, Oy = oy, Zaman = _saat.Simdi };
         _vt.Db.BrifingOylari.AddRange(
             Oy("plan", 1, 2, 0), Oy("plan", 1, 3, 0),
@@ -613,7 +576,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     public async Task Instruction_WhenThereAreNoVotes_HasNoVoteSentence()
     {
         DoluGunuKur();
-        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", "a1"));
+        ClaudeCevabi(Kart("plan", "Bugünün işleri", "İki açık iş var.", A1));
         var t = Kur();
 
         await t.Hazirlayici.BugunAsync(Ct);
@@ -635,7 +598,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
         var ertelenmis = await HatirlaticiEkleAsync("Ertelenmiş", Ist(2026, 11, 20, 9, 0), erteleAn: Ist(2026, 11, 7, 10, 0));
         // Snoozed away from the day: its rule says the 7th, its snooze says the 20th.
         var uzaga = await HatirlaticiEkleAsync("Uzağa ertelenmiş", Ist(2026, 11, 7, 9, 30), erteleAn: Ist(2026, 11, 20, 9, 0));
-        var t = Kur(beyinBagli: false);
+        var t = Kur();
 
         var girdi = (await t.Okuyucu.OkuAsync(Gun, Ct)).Girdi!;
 
@@ -655,7 +618,7 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
             await EylemEkleAsync($"Bekleyen {i}", Ist(2026, 11, 1, 10, 0).AddHours(i));
         await EylemEkleAsync("Uygulanmış", Ist(2026, 10, 1, 10, 0), EylemDurumu.Uygulandi);
         await EylemEkleAsync("Reddedilmiş", Ist(2026, 10, 2, 10, 0), EylemDurumu.Reddedildi);
-        var t = Kur(beyinBagli: false);
+        var t = Kur();
 
         var girdi = (await t.Okuyucu.OkuAsync(Gun, Ct)).Girdi!;
 
@@ -666,17 +629,17 @@ public class BrifingHazirlayiciTests : IAsyncLifetime
     [Fact]
     public async Task Input_TheCapacityWarning_AndYesterdaysLeftovers_AreWorkedOutByTheServer()
     {
-        BeyniKur(
-            GunJson("2026-11-07", ("a1", "Büyük iş", "acik", 300), ("a2", "Bir iş daha", "acik", 90), ("a3", "Yapıldı", "yapildi", 500)),
-            GunJson("2026-11-06", ("y1", "Dünden", "acik", null), ("y2", "Dünkü bitmiş", "yapildi", 5)));
+        Tohumla(
+            ("a1", "Büyük iş", true, 300, 0), ("a2", "Bir iş daha", true, 90, 0), ("a3", "Yapıldı", false, 500, 0),
+            ("y1", "Dünden", true, null, 1), ("y2", "Dünkü bitmiş", false, 5, 1));
         var t = Kur();
 
         var girdi = (await t.Okuyucu.OkuAsync(Gun, Ct)).Girdi!;
 
         // 300 + 90 open minutes against a 6-hour day.
         Assert.Equal(new BrifingKapasitesi(390, 360, 30), girdi.Kapasite);
-        Assert.Equal(["a1", "a2"], girdi.Plan.Select(m => m.Kimlik));
+        Assert.Equal([A1, A2], girdi.Plan.Select(m => m.Kimlik));
         Assert.Equal((3, 1), (girdi.PlanToplam, girdi.PlanYapildi));
-        Assert.Equal(["y1"], girdi.Kalan.Select(m => m.Kimlik));
+        Assert.Equal([Y1], girdi.Kalan.Select(m => m.Kimlik));
     }
 }

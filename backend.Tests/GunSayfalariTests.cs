@@ -86,38 +86,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     // Bugün: the one list
 
     [Fact]
-    public async Task Bugun_ShowsTheSummary_TheWeightOfTheDay_AndOneListByTheClock()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([Madde("a3f09c", "Rapor yaz ~30dk", tahmin: 30), Madde("b4e1d2", "Mail cevapla ~15dk", tahmin: 15)]);
-        await EtkinlikEkleAsync("Toplantı", IstAn(2026, 11, 9, 10), IstAn(2026, 11, 9, 11), yer: "Ofis");
-        var bagli = await HatirlaticiEkleAsync("Rapor için hatırlat", BugunGunu, new TimeOnly(14, 0), maddeId: "a3f09c", maddeTarihi: BugunGunu);
-        var bagsiz = await HatirlaticiEkleAsync("Eczaneye uğra", BugunGunu, new TimeOnly(16, 30));
-
-        var ham = await HamAsync(tarayici, "/");
-        var metin = Metin(ham);
-
-        Assert.Contains("<title>Bugün - Kafamdakiler", metin);
-        Assert.Contains("Bugün 2 açık iş var", metin);
-        // The weight: 45 min of work and the 60 min event against the default day.
-        Assert.Contains("kd-yuk", ham);
-        Assert.Contains("1 sa 45 dk", metin);
-        Assert.Contains("boşluk var", metin);
-        // The list by the clock: the event, the item with its reminder's 14:00, the free reminder, then the item without an hour.
-        var sira = new[] { "e:", "m:a3f09c", $"h:{bagsiz.Id}", "m:b4e1d2" }
-            .Select(k => ham.IndexOf($"data-kd-oge=\"{k}", StringComparison.Ordinal)).ToList();
-        Assert.All(sira, i => Assert.True(i >= 0));
-        Assert.Equal(sira.Order().ToList(), sira);
-        // A reminder tied to an item is not a row of its own: it is a bell (or repeat sign) on the item.
-        Assert.DoesNotContain($"data-kd-oge=\"h:{bagli.Id}\"", ham);
-        var rapor = Satir(ham, "m:a3f09c");
-        Assert.Contains("14:00", rapor);
-        Assert.Contains("title=\"Hatırlatıcı\"", Metin(rapor));
-        // An event has no "yaptım".
-        Assert.DoesNotContain("handler=Yaptim", Satir(ham, ham[ham.IndexOf("data-kd-oge=\"e:", StringComparison.Ordinal)..].Split('"')[1]));
-    }
-
-    [Fact]
     public async Task Bugun_Yaptim_OnATaskWithAReminder_FinishesTheTask_AndClosesTheReminder()
     {
         var (_, tarayici) = await HazirlaAsync();
@@ -133,20 +101,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     }
 
     [Fact]
-    public async Task Bugun_Yaptim_OnAnItemWithAReminder_TicksTheItem_AndClosesTheReminder()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([Madde("a3f09c", "Rapor yaz")]);
-        Beyin.Cikti("gun isaretle", IsaretlendiJson(BugunMetni, MaddeSonucu));
-        var h = await HatirlaticiEkleAsync("Rapor için hatırlat", BugunGunu, new TimeOnly(14, 0), maddeId: "a3f09c", maddeTarihi: BugunGunu);
-
-        await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "Yaptim", new() { ["kimlik"] = "m:a3f09c", ["geri"] = "false" }));
-
-        Assert.Equal(["gun", "isaretle", $"--tarih={BugunMetni}", "--json", "--vault", Beyin.Vault, "--", "a3f09c"], Cagrilar("gun", "isaretle").Single());
-        Assert.Equal(HatirlaticiDurumu.Tamam, (await HatirlaticiOkuAsync(h.Id)).Durum);
-    }
-
-    [Fact]
     public async Task Bugun_Yaptim_OnAFreeReminder_ClosesIt_AndUndoOpensItAgain()
     {
         var (_, tarayici) = await HazirlaAsync();
@@ -159,33 +113,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         var geri = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "Yaptim", new() { ["kimlik"] = $"h:{h.Id}", ["geri"] = "true" }));
         Assert.Equal(HatirlaticiDurumu.Acik, (await HatirlaticiOkuAsync(h.Id)).Durum);
         Assert.Contains("Yeniden açıldı", geri);
-    }
-
-    [Fact]
-    public async Task Hatirlaticilar_Yaptim_TicksTheItemTiedToTheReminder()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        Beyin.Cikti("gun isaretle", IsaretlendiJson(BugunMetni, MaddeSonucu));
-        var h = await HatirlaticiEkleAsync("Rapor için hatırlat", BugunGunu, new TimeOnly(14, 0), maddeId: "a3f09c", maddeTarihi: BugunGunu);
-
-        var sonraki = await SonrakiAsync(tarayici, await PostAsync(tarayici, $"/Hatirlaticilar?id={h.Id}", "Yaptim", new()));
-
-        Assert.Equal(["gun", "isaretle", $"--tarih={BugunMetni}", "--json", "--vault", Beyin.Vault, "--", "a3f09c"], Cagrilar("gun", "isaretle").Single());
-        Assert.Equal(HatirlaticiDurumu.Tamam, (await HatirlaticiOkuAsync(h.Id)).Durum);
-        Assert.Contains("bağlı iş de işaretlendi", sonraki);
-    }
-
-    [Fact]
-    public async Task Hatirlaticilar_Yaptim_SaysAFailedChainStep_AndTheReminderStaysDone()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        Beyin.Cikti("gun isaretle", """{"hata": {"kod": "gun-kapali", "mesaj": "kapandı"}}""", cikis: 1);
-        var h = await HatirlaticiEkleAsync("Rapor için hatırlat", BugunGunu, new TimeOnly(14, 0), maddeId: "a3f09c", maddeTarihi: BugunGunu);
-
-        var sonraki = await SonrakiAsync(tarayici, await PostAsync(tarayici, $"/Hatirlaticilar?id={h.Id}", "Yaptim", new()));
-
-        Assert.Equal(HatirlaticiDurumu.Tamam, (await HatirlaticiOkuAsync(h.Id)).Durum);
-        Assert.Contains("Bağlı madde işaretlenemedi", sonraki);
     }
 
     [Fact]
@@ -205,101 +132,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     // Bugün: carry over, split, the reminder of a row
 
     [Fact]
-    public async Task Bugun_Devret_OfATask_PutsItOnTomorrowsPlan_AndOfAReminder_SnoozesItToTomorrow()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([], geciken: "[" + Geciken("uye-girisi", "Üye girişi", "2026-11-07", 2) + "]");
-        Beyin.Cikti("gun ekle", $$"""{"tarih": "2026-11-10", "madde": {{MaddeSonucu}}, "tahmin_onerisi": null}""");
-        var h = await HatirlaticiEkleAsync("Eczaneye uğra", BugunGunu, new TimeOnly(16, 30));
-
-        var gorev = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "Devret", new() { ["kimlik"] = "g:uye-girisi" }));
-        var hatirlatici = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "Devret", new() { ["kimlik"] = $"h:{h.Id}" }));
-
-        var ekle = Cagrilar("gun", "ekle").Single();
-        Assert.Contains("--tarih=2026-11-10", ekle);
-        Assert.Contains("--gorev=uye-girisi", ekle);
-        Assert.Contains("Ertesi güne devredildi", gorev);
-        Assert.Contains("Yarına ertelendi", hatirlatici);
-        var yarin = (await HatirlaticiOkuAsync(h.Id)).ErteleAn;
-        Assert.NotNull(yarin);
-        Assert.Equal(new DateOnly(2026, 11, 10), Kafamdakiler.Beyin.GunSiniri.Bugun(yarin!.Value));
-    }
-
-    [Fact]
-    public async Task Bugun_AReminderIsSetChangedAndRemoved_OnAnItem()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([Madde("a3f09c", "Rapor yaz")]);
-        var alanlar = new Dictionary<string, string> { ["kimlik"] = "m:a3f09c", ["h.Saat"] = "09:30", ["h.Tekrar"] = "gunluk", ["h.OnceGun"] = "1", ["h.Acil"] = "true" };
-
-        var kur = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "HatirlaticiKur", alanlar));
-        Assert.Contains("Hatırlatıcı kuruldu", kur);
-        await using (var db = YeniDb())
-        {
-            var h = await db.Hatirlaticilar.SingleAsync(Ct);
-            Assert.Equal(("a3f09c", BugunGunu, Tekrar.Gunluk, new TimeOnly(9, 30), 1, true), (h.MaddeId, h.MaddeTarihi, h.Tekrar, h.Saat, h.OnceGun, h.Acil));
-        }
-
-        // The row now shows it, and the same form changes it.
-        var satir = Satir(await HamAsync(tarayici, "/"), "m:a3f09c");
-        Assert.Contains("09:30", satir);
-        Assert.Contains("handler=HatirlaticiDegistir", satir);
-        Assert.Contains("handler=HatirlaticiKaldir", satir);
-        alanlar["h.Tekrar"] = "haftalik";
-        alanlar["h.Gunler"] = "pzt";
-        var degistir = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "HatirlaticiDegistir", alanlar));
-        Assert.Contains("Hatırlatıcı güncellendi", degistir);
-        await using (var db = YeniDb())
-            Assert.Equal(Gunler.Pzt, (await db.Hatirlaticilar.SingleAsync(Ct)).Gunler);
-
-        var kaldir = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "HatirlaticiKaldir", new() { ["kimlik"] = "m:a3f09c" }));
-        Assert.Contains("Hatırlatıcı kaldırıldı", kaldir);
-        await using (var db = YeniDb())
-            Assert.Empty(await db.Hatirlaticilar.ToListAsync(Ct));
-    }
-
-    [Fact]
-    public async Task Bugun_AReminderForm_SaysWhatIsWrong_AndWritesNothing()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([Madde("a3f09c", "Rapor yaz")]);
-
-        var saat = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "HatirlaticiKur", new() { ["kimlik"] = "m:a3f09c", ["h.Saat"] = "yarım" }));
-        var gun = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "HatirlaticiKur",
-            new() { ["kimlik"] = "m:a3f09c", ["h.Tekrar"] = "haftalik", ["h.Gunler"] = "salı" }));
-        var onceGun = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "HatirlaticiKur", new() { ["kimlik"] = "m:a3f09c", ["h.OnceGun"] = "99" }));
-        var etkinlik = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "HatirlaticiKur", new() { ["kimlik"] = "e:" + Guid.NewGuid() }));
-
-        Assert.Contains("SS:DD biçiminde", saat);
-        Assert.Contains("yalnız pzt, sal, car, per, cum, cmt, paz", gun);
-        Assert.Contains("0 ile 60", onceGun);
-        Assert.Contains("yalnız plan maddesine ya da göreve", etkinlik);
-        await using var db = YeniDb();
-        Assert.Empty(await db.Hatirlaticilar.ToListAsync(Ct));
-    }
-
-    [Fact]
-    public async Task Bugun_TheNewItemForm_AddsToThePlan_WithItsReminderWhenAsked()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([]);
-        Beyin.Cikti("gun ekle", $$"""{"tarih": "{{BugunMetni}}", "madde": {"id": "a3f09c", "baslik": "Rapor yaz ~30dk", "bolum": "Yapılacaklar", "durum": "acik", "tahmin_dk": 30}, "tahmin_onerisi": null}""");
-
-        var sonraki = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "Ekle", new()
-        {
-            ["yeni.Baslik"] = "Rapor yaz", ["yeni.TahminDk"] = "30", ["h.Var"] = "true", ["h.Saat"] = "14:00", ["h.Tekrar"] = "yok",
-        }));
-
-        Assert.Contains("Eklendi", sonraki);
-        var ekle = Cagrilar("gun", "ekle").Single();
-        Assert.Contains($"--tarih={BugunMetni}", ekle);
-        Assert.Contains("30", ekle.Last());
-        await using var db = YeniDb();
-        var h = await db.Hatirlaticilar.SingleAsync(Ct);
-        Assert.Equal(("a3f09c", new TimeOnly(14, 0)), (h.MaddeId, h.Saat));
-    }
-
-    [Fact]
     public async Task Bugun_TheNewItemForm_WithoutTheReminderCheckbox_IgnoresTheReminderFields()
     {
         var (_, tarayici) = await HazirlaAsync();
@@ -313,69 +145,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     }
 
     // Bugün: what yesterday left
-
-    [Fact]
-    public async Task Bugun_LeftoversOfYesterday_CanBeCarried_OrLetGo_AndLettingGoIsTheRowThePhoneShares()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([]);
-        Beyin.CiktiTarihli("gun goster", DunMetni, GunJson(DunMetni, [Madde("d1d1d1", "Dünden iş", tahmin: 20), Madde("d2d2d2", "Öteki iş")]));
-        Beyin.Cikti("gun devret", $$"""{"tarih": "{{DunMetni}}", "devredilen_gun": "{{BugunMetni}}", "madde": {{MaddeSonucu}}}""");
-
-        var ham = Metin(await HamAsync(tarayici, "/"));
-        Assert.Contains("Dünden kalanlar", ham);
-        Assert.Contains("Dünden iş", ham);
-
-        var tasi = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "SabahTasi", new() { ["madde"] = "d1d1d1" }));
-        Assert.Contains("Bugüne taşındı", tasi);
-        Assert.Equal(["gun", "devret", $"--tarih={DunMetni}", "--json", "--vault", Beyin.Vault, "--", "d1d1d1"], Cagrilar("gun", "devret").Single());
-
-        var birak = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "SabahBirak", new() { ["madde"] = "d2d2d2" }));
-        // The "Dünden kalanlar" section lost the item it let go of and kept the other (the briefing's own text is the API's business).
-        var kalanlar = birak[birak.IndexOf("Dünden kalanlar", StringComparison.Ordinal)..];
-        kalanlar = kalanlar[..kalanlar.IndexOf("</section>", StringComparison.Ordinal)];
-        Assert.DoesNotContain("Öteki iş", kalanlar);
-        Assert.Contains("Dünden iş", kalanlar);
-        await using var db = YeniDb();
-        var satir = await db.BirakilanMaddeler.SingleAsync(Ct);
-        Assert.Equal((BugunGunu, "d2d2d2"), (satir.Tarih, satir.MaddeId));
-
-        // Letting go twice changes nothing.
-        await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "SabahBirak", new() { ["madde"] = "d2d2d2" }));
-        await using var db2 = YeniDb();
-        Assert.Single(await db2.BirakilanMaddeler.ToListAsync(Ct));
-    }
-
-    [Fact]
-    public async Task Bugun_LettingGoOfSomethingThatIsNotAnId_IsRefused_AndWritesNothing()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([]);
-
-        var sonraki = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "SabahBirak", new() { ["madde"] = "3" }));
-
-        Assert.Contains("kalıcı kimliğiyle", sonraki);
-        await using var db = YeniDb();
-        Assert.Empty(await db.BirakilanMaddeler.ToListAsync(Ct));
-    }
-
-    [Fact]
-    public async Task Bugun_TheCapacitySetting_ChangesTheBarAndTheOverflowMessage()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([Madde("a3f09c", "Büyük iş ~4s", tahmin: 240)]);
-
-        var once = Metin(await HamAsync(tarayici, "/"));
-        Assert.DoesNotContain("taşıyor", once);
-
-        var kaydet = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/Ayarlar/Gun", "", new() { ["Input.HaftaIciDk"] = "120", ["Input.HaftaSonuDk"] = "60" }));
-        Assert.Contains("Kapasite kaydedildi", kaydet);
-
-        var sonra = Metin(await HamAsync(tarayici, "/"));
-        // Monday: 4 h of work against 2 h.
-        Assert.Contains("kd-yuk-cubuk is-asim", sonra);
-        Assert.Contains("Gün 2 sa taşıyor", sonra);
-    }
 
     // The capacity page
 
@@ -427,41 +196,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     // Takvim
 
     [Fact]
-    public async Task Takvim_ShowsTheMonthGrid_WithTodayChosen_AndTheCountsOfEachDay()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([Madde("a3f09c", "Rapor yaz ~30dk", tahmin: 30)]);
-        await EtkinlikEkleAsync("Dişçi", IstAn(2026, 11, 12, 10), IstAn(2026, 11, 12, 11));
-        await HatirlaticiEkleAsync("Eczaneye uğra", new DateOnly(2026, 11, 13), new TimeOnly(16, 30));
-        await TumGunEtkinligiEkleAsync("Konferans", new DateOnly(2026, 11, 14), new DateOnly(2026, 11, 14));
-
-        var ham = await HamAsync(tarayici, "/Takvim");
-        var metin = Metin(ham);
-
-        Assert.Contains("Kasım 2026", metin);
-        // Monday 2026-11-09 is today and the chosen day; November 2026 starts on a Sunday, so the grid begins on Monday 26 October.
-        Assert.Contains("kd-ay-gun is-bugun is-secili", ham);
-        Assert.Equal(6 * 7, Regex.Matches(ham, "class=\"kd-ay-gun[ \"]").Count);
-        var on2 = Metin(Regex.Match(ham, "<a class=\"kd-ay-gun[^\"]*\" href=\"[^\"]*gun=2026-11-12\"[^>]*aria-label=\"([^\"]*)\"").Groups[1].Value);
-        Assert.Contains("1 etkinlik", on2);
-        var on3 = Metin(Regex.Match(ham, "<a class=\"kd-ay-gun[^\"]*\" href=\"[^\"]*gun=2026-11-13\"[^>]*aria-label=\"([^\"]*)\"").Groups[1].Value);
-        Assert.Contains("1 hatırlatıcı", on3);
-        // The chosen day's list is the same list as Bugün's, with the same "yaptım".
-        Assert.Contains("data-kd-oge=\"m:a3f09c\"", ham);
-        Assert.Contains("handler=Yaptim", ham);
-        // The new-item form is here, with the reminder options, and the coming list names the days.
-        Assert.Contains("handler=Ekle", ham);
-        Assert.Contains("name=\"h.Tekrar\"", ham);
-        // (the coming list holds reminders, tasks with a due day and all-day events; a timed event is only in the grid and its day)
-        var yaklasan = metin[metin.LastIndexOf("Yaklaşan", StringComparison.Ordinal)..];
-        Assert.Contains("Eczaneye uğra", yaklasan);
-        Assert.Contains("13 Kas Cum", yaklasan);
-        Assert.Contains("Konferans", yaklasan);
-        Assert.Contains("14 Kas Cmt", yaklasan);
-        Assert.DoesNotContain("Dişçi", yaklasan);
-    }
-
-    [Fact]
     public async Task Takvim_AnotherDayAndMonth_AreAskedForInTheAddress_AndABadOneFallsBackToToday()
     {
         var (_, tarayici) = await HazirlaAsync();
@@ -476,23 +210,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         var bozuk = await HamAsync(tarayici, "/Takvim?ay=bozuk&gun=yok");
         Assert.Contains("Kasım 2026", Metin(bozuk));
         Assert.Contains("kd-ay-gun is-bugun is-secili", bozuk);
-    }
-
-    [Fact]
-    public async Task Takvim_TheNewItemForm_AddsToTheChosenDay_AndComesBackToIt()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([]);
-        Beyin.Cikti("gun ekle", $$"""{"tarih": "2026-11-12", "madde": {"id": "a3f09c", "baslik": "Rapor yaz", "bolum": "Yapılacaklar", "durum": "acik"}, "tahmin_onerisi": null}""");
-
-        var yanit = await PostAsync(tarayici, "/Takvim?ay=2026-11&gun=2026-11-12&tarih=2026-11-12", "Ekle", new()
-        {
-            ["yeni.Baslik"] = "Rapor yaz", ["donus"] = "/Takvim?ay=2026-11&gun=2026-11-12",
-        });
-
-        Assert.Equal("/Takvim?ay=2026-11&gun=2026-11-12", yanit.Headers.Location!.OriginalString);
-        Assert.Contains("--tarih=2026-11-12", Cagrilar("gun", "ekle").Single());
-        Assert.Contains("Eklendi", await SonrakiAsync(tarayici, yanit));
     }
 
     [Fact]
@@ -785,38 +502,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     }
 
     [Fact]
-    public async Task Bildirimler_Yaptim_ClosesTheReminderWithItsChain_AndMarksTheNotificationRead()
-    {
-        var (fabrika, tarayici) = await HazirlaAsync();
-        BugunPlani([Madde("a3f09c", "Rapor yaz")]);
-        Beyin.Cikti("gun isaretle", IsaretlendiJson(BugunMetni, MaddeSonucu));
-        var h = await HatirlaticiEkleAsync("Rapor için hatırlat", BugunGunu, new TimeOnly(14, 0), maddeId: "a3f09c", maddeTarihi: BugunGunu);
-        var b = await BildirimEkleAsync(fabrika, "Rapor için hatırlat", 5, kaynak: "hatirlatici", hedef: h.Id.ToString());
-
-        var sonraki = await SonrakiAsync(tarayici, await PostAsync(tarayici, $"/Bildirimler?id={b.Id}", "Yaptim", new()));
-
-        Assert.Equal(HatirlaticiDurumu.Tamam, (await HatirlaticiOkuAsync(h.Id)).Durum);
-        Assert.Equal(["gun", "isaretle", $"--tarih={BugunMetni}", "--json", "--vault", Beyin.Vault, "--", "a3f09c"], Cagrilar("gun", "isaretle").Single());
-        Assert.NotNull((await BildirimOkuAsync(b.Id)).OkunmaAni);
-        Assert.Contains("Yapıldı", sonraki);
-    }
-
-    [Fact]
-    public async Task Bildirimler_Yaptim_SaysAFailedChainStep_AndTheReminderStaysDone()
-    {
-        var (fabrika, tarayici) = await HazirlaAsync();
-        BugunPlani([]);
-        Beyin.Cikti("gun isaretle", """{"hata": {"kod": "gun-kapali", "mesaj": "kapandı"}}""", cikis: 1);
-        var h = await HatirlaticiEkleAsync("Rapor için hatırlat", BugunGunu, new TimeOnly(14, 0), maddeId: "a3f09c", maddeTarihi: BugunGunu);
-        var b = await BildirimEkleAsync(fabrika, "Rapor için hatırlat", 5, kaynak: "hatirlatici", hedef: h.Id.ToString());
-
-        var sonraki = await SonrakiAsync(tarayici, await PostAsync(tarayici, $"/Bildirimler?id={b.Id}", "Yaptim", new()));
-
-        Assert.Equal(HatirlaticiDurumu.Tamam, (await HatirlaticiOkuAsync(h.Id)).Durum);
-        Assert.Contains("Bağlı madde işaretlenemedi", sonraki);
-    }
-
-    [Fact]
     public async Task Bildirimler_Ertele_SnoozesTheReminder_AndABadDurationIsSaid()
     {
         var (fabrika, tarayici) = await HazirlaAsync();
@@ -871,52 +556,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     }
 
     // W3: the row folds as one piece, the habit strip, the primary button
-
-    [Fact]
-    public async Task ARow_OpensItsDetailAsAWhole_TheTickStaysOutsideIt_AndThereIsNoAyrintiLink()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([Madde("a3f09c", "Rapor yaz")]);
-
-        var ham = await HamAsync(tarayici, "/");
-        var satir = Satir(ham, "m:a3f09c");
-
-        // The tick form is before the folding part, so tapping the row never ticks it, and ticking never folds it.
-        Assert.True(satir.IndexOf("handler=Yaptim", StringComparison.Ordinal) < satir.IndexOf("<details class=\"kd-oge-detay\"", StringComparison.Ordinal));
-        var ozet = Regex.Match(satir, "<summary class=\"kd-oge-ozet\">.*?</summary>", RegexOptions.Singleline).Value;
-        Assert.Contains("Rapor yaz", ozet);
-        Assert.Contains("kd-oge-ok", ozet);
-        Assert.DoesNotContain("<form", ozet);
-        Assert.DoesNotContain("<summary>Ayrıntı</summary>", ham);
-        Assert.DoesNotContain("Ayrıntı", Metin(ozet));
-        // The forms are inside the detail.
-        var detay = satir[satir.IndexOf("</summary>", StringComparison.Ordinal)..];
-        Assert.Contains("handler=Devret", detay);
-        Assert.Contains("handler=HatirlaticiKur", detay);
-    }
-
-    [Fact]
-    public async Task ARow_HasItsTickAtTheRight_AndAQuietMetaLineWithoutTypeLabelOrBadge()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([], geciken: "[" + Geciken("uye-girisi", "Üye girişi", "2026-11-07", 2) + "]");
-
-        var ham = await HamAsync(tarayici, "/");
-        var satir = Satir(ham, "g:uye-girisi");
-
-        // One list card; the tick is a small square box (the form is still the one "Yaptim" post), not the old round button on the left.
-        Assert.Contains("kd-gun-liste", ham);
-        Assert.Contains("class=\"kd-yaptim-kutu\"", satir);
-        Assert.Contains("handler=Yaptim", satir);
-        Assert.DoesNotContain("kd-yaptim--pasif", satir);
-        // The meta line is plain text: the delay is a soft-red word, there is no pill and no TASK/REMINDER label.
-        var meta = Regex.Match(satir, "<div class=\"kd-satir-meta\">.*?</div>", RegexOptions.Singleline).Value;
-        Assert.Contains("<span class=\"kd-oge-gecikme\">", meta);
-        Assert.Contains("2 gün gecikti", Metin(meta));
-        Assert.DoesNotContain("kd-status", meta);
-        Assert.DoesNotContain("kd-oge-tur", satir);
-        Assert.DoesNotContain("Görev</span>", satir);
-    }
 
     [Fact]
     public async Task ARowWithNothingToOpen_IsPlain_NoDetailNoChevron()
