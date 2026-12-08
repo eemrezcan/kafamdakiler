@@ -535,3 +535,6 @@ credentials.json
 secrets.json
 .npmrc
 token.json
+
+# Local copy of the brain for development (never pushed)
+.yerel-beyin/

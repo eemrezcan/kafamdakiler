@@ -8,7 +8,7 @@ Bu dosya üretilir, elle düzenlenmez: `beyin karar giris --yaz`. Kayıtlar değ
 |---|---|---|---|---|
 | dersler | dersler/ | ders | evet | 0 |
 | gundem | gundem/ | gündem | evet | 0 (açık 0) |
-| kararlar | kararlar/ | karar | evet | 29 |
+| kararlar | kararlar/ | karar | evet | 30 |
 | planlar | planlar/ | plan | hayır | 0 |
 | rehber | rehber/ | rehber | evet | 5 |
 | uyumsuzluk | uyumsuzluk/ | uyumsuzluk | evet | 7 (açık 6) |

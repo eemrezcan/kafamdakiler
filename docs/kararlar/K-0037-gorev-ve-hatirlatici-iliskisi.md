@@ -81,12 +81,12 @@ tarih: 2026-12-02
 ilgili: m01
 ```
 test: backend.Tests/HatirlaticiZinciriTests.cs::YapildiAsync_AFinishedTaskEndsEvenARepeatingReminder_ATickedItemOnlyCountsTheTurn
-test: backend.Tests/GunYaptimApiTests.cs::Chain_AFinishedTaskClosesTheRemindersOfThatTask
-test: backend.Tests/GunYaptimApiTests.cs::Chain_AFinishedTaskEndsTheRepeatingRemindersTiedToIt_WhicheverRouteFinishedIt
-test: backend.Tests/GunYaptimApiTests.cs::Chain_AReminderDoneTicksItsItem_OrFinishesItsTaskWhenItHasNoItem
+test: backend.Tests/GunYaptimApiTests.cs::Chain_ATickedToDoClosesItsOneOffReminder_AndTheTaskItFinishedTakesTheTaskReminderToo
+test: backend.Tests/GunYaptimApiTests.cs::Chain_AFinishedTaskEndsTheRepeatingRemindersTiedToIt_FromTheTaskRowAndFromAToDoTiedToIt
+test: backend.Tests/GunYaptimApiTests.cs::Chain_AReminderDoneTicksItsToDo_AndFinishesItsTaskWhenTheToDoIsTiedToOne
 test: backend.Tests/GunSayfalariTests.cs::Bugun_Yaptim_OnATaskWithAReminder_FinishesTheTask_AndClosesTheReminder
-test: backend.Tests/GunSayfalariTests.cs::Bugun_ShowsTheSummary_TheWeightOfTheDay_AndOneListByTheClock
-test: backend.Tests/HatirlaticiBagiApiTests.cs::Link_TheItemAndTheTaskAreKeptAndShown_ThePlanItemNeedsItsDay
+test: backend.Tests/GunGorunumuApiTests.cs::Gun_PutsToDosTasksRemindersAndEventsInOneList_WithTheWeightOfTheDay
+test: backend.Tests/GunYaptimApiTests.cs::Chain_ATickedToDoClosesItsOneOffReminder_AndTheTaskItFinishedTakesTheTaskReminderToo
 kısmen: sınanmayan kısım Takvim sayfasındaki birleşik liste, hatırlatıcının işin sayfasından ve yeni iş formundan kurulması ve asistanla göreve bağlı kurulması; görevin beyinde durması (kafamdakiler:K-0023) bu kayıtta sınanmaz
 
 ## b01 - Seçilenin bedeli belgede yazılmamış
