@@ -127,11 +127,19 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
     {
         var tarayici = await SahipAsync(beyinBagli: false);
 
-        foreach (var sayfa in Sayfalar)
+        foreach (var sayfa in Sayfalar.Where(s => s.StartsWith("/Beyin")))
         {
             var (durum, _, metin) = await AlAsync(tarayici, sayfa);
             Assert.Equal(HttpStatusCode.OK, durum);
             Assert.Contains("Beyin bağlı değil", metin);
+        }
+
+        // The day pages live on the app's own to-dos: no brain is no warning there.
+        foreach (var gun in new[] { "/", "/2026-11-03" })
+        {
+            var (durum, _, metin) = await AlAsync(tarayici, gun);
+            Assert.Equal(HttpStatusCode.OK, durum);
+            Assert.DoesNotContain("Beyin bağlı değil", metin);
         }
 
         // The rest of the app is not touched by it.
@@ -145,12 +153,17 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
         _beyin.Mod = "bozuk";
         var tarayici = await SahipAsync(beyinBagli: true);
 
-        foreach (var sayfa in Sayfalar)
+        foreach (var sayfa in Sayfalar.Where(s => s.StartsWith("/Beyin")))
         {
             var (durum, _, metin) = await AlAsync(tarayici, sayfa);
             Assert.Equal(HttpStatusCode.OK, durum);
             Assert.Contains("Beyin cevabı anlaşılamadı", metin);
         }
+
+        // A day page still opens and only says the brain's tasks are missing.
+        var (gunDurumu, _, gunMetni) = await AlAsync(tarayici, "/");
+        Assert.Equal(HttpStatusCode.OK, gunDurumu);
+        Assert.Contains("Beyindeki görevler şu an okunamadı", gunMetni);
     }
 
     // What they show

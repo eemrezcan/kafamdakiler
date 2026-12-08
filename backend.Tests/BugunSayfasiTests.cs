@@ -149,7 +149,7 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
     }
 
     [Fact]
-    public async Task Home_IsTodaysPage_WithTheAssistantsSummary_AndSaysTheBrainIsOffInsteadOfFailing()
+    public async Task Home_IsTodaysPage_WithTheDaysSummaryCard_AndNeedsNoBrainForItsOwnToDos()
     {
         var tarayici = await SahipAsync();
 
@@ -158,11 +158,15 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
         var metin = await WebOturumu.MetinAsync(yanit, Ct);
         Assert.Contains("<title>Bugün - Kafamdakiler", metin);
-        // The briefing is in the Asistan stream; Bugün has only the assistant's summary and the weight of the day.
-        Assert.Contains("Asistanın özeti", metin);
+        // The briefing is in the Asistan stream; Bugün has the day's summary card with the weight of the day.
+        Assert.Contains("Günün özeti", metin);
+        Assert.DoesNotContain("Asistanın özeti", metin);
         Assert.DoesNotContain("Bugünün brifingi", metin);
-        // No brain on this machine: the page says so and still stands (reminders, events, habits).
-        Assert.Contains("Beyin bağlı değil", metin);
+        // The to-dos are the app's own: no brain on this machine is no warning, and the page still stands (list, weight, habits).
+        Assert.DoesNotContain("Beyin bağlı değil", metin);
+        Assert.DoesNotContain("plan okunamadı", metin);
+        Assert.Contains("Gün yükü", metin);
+        Assert.Contains("+ Yeni yapılacak", metin);
     }
 
     [Fact]

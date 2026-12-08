@@ -1,0 +1,40 @@
+@using Kafamdakiler.Yapilacaklar
+@using Kafamdakiler.Pages
+@model GunListesiModeli
+@* The one list of the day (K-0024): to-dos, late tasks, reminders and events. The to-dos without an hour can be dragged to reorder (gun.js);
+   the order is written by one call, a higher priority still shows first. *@
+@{
+    var g = Model.Gorunum;
+    var t = Model.Gun.ToString("yyyy-MM-dd");
+    var acikSayisi = g.Ogeler.Count(o => o.Durum == YapilacakDurumu.Acik);
+    // Events cannot be "done", so they stay out of the "x / y tamam" count.
+    var isSayisi = g.Ogeler.Count(o => o.Tur != YapilacakTuru.Etkinlik);
+    var isYapilan = g.Ogeler.Count(o => o.Tur != YapilacakTuru.Etkinlik && o.Durum == YapilacakDurumu.Yapildi);
+    var surukle = Model.Yazilabilir && g.Ogeler.Count(o => o is { Tur: YapilacakTuru.Plan, Durum: YapilacakDurumu.Acik, Saat: null }) > 1;
+}
+<section class="kd-blok" aria-labelledby="liste-baslik">
+    <h2 class="kd-eyebrow kd-section-title" id="liste-baslik">Yapılacaklar <span>@acikSayisi</span></h2>
+    @if (g.Ogeler.Count == 0)
+    {
+        <div class="kd-empty kd-empty--small">
+            <p class="kd-empty-title">Bu gün için bir şey yok.</p>
+        </div>
+    }
+    else
+    {
+        <div class="kd-gun-liste" data-kd-siralama="@(surukle ? "true" : null)" data-kd-gun="@t">
+            @foreach (var oge in g.Ogeler)
+            {
+                <partial name="_GunSatiri" model="new GunSatiriModeli(oge, Model.Gun, Model.Donus, Model.Yazilabilir, Model.ProjeAdlari)" />
+            }
+        </div>
+    }
+    @if (isSayisi > 0)
+    {
+        <p class="kd-muted">@isYapilan / @isSayisi tamam</p>
+    }
+    @if (surukle)
+    {
+        <p class="kd-footnote">Saatsiz yapılacakları basılı tutup sürükleyerek sırala; aynı önceliğin içinde yer değiştirirler.</p>
+    }
+</section>
