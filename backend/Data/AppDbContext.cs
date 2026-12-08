@@ -280,6 +280,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.GorevKimligi).HasMaxLength(100);
             e.Property(x => x.Durum).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.TahminKimden).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Oncelik).HasConversion<string>().HasMaxLength(20);
             // A day's list in its order, and the lookups by task (the done chain and "bugüne çek").
             e.HasIndex(x => new { x.Gun, x.Durum, x.Sira });
             e.HasIndex(x => x.GorevKimligi);

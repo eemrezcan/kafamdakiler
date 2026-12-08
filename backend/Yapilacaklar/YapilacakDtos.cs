@@ -20,14 +20,14 @@ public record HatirlaticiOzetDto(Guid Id, string? Saat, Tekrar Tekrar, List<Gunl
 
 // `Kimlik` is typed and unique: "m:<yapilacakGuid>" (a to-do of the app; `MaddeId` is that Guid), "g:<gorevKimligi>", "h:<hatirlaticiGuid>",
 // "e:<etkinlikGuid>". `SureDk` is the real time of a to-do that is done (the length of an event for an event). `TahminKimden` is "kisi" or
-// "claude" for a to-do that has an estimate. `Bolum` and `Bolunmus` are not filled any more (the brain's plan sections and the split of a
+// "claude" for a to-do that has an estimate. `Oncelik` is "yuksek", "normal" or "dusuk" (a to-do's own; a task row has the brain's task priority). `Bolum` and `Bolunmus` are not filled any more (the brain's plan sections and the split of a
 // task over days are gone); the fields stay so the phone's model reads the same body.
 // `Tarih` is the day of the item (E1): the day of the list for a plan item and an event, the moment's day for a reminder, the due day
 // for a task (a late one keeps its old day: `GecikmeGun` says how late), and the day it is coming on for a row of `yaklasan`.
 public record YapilacakDto(
     string Kimlik, YapilacakTuru Tur, string Baslik, string? Saat, string? BitisSaati, bool TumGun, int? TahminDk, int? SureDk,
     YapilacakDurumu Durum, string? Proje, string? Bolum, int? GecikmeGun, BolunmusDto? Bolunmus, HatirlaticiOzetDto? Hatirlatici,
-    string? MaddeId, string? GorevKimligi, Guid? HatirlaticiId, Guid? EtkinlikId, string? Yer, DateOnly Tarih, string? TahminKimden = null);
+    string? MaddeId, string? GorevKimligi, Guid? HatirlaticiId, Guid? EtkinlikId, string? Yer, DateOnly Tarih, string? TahminKimden = null, string? Oncelik = null);
 
 public record GunYukuDto(int AcikTahminDk, int EtkinlikDk, int KapasiteDk, int AsimDk, int BosDk, int TahminsizSayi);
 
@@ -130,6 +130,9 @@ public class YeniOgeGirdisi
     [StringLength(100, ErrorMessage = "Proje en çok 100 karakter olabilir.")]
     public string? Proje { get; set; }
 
+    // Left out: the tied task's priority, else normal.
+    public Oncelik? Oncelik { get; set; }
+
     [StringLength(100, ErrorMessage = "Görev kimliği en çok 100 karakter olabilir.")]
     [RegularExpression(YapilacakDogrulama.GorevKimligiKalibi, ErrorMessage = "Görev kimliği küçük harf, rakam ve tire olmalı.")]
     public string? GorevKimligi { get; set; }
@@ -158,6 +161,9 @@ public class DuzenleGirdisi
 
     [StringLength(100, ErrorMessage = "Proje en çok 100 karakter olabilir.")]
     public string? Proje { get; set; }
+
+    // Left out: the priority stays as it is.
+    public Oncelik? Oncelik { get; set; }
 }
 
 // "Bugüne çek": an overdue (or due) task of the brain becomes a to-do of the day in the path, tied to the task.
@@ -172,4 +178,18 @@ public class BugunCekGirdisi
 
     [Range(1, 720, ErrorMessage = "Tahmin 1 ile 720 dakika arasında olmalı.")]
     public int? TahminDk { get; set; }
+
+    // Left out: the task's own priority.
+    public Oncelik? Oncelik { get; set; }
+}
+
+// The order of the day's to-dos that have no hour, written in one call (drag to reorder): the ids from first to last (`m:<guid>`). The ones
+// named get the places 0..n-1; the day's other to-dos keep their relative order after them. A higher priority still shows first: the order
+// counts within a priority.
+public class SiraGirdisi
+{
+    [Required(ErrorMessage = "Kimlikler zorunlu.")]
+    [MinLength(1, ErrorMessage = "En az bir kimlik verilmeli.")]
+    [MaxLength(500, ErrorMessage = "En çok 500 kimlik verilebilir.")]
+    public List<string>? Kimlikler { get; set; }
 }

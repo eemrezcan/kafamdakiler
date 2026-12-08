@@ -106,21 +106,22 @@ public class IndexModel(
         }
     }
 
-    // "Taşı" on a leftover of yesterday carries it to today in the brain.
+    // "Taşı" on a leftover of an earlier day: the to-do moves to today (the same call as POST /api/gun/{tarih}/dunden/{id}/al).
     public async Task<IActionResult> OnPostSabahTasiAsync(string? madde) =>
-        Don(await BeyinYazma.MaddeDevret($"{GunSiniri.Dun(Saat.GetUtcNow()):yyyy-MM-dd}", new MaddeDevretGirdi(madde), Istemci, Gunluk, CancellationToken.None),
-            "Bugüne taşındı");
+        Guid.TryParse(madde, out var yapilacakId)
+            ? Don(await Islemler.DundenAlAsync(Bugun, yapilacakId.ToString(), CancellationToken.None), "Bugüne taşındı")
+            : Reddet("Yapılacak kimliği geçerli bir Guid olmalı.");
 
     // "Bırak" on a leftover: nothing goes to the brain, the item only leaves today's list. Same rows as POST /api/gun/{tarih}/dunden/{id}/birak
     // (so the phone and the web let go of the same things); repeating it changes nothing.
     public async Task<IActionResult> OnPostSabahBirakAsync(string? madde)
     {
-        if (!BeyinYazma.MaddeKimligiGecerli(madde))
-            return Reddet("Madde, kalıcı kimliğiyle verilmeli.");
+        if (!Guid.TryParse(madde, out var yapilacakId))
+            return Reddet("Yapılacak kimliği geçerli bir Guid olmalı.");
         if (KullaniciId is not { } kullaniciId)
             return Challenge();
 
-        var temiz = madde!.Trim();
+        var temiz = yapilacakId.ToString();
         if (!await Db.BirakilanMaddeler.AnyAsync(b => b.Tarih == Bugun && b.MaddeId == temiz && b.KullaniciId == kullaniciId))
         {
             Db.BirakilanMaddeler.Add(new BirakilanMadde { Tarih = Bugun, MaddeId = temiz, KullaniciId = kullaniciId, BirakmaAni = Saat.GetUtcNow() });

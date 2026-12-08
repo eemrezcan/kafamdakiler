@@ -52,6 +52,8 @@ public abstract class GunSayfasi(
     HatirlaticiAyari hatirlaticiAyari, TimeProvider saat)
     : BeyinSayfasi(beyin, gunluk)
 {
+    protected GunIslemleri Islemler => islemler;
+
     private static readonly string[] SaatBicimleri = ["HH:mm", "H:mm", "HH:mm:ss"];
 
     // Today by the brain's day-turn rule (05:00), not by the calendar.
@@ -137,18 +139,6 @@ public abstract class GunSayfasi(
         return Don(yanit, parca.Onek == 'h' ? "Yarına ertelendi" : "Ertesi güne devredildi");
     }
 
-    public async Task<IActionResult> OnPostNotAsync(string? tarih, string? madde, string? metin)
-    {
-        if (GunBul(tarih) is not { } gun)
-            return DonusSonucu();
-
-        return Don(await BeyinYazma.MaddeNotu($"{gun:yyyy-MM-dd}", new MaddeNotGirdi(madde, metin), Istemci, Gunluk, CancellationToken.None), "Not eklendi");
-    }
-
-    // Splits a task over days. `kimlik` is the task's slug.
-    public async Task<IActionResult> OnPostBolAsync(string? kimlik, int gunSayisi, string? baslangic) =>
-        Don(await BeyinYazma.GunlereBol(kimlik ?? "", new GunlereBolGirdi(gunSayisi, baslangic, null, null), Istemci, Gunluk, saat, CancellationToken.None),
-            "Görev günlere bölündü");
 
     public async Task<IActionResult> OnPostHatirlaticiKurAsync(string? tarih, string? kimlik)
     {

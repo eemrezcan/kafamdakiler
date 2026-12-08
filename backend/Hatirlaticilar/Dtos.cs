@@ -42,7 +42,7 @@ public class HatirlaticiYazDto : IValidatableObject
 
     public bool Acil { get; set; }
 
-    // The link to the plan (K-0037). A plan item is named by its permanent id and the day of its plan file; a task by its slug.
+    // The link to a to-do of the app (K-0037, K-0040/m05): its Guid (`MaddeTarihi` is optional, kept for the old body); a task by its slug.
     [StringLength(120, ErrorMessage = "Madde kimliği en çok 120 karakter olabilir.")]
     public string? MaddeId { get; set; }
 
@@ -58,10 +58,8 @@ public class HatirlaticiYazDto : IValidatableObject
     {
         if (!string.IsNullOrWhiteSpace(MaddeId))
         {
-            if (MaddeTarihi is null)
-                yield return new("Madde bağlanırsa madde tarihi de verilmeli.", ["maddeTarihi"]);
-            if (!BeyinYazma.MaddeKimligiGecerli(MaddeId))
-                yield return new("Madde, kalıcı kimliğiyle (ör. a3f09c) verilmeli.", ["maddeId"]);
+            if (!Guid.TryParse(MaddeId.Trim(), out _))
+                yield return new("Yapılacak, kimliğiyle (Guid) verilmeli.", ["maddeId"]);
         }
         else if (MaddeTarihi is not null)
         {

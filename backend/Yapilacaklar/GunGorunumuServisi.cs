@@ -15,12 +15,12 @@ public static class YapilacakYardimcisi
     // The row of a to-do of the app (K-0040/m05). The id is the Guid's text: `m:<guid>` names it in the list, `MaddeId` is the Guid alone.
     public static YapilacakDto Oge(Yapilacak y) => new(
         $"m:{y.Id}", YapilacakTuru.Plan, y.Baslik, y.Saat is { } saat ? $"{saat:HH:mm}" : null, null, false, y.TahminDk, y.GercekSureDk, y.Durum, y.Proje,
-        null, null, null, null, y.Id.ToString(), y.GorevKimligi, null, null, null, y.Gun, y.TahminKimden?.ToString().ToLowerInvariant());
+        null, null, null, null, y.Id.ToString(), y.GorevKimligi, null, null, null, y.Gun, y.TahminKimden?.ToString().ToLowerInvariant(), OncelikYardimcisi.Metin(y.Oncelik));
 
     // The row of a brain task that is due or late. `gecikmeGun` is null for a task due on the day itself.
     public static YapilacakDto GorevOgesi(AcikGorevDto g, int? gecikmeGun) => new(
         $"g:{g.Kimlik}", YapilacakTuru.Gorev, g.Baslik, null, null, false, null, null, YapilacakDurumu.Acik, g.Proje, null, gecikmeGun, null, null, null,
-        g.Kimlik, null, null, null, g.Bitis ?? default);
+        g.Kimlik, null, null, null, g.Bitis ?? default, null, g.Oncelik is null ? null : OncelikYardimcisi.Metin(OncelikYardimcisi.Beyinden(g.Oncelik)));
 
     // The hour a reminder shows on a row: a snooze is an hour of its own, else the reminder's own hour; none when it has neither.
     public static string? HatirlaticiSaati(Hatirlatici h) =>
@@ -210,13 +210,15 @@ public class GunGorunumuServisi(
         ogeler.AddRange(etkinlikSatirlari);
 
         // Order: what has an hour by the clock (an event before a reminder at the same minute), then what has none: late items first (the
-        // later, the earlier in the list), all-day events, the to-dos in the order they were added in, and the reminders without an hour last.
+        // later, the earlier in the list), all-day events, the to-dos by priority and then the order they were put in, and the reminders without an hour last.
         var sirali = ogeler
             .Select((o, i) => (Oge: o, Sira: i))
             .OrderBy(x => SiraGrubu(x.Oge))
             .ThenBy(x => SiraGrubu(x.Oge) == 0 ? x.Oge.Saat : "", StringComparer.Ordinal)
             .ThenBy(x => x.Oge.Tur == YapilacakTuru.Etkinlik ? 0 : 1)
             .ThenByDescending(x => x.Oge.GecikmeGun ?? 0)
+            // The ones without an hour: a higher priority first, then the order they were put in.
+            .ThenBy(x => SiraGrubu(x.Oge) == 3 ? OncelikYardimcisi.Sira(x.Oge.Oncelik) : 0)
             .ThenBy(x => x.Sira)
             .Select(x => x.Oge).ToList();
 

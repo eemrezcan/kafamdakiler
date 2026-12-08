@@ -14,9 +14,7 @@
     var plan = oge.Tur == YapilacakTuru.Plan;
     var hatirlaticiKurulabilir = Model.Yazilabilir && (plan || gorev) && !yapildi;
     var devretVar = Model.Yazilabilir && !etkinlik && !yapildi && (plan || gorev || oge.Tur == YapilacakTuru.Hatirlatici);
-    var bolVar = Model.Yazilabilir && gorev && !yapildi && oge.GorevKimligi is not null && oge.MaddeId is null;
-    var notVar = Model.Yazilabilir && plan && !yapildi && oge.MaddeId is not null && BeyinYazma.MaddeKimligiGecerli(oge.MaddeId);
-    var ayrintiVar = hatirlaticiKurulabilir || devretVar || bolVar || notVar || oge.Tur == YapilacakTuru.Hatirlatici || oge.Yer is not null;
+    var ayrintiVar = hatirlaticiKurulabilir || devretVar || oge.Tur == YapilacakTuru.Hatirlatici || oge.Yer is not null;
     var saatMetni = Kafamdakiler.Pages.GunMetinleri.SaatAraligi(oge);
 }
 @{
@@ -132,31 +130,6 @@
                                 <input type="hidden" name="donus" value="@Model.Donus" />
                                 <button type="submit" class="btn btn-outline-primary btn-sm">Devret</button>
                                 <small class="kd-muted">@(oge.Tur == YapilacakTuru.Hatirlatici ? "Hatırlatıcı yarına ertelenir." : "Yarının planına geçer.")</small>
-                            </form>
-                        }
-    
-                        @if (bolVar)
-                        {
-                            <form method="post" asp-page-handler="Bol" class="kd-gun-form">
-                                <input type="hidden" name="kimlik" value="@oge.GorevKimligi" />
-                                <input type="hidden" name="donus" value="@Model.Donus" />
-                                <label class="visually-hidden">Kaç güne</label>
-                                <input class="form-control" type="number" name="gunSayisi" min="1" max="@BeyinYazma.EnCokBolmeGunu" value="2" required />
-                                <label class="visually-hidden">Başlangıç günü</label>
-                                <input class="form-control" type="date" name="baslangic" value="@t" />
-                                <button type="submit" class="btn btn-outline-primary btn-sm">Günlere böl</button>
-                            </form>
-                            <small class="kd-muted">Her güne bir madde yazılır; görev yalnız son günün maddesine bağlanır, o madde yapılınca görev biter.</small>
-                        }
-    
-                        @if (notVar)
-                        {
-                            <form method="post" asp-page-handler="Not" asp-route-tarih="@t" class="kd-gun-form">
-                                <input type="hidden" name="madde" value="@oge.MaddeId" />
-                                <input type="hidden" name="donus" value="@Model.Donus" />
-                                <label class="visually-hidden">Not</label>
-                                <input class="form-control" name="metin" maxlength="@BeyinYazma.EnUzunNot" placeholder="Not ekle" required />
-                                <button type="submit" class="btn btn-outline-primary btn-sm">Kaydet</button>
                             </form>
                         }
                     </div>

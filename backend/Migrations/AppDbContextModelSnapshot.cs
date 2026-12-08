@@ -1086,6 +1086,11 @@ namespace Kafamdakiler.Migrations
                     b.Property<DateOnly>("Gun")
                         .HasColumnType("date");
 
+                    b.Property<string>("Oncelik")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<string>("Proje")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");

@@ -39,13 +39,6 @@ public abstract class BeyinSayfasi(BeyinIstemcisi beyin, ILogger<BeyinIstemcisi>
             case YazmaTuru.Tamam:
                 Bildirim = basari;
                 break;
-            case YazmaTuru.Kismi when yanit.Veri is GunlereBolSonucuDto bolme:
-                var yazilan = string.Join(", ", bolme.Yazilanlar.Select(g => BeyinGorunum.KisaTarih(g.Tarih)));
-                YazmaHatasi = $"Yarıda kaldı: {bolme.Yazilanlar.Count} gün yazıldı ({yazilan}). "
-                    + (bolme.Hata is { } h
-                        ? $"{BeyinGorunum.KisaTarih(h.Tarih)} günü yazılamadı: {h.Ayrinti ?? h.Baslik}" + (h.YazilmisOlabilir ? " (bu gün yazılmış olabilir, planı kontrol et)" : "")
-                        : "");
-                break;
             case YazmaTuru.Belirsiz when yanit.Veri is BelirsizYazmaDto belirsiz:
                 YazmaHatasi = belirsiz.Ayrinti;
                 break;

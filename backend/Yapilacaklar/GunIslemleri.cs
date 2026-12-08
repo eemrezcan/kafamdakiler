@@ -175,7 +175,7 @@ public class GunIslemleri(
                 if (HedefGunDenetle(hedef) is { } hata)
                     return hata;
 
-                var yanit = await GorevdenYapilacakAsync(deger, hedef, null, null, ct);
+                var yanit = await GorevdenYapilacakAsync(deger, hedef, null, null, null, ct);
                 return yanit.Basarili ? YazmaYaniti.Tamam(new DevretYanitiDto((YapilacakDto)yanit.Veri!)) : yanit;
             }
 
@@ -222,17 +222,21 @@ public class GunIslemleri(
 
         var proje = string.IsNullOrWhiteSpace(girdi.Proje) ? null : girdi.Proje.Trim();
         var gorevKimligi = string.IsNullOrWhiteSpace(girdi.GorevKimligi) ? null : girdi.GorevKimligi.Trim();
+        AcikGorevDto? gorev = null;
         if (gorevKimligi is not null)
         {
             var bulunan = await GorevBulAsync(gorevKimligi, ct);
             if (bulunan.Hata is not null)
                 return bulunan.Hata;
 
-            proje ??= bulunan.Gorev!.Proje ?? bulunan.Gorev.Alan;
+            gorev = bulunan.Gorev;
+            proje ??= gorev!.Proje ?? gorev.Alan;
         }
 
         var simdi = saat.GetUtcNow();
-        var y = YeniYapilacak(gun, baslik!, girdi.Saat, girdi.TahminDk, girdi.TahminKimden, proje, gorevKimligi, await SiradakiSiraAsync(gun, ct), simdi);
+        var y = YeniYapilacak(
+            gun, baslik!, girdi.Saat, girdi.TahminDk, girdi.TahminKimden, proje, gorevKimligi, await SiradakiSiraAsync(gun, ct), simdi,
+            girdi.Oncelik ?? (gorev is null ? Oncelik.Normal : OncelikYardimcisi.Beyinden(gorev.Oncelik)));
         db.Yapilacaklar.Add(y);
         if (girdi.Hatirlatici is { } hatirlatici)
         {
@@ -277,6 +281,8 @@ public class GunIslemleri(
         }
 
         y.Baslik = baslik!;
+        if (girdi.Oncelik is { } oncelik)
+            y.Oncelik = oncelik;
         y.Saat = girdi.Saat;
         y.GercekSureDk = girdi.SureDk;
         y.Proje = string.IsNullOrWhiteSpace(girdi.Proje) ? null : girdi.Proje.Trim();
@@ -284,6 +290,52 @@ public class GunIslemleri(
         await db.SaveChangesAsync(ct);
         return YazmaYaniti.Tamam(await OgeAsync(y, ct));
     }
+
+    // The order of the day's to-dos in one call (drag to reorder). Every id must be a to-do of `gun`; the ones named take the places 0..n-1 in
+    // the order given and the day's others follow in their old order. Nothing is written when one id is wrong. The answer is the day's to-dos
+    // as the list shows them.
+    public async Task<YazmaYaniti> SiralaAsync(DateOnly gun, SiraGirdisi girdi, Guid? kullaniciId, CancellationToken ct)
+    {
+        var idler = new List<Guid>();
+        foreach (var kimlik in girdi.Kimlikler!)
+        {
+            if (YapilacakKimligi(kimlik) is not { } parca)
+                return YazmaYaniti.Sorun("kimlikler", $"'{kimlik}' m:<yapılacak> biçiminde olmalı.");
+            idler.Add(Guid.Parse(parca.Deger));
+        }
+
+        if (idler.Distinct().Count() != idler.Count)
+            return YazmaYaniti.Sorun("kimlikler", "Bir kimlik iki kez verilemez.");
+
+        var gununkiler = await db.Yapilacaklar.Where(y => y.Gun == gun).OrderBy(y => y.Sira).ThenBy(y => y.CreatedAt).ThenBy(y => y.Id).ToListAsync(ct);
+        var bilinen = gununkiler.ToDictionary(y => y.Id);
+        if (idler.FirstOrDefault(id => !bilinen.ContainsKey(id)) is { } yok && yok != Guid.Empty)
+            return YazmaYaniti.Red(StatusCodes.Status404NotFound, "Bulunamadı", $"Yapılacak o günün listesinde yok ({yok}).");
+
+        var simdi = saat.GetUtcNow();
+        var sira = 0;
+        foreach (var id in idler)
+            Yerlestir(bilinen[id]);
+        foreach (var y in gununkiler.Where(y => !idler.Contains(y.Id)))
+            Yerlestir(y);
+
+        void Yerlestir(Yapilacak y)
+        {
+            if (y.Sira != sira)
+            {
+                y.Sira = sira;
+                y.UpdatedAt = simdi;
+            }
+
+            sira++;
+        }
+
+        await db.SaveChangesAsync(ct);
+        var gorunum = await gunServisi.GetirAsync(gun, kullaniciId, ct);
+        return YazmaYaniti.Tamam(gorunum.Ogeler.Where(o => o.Tur == YapilacakTuru.Plan).ToList());
+    }
+
+    private static GunEndpoints.KimlikParcasi? YapilacakKimligi(string kimlik) => GunEndpoints.YapilacakKimligi(kimlik);
 
     // Deleting a to-do: its reminders go with it (a reminder is a property of the item it is about, K-0037). The brain task it was tied to is left alone.
     public async Task<YazmaYaniti> SilAsync(string yapilacakId, CancellationToken ct)
@@ -301,9 +353,9 @@ public class GunIslemleri(
     // "Bugüne çek": the task becomes a to-do of `gun`, tied to it, titled like the task. When it already has an open to-do on that day, that
     // one is the answer (tapping twice makes one).
     public Task<YazmaYaniti> BugunCekAsync(DateOnly gun, BugunCekGirdisi girdi, CancellationToken ct) =>
-        GorevdenYapilacakAsync(girdi.GorevKimligi!.Trim(), gun, girdi.Saat, girdi.TahminDk, ct);
+        GorevdenYapilacakAsync(girdi.GorevKimligi!.Trim(), gun, girdi.Saat, girdi.TahminDk, girdi.Oncelik, ct);
 
-    private async Task<YazmaYaniti> GorevdenYapilacakAsync(string gorevKimligi, DateOnly gun, TimeOnly? yapilacakSaati, int? tahminDk, CancellationToken ct)
+    private async Task<YazmaYaniti> GorevdenYapilacakAsync(string gorevKimligi, DateOnly gun, TimeOnly? yapilacakSaati, int? tahminDk, Oncelik? oncelik, CancellationToken ct)
     {
         var bulunan = await GorevBulAsync(gorevKimligi, ct);
         if (bulunan.Hata is not null)
@@ -316,7 +368,7 @@ public class GunIslemleri(
         var gorev = bulunan.Gorev!;
         var y = YeniYapilacak(
             gun, Kisalt(gorev.Baslik, EnUzunBaslik), yapilacakSaati, tahminDk, tahminDk is null ? null : TahminKimden.Kisi, gorev.Proje ?? gorev.Alan,
-            gorevKimligi, await SiradakiSiraAsync(gun, ct), saat.GetUtcNow());
+            gorevKimligi, await SiradakiSiraAsync(gun, ct), saat.GetUtcNow(), oncelik ?? OncelikYardimcisi.Beyinden(gorev.Oncelik));
         db.Yapilacaklar.Add(y);
         await db.SaveChangesAsync(ct);
         return YazmaYaniti.Tamam(await OgeAsync(y, ct));
@@ -431,8 +483,9 @@ public class GunIslemleri(
 
     internal static Yapilacak YeniYapilacak(
         DateOnly gun, string baslik, TimeOnly? yapilacakSaati, int? tahminDk, TahminKimden? tahminKimden, string? proje, string? gorevKimligi, int sira,
-        DateTimeOffset simdi) => new()
+        DateTimeOffset simdi, Oncelik oncelik = Oncelik.Normal) => new()
     {
+        Oncelik = oncelik,
         Baslik = baslik,
         Gun = gun,
         Saat = yapilacakSaati,

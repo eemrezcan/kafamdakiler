@@ -192,6 +192,17 @@ public static class GunEndpoints
                 () => islemler.OgeEkleAsync(gun, girdi, BildirimEndpoints.KullaniciId(kullanici), ct), CancellationToken.None);
         });
 
+        // The order of the day's to-dos in one call: the ids first to last.
+        girisli.MapPut("/sira", async (string tarih, SiraGirdisi girdi, ClaimsPrincipal kullanici, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
+        {
+            if (GunCoz(tarih, saat) is not { } gun)
+                return TarihHatasi;
+            if (!IzinVar(kullanici, BeyinPolicies.PlanYaz))
+                return Yasak();
+
+            return (await islemler.SiralaAsync(gun, girdi, BildirimEndpoints.KullaniciId(kullanici), ct)).Sonuc();
+        });
+
         // Edit and delete a to-do (`m:<guid>`).
         girisli.MapPut("/ogeler/{kimlik}", async (string tarih, string kimlik, DuzenleGirdisi girdi, ClaimsPrincipal kullanici, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
         {
