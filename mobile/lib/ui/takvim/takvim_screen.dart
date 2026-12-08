@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/models/gun_gorunum.dart';
 import '../../utils/metin.dart';
 import '../core/widgets.dart';
 import '../gun/oge_sheet.dart';
+import '../gun/saat_cizelgesi.dart';
+import '../gun/yapilacak_formu.dart';
 import '../gun/yapilacak_satiri.dart';
 import '../shell/ust_sag.dart';
 import 'takvim_view_model.dart';
-import 'yeni_yapilacak_sheet.dart';
 
-/// The Takvim tab (K-0024): week or month, a dot per kind of thing on each day, the list of the chosen day with its load,
+/// The Takvim tab (K-0024, K-0040): week or month, a dot per kind of thing on each day, the list of the chosen day with its load,
 /// what is coming up, and ＋ for a new "yapılacak" (with the reminder switch).
 class TakvimScreen extends StatelessWidget {
   const TakvimScreen({super.key, required this.viewModel, this.yazabilir = true});
@@ -46,7 +48,7 @@ class TakvimScreen extends StatelessWidget {
           ? FloatingActionButton(
               key: const ValueKey('takvim-yeni'),
               tooltip: 'Yeni yapılacak',
-              onPressed: () => yeniYapilacakAc(context, viewModel: viewModel.gun, tarih: viewModel.secili, bugun: viewModel.bugun),
+              onPressed: () => yapilacakFormuAc(context, viewModel: viewModel.gun, tarih: viewModel.secili, bugun: viewModel.bugun),
               child: const Icon(LucideIcons.plus),
             )
           : null,
@@ -60,86 +62,192 @@ class TakvimScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _yenidenBaglan(BuildContext context) async {
+    final mesaj = ScaffoldMessenger.of(context);
+    final sonuc = await viewModel.googleAdresiAl();
+    if (sonuc.adres != null) {
+      await launchUrl(sonuc.adres!, mode: LaunchMode.externalApplication);
+    } else if (sonuc.hata != null) {
+      mesaj
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(sonuc.hata!)));
+    }
+  }
+
   Widget _icerik(BuildContext context) {
     final tema = Theme.of(context);
     final gun = viewModel.gun.gun;
     final aralik = viewModel.aralik;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      // Room for the ＋ button under the last row. The strip and the grid use the width up to 8 dp from the edges, so a day cell
-      // is at least 48 dp wide at 360 dp; everything else is held in [_Girinti] (16 dp from the edges).
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
-      children: [
-        if (viewModel.cevrimdisi || viewModel.gun.cevrimdisi)
-          _Girinti(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                'Çevrimdışısın; son okunan takvim gösteriliyor.',
-                style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-              ),
-            ),
-          ),
+    final vm = viewModel.gun;
+    final ust = <Widget>[
+      if (viewModel.cevrimdisi || viewModel.gun.cevrimdisi)
         _Girinti(
-          child: SegmentedButton<TakvimGorunumu>(
-            key: const ValueKey('takvim-gorunum'),
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: TakvimGorunumu.hafta, label: Text('Hafta')),
-              ButtonSegment(value: TakvimGorunumu.ay, label: Text('Ay')),
-            ],
-            selected: {viewModel.gorunum},
-            onSelectionChanged: (s) => viewModel.gorunumDegistir(s.first),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Çevrimdışısın; son okunan takvim gösteriliyor.',
+              style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+            ),
           ),
         ),
-        const SizedBox(height: 8),
-        _Girinti(child: _Gezgin(viewModel: viewModel)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: viewModel.gorunum == TakvimGorunumu.hafta
-              ? _HaftaSeridi(viewModel: viewModel, aralik: aralik)
-              : _AyIzgarasi(viewModel: viewModel, aralik: aralik),
+      if (viewModel.googleYenidenBaglan)
+        _Girinti(
+          child: _GoogleUyarisi(onYenidenBaglan: yazabilir ? () => _yenidenBaglan(context) : null),
         ),
-        if (viewModel.hata != null && aralik == null)
-          _Girinti(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  Expanded(child: Text(viewModel.hata!, style: TextStyle(color: tema.colorScheme.error))),
-                  TextButton(onPressed: viewModel.yukle, child: const Text('Tekrar dene')),
-                ],
+      _Girinti(
+        child: SegmentedButton<TakvimGorunumu>(
+          key: const ValueKey('takvim-gorunum'),
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: TakvimGorunumu.hafta, label: Text('Hafta')),
+            ButtonSegment(value: TakvimGorunumu.ay, label: Text('Ay')),
+          ],
+          selected: {viewModel.gorunum},
+          onSelectionChanged: (s) => viewModel.gorunumDegistir(s.first),
+        ),
+      ),
+      const SizedBox(height: 8),
+      _Girinti(child: _Gezgin(viewModel: viewModel)),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: viewModel.gorunum == TakvimGorunumu.hafta
+            ? _HaftaSeridi(viewModel: viewModel, aralik: aralik)
+            : _AyIzgarasi(viewModel: viewModel, aralik: aralik),
+      ),
+      if (viewModel.hata != null && aralik == null)
+        _Girinti(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                Expanded(child: Text(viewModel.hata!, style: TextStyle(color: tema.colorScheme.error))),
+                TextButton(onPressed: viewModel.yukle, child: const Text('Tekrar dene')),
+              ],
+            ),
+          ),
+        ),
+      const SizedBox(height: 8),
+      _Girinti(child: _GunBasligi(tarih: viewModel.secili, yuk: gun?.yuk)),
+      _Girinti(child: Padding(padding: const EdgeInsets.only(bottom: 8), child: GorunumSecici(saatSaat: vm.saatSaat, onDegisti: (v) => vm.saatSaat = v))),
+    ];
+    final alt = <Widget>[
+      const SizedBox(height: 8),
+      if (aralik != null && aralik.yaklasan.isNotEmpty) ...[
+        _Girinti(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(
+              'YAKLAŞAN',
+              style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.onSurfaceVariant, letterSpacing: 0.8, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+        // Each row names its day (sözleşme E1); a tap shows that day in the calendar. Ticking is done from the day's own list.
+        _Girinti(
+          child: YapilacakListesi(
+            key: const ValueKey('takvim-yaklasan'),
+            ogeler: aralik.yaklasan,
+            gunGoster: true,
+            onAc: (o) {
+              if (o.tarih != null) viewModel.sec(o.tarih!);
+            },
+          ),
+        ),
+      ],
+    ];
+    // Room for the ＋ button under the last row. The strip and the grid use the width up to 8 dp from the edges, so a day cell
+    // is at least 48 dp wide at 360 dp; everything else is held in [_Girinti] (16 dp from the edges).
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(padding: const EdgeInsets.only(top: 8), sliver: SliverList(delegate: SliverChildListDelegate(ust))),
+        if (gun == null || gun.ogeler.isEmpty)
+          SliverToBoxAdapter(child: _Girinti(child: _GunBos(viewModel: viewModel, gun: gun)))
+        else if (vm.saatSaat)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: SaatCizelgesi(
+                ogeler: gun.ogeler,
+                onAc: (o) => ogeAc(context, viewModel: vm, oge: o, yazabilir: yazabilir),
+                onSaat: yazabilir ? vm.saatDegistir : null,
+                onSure: yazabilir ? vm.sureDegistir : null,
               ),
             ),
-          ),
-        const SizedBox(height: 8),
-        _Girinti(child: _GunBasligi(tarih: viewModel.secili, yuk: gun?.yuk)),
-        _Girinti(child: _GunListesi(viewModel: viewModel, gun: gun, yazabilir: yazabilir)),
-        const SizedBox(height: 8),
-        if (aralik != null && aralik.yaklasan.isNotEmpty) ...[
-          _Girinti(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 4),
-              child: Text(
-                'YAKLAŞAN',
-                style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.onSurfaceVariant, letterSpacing: 0.8, fontWeight: FontWeight.w600),
-              ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: GunListesiSliver(
+              ogeler: gun.ogeler,
+              onAc: (o) => ogeAc(context, viewModel: vm, oge: o, yazabilir: yazabilir),
+              onYaptim: yazabilir ? (o) => vm.yaptim(o) : null,
+              onYerDegistir: yazabilir ? vm.yerDegistir : null,
             ),
           ),
-          // Each row names its day (sözleşme E1); a tap shows that day in the calendar. Ticking is done from the day's own list.
-          _Girinti(
-            child: YapilacakListesi(
-              key: const ValueKey('takvim-yaklasan'),
-              ogeler: aralik.yaklasan,
-              gunGoster: true,
-              onAc: (o) {
-                if (o.tarih != null) viewModel.sec(o.tarih!);
-              },
-            ),
-          ),
-        ],
+        SliverPadding(padding: const EdgeInsets.only(bottom: 96), sliver: SliverList(delegate: SliverChildListDelegate(alt))),
       ],
     );
+  }
+}
+
+/// The warning that Google's link is cut: the calendar's events are not being updated until it is made again.
+class _GoogleUyarisi extends StatelessWidget {
+  const _GoogleUyarisi({this.onYenidenBaglan});
+
+  final VoidCallback? onYenidenBaglan;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Card(
+        key: const ValueKey('takvim-google-uyari'),
+        margin: EdgeInsets.zero,
+        color: tema.colorScheme.errorContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          child: Row(
+            children: [
+              Icon(LucideIcons.triangleAlert, size: 18, color: tema.colorScheme.onErrorContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Google Takvim bağlantısı koptu; etkinlikler güncellenmiyor.',
+                  style: tema.textTheme.bodyMedium?.copyWith(color: tema.colorScheme.onErrorContainer),
+                ),
+              ),
+              if (onYenidenBaglan != null)
+                TextButton(
+                  key: const ValueKey('takvim-google-baglan'),
+                  onPressed: onYenidenBaglan,
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: tema.colorScheme.onErrorContainer),
+                  child: const Text('Yeniden bağlan'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What stands where the day's list would: the skeleton while it loads, the error, or "nothing on this day".
+class _GunBos extends StatelessWidget {
+  const _GunBos({required this.viewModel, required this.gun});
+
+  final TakvimViewModel viewModel;
+  final GunGorunum? gun;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel.gun;
+    if (gun == null) {
+      if (vm.yukleniyor) return const SizedBox(height: 120, child: YuklemeIskeleti(adet: 2, yukseklik: 48));
+      return BosKart(metin: vm.hata ?? 'Gün alınamadı.', onTap: vm.yukle);
+    }
+    return const BosKart(key: ValueKey('takvim-gun-bos'), metin: 'Bu gün için bir şey yok.');
   }
 }
 
@@ -383,30 +491,6 @@ class _GunBasligi extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _GunListesi extends StatelessWidget {
-  const _GunListesi({required this.viewModel, required this.gun, required this.yazabilir});
-
-  final TakvimViewModel viewModel;
-  final GunGorunum? gun;
-  final bool yazabilir;
-
-  @override
-  Widget build(BuildContext context) {
-    final g = gun;
-    final vm = viewModel.gun;
-    if (g == null) {
-      if (vm.yukleniyor) return const SizedBox(height: 120, child: YuklemeIskeleti(adet: 2, yukseklik: 48));
-      return BosKart(metin: vm.hata ?? 'Gün alınamadı.', onTap: vm.yukle);
-    }
-    if (g.ogeler.isEmpty) return const BosKart(key: ValueKey('takvim-gun-bos'), metin: 'Bu gün için bir şey yok.');
-    return YapilacakListesi(
-      ogeler: g.ogeler,
-      onAc: (o) => ogeAc(context, viewModel: vm, oge: o, yazabilir: yazabilir),
-      onYaptim: yazabilir ? (o) => vm.yaptim(o) : null,
     );
   }
 }

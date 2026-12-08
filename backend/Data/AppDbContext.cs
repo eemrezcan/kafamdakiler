@@ -48,6 +48,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
     public DbSet<BildirimCihazi> BildirimCihazlari => Set<BildirimCihazi>();
     public DbSet<BirakilanMadde> BirakilanMaddeler => Set<BirakilanMadde>();
+    public DbSet<Yapilacak> Yapilacaklar => Set<Yapilacak>();
     public DbSet<GunAyarlari> GunAyarlari => Set<GunAyarlari>();
     public DbSet<AsistanMesaji> AsistanMesajlari => Set<AsistanMesaji>();
 
@@ -270,6 +271,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.CihazAdi).HasMaxLength(100);
             e.HasIndex(x => x.Token).IsUnique();
             e.HasIndex(x => x.KullaniciId);
+        });
+
+        builder.Entity<Yapilacak>(e =>
+        {
+            e.Property(x => x.Baslik).HasMaxLength(200);
+            e.Property(x => x.Proje).HasMaxLength(100);
+            e.Property(x => x.GorevKimligi).HasMaxLength(100);
+            e.Property(x => x.Durum).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.TahminKimden).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Oncelik).HasConversion<string>().HasMaxLength(20);
+            // A day's list in its order, and the lookups by task (the done chain and "bugüne çek").
+            e.HasIndex(x => new { x.Gun, x.Durum, x.Sira });
+            e.HasIndex(x => x.GorevKimligi);
+            // The estimate and the real time are minutes of one day at most; the estimate's giver is known only with an estimate.
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Yapilacaklar_TahminDk", "\"TahminDk\" IS NULL OR (\"TahminDk\" BETWEEN 1 AND 720)");
+                t.HasCheckConstraint("CK_Yapilacaklar_GercekSureDk", "\"GercekSureDk\" IS NULL OR (\"GercekSureDk\" BETWEEN 1 AND 1440)");
+                t.HasCheckConstraint("CK_Yapilacaklar_TahminKimden", "\"TahminKimden\" IS NULL OR \"TahminDk\" IS NOT NULL");
+            });
         });
 
         builder.Entity<BirakilanMadde>(e =>

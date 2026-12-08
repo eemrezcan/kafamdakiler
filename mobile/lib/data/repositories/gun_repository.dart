@@ -14,7 +14,7 @@ import 'esitleyici.dart';
 /// One day of the day view and whether it is fresh from the server (`cevrimdisi` false) or the phone's last copy of it.
 typedef GunOkuma = ({GunGorunum gun, bool cevrimdisi});
 
-/// The day view behind Bugün and Takvim (K-0024, sözleşme §1-§5): the day, the calendar range and the writes on a row.
+/// The day view behind Bugün and Takvim (K-0024, K-0040/m05; sözleşme §1-§5): the day, the calendar range and the writes on a row.
 ///
 /// Reads keep their last answer on the phone, so a day is shown offline. Every write is queued on the phone first
 /// ([Esitleyici]); the day shown is always the cached answer with the queued writes laid on top
@@ -90,17 +90,49 @@ class GunRepository extends ChangeNotifier {
     }
   }
 
+  /// The address of Google's consent screen, for "Yeniden bağlan" (the Sahip's; 403 for the others, 503 when Google is not set up).
+  Future<Uri> googleBaglanAdresi() async => Uri.parse(await _api.googleBaglanAdresi());
+
   // Writes. Each goes to the phone's queue and returns; the caller asks [Esitleyici.gonder] to send.
 
-  /// "Yaptım" on a row of [tarih] (or, with [geri], taking it back). Events and rows not sent yet have none.
-  Future<void> yaptim(DateTime tarih, Yapilacak oge) async {
+  /// "Yaptım" on a row of [tarih] (or, with the row already done, taking it back). Events and rows not sent yet have none. [sureDk]
+  /// is the real time of a to-do ticked now.
+  Future<void> yaptim(DateTime tarih, Yapilacak oge, {int? sureDk}) async {
     if (!oge.yapilabilir || oge.yerel) return;
-    await _esitleyici.gunYaptimKuyrugaAl(tarih, oge.kimlik, geri: oge.yapildi);
+    await _esitleyici.gunYaptimKuyrugaAl(tarih, oge.kimlik, geri: oge.yapildi, sureDk: sureDk);
     notifyListeners();
   }
 
   Future<void> ogeEkle(DateTime tarih, YeniOgeYaz yaz) async {
     await _esitleyici.gunOgeEkleKuyrugaAl(tarih, yaz);
+    notifyListeners();
+  }
+
+  /// Changes a to-do's own fields (title, hour, estimate, real time, project, priority).
+  Future<void> ogeDuzenle(DateTime tarih, Yapilacak oge, OgeDuzenle duzenle) async {
+    if (!oge.yapilacakMi || oge.yerel) return;
+    await _esitleyici.gunOgeDuzenleKuyrugaAl(tarih, oge.kimlik, duzenle);
+    notifyListeners();
+  }
+
+  Future<void> ogeSil(DateTime tarih, Yapilacak oge) async {
+    if (!oge.yapilacakMi || oge.yerel) return;
+    await _esitleyici.gunOgeSilKuyrugaAl(tarih, oge.kimlik);
+    notifyListeners();
+  }
+
+  /// "Bugüne çek": the task behind [oge] (a late one, say) becomes a to-do of [tarih].
+  Future<void> bugunCek(DateTime tarih, Yapilacak oge, {String? oncelik}) async {
+    final gorev = oge.gorevKimligi;
+    if (gorev == null || oge.tur != YapilacakTuru.gorev) return;
+    await _esitleyici.gunBugunCekKuyrugaAl(tarih, BugunCekYaz(gorevKimligi: gorev, tahminDk: oge.tahminDk, oncelik: oncelik ?? oge.oncelik, baslik: oge.baslik));
+    notifyListeners();
+  }
+
+  /// The order of the to-dos without an hour, first to last (their `m:` ids).
+  Future<void> sirala(DateTime tarih, List<String> kimlikler) async {
+    if (kimlikler.isEmpty) return;
+    await _esitleyici.gunSiraKuyrugaAl(tarih, kimlikler);
     notifyListeners();
   }
 
@@ -115,39 +147,24 @@ class GunRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// "Yarına devret" for any row that is not an event (sözleşme E2): a plan item, a task or a reminder goes to the next day. A
-  /// row not sent yet has no id to carry.
+  /// "Yarına devret" for any row that is not an event (sözleşme E2): a to-do, a task or a reminder goes to the next day. A row not
+  /// sent yet has no id to carry.
   Future<void> yarinaDevret(DateTime tarih, Iterable<Yapilacak> ogeler) async {
     for (final o in ogeler) {
       if (o.tur == YapilacakTuru.etkinlik || o.yerel) continue;
-      await _esitleyici.gunDevretKuyrugaAl(tarih, o.kimlik, baslik: o.baslik, bolum: o.bolum, tahminDk: o.tahminDk);
+      await _esitleyici.gunDevretKuyrugaAl(tarih, o.kimlik);
     }
     notifyListeners();
   }
 
-  /// "Bugüne al": yesterday's open item is carried to today (the carry-over of yesterday's plan item).
+  /// "Bugüne al": yesterday's open to-do comes to [bugun].
   Future<void> bugunAl(DateTime bugun, DundenKalan d) async {
-    await _esitleyici.gunDevretKuyrugaAl(bugun.subtract(const Duration(days: 1)), 'm:${d.maddeId}', baslik: d.baslik, tahminDk: d.tahminDk);
+    await _esitleyici.gunDundenAlKuyrugaAl(bugun, d.maddeId, baslik: d.baslik, tahminDk: d.tahminDk, proje: d.proje);
     notifyListeners();
   }
 
   Future<void> dundenBirak(DateTime bugun, DundenKalan d) async {
     await _esitleyici.dundenBirakKuyrugaAl(bugun, d.maddeId);
-    notifyListeners();
-  }
-
-  /// A note on a plan row.
-  Future<void> notEkle(DateTime tarih, Yapilacak oge, String metin) async {
-    if (oge.maddeId == null) return;
-    await _esitleyici.beyinMaddeNotKuyrugaAl(tarih, oge.maddeId!, metin.trim());
-    notifyListeners();
-  }
-
-  /// Splits the task behind [oge] over [gunSayisi] days from [tarih].
-  Future<void> gunlereBol(DateTime tarih, Yapilacak oge, int gunSayisi) async {
-    final gorev = oge.gorevKimligi;
-    if (gorev == null) return;
-    await _esitleyici.beyinGunlereBolKuyrugaAl(gorev, gunSayisi: gunSayisi, baslangic: tarih);
     notifyListeners();
   }
 

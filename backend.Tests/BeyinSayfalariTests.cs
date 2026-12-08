@@ -127,11 +127,19 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
     {
         var tarayici = await SahipAsync(beyinBagli: false);
 
-        foreach (var sayfa in Sayfalar)
+        foreach (var sayfa in Sayfalar.Where(s => s.StartsWith("/Beyin")))
         {
             var (durum, _, metin) = await AlAsync(tarayici, sayfa);
             Assert.Equal(HttpStatusCode.OK, durum);
             Assert.Contains("Beyin bağlı değil", metin);
+        }
+
+        // The day pages live on the app's own to-dos: no brain is no warning there.
+        foreach (var gun in new[] { "/", "/2026-11-03" })
+        {
+            var (durum, _, metin) = await AlAsync(tarayici, gun);
+            Assert.Equal(HttpStatusCode.OK, durum);
+            Assert.DoesNotContain("Beyin bağlı değil", metin);
         }
 
         // The rest of the app is not touched by it.
@@ -145,12 +153,17 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
         _beyin.Mod = "bozuk";
         var tarayici = await SahipAsync(beyinBagli: true);
 
-        foreach (var sayfa in Sayfalar)
+        foreach (var sayfa in Sayfalar.Where(s => s.StartsWith("/Beyin")))
         {
             var (durum, _, metin) = await AlAsync(tarayici, sayfa);
             Assert.Equal(HttpStatusCode.OK, durum);
             Assert.Contains("Beyin cevabı anlaşılamadı", metin);
         }
+
+        // A day page still opens and only says the brain's tasks are missing.
+        var (gunDurumu, _, gunMetni) = await AlAsync(tarayici, "/");
+        Assert.Equal(HttpStatusCode.OK, gunDurumu);
+        Assert.Contains("Beyindeki görevler şu an okunamadı", gunMetni);
     }
 
     // What they show
@@ -213,45 +226,6 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
         Assert.Equal(HttpStatusCode.NotFound, durum);
         Assert.Contains("Bulunamadı", metin);
         Assert.DoesNotContain("/srv", metin);
-    }
-
-    [Fact]
-    public async Task Day_DefaultsToToday_ShowsThePlan_AndDropsTheHiddenLine()
-    {
-        _beyin.Cikti(GunPlani);
-        // The tasks the day may show (E9): the late task is one of them.
-        _beyin.Cikti("gorev liste", """[{"kimlik": "g", "baslik": "Geciken iş", "durum": "aktif", "proje": "kitap-kulubu", "yol": "projects/kitap-kulubu/gorevler/g.md", "gizli": false}]""");
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, _, metin) = await AlAsync(tarayici, "/");
-
-        Assert.Equal(HttpStatusCode.OK, durum);
-        // Today is the brain's today (the day turns at 05:00); the page asks for that day, and for yesterday for the morning card.
-        var gunCagrilari = _beyin.Cagrilar().Select(SahteBeyin.Argumanlar).Where(c => c[0] == "gun").ToArray();
-        Assert.Contains($"--tarih={GunSiniri.Bugun(DateTimeOffset.UtcNow):yyyy-MM-dd}", gunCagrilari[0]);
-        Assert.Contains($"--tarih={GunSiniri.Dun(DateTimeOffset.UtcNow):yyyy-MM-dd}", gunCagrilari[1]);
-        Assert.Contains("Takvim sayfası", metin);
-        Assert.Contains("1 sa 30 dk", metin);
-        Assert.Contains("Kitap listesi", metin);
-        Assert.Contains("Yapıldı", metin);
-        Assert.Contains("Geciken iş", metin);
-        // The late task is a row of the one list too, so the count is of three rows (the hidden line is not one).
-        Assert.Contains("1 / 3 tamam", metin);
-        Assert.DoesNotContain("Gizli madde", metin);
-    }
-
-    [Fact]
-    public async Task Day_FromTheAddress_AsksForThatDay_AndOffersTheNeighbours()
-    {
-        _beyin.Cikti(GunPlani);
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (_, ham, metin) = await AlAsync(tarayici, "/2026-11-03");
-
-        Assert.Contains("--tarih=2026-11-03", SahteBeyin.Argumanlar(_beyin.Cagrilar().Single(c => SahteBeyin.Argumanlar(c)[0] == "gun")));
-        Assert.Contains("3 Kasım 2026 Salı", metin);
-        Assert.Contains("href=\"/2026-11-02\"", ham);
-        Assert.Contains("href=\"/2026-11-04\"", ham);
     }
 
     [Fact]

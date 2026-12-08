@@ -1057,6 +1057,79 @@ namespace Kafamdakiler.Migrations
                     b.ToTable("BirakilanMaddeler");
                 });
 
+            modelBuilder.Entity("Kafamdakiler.Yapilacaklar.Yapilacak", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("GercekSureDk")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("GorevKimligi")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("Gun")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Oncelik")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Proje")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<TimeOnly?>("Saat")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TahminDk")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TahminKimden")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("YapilmaAni")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GorevKimligi");
+
+                    b.HasIndex("Gun", "Durum", "Sira");
+
+                    b.ToTable("Yapilacaklar", t =>
+                        {
+                            t.HasCheckConstraint("CK_Yapilacaklar_GercekSureDk", "\"GercekSureDk\" IS NULL OR (\"GercekSureDk\" BETWEEN 1 AND 1440)");
+
+                            t.HasCheckConstraint("CK_Yapilacaklar_TahminDk", "\"TahminDk\" IS NULL OR (\"TahminDk\" BETWEEN 1 AND 720)");
+
+                            t.HasCheckConstraint("CK_Yapilacaklar_TahminKimden", "\"TahminKimden\" IS NULL OR \"TahminDk\" IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
                     b.Property<Guid>("Id")

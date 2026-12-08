@@ -44,24 +44,22 @@ public sealed class HatirlaticiZinciriTests(UygulamaFabrikasi uygulama) : IClass
     }
 
     [Fact]
-    public async Task YapildiAsync_ClosesAnOpenOneOff_AndAnItemIsNamedByItsIdAndItsDay()
+    public async Task YapildiAsync_ClosesAnOpenOneOff_AndAnItemIsNamedByItsId()
     {
         await TemizleAsync();
         var maddeli = await EkleAsync("madde", maddeId: "a3f09c", maddeTarihi: Bugun);
-        var baskaGun = await EkleAsync("başka gün", maddeId: "a3f09c", maddeTarihi: Bugun.AddDays(-1));
         var baskaMadde = await EkleAsync("başka madde", maddeId: "b4e1d2", maddeTarihi: Bugun);
         var gorevli = await EkleAsync("görev", gorev: "uye-girisi");
         var kapali = await EkleAsync("kapalı", maddeId: "a3f09c", maddeTarihi: Bugun, durum: HatirlaticiDurumu.Tamam);
         var arsiv = await EkleAsync("arşiv", gorev: "uye-girisi", durum: HatirlaticiDurumu.Arsiv);
 
         await using var db = uygulama.YeniDb();
-        var kapananlar = await HatirlaticiZinciri.YapildiAsync(db, "a3f09c", Bugun, "uye-girisi", Varsayilan, Simdi, Ct);
+        var kapananlar = await HatirlaticiZinciri.YapildiAsync(db, "a3f09c", "uye-girisi", Varsayilan, Simdi, Ct);
         await db.SaveChangesAsync(Ct);
 
         Assert.Equivalent(new[] { $"h:{maddeli.Id}", $"h:{gorevli.Id}" }, kapananlar);
         Assert.Equal(HatirlaticiDurumu.Tamam, (await OkuAsync(maddeli.Id)).Durum);
         Assert.Equal(HatirlaticiDurumu.Tamam, (await OkuAsync(gorevli.Id)).Durum);
-        Assert.Equal(HatirlaticiDurumu.Acik, (await OkuAsync(baskaGun.Id)).Durum);
         Assert.Equal(HatirlaticiDurumu.Acik, (await OkuAsync(baskaMadde.Id)).Durum);
         Assert.Equal(HatirlaticiDurumu.Tamam, (await OkuAsync(kapali.Id)).Durum);
         Assert.Equal(HatirlaticiDurumu.Arsiv, (await OkuAsync(arsiv.Id)).Durum);
@@ -81,7 +79,7 @@ public sealed class HatirlaticiZinciriTests(UygulamaFabrikasi uygulama) : IClass
 
         await using var db = uygulama.YeniDb();
         // The item is ticked and the task with it: the reminder tied to the task ends, the one tied to the item only moves on.
-        var kapananlar = await HatirlaticiZinciri.YapildiAsync(db, "a3f09c", Bugun, "uye-girisi", Varsayilan, Simdi, Ct, haric: baslatan.Id);
+        var kapananlar = await HatirlaticiZinciri.YapildiAsync(db, "a3f09c", "uye-girisi", Varsayilan, Simdi, Ct, haric: baslatan.Id);
         await db.SaveChangesAsync(Ct);
 
         Assert.Equivalent(new[] { $"h:{gorevTekrarli.Id}", $"h:{maddeTekrarli.Id}", $"h:{ikisi.Id}" }, kapananlar);
@@ -102,14 +100,8 @@ public sealed class HatirlaticiZinciriTests(UygulamaFabrikasi uygulama) : IClass
         await EkleAsync("bağsız");
 
         await using var db = uygulama.YeniDb();
-        Assert.Empty(await HatirlaticiZinciri.YapildiAsync(db, null, null, null, Varsayilan, Simdi, Ct));
+        Assert.Empty(await HatirlaticiZinciri.YapildiAsync(db, null, null, Varsayilan, Simdi, Ct));
     }
-
-    [Theory]
-    [InlineData("a3f09c", "a3f09c", null)]
-    [InlineData("g:uye-girisi", null, "uye-girisi")]
-    public void MaddeBagi_NamesAnItemByItsIdAndATaskOnlyItemByItsSlug(string madde, string? maddeId, string? gorev) =>
-        Assert.Equal((maddeId, gorev), HatirlaticiZinciri.MaddeBagi(madde));
 
     [Fact]
     public async Task GorevKapat_TheApprovalQueuesTaskClosingClosesTheRemindersOfThatTask()

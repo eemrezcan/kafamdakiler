@@ -248,16 +248,17 @@ List<Hatirlatici> hatirlaticilaraBekleyenleriUygula(List<Hatirlatici> sunucu, Li
 }
 
 /// Lays the queued day-view writes over one day of the day view (optimistic update), in queue order, so a tick, a new row,
-/// a reminder, a carry-over or a "Bırak" shows at once, offline too. [bekleyenler] holds the unsent entries without the
-/// refused ones: a write the server refused is no longer applied.
+/// an edit, a delete, a reminder, a carry-over, a "Bırak" or a new order shows at once, offline too. [bekleyenler] holds the
+/// unsent entries without the refused ones: a write the server refused is no longer applied.
 ///
-/// - A new row is shown as `yerel:<queue id>`: it cannot be ticked or edited until it is sent.
-/// - Carrying yesterday's item to today (the plan write dated yesterday) takes it off "Dünden kalanlar" and adds it here;
-///   carrying an item of this day away takes it off the list.
+/// - A new row (a new to-do, a task pulled to the day, yesterday's leftover brought here) is shown as `yerel:<queue id>`: it cannot be
+///   ticked or edited until it is sent.
+/// - Carrying an item of this day away takes it off the list; a leftover brought to today takes it off "Dünden kalanlar".
+/// - A queued order of the day's to-dos without an hour is applied to them (the priority groups stay: the list is sorted by the
+///   server's rule afterwards, and the order only counts inside a priority).
 /// - The load is worked out again from the open rows. The capacity is the server's, kept as it came.
 GunGorunum gunGorunumuneBekleyenleriUygula(GunGorunum gun, List<BekleyenIslemlerData> bekleyenler) {
   final tarih = tarihMetni(gun.tarih);
-  final dun = tarihMetni(gun.tarih.subtract(const Duration(days: 1)));
   var ogeler = [...gun.ogeler];
   var dunden = [...gun.dundenKalanlar];
   var degisti = false;
@@ -281,7 +282,8 @@ GunGorunum gunGorunumuneBekleyenleriUygula(GunGorunum gun, List<BekleyenIslemler
     switch (b.tur) {
       case BekleyenTur.gunYaptim when b.tarih == tarih:
         final geri = govde['geri'] == true;
-        degistir(b.hedefId, (o) => o.copyWith(durum: geri ? 'acik' : 'yapildi'));
+        final sure = govde['sureDk'] as int?;
+        degistir(b.hedefId, (o) => o.copyWith(durum: geri ? 'acik' : 'yapildi', sureDk: sure));
       case BekleyenTur.beyinGorevBitir:
         degistir('g:${b.hedefId}', (o) => o.copyWith(durum: 'yapildi'));
       case BekleyenTur.gunOgeEkle when b.tarih == tarih:
@@ -292,11 +294,51 @@ GunGorunum gunGorunumuneBekleyenleriUygula(GunGorunum gun, List<BekleyenIslemler
           baslik: y.baslik,
           saat: y.saat ?? y.hatirlatici?.saat,
           tahminDk: y.tahminDk,
+          tahminKimden: y.tahminDk == null ? null : 'kisi',
           proje: y.proje,
-          bolum: y.bolum,
+          oncelik: y.oncelik ?? 'normal',
+          gorevKimligi: y.gorevKimligi,
           hatirlatici: y.hatirlatici == null ? null : ozet('yerel', y.hatirlatici!.toJson()),
         ));
         degisti = true;
+      case BekleyenTur.gunBugunCek when b.tarih == tarih:
+        final y = BugunCekYaz.fromJson(govde);
+        if (ogeler.any((o) => o.gorevKimligi == y.gorevKimligi && o.tur == YapilacakTuru.plan && !o.yapildi)) break;
+        // The task's own row (a late one) is replaced by the to-do tied to it, as the server's list does.
+        ogeler.removeWhere((o) => o.tur == YapilacakTuru.gorev && o.gorevKimligi == y.gorevKimligi);
+        ogeler.add(Yapilacak(
+          kimlik: '${Yapilacak.yerelOnek}${b.id}',
+          tur: YapilacakTuru.plan,
+          baslik: y.baslik ?? y.gorevKimligi,
+          saat: y.saat,
+          tahminDk: y.tahminDk,
+          tahminKimden: y.tahminDk == null ? null : 'kisi',
+          oncelik: y.oncelik ?? 'normal',
+          gorevKimligi: y.gorevKimligi,
+        ));
+        degisti = true;
+      case BekleyenTur.gunOgeDuzenle when b.tarih == tarih:
+        final d = OgeDuzenle.fromJson(govde);
+        degistir(
+          b.hedefId,
+          (o) => o.copyWith(
+            baslik: d.baslik,
+            saat: d.saat,
+            saatTemizle: d.saat == null,
+            tahminDk: d.tahminDk,
+            tahminTemizle: d.tahminDk == null,
+            tahminKimden: d.tahminDk != o.tahminDk && d.tahminDk != null ? 'kisi' : null,
+            sureDk: d.sureDk,
+            sureTemizle: d.sureDk == null,
+            proje: d.proje,
+            projeTemizle: d.proje == null,
+            oncelik: d.oncelik,
+          ),
+        );
+      case BekleyenTur.gunOgeSil when b.tarih == tarih:
+        final once = ogeler.length;
+        ogeler.removeWhere((o) => o.kimlik == b.hedefId);
+        degisti |= ogeler.length != once;
       case BekleyenTur.ogeHatirlaticiYaz when b.tarih == tarih:
         final istek = Map<String, dynamic>.from(govde['istek'] as Map);
         degistir(b.hedefId, (o) {
@@ -309,55 +351,43 @@ GunGorunum gunGorunumuneBekleyenleriUygula(GunGorunum gun, List<BekleyenIslemler
         final once = dunden.length;
         dunden.removeWhere((d) => d.maddeId == b.hedefId);
         degisti |= dunden.length != once;
-      case BekleyenTur.gunDevret when b.tarih == dun:
-        // Carried here from yesterday: off the "left over" list, onto this day (the brain skips a twin that is open already).
-        final baslik = govde['baslik'] as String;
+      case BekleyenTur.gunDundenAl when b.tarih == tarih:
+        // Brought here from yesterday's leftovers: off that list, onto this day.
         final once = dunden.length;
-        dunden.removeWhere((d) => 'm:${d.maddeId}' == b.hedefId);
+        dunden.removeWhere((d) => d.maddeId == b.hedefId);
         degisti |= dunden.length != once;
-        if (ogeler.any((o) => o.baslik == baslik && !o.yapildi)) break;
+        if (ogeler.any((o) => o.maddeId == b.hedefId)) break;
         ogeler.add(Yapilacak(
           kimlik: '${Yapilacak.yerelOnek}${b.id}',
           tur: YapilacakTuru.plan,
-          baslik: baslik,
-          bolum: govde['bolum'] as String?,
+          baslik: govde['baslik'] as String,
           tahminDk: govde['tahminDk'] as int?,
+          proje: govde['proje'] as String?,
+          oncelik: 'normal',
         ));
         degisti = true;
       case BekleyenTur.gunDevret when b.tarih == tarih:
         final once = ogeler.length;
         ogeler.removeWhere((o) => o.kimlik == b.hedefId);
         degisti |= ogeler.length != once;
-      case BekleyenTur.beyinMaddeDevret when b.tarih == dun:
-        // The older plan write (an entry queued before the single carry-over): same effect on the lists.
-        final baslik = govde['baslik'] as String;
-        final once = dunden.length;
-        dunden.removeWhere((d) => d.maddeId == b.hedefId);
-        degisti |= dunden.length != once;
-        if (ogeler.any((o) => o.baslik == baslik && !o.yapildi)) break;
-        ogeler.add(Yapilacak(
-          kimlik: '${Yapilacak.yerelOnek}${b.id}',
-          tur: YapilacakTuru.plan,
-          baslik: baslik,
-          bolum: govde['bolum'] as String?,
-          tahminDk: govde['tahminDk'] as int?,
-        ));
-        degisti = true;
-      case BekleyenTur.beyinMaddeDevret when b.tarih == tarih:
-        final once = ogeler.length;
-        ogeler.removeWhere((o) => o.kimlik == 'm:${b.hedefId}');
-        degisti |= ogeler.length != once;
+      case BekleyenTur.gunSira when b.tarih == tarih:
+        final sira = [for (final k in govde['kimlikler'] as List) k as String];
+        // The listed to-dos take the first places of the rows they stand in, in the given order; the other rows keep theirs.
+        final yerler = [for (var i = 0; i < ogeler.length; i++) if (sira.contains(ogeler[i].kimlik)) i];
+        final sirali = [for (final k in sira) ...ogeler.where((o) => o.kimlik == k)];
+        if (yerler.length == sirali.length) {
+          for (var i = 0; i < yerler.length; i++) {
+            ogeler[yerler[i]] = sirali[i];
+          }
+          degisti = true;
+        }
       default:
         break;
     }
   }
   if (!degisti) return gun;
 
-  // Timed rows by their hour first, then the ones without (the server's order; the sort is stable).
-  ogeler = [
-    ...ogeler.where((o) => o.saat != null).toList()..sort((a, b) => a.saat!.compareTo(b.saat!)),
-    ...ogeler.where((o) => o.saat == null),
-  ];
+  ogeler = gunSirala(ogeler);
   final yukluler = ogeler.where((o) => o.yuke).toList();
   return gun.copyWith(
     ogeler: ogeler,

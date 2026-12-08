@@ -31,18 +31,14 @@ public class IndexModel(
     // The day as the day view builds it; null when it could not be built (the page then says so).
     public GunGorunumuDto? Gorunum { get; private set; }
 
-    // Why the plan part is missing or incomplete, for the person: no brain here, or a brain that did not answer.
-    public string? PlanUyarisi => Gorunum?.Kaynaklar.Plan switch
-    {
-        "yok" => "Beyin bağlı değil: bu makinede beyin ayarlı değil, günün planı gösterilemiyor. Hatırlatıcılar ve takvim etkinlikleri yine burada.",
-        "okunamadi" => "Beyin cevabı anlaşılamadı: günün planı okunamadı, liste eksik olabilir. Biraz sonra tekrar dene.",
-        _ => null,
-    };
+    // Why the brain's tasks are missing from the list, for the person (the to-dos of the app are there either way). Null when nothing is missing.
+    public string? GorevUyarisi => Gorunum?.Kaynaklar.Plan == "okunamadi"
+        ? "Beyindeki görevler şu an okunamadı; yapılacaklar ve etkinlikler burada, görev satırları eksik olabilir."
+        : null;
 
-    // The project's title for a row ("Staj Hazırlığı", not "staj-hazirligi"); the id when the brain did not name it.
-    public List<ProjeOzetDto> Projeler { get; private set; } = [];
+    public string ProjeAdi(string kimlik) => ProjeAdlari.TryGetValue(kimlik, out var ad) ? ad : kimlik;
 
-    public string ProjeAdi(string kimlik) => Projeler.FirstOrDefault(p => p.Kimlik == kimlik)?.Baslik ?? kimlik;
+    public string? SonrakiGunAdresi => Gorunum is null ? null : "/" + Tarih.AddDays(1).ToString("yyyy-MM-dd");
 
     // The habits planned for today, as the same cards as the habits page (tick, −/+, "Nereye kadar geldin?" work here too).
     public List<Aliskanliklar.IndexModel.Kart> BugunkuAliskanliklar { get; private set; } = [];
@@ -74,8 +70,7 @@ public class IndexModel(
             Gunluk.LogError(e, "The day view of the home page failed.");
         }
 
-        if (Gorunum?.Kaynaklar.Plan == "tamam")
-            Projeler = (await BeyinOkuma.ProjelerAl(Istemci, Gunluk, ct)).Veri ?? [];
+        await BeyinListeleriniYukleAsync(Gorunum, ct);
 
         if (BugunSayfasi)
         {
@@ -106,24 +101,32 @@ public class IndexModel(
         }
     }
 
-    // "Taşı" on a leftover of yesterday carries it to today in the brain.
-    public async Task<IActionResult> OnPostSabahTasiAsync(string? madde) =>
-        Don(await BeyinYazma.MaddeDevret($"{GunSiniri.Dun(Saat.GetUtcNow()):yyyy-MM-dd}", new MaddeDevretGirdi(madde), Istemci, Gunluk, CancellationToken.None),
-            "Bugüne taşındı");
-
-    // "Bırak" on a leftover: nothing goes to the brain, the item only leaves today's list. Same rows as POST /api/gun/{tarih}/dunden/{id}/birak
-    // (so the phone and the web let go of the same things); repeating it changes nothing.
-    public async Task<IActionResult> OnPostSabahBirakAsync(string? madde)
+    // "Bugüne al" on a leftover of an earlier day: the to-do moves to the day of the list (POST /api/gun/{tarih}/dunden/{id}/al).
+    public async Task<IActionResult> OnPostDundenAlAsync(string? tarih, string? madde)
     {
-        if (!BeyinYazma.MaddeKimligiGecerli(madde))
-            return Reddet("Madde, kalıcı kimliğiyle verilmeli.");
+        if (GunBul(tarih) is not { } gun)
+            return DonusSonucu();
+
+        return Guid.TryParse(madde, out var yapilacakId)
+            ? Don(await Islemler.DundenAlAsync(gun, yapilacakId.ToString(), CancellationToken.None), "Bu güne alındı")
+            : Reddet("Yapılacak kimliği geçerli bir Guid olmalı.");
+    }
+
+    // "Bırak" on a leftover: nothing is deleted, the item only leaves this day's list. Same rows as POST /api/gun/{tarih}/dunden/{id}/birak
+    // (so the phone and the web let go of the same things); repeating it changes nothing.
+    public async Task<IActionResult> OnPostDundenBirakAsync(string? tarih, string? madde)
+    {
+        if (GunBul(tarih) is not { } gun)
+            return DonusSonucu();
+        if (!Guid.TryParse(madde, out var yapilacakId))
+            return Reddet("Yapılacak kimliği geçerli bir Guid olmalı.");
         if (KullaniciId is not { } kullaniciId)
             return Challenge();
 
-        var temiz = madde!.Trim();
-        if (!await Db.BirakilanMaddeler.AnyAsync(b => b.Tarih == Bugun && b.MaddeId == temiz && b.KullaniciId == kullaniciId))
+        var temiz = yapilacakId.ToString();
+        if (!await Db.BirakilanMaddeler.AnyAsync(b => b.Tarih == gun && b.MaddeId == temiz && b.KullaniciId == kullaniciId))
         {
-            Db.BirakilanMaddeler.Add(new BirakilanMadde { Tarih = Bugun, MaddeId = temiz, KullaniciId = kullaniciId, BirakmaAni = Saat.GetUtcNow() });
+            Db.BirakilanMaddeler.Add(new BirakilanMadde { Tarih = gun, MaddeId = temiz, KullaniciId = kullaniciId, BirakmaAni = Saat.GetUtcNow() });
             try
             {
                 await Db.SaveChangesAsync();
@@ -134,6 +137,7 @@ public class IndexModel(
             }
         }
 
+        Bildirim = "Listeden çıkarıldı";
         return DonusSonucu();
     }
 }

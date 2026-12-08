@@ -1,6 +1,7 @@
 using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +35,7 @@ public abstract class GunTestTabani(UygulamaFabrikasi uygulama) : TakvimTestTaba
         await using var db = YeniDb();
         await db.HatirlaticiOlaylari.ExecuteDeleteAsync(Ct);
         await db.BirakilanMaddeler.ExecuteDeleteAsync(Ct);
+        await db.Yapilacaklar.ExecuteDeleteAsync(Ct);
         await db.GunAyarlari.ExecuteDeleteAsync(Ct);
         await db.BeyinIslemleri.ExecuteDeleteAsync(Ct);
     }
@@ -52,6 +54,26 @@ public abstract class GunTestTabani(UygulamaFabrikasi uygulama) : TakvimTestTaba
         db.Hatirlaticilar.Add(h);
         await db.SaveChangesAsync(Ct);
         return h;
+    }
+
+    // A to-do of the app, written straight into the database (what the day view lists).
+    protected async Task<Yapilacak> YapilacakEkleAsync(
+        string baslik, DateOnly? gun = null, int? tahmin = null, string? gorev = null, int sira = 0, TimeOnly? saat = null, YapilacakDurumu durum = YapilacakDurumu.Acik)
+    {
+        var y = new Yapilacak
+        {
+            Baslik = baslik, Gun = gun ?? BugunGunu, TahminDk = tahmin, TahminKimden = tahmin is null ? null : TahminKimden.Kisi, GorevKimligi = gorev, Sira = sira, Saat = saat, Durum = durum,
+        };
+        await using var db = YeniDb();
+        db.Yapilacaklar.Add(y);
+        await db.SaveChangesAsync(Ct);
+        return y;
+    }
+
+    protected async Task<Yapilacak> YapilacakOkuAsync(Guid id)
+    {
+        await using var db = YeniDb();
+        return await db.Yapilacaklar.AsNoTracking().SingleAsync(y => y.Id == id, Ct);
     }
 
     protected async Task<Hatirlatici> HatirlaticiOkuAsync(Guid id)
@@ -76,6 +98,13 @@ public abstract class GunTestTabani(UygulamaFabrikasi uygulama) : TakvimTestTaba
     protected const string GorevListesi =
         """[{"kimlik": "uye-girisi", "baslik": "Üye girişi", "durum": "aktif", "proje": "kitap-kulubu", "yol": "projects/kitap-kulubu/gorevler/uye-girisi.md", "gizli": false, "bitis": "2026-11-12"},""" +
         """ {"kimlik": "rapor", "baslik": "Rapor", "durum": "aktif", "proje": null, "alan": "ogrenme", "yol": "ogrenme/gorevler/rapor.md", "gizli": false, "bitis": null}]""";
+
+    // The to-dos the app holds (what a plan-ekle writes now, instead of a call to the brain).
+    protected int YapilacakSayisi()
+    {
+        using var db = YeniDb();
+        return db.Yapilacaklar.Count();
+    }
 
     protected int BeyinCagrisi(string komut, string alt) =>
         Beyin.Cagrilar().Select(SahteBeyin.Argumanlar).Count(a => a[0] == komut && a[1] == alt);

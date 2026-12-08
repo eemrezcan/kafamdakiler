@@ -86,7 +86,7 @@ public class GorevEkleTuru(BeyinIstemcisi beyin, ILogger<GorevEkleTuru> gunluk) 
         if (!liste.Basarili)
             throw new InvalidOperationException($"Görev okunamadı ({liste.Durum}).");
 
-        var gorev = BeyinOkuma.Dizi(liste.Veri!.Value).FirstOrDefault(g => BeyinOkuma.Metin(g, "yol") == bilgi.Yol);
+        var gorev = BeyinOkuma.GorevDizisi(liste.Veri!.Value).FirstOrDefault(g => BeyinOkuma.Metin(g, "yol") == bilgi.Yol);
         // Gone, or no longer as it was made: nothing to take back, and nothing of the user's work to cancel.
         if (gorev.ValueKind != JsonValueKind.Object || BeyinOkuma.Metin(gorev, "durum") != BaslangicDurumu)
             return;

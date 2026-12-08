@@ -11,7 +11,6 @@
     var t = tarih.ToString("yyyy-MM-dd");
     var gorunum = Model.Gorunum;
     var donus = Model.BugunSayfasi ? "/" : $"/{t}";
-    var projeAdlari = Model.Projeler.ToDictionary(p => p.Kimlik, p => p.Baslik);
 }
 
 <div class="kd-page-head kd-rise kd-c-violet">
@@ -66,24 +65,19 @@ else if (gorunum is null)
 }
 else
 {
-    var yuk = gorunum.Yuk;
     var yazilabilir = Model.Yazilabilir;
-    var acikSayisi = gorunum.Ogeler.Count(o => o.Durum == YapilacakDurumu.Acik);
-    // Events cannot be "done", so they stay out of the "x / y tamam" count.
-    var isSayisi = gorunum.Ogeler.Count(o => o.Tur != YapilacakTuru.Etkinlik);
-    var isYapilan = gorunum.Ogeler.Count(o => o.Tur != YapilacakTuru.Etkinlik && o.Durum == YapilacakDurumu.Yapildi);
-    var toplamDk = yuk.AcikTahminDk + yuk.EtkinlikDk;
-    var doluluk = Math.Min(100, (int)Math.Round(100.0 * toplamDk / Math.Max(1, yuk.KapasiteDk)));
+    var sayfaAdresi = Model.BugunSayfasi ? "/" : $"/{t}";
 
-    @* Two columns from 992px (main: leftovers, the list, the new-item form; side: summary and weight, the habit strip); one column below, where
-       `order` puts the summary first, the leftovers and the habit strip next, the list last. The wrappers vanish (display: contents) on a phone so their children can be ordered together. *@
+    @* Two columns from 992px (main: leftovers, the list, the new-item form; side: summary and weight, the hour-by-hour view, the habit strip);
+       one column below, where `order` puts the summary first, the leftovers and the habit strip next, the list last. The wrappers vanish
+       (display: contents) on a phone so their children can be ordered together. *@
     <div class="kd-bugun">
         <div class="kd-bugun-ana">
-            @if (gorunum.DundenKalanlar.Count > 0)
+            @if (gorunum.DundenKalanlar.Count > 0 && yazilabilir)
             {
-                <section class="kd-blok kd-bugun-kalan" aria-labelledby="sabah-baslik">
-                    <h2 class="kd-eyebrow kd-section-title" id="sabah-baslik">Dünden kalanlar <span>@gorunum.DundenKalanlar.Count</span></h2>
-                    <p class="kd-muted">Dün bitmeyenler. <strong>Taşı</strong> bugüne alır, <strong>Bırak</strong> yalnız bu listeden çıkarır.</p>
+                <section class="kd-blok kd-bugun-kalan" aria-labelledby="dunden-baslik">
+                    <h2 class="kd-eyebrow kd-section-title" id="dunden-baslik">Dünden kalanlar <span>@gorunum.DundenKalanlar.Count</span></h2>
+                    <p class="kd-muted">Önceki günlerde bitmeyenler. <strong>Bugüne al</strong> bu güne taşır, <strong>Bırak</strong> yalnız bu listeden çıkarır.</p>
                     @foreach (var madde in gorunum.DundenKalanlar)
                     {
                         <article class="kd-satir kd-c-violet">
@@ -101,11 +95,11 @@ else
                                 </div>
                             </div>
                             <div class="kd-gun-actions">
-                                <form method="post" asp-page-handler="SabahTasi" asp-route-tarih="@t">
+                                <form method="post" asp-page-handler="DundenAl" asp-route-tarih="@t">
                                     <input type="hidden" name="madde" value="@madde.MaddeId" />
-                                    <button type="submit" class="btn btn-primary btn-sm">Taşı</button>
+                                    <button type="submit" class="btn btn-primary btn-sm">Bugüne al</button>
                                 </form>
-                                <form method="post" asp-page-handler="SabahBirak" asp-route-tarih="@t">
+                                <form method="post" asp-page-handler="DundenBirak" asp-route-tarih="@t">
                                     <input type="hidden" name="madde" value="@madde.MaddeId" />
                                     <button type="submit" class="btn btn-outline-primary btn-sm">Bırak</button>
                                 </form>
@@ -116,7 +110,7 @@ else
             }
 
             <div class="kd-bugun-plan">
-                @if (Model.PlanUyarisi is { } uyari)
+                @if (Model.GorevUyarisi is { } uyari)
                 {
                     <div class="kd-gun-uyari" role="status">@uyari</div>
                 }
@@ -131,76 +125,22 @@ else
                     <p class="kd-muted">Bu gün kapandı; kapanmış güne yazılmaz.</p>
                 }
 
-                <section class="kd-blok" aria-labelledby="liste-baslik">
-                    <h2 class="kd-eyebrow kd-section-title" id="liste-baslik">
-                        Yapılacaklar <span>@acikSayisi</span>
-                    </h2>
-                    @if (gorunum.Ogeler.Count == 0)
-                    {
-                        <div class="kd-empty kd-empty--small">
-                            <p class="kd-empty-title">Bu gün için bir şey yok.</p>
-                        </div>
-                    }
-                    @if (gorunum.Ogeler.Count > 0)
-                    {
-                        <div class="kd-gun-liste">
-                            @foreach (var oge in gorunum.Ogeler)
-                            {
-                                <partial name="_GunSatiri" model="new GunSatiriModeli(oge, tarih, donus, yazilabilir, projeAdlari)" />
-                            }
-                        </div>
-                    }
-                    @if (isSayisi > 0)
-                    {
-                        <p class="kd-muted">@isYapilan / @isSayisi tamam</p>
-                    }
-                </section>
+                <partial name="_GunListesi" model="new GunListesiModeli(gorunum, tarih, donus, yazilabilir, Model.ProjeAdlari)" />
 
                 @if (yazilabilir)
                 {
                     <details class="kd-blok kd-yeni-kutu">
                         <summary class="kd-eyebrow kd-section-title">+ Yeni yapılacak</summary>
-                        <partial name="_YeniOge" model="new YeniOgeModeli(tarih, donus)" />
+                        <partial name="_YeniOge" model="new YeniOgeModeli(tarih, donus, Model.AcikGorevler)" />
                     </details>
                 }
             </div>
         </div>
 
         <div class="kd-bugun-yan">
-            <section class="kd-blok kd-bugun-ozet" aria-labelledby="ozet-baslik">
-                <h2 class="kd-eyebrow kd-section-title" id="ozet-baslik">@(Model.BugunSayfasi ? "Asistanın özeti" : "Günün yükü")</h2>
-                @if (gorunum.Ozet is { } ozet)
-                {
-                    <p class="kd-ozet-metin">@ozet</p>
-                }
+            <partial name="_GunOzeti" model="new GunOzetiModeli(gorunum, tarih, Model.BugunSayfasi, donus, Model.SonrakiGunAdresi)" />
 
-                <div class="kd-yuk" role="group" aria-label="Gün yükü">
-                    <div class="kd-yuk-ust">
-                        <span>@BeyinGorunum.Dakika(toplamDk) <span class="kd-muted">/ @BeyinGorunum.Dakika(yuk.KapasiteDk)</span></span>
-                        <span class="kd-muted">kapasite</span>
-                    </div>
-                    <div class="kd-yuk-cubuk @(yuk.AsimDk > 0 ? "is-asim" : "")" role="img"
-                         aria-label="Açık işler ve etkinlikler günün kapasitesinin yüzde @doluluk kadarı">
-                        <span style="width:@doluluk%"></span>
-                    </div>
-                    @if (yuk.AsimDk > 0)
-                    {
-                        <p class="kd-yuk-not is-asim">Gün @BeyinGorunum.Dakika(yuk.AsimDk) taşıyor. Bir kısmını devret (satırın ayrıntısında).</p>
-                    }
-                    else if (toplamDk > 0 && yuk.BosDk > 0)
-                    {
-                        <p class="kd-yuk-not">@BeyinGorunum.Dakika(yuk.BosDk) boşluk var.</p>
-                    }
-                    @if (yuk.EtkinlikDk > 0)
-                    {
-                        <p class="kd-yuk-not kd-muted">Etkinlikler @BeyinGorunum.Dakika(yuk.EtkinlikDk), açık işler @BeyinGorunum.Dakika(yuk.AcikTahminDk).</p>
-                    }
-                    @if (yuk.TahminsizSayi > 0)
-                    {
-                        <p class="kd-yuk-not kd-muted">@yuk.TahminsizSayi işin süre tahmini yok; yük bunları saymaz.</p>
-                    }
-                </div>
-            </section>
+            <partial name="_SaatSaat" model="new SaatSaatModeli(gorunum, tarih, donus, yazilabilir, sayfaAdresi)" />
 
             @if (Model.BugunSayfasi)
             {
@@ -225,6 +165,10 @@ else
 }
 
 @section Scripts {
+    <script src="~/lib/sortablejs-1.15.7/Sortable.min.js"></script>
+    <script src="~/lib/fullcalendar-6.1.22/index.global.min.js"></script>
+    <script src="~/lib/fullcalendar-6.1.22/tr.global.min.js"></script>
     <script src="~/js/bugun.js" asp-append-version="true"></script>
     <script src="~/js/gun.js" asp-append-version="true"></script>
+    <script src="~/js/gun-saat.js" asp-append-version="true"></script>
 }

@@ -2,25 +2,29 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Beyin;
+using Kafamdakiler.Yapilacaklar;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Eylemler;
 
-// The payload of "plan-ekle": one item for one day's plan. `Gun` is yyyy-MM-dd. `TahminDk` becomes the `~45dk` the brain reads
-// as the estimate of the item. `Gorev` links the item to an open task; `GorevAc` opens a new task (titled `Metin`) first and links to that.
+// The payload of "plan-ekle": one to-do for one day. `Gun` is yyyy-MM-dd. `TahminDk` is its estimate in minutes (1-720). `Gorev` links the item to an open task; `GorevAc` opens a new task (titled `Metin`) first and links to that.
 // At most one of the two. Old payloads (the voice path never sends them) still parse.
 public record PlanEkleYuku(string Gun, string Metin, string? Bolum = null, int? TahminDk = null, string? Gorev = null, PlanGorevAcYuku? GorevAc = null);
 
 // Where a new task goes: exactly one of Proje and Alan (the same rule as "gorev-ekle").
 public record PlanGorevAcYuku(string? Proje = null, string? Alan = null);
 
-// "plan-ekle": adds an item to a day's plan (`gun ekle`). The brain has no command that takes a plan item out again
-// (a tick can be undone, a carry-over moves it, but nothing removes it), so this kind cannot be undone, and so it is
-// never applied by itself either (EylemServisi): "Kendin yap" promises an undo.
+// "plan-ekle": adds a to-do to a day (K-0040/m05: the day's list is the app's own, not the brain's plan). The to-do is a row of the app's
+// database; it is changed in the context and the queue saves it with the action. `Gorev` ties it to an open task (its priority and project
+// come from the task); `GorevAc` opens a new task first (the only part that reaches the brain). It is not undone from the queue and so it is
+// never applied by itself either (EylemServisi): "Kendin yap" promises an undo. `Bolum` is read and ignored (the plan's sections are gone).
 public class PlanEkleTuru(BeyinIstemcisi beyin, ILogger<PlanEkleTuru> gunluk) : IEylemTuru
 {
     public const string Anahtar = "plan-ekle";
 
     public const int EnCokTahminDk = 720;
+
+    private const int EnUzunBaslik = 200;
 
     private static readonly JsonSerializerOptions Secenekler = new(JsonSerializerDefaults.Web)
     {
@@ -29,7 +33,7 @@ public class PlanEkleTuru(BeyinIstemcisi beyin, ILogger<PlanEkleTuru> gunluk) : 
 
     public string Ad => Anahtar;
 
-    public string GorunenAd => "Plana madde ekle";
+    public string GorunenAd => "Güne yapılacak ekle";
 
     public bool GeriAlinabilir => false;
 
@@ -41,7 +45,7 @@ public class PlanEkleTuru(BeyinIstemcisi beyin, ILogger<PlanEkleTuru> gunluk) : 
         if (!sonuc.Basarili)
             throw new InvalidOperationException(sonuc.Mesaj);
 
-        // A new task first (titled like the item), then the item linked to it.
+        // A new task first (titled like the item), then the to-do linked to it.
         var gorev = y!.Gorev?.Trim();
         var gorevAcildi = false;
         if (y.GorevAc is { } ac)
@@ -49,7 +53,7 @@ public class PlanEkleTuru(BeyinIstemcisi beyin, ILogger<PlanEkleTuru> gunluk) : 
             var gorevYaniti = await BeyinYazma.GorevEkle(new GorevEkleGirdi(y.Metin, ac.Proje, ac.Alan, null, null, null), beyin, gunluk, ct);
             if (!gorevYaniti.Basarili)
             {
-                gunluk.LogWarning("Opening a task for a plan item did not succeed ({Tur}): {Baslik} {Ayrinti}", gorevYaniti.Tur, gorevYaniti.Baslik, gorevYaniti.Ayrinti);
+                gunluk.LogWarning("Opening a task for a to-do did not succeed ({Tur}): {Baslik} {Ayrinti}", gorevYaniti.Tur, gorevYaniti.Baslik, gorevYaniti.Ayrinti);
                 throw new InvalidOperationException($"Beyin görevi açmadı ({gorevYaniti.Tur}).");
             }
 
@@ -57,28 +61,43 @@ public class PlanEkleTuru(BeyinIstemcisi beyin, ILogger<PlanEkleTuru> gunluk) : 
             gorevAcildi = true;
         }
 
-        // The same entry point as the plan page: its checks run again, and the date goes to the brain explicitly.
-        var yanit = await BeyinYazma.MaddeEkle(
-            $"{gun:yyyy-MM-dd}", new MaddeEkleGirdi(MaddeMetni(y), y.Bolum, gorev), beyin, gunluk, ct);
-        if (!yanit.Basarili)
+        // A task the API may not show looks like one that does not exist; its priority and project start the to-do's.
+        AcikGorevDto? bagli = null;
+        if (gorev is not null)
         {
-            // An uncertain answer may have written: the queue shows a fixed text, the log says which it was.
-            gunluk.LogWarning("Adding a plan item for {Gun} did not succeed ({Tur}): {Baslik} {Ayrinti}", y.Gun, yanit.Tur, yanit.Baslik, yanit.Ayrinti);
-            throw new InvalidOperationException(gorevAcildi
-                ? $"Görev açıldı ({gorev}) ama beyin maddeyi yazmadı ({yanit.Tur})."
-                : $"Beyin maddeyi yazmadı ({yanit.Tur}).");
+            var liste = await BeyinOkuma.AcikGorevlerAl(beyin, gunluk, ct);
+            bagli = liste.Basarili ? liste.Veri!.FirstOrDefault(g => g.Kimlik == gorev) : null;
+            if (bagli is null && (!liste.Basarili || !gorevAcildi))
+            {
+                gunluk.LogWarning("The task of a to-do could not be found ({Durum}): {Gorev}", liste.Durum, gorev);
+                throw new InvalidOperationException(gorevAcildi
+                    ? $"Görev açıldı ({gorev}) ama yapılacak yazılmadı."
+                    : "Bağlanacak görev bulunamadı ya da açık değil.");
+            }
         }
 
-        var eklenen = (MaddeEklendiDto)yanit.Veri!;
+        var db = baglam.Db;
+        var sira = (await db.Yapilacaklar.Where(x => x.Gun == gun).MaxAsync(x => (int?)x.Sira, ct) ?? -1) + 1;
+        var yapilacak = new Yapilacak
+        {
+            Baslik = y.Metin.Trim(),
+            Gun = gun,
+            TahminDk = y.TahminDk,
+            TahminKimden = y.TahminDk is null ? null : TahminKimden.Kisi,
+            GorevKimligi = gorev,
+            Proje = bagli?.Proje ?? bagli?.Alan,
+            Oncelik = OncelikYardimcisi.Beyinden(bagli?.Oncelik),
+            Sira = sira,
+            CreatedAt = baglam.Simdi,
+            UpdatedAt = baglam.Simdi,
+        };
+        db.Yapilacaklar.Add(yapilacak);
         return JsonSerializer.SerializeToElement(
-            new { tarih = $"{eklenen.Tarih:yyyy-MM-dd}", madde = eklenen.Madde.Id, gorev }, JsonSerializerOptions.Web);
+            new { tarih = $"{gun:yyyy-MM-dd}", madde = yapilacak.Id.ToString(), gorev }, JsonSerializerOptions.Web);
     }
 
     public Task GeriAlAsync(JsonElement geriAlmaBilgisi, EylemBaglami baglam, CancellationToken ct) =>
-        throw new NotSupportedException("Plana eklenen madde geri alınamaz.");
-
-    // The text as the brain gets it: the title, then the estimate.
-    public static string MaddeMetni(PlanEkleYuku y) => y.TahminDk is { } dk ? $"{y.Metin.Trim()} ~{dk}dk" : y.Metin.Trim();
+        throw new NotSupportedException("Güne eklenen yapılacak buradan geri alınamaz.");
 
     private static Sonuc Coz(JsonElement yuk, out PlanEkleYuku? y, out DateOnly gun)
     {
@@ -98,15 +117,11 @@ public class PlanEkleTuru(BeyinIstemcisi beyin, ILogger<PlanEkleTuru> gunluk) : 
         if (y.TahminDk is < 1 or > EnCokTahminDk)
             return Sonuc.Gecersiz("tahminDk", $"Tahmin 1 ile {EnCokTahminDk} dakika arasında olmalı.");
 
-        // The checks of the plan write itself, on the text the brain will get.
+        // The checks of a to-do: a title that is a line, a day that is a date.
         if (EylemDogrulama.Sonuca(BeyinYazma.TarihDenetle(y.Gun, out gun)) is { } tarihHatasi)
             return tarihHatasi;
-        if (EylemDogrulama.Sonuca(BeyinYazma.MetinDenetle(MaddeMetni(y), "metin", BeyinYazma.EnUzunMetin, out _)) is { } metinHatasi)
+        if (EylemDogrulama.Sonuca(BeyinYazma.MetinDenetle(y.Metin, "metin", EnUzunBaslik, out _)) is { } metinHatasi)
             return metinHatasi;
-        if (EylemDogrulama.Sonuca(BeyinYazma.Istege(y.Bolum, "bolum", BeyinYazma.EnUzunBolum, out var bolum)) is { } bolumHatasi)
-            return bolumHatasi;
-        if (bolum is not null && bolum.Equals("Kapanış", StringComparison.OrdinalIgnoreCase))
-            return Sonuc.Gecersiz("bolum", "Kapanış bölümüne madde eklenmez.");
 
         if (y.Gorev is not null && y.GorevAc is not null)
             return Sonuc.Gecersiz("gorev", "Görev ya da yeni görev, ikisi birden değil.");

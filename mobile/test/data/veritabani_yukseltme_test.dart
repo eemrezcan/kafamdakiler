@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
 
 void main() {
-  test('schema 3 -> 13: the project, reminder, action and day view cache tables are added; the capture cache and the queue survive', () async {
+  test('schema 3 -> 14: the project, reminder, action and day view cache tables are added; the capture cache and the queue survive', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme3');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski3.sqlite');
@@ -40,10 +40,10 @@ void main() {
     expect((await db.select(db.bekleyenIslemler).get()).single.id, 'y1');
     expect((await db.select(db.yakalamaOnbellek).get()).single.id, 'y2');
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
   });
 
-  test('schema 2 -> 13: all the new cache tables are added and the queue survives', () async {
+  test('schema 2 -> 14: all the new cache tables are added and the queue survives', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski.sqlite');
@@ -75,10 +75,10 @@ void main() {
     expect(kuyruk.single.id, 'b1');
     expect(kuyruk.single.tur, BekleyenTur.gunYaz);
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
   });
 
-  test('schema 4 -> 13:the reminder and action cache tables are added and can be written; the queue survives', () async {
+  test('schema 4 -> 14:the reminder and action cache tables are added and can be written; the queue survives', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme4');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski4.sqlite');
@@ -111,10 +111,10 @@ void main() {
     expect((await db.select(db.bekleyenIslemler).get()).single.id, 'y1');
     expect((await db.select(db.projeOnbellek).get()).single.id, 'kitap-kulubu');
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
   });
 
-  test('schema 5 -> 13:the action cache table is added with its "announced" flag; the reminder cache and the queue survive', () async {
+  test('schema 5 -> 14:the action cache table is added with its "announced" flag; the reminder cache and the queue survive', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme5');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski5.sqlite');
@@ -148,7 +148,7 @@ void main() {
     expect((await db.select(db.bekleyenIslemler).get()).single.tur, BekleyenTur.hatirlaticiYaptim);
     expect((await db.select(db.hatirlaticiOnbellek).get()).single.id, 'h2');
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
   });
 
   test('the new queue kinds are appended after the old ones (the column stores the index)', () {
@@ -166,13 +166,13 @@ void main() {
     expect(BekleyenTur.eylemUygula.index, 11);
     expect(BekleyenTur.eylemReddet.index, 12);
     expect(BekleyenTur.eylemGeriAl.index, 13);
-    expect(BekleyenTur.beyinMaddeEkle.index, 14);
-    expect(BekleyenTur.beyinMaddeIsaretle.index, 15);
-    expect(BekleyenTur.beyinMaddeDevret.index, 16);
-    expect(BekleyenTur.beyinMaddeNot.index, 17);
+    expect(BekleyenTur.eskiMaddeEkle.index, 14);
+    expect(BekleyenTur.eskiMaddeIsaretle.index, 15);
+    expect(BekleyenTur.eskiMaddeDevret.index, 16);
+    expect(BekleyenTur.eskiMaddeNot.index, 17);
     expect(BekleyenTur.beyinGorevEkle.index, 18);
     expect(BekleyenTur.beyinGorevBitir.index, 19);
-    expect(BekleyenTur.beyinGunlereBol.index, 20);
+    expect(BekleyenTur.eskiGunlereBol.index, 20);
     expect(BekleyenTur.gelenIsle.index, 21);
     expect(BekleyenTur.gelenSil.index, 22);
     expect(BekleyenTur.gunYaptim.index, 23);
@@ -186,10 +186,15 @@ void main() {
     expect(BekleyenTur.asistanCevap.index, 31);
     expect(BekleyenTur.bildirimOkundu.index, 32);
     expect(BekleyenTur.bildirimHepsiOkundu.index, 33);
-    expect(BekleyenTur.values, hasLength(34));
+    expect(BekleyenTur.gunOgeDuzenle.index, 34);
+    expect(BekleyenTur.gunOgeSil.index, 35);
+    expect(BekleyenTur.gunBugunCek.index, 36);
+    expect(BekleyenTur.gunDundenAl.index, 37);
+    expect(BekleyenTur.gunSira.index, 38);
+    expect(BekleyenTur.values, hasLength(39));
   });
 
-  test('schema 7 -> 13: the inbox cache table is added and can be written; the queue survives; the day plan cache is dropped', () async {
+  test('schema 7 -> 14: the inbox cache table is added and can be written; the queue survives; the day plan cache is dropped', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme7');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski7.sqlite');
@@ -220,11 +225,11 @@ void main() {
     expect(await db.select(db.gelenOnbellek).get(), isEmpty, reason: 'the new table exists');
     await db.into(db.gelenOnbellek).insert(GelenOnbellekCompanion.insert(id: '2026-11-03-1840-kitap-onerisi', sira: 0, govde: '{}'));
     expect(await db.select(db.gelenOnbellek).get(), hasLength(1), reason: 'and can be written');
-    expect((await db.select(db.bekleyenIslemler).get()).single.tur, BekleyenTur.beyinMaddeEkle);
+    expect(await db.select(db.bekleyenIslemler).get(), isEmpty, reason: 'a queued write for the brain\'s day plan is dropped: the plan is gone');
     final eskiTablo = await db.customSelect("SELECT name FROM sqlite_master WHERE name IN ('gun_plani_onbellek', 'sabah_birakilanlar')").get();
     expect(eskiTablo, isEmpty, reason: 'the day plan cache of the old plan card is gone: the day view replaced it');
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
 
     // The new queue kinds can be stored and read back.
     await db.into(db.bekleyenIslemler).insert(BekleyenIslemlerCompanion.insert(
@@ -233,7 +238,7 @@ void main() {
     expect(g.tur, BekleyenTur.gelenIsle);
   });
 
-  test('schema 8 -> 13: the briefing cache and settings tables are added and can be written; the inbox cache and the queue survive', () async {
+  test('schema 8 -> 14: the briefing cache and settings tables are added and can be written; the inbox cache and the queue survive', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme8');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski8.sqlite');
@@ -270,10 +275,10 @@ void main() {
     expect((await db.select(db.bekleyenIslemler).get()).single.tur, BekleyenTur.gelenIsle);
     expect((await db.select(db.gelenOnbellek).get()).single.id, 'kart');
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
   });
 
-  test('schema 6 -> 13: the "uyari" column is added; queued writes and the action cache survive', () async {
+  test('schema 6 -> 14: the "uyari" column is added; queued writes and the action cache survive', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme6');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski6.sqlite');
@@ -311,10 +316,10 @@ void main() {
     await (db.update(db.bekleyenIslemler)..where((t) => t.id.equals('e1'))).write(const BekleyenIslemlerCompanion(uyari: Value('not')));
     expect((await db.select(db.bekleyenIslemler).get()).single.uyari, 'not');
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
   });
 
-  test('schema 10 -> 13: the day view, calendar, feed and notification caches are added and can be written; the timeline cache is dropped; the queue survives', () async {
+  test('schema 10 -> 14: the day view, calendar, feed and notification caches are added and can be written; the timeline cache is dropped; the queue survives', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme10');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski10.sqlite');
@@ -342,7 +347,7 @@ void main() {
     }));
     addTearDown(db.close);
 
-    expect((await db.select(db.bekleyenIslemler).get()).single.tur, BekleyenTur.beyinMaddeIsaretle);
+    expect(await db.select(db.bekleyenIslemler).get(), isEmpty, reason: 'a queued write for the brain\'s day plan is dropped: the plan is gone');
     // The old timeline cache is gone: the day view replaced it.
     final eskiTablo = await db.customSelect("SELECT name FROM sqlite_master WHERE name = 'zaman_cizelgesi_onbellek'").get();
     expect(eskiTablo, isEmpty);
@@ -368,12 +373,12 @@ void main() {
           govde: '{"geri":false}',
           olusturulma: DateTime.utc(2026, 11, 10),
         ));
-    expect((await db.select(db.bekleyenIslemler).get()).map((b) => b.tur), [BekleyenTur.beyinMaddeIsaretle, BekleyenTur.gunYaptim]);
+    expect((await db.select(db.bekleyenIslemler).get()).map((b) => b.tur), [BekleyenTur.gunYaptim]);
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
   });
 
-  test('schema 12 -> 13: the day plan cache and the let-go list of the old plan card are dropped; everything else survives', () async {
+  test('schema 12 -> 14: the day plan cache and the let-go list of the old plan card are dropped; everything else survives', () async {
     final klasor = Directory.systemTemp.createTempSync('yukseltme12');
     addTearDown(() => klasor.deleteSync(recursive: true));
     final dosya = File('${klasor.path}/eski12.sqlite');
@@ -409,6 +414,6 @@ void main() {
     expect((await db.select(db.bildirimOnbellek).get()).single.id, 'n1');
     expect(await db.customSelect("SELECT name FROM sqlite_master WHERE name IN ('gun_plani_onbellek', 'sabah_birakilanlar')").get(), isEmpty);
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.first, 13);
+    expect(surum.data.values.first, 14);
   });
 }

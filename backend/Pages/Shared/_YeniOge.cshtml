@@ -1,18 +1,55 @@
 @using Kafamdakiler.Beyin
 @model Kafamdakiler.Pages.YeniOgeModeli
-@* The new-item form (K-0024, §4): a title, an estimate, an hour, and a reminder when asked. It posts the "Ekle" handler of the page it is on. *@
+@* The new-item form (K-0024, §4): a title, an hour, an estimate (15 dk, 30 dk, 1 sa, 2 sa or typed), a priority, the brain task it is tied to
+   and a reminder when asked. It posts the "Ekle" handler of the page it is on. The browser's own checks (required, min, max) hold without
+   JavaScript; gun.js says the same things in Turkish next to the field and the server checks them again. *@
 @{
     var t = Model.Gun.ToString("yyyy-MM-dd");
+    var k = Model.Kimlik;
 }
-<form method="post" asp-page-handler="Ekle" asp-route-tarih="@t" class="kd-yeni-oge" data-kd-yeni-oge>
+<form method="post" asp-page-handler="Ekle" asp-route-tarih="@t" class="kd-yeni-oge" data-kd-yeni-oge data-kd-form>
     <input type="hidden" name="donus" value="@Model.Donus" />
-    <div class="kd-gun-form">
-        <label class="visually-hidden" for="yeni-baslik">Ne yapacaksın?</label>
-        <input class="form-control" id="yeni-baslik" name="yeni.Baslik" maxlength="200" placeholder="Ne yapacaksın?" required />
-        <label class="visually-hidden" for="yeni-tahmin">Tahmini süre (dakika)</label>
-        <input class="form-control kd-yeni-kisa" id="yeni-tahmin" type="number" name="yeni.TahminDk" min="1" max="720" placeholder="Süre (dk)" />
-        <label class="visually-hidden" for="yeni-saat">Saat</label>
-        <input class="form-control kd-yeni-kisa" id="yeni-saat" type="time" name="yeni.Saat" title="Saat (hatırlatıcı için)" />
+    <div class="kd-alan-izgara">
+        <label class="kd-hat-alan kd-alan-genis" for="@k-baslik">
+            <span>Ne yapacaksın?</span>
+            <input class="form-control" id="@k-baslik" name="yeni.Baslik" maxlength="200" placeholder="Ne yapacaksın?" required data-kd-baslik />
+        </label>
+        <label class="kd-hat-alan" for="@k-saat">
+            <span>Saat</span>
+            <input class="form-control" id="@k-saat" type="time" name="yeni.Saat" />
+        </label>
+        <div class="kd-hat-alan">
+            <label for="@k-tahmin"><span>Süre tahmini (dk)</span></label>
+            <input class="form-control" id="@k-tahmin" type="number" name="yeni.TahminDk" min="1" max="720" inputmode="numeric" placeholder="dakika" data-kd-tahmin />
+            <div class="kd-sure-dugmeleri" role="group" aria-label="Hazır süreler">
+                <button type="button" class="kd-filter-chip" data-kd-sure="15">15 dk</button>
+                <button type="button" class="kd-filter-chip" data-kd-sure="30">30 dk</button>
+                <button type="button" class="kd-filter-chip" data-kd-sure="60">1 sa</button>
+                <button type="button" class="kd-filter-chip" data-kd-sure="120">2 sa</button>
+            </div>
+        </div>
+        <label class="kd-hat-alan" for="@k-oncelik">
+            <span>Öncelik (otomatik: görevin, yoksa normal)</span>
+            <select class="form-select" id="@k-oncelik" name="yeni.Oncelik">
+                <option value="">Otomatik</option>
+                <option value="yuksek">Yüksek</option>
+                <option value="normal">Normal</option>
+                <option value="dusuk">Düşük</option>
+            </select>
+        </label>
+        @if (Model.Gorevler is { Count: > 0 } gorevler)
+        {
+            <label class="kd-hat-alan kd-alan-genis" for="@k-gorev">
+                <span>Göreve bağla</span>
+                <select class="form-select" id="@k-gorev" name="yeni.GorevKimligi">
+                    <option value="">Bağlama</option>
+                    @foreach (var g in gorevler)
+                    {
+                        <option value="@g.Kimlik">@g.Baslik@(g.Proje is not null ? $" · {g.Proje}" : "")</option>
+                    }
+                </select>
+            </label>
+        }
     </div>
     <label class="kd-hat-onay">
         <input type="checkbox" name="h.Var" value="true" data-kd-hat-ac /> Hatırlatıcı kur
@@ -20,5 +57,6 @@
     <div class="kd-yeni-hat" data-kd-hat-kutu>
         <partial name="_HatirlaticiAlanlari" model="new Kafamdakiler.Pages.HatirlaticiAlanlari(null)" />
     </div>
+    <p class="kd-form-hata" data-kd-hata role="alert" hidden></p>
     <button type="submit" class="btn btn-primary">Ekle</button>
 </form>

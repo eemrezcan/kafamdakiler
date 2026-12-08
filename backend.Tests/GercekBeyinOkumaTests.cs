@@ -202,30 +202,6 @@ public sealed class GercekBeyinOkumaTests : IDisposable
         Assert.Equal(400, (await Oku(BeyinOkuma.Not(yol, beyin, Gunluk, Ct))).Durum);
     }
 
-    [Fact]
-    public async Task Gun_HasThePlan_WithoutHiddenTasks_AndAReadChangesNothingTheSecondTime()
-    {
-        var beyin = Hazirla();
-
-        // The brain gives plan lines a permanent id (`^d64fb2`) the first time it shows a day: that first read writes
-        // the plan file. After it, reading again must change nothing.
-        var plan = await Oku(BeyinOkuma.Gun("2026-11-03", beyin, Gunluk, Ct));
-        var onceki = Dosyalar();
-        plan = await Oku(BeyinOkuma.Gun("2026-11-03", beyin, Gunluk, Ct));
-        var bos = await Oku(BeyinOkuma.Gun("2026-12-24", beyin, Gunluk, Ct));
-
-        Assert.Equal(200, plan.Durum);
-        Assert.True(plan.Govde.GetProperty("planVar").GetBoolean());
-        Assert.Equal(3, plan.Govde.GetProperty("toplam").GetProperty("madde").GetInt32());
-        Assert.Equal(200, bos.Durum);
-        // The overdue list is where a hidden task would show up.
-        var geciken = Alan(bos.Govde.GetProperty("geciken"), "kimlik");
-        Assert.NotEmpty(geciken);
-        Assert.DoesNotContain(geciken, k => k.Contains("gizli") || k.Contains("sir-gorev"));
-        Assert.DoesNotContain(GizliKelime, plan.Govde.ToString() + bos.Govde);
-        Assert.Equal(onceki, Dosyalar());
-    }
-
     // Names, sizes of every file outside the search index (which the brain may refresh by itself).
     private string[] Dosyalar() => Directory.EnumerateFiles(_vault, "*", SearchOption.AllDirectories)
         .Where(f => !f.Contains(Path.DirectorySeparatorChar + ".beyin" + Path.DirectorySeparatorChar))

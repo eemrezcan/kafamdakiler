@@ -7,6 +7,25 @@ import '../../data/models/gun_gorunum.dart';
 import '../../data/repositories/esitleyici.dart';
 import '../../data/repositories/gun_repository.dart';
 
+/// The new order of a day's to-dos without an hour after the row at [eski] was dropped at [yeni] (Flutter's `onReorderItem` numbers: [yeni] is the place after the row was taken out), as
+/// their `m:` ids first to last; null when that row cannot be moved or the order does not change. A priority group stays together:
+/// a row dropped among another group's rows is put back among its own, at the place that matches.
+List<String>? siraHesapla(List<Yapilacak> ogeler, int eski, int yeni) {
+  if (eski < 0 || eski >= ogeler.length || !ogeler[eski].siralanabilir) return null;
+  final tasinan = ogeler[eski];
+  final kopya = [...ogeler]..removeAt(eski);
+  kopya.insert(yeni.clamp(0, kopya.length), tasinan);
+  final adaylar = [for (final o in kopya) if (o.siralanabilir) o];
+  final sirali = [for (final (i, o) in adaylar.indexed) (o: o, i: i)]
+    ..sort((a, b) {
+      final c = oncelikSirasi(a.o.oncelik).compareTo(oncelikSirasi(b.o.oncelik));
+      return c != 0 ? c : a.i.compareTo(b.i);
+    });
+  final yeniSira = [for (final x in sirali) x.o.kimlik];
+  final eskiSira = [for (final o in ogeler) if (o.siralanabilir) o.kimlik];
+  return yeniSira.join('|') == eskiSira.join('|') ? null : yeniSira;
+}
+
 /// One day of the day view, for Bugün and for the day list of Takvim (K-0024, sözleşme §1).
 ///
 /// Writes go to the phone's queue first and the day is shown again from the cache with the queue on top; the sender runs in
@@ -27,8 +46,21 @@ class GunViewModel extends ChangeNotifier {
   DateTime _tarih;
   DateTime get tarih => _tarih;
 
+  /// Today by the shared rule (the day turns at 05:00).
+  DateTime get bugun => _repo.bugun;
+
   /// True while the view shows today (the day's own rows and the "left over" band belong to it).
   bool get bugunMu => _tarih == _repo.bugun;
+
+  var _saatSaat = false;
+
+  /// True while the rows are shown hour by hour instead of as a list (Bugün and Takvim's chosen day share the choice).
+  bool get saatSaat => _saatSaat;
+  set saatSaat(bool v) {
+    if (v == _saatSaat) return;
+    _saatSaat = v;
+    notifyListeners();
+  }
 
   GunGorunum? _gun;
   GunGorunum? get gun => _gun;
@@ -98,10 +130,11 @@ class GunViewModel extends ChangeNotifier {
 
   // Writes.
 
-  /// "Yaptım" on [oge] (or taking it back). Returns false for a row that has none (an event, a row not sent yet).
-  Future<bool> yaptim(Yapilacak oge) async {
+  /// "Yaptım" on [oge] (or taking it back). Returns false for a row that has none (an event, a row not sent yet). [sureDk] is the
+  /// real time entered with the tick.
+  Future<bool> yaptim(Yapilacak oge, {int? sureDk}) async {
     if (!oge.yapilabilir || oge.yerel) return false;
-    await _repo.yaptim(_tarih, oge);
+    await _repo.yaptim(_tarih, oge, sureDk: sureDk);
     unawaited(_esitleyici.gonder());
     return true;
   }
@@ -111,6 +144,55 @@ class GunViewModel extends ChangeNotifier {
     await _repo.ogeEkle(tarih ?? _tarih, yaz);
     unawaited(_esitleyici.gonder());
   }
+
+  /// Changes the to-do [oge]'s own fields.
+  Future<void> ogeDuzenle(Yapilacak oge, OgeDuzenle duzenle) async {
+    await _repo.ogeDuzenle(_tarih, oge, duzenle);
+    unawaited(_esitleyici.gonder());
+  }
+
+  Future<void> ogeSil(Yapilacak oge) async {
+    await _repo.ogeSil(_tarih, oge);
+    unawaited(_esitleyici.gonder());
+  }
+
+  /// "Bugüne çek": the task row [oge] becomes a to-do of the shown day.
+  Future<void> bugunCek(Yapilacak oge) async {
+    await _repo.bugunCek(_tarih, oge);
+    unawaited(_esitleyici.gonder());
+  }
+
+  /// A drag in the list: the row at [eski] was dropped at [yeni] (Flutter's `onReorderItem` numbers: [yeni] is the place after the row was taken out). Only a to-do without an hour moves,
+  /// and it stays in its priority group; the new order of those to-dos is kept and sent in one write.
+  Future<void> yerDegistir(int eski, int yeni) async {
+    final g = _gun;
+    if (g == null) return;
+    final sira = siraHesapla(g.ogeler, eski, yeni);
+    if (sira == null) return;
+    await _repo.sirala(_tarih, sira);
+    unawaited(_esitleyici.gonder());
+  }
+
+  /// The block of [oge] was dropped at [dakika] past midnight (the schedule): its hour becomes that, rounded to [adim] minutes.
+  Future<void> saatDegistir(Yapilacak oge, int dakika, {int adim = 5}) {
+    final yuvarlak = ((dakika / adim).round() * adim).clamp(0, 24 * 60 - adim);
+    return ogeDuzenle(oge, _duzenle(oge, saat: dakikaSaat(yuvarlak)));
+  }
+
+  /// The end of the block of [oge] was dragged: its estimate becomes [dakika] (kept inside what the API takes).
+  Future<void> sureDegistir(Yapilacak oge, int dakika, {int adim = 5}) {
+    final yuvarlak = ((dakika / adim).round() * adim).clamp(adim, 720);
+    return ogeDuzenle(oge, _duzenle(oge, tahminDk: yuvarlak));
+  }
+
+  OgeDuzenle _duzenle(Yapilacak o, {String? saat, int? tahminDk}) => OgeDuzenle(
+        baslik: o.baslik,
+        saat: saat ?? o.saat,
+        tahminDk: tahminDk ?? o.tahminDk,
+        sureDk: o.sureDk,
+        proje: o.proje,
+        oncelik: o.oncelik,
+      );
 
   Future<void> hatirlaticiYaz(Yapilacak oge, HatirlaticiGovde govde) async {
     await _repo.hatirlaticiYaz(_tarih, oge, govde);
@@ -134,16 +216,6 @@ class GunViewModel extends ChangeNotifier {
 
   Future<void> dundenBirak(DundenKalan d) async {
     await _repo.dundenBirak(_tarih, d);
-    unawaited(_esitleyici.gonder());
-  }
-
-  Future<void> notEkle(Yapilacak oge, String metin) async {
-    await _repo.notEkle(_tarih, oge, metin);
-    unawaited(_esitleyici.gonder());
-  }
-
-  Future<void> gunlereBol(Yapilacak oge, int gunSayisi) async {
-    await _repo.gunlereBol(_tarih, oge, gunSayisi);
     unawaited(_esitleyici.gonder());
   }
 

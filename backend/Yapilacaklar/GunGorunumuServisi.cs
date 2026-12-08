@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Kafamdakiler.Ayarlar;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Brifing;
@@ -9,37 +8,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Yapilacaklar;
 
-// How the pieces of a day become the one list of K-0024 (API sözleşmesi §1): plan items, tasks, reminders and calendar events as
-// `YapilacakDto`. Pure helpers, so the rules are unit tested without a database or a brain.
-public static partial class YapilacakYardimcisi
+// How the pieces of a day become the one list of K-0024 (API sözleşmesi §1): the app's to-dos, brain tasks, reminders and calendar events
+// as `YapilacakDto`. Pure helpers, so the rules are unit tested without a database or a brain.
+public static class YapilacakYardimcisi
 {
-    // The brain's own estimate marker (`~30dk`, `~1s30dk`): it stays in the plan line, but the title shown to a person is without it
-    // (the estimate has a field of its own).
-    [GeneratedRegex(@"\s*(?:~(?:\d+(?:[.,]\d+)?)(?:saat|sa|s)(?:\s*\d+\s*(?:dk|d))?|~\d+\s*(?:dk|d))(?![\wçğıöşüÇĞİÖŞÜ])", RegexOptions.CultureInvariant)]
-    private static partial Regex TahminIsareti();
+    // The row of a to-do of the app (K-0040/m05). The id is the Guid's text: `m:<guid>` names it in the list, `MaddeId` is the Guid alone.
+    public static YapilacakDto Oge(Yapilacak y) => new(
+        $"m:{y.Id}", YapilacakTuru.Plan, y.Baslik, y.Saat is { } saat ? $"{saat:HH:mm}" : null, null, false, y.TahminDk, y.GercekSureDk, y.Durum, y.Proje,
+        null, null, null, null, y.Id.ToString(), y.GorevKimligi, null, null, null, y.Gun, y.TahminKimden?.ToString().ToLowerInvariant(), OncelikYardimcisi.Metin(y.Oncelik));
 
-    // "(2/3)": what splitting a task over days writes into each day's item.
-    [GeneratedRegex(@"\s*\((\d{1,2})/(\d{1,2})\)\s*$", RegexOptions.CultureInvariant)]
-    private static partial Regex BolmeIsareti();
-
-    public static string BaslikTemizle(string baslik) => TahminIsareti().Replace(baslik, "").Trim();
-
-    // The title without the estimate and without the "(2/3)" count, and the count when the title had one that makes sense.
-    public static (string Baslik, BolunmusDto? Bolunmus) BaslikAyir(string baslik)
-    {
-        var temiz = BaslikTemizle(baslik);
-        var eslesme = BolmeIsareti().Match(temiz);
-        if (!eslesme.Success)
-            return (temiz, null);
-
-        var sira = int.Parse(eslesme.Groups[1].Value);
-        var toplam = int.Parse(eslesme.Groups[2].Value);
-        if (sira < 1 || toplam < 2 || sira > toplam)
-            return (temiz, null);
-
-        var sade = temiz[..eslesme.Index].TrimEnd();
-        return (sade.Length > 0 ? sade : temiz, new BolunmusDto(sira, toplam));
-    }
+    // The row of a brain task that is due or late. `gecikmeGun` is null for a task due on the day itself.
+    public static YapilacakDto GorevOgesi(AcikGorevDto g, int? gecikmeGun) => new(
+        $"g:{g.Kimlik}", YapilacakTuru.Gorev, g.Baslik, null, null, false, null, null, YapilacakDurumu.Acik, g.Proje, null, gecikmeGun, null, null, null,
+        g.Kimlik, null, null, null, g.Bitis ?? default, null, g.Oncelik is null ? null : OncelikYardimcisi.Metin(OncelikYardimcisi.Beyinden(g.Oncelik)));
 
     // The hour a reminder shows on a row: a snooze is an hour of its own, else the reminder's own hour; none when it has neither.
     public static string? HatirlaticiSaati(Hatirlatici h) =>
@@ -51,11 +32,6 @@ public static partial class YapilacakYardimcisi
         h.Id, h.Saat is { } saat ? $"{saat:HH:mm}" : null, h.Tekrar,
         HatirlaticiHesap.CokGunlu(h.Tekrar, h.Gunler) ? HatirlaticiIslemleri.GunListesi(h) : null,
         h.Acil, h.Israrli, h.OnceGun);
-
-    public static (YapilacakTuru Tur, string Kimlik, string? MaddeId, string? GorevKimligi) Kimlikle(string madde, string? gorev) =>
-        madde.StartsWith("g:", StringComparison.Ordinal)
-            ? (YapilacakTuru.Gorev, madde, null, madde[2..])
-            : (YapilacakTuru.Plan, $"m:{madde}", madde, gorev);
 
     // Whether `gun` is one of the days of the reminder's rule (not counting snoozes or progress).
     public static bool KuralGunu(Hatirlatici h, DateOnly gun)
@@ -114,7 +90,7 @@ public static partial class YapilacakYardimcisi
         return anlar;
     }
 
-    // The day's weight (§1 `yuk`): open plan and task items count with their estimate, an item without one counts as zero and is counted apart.
+    // The day's weight (§1 `yuk`): open to-dos and tasks count with their estimate, an item without one counts as zero and is counted apart.
     public static GunYukuDto Yuk(IEnumerable<YapilacakDto> ogeler, int etkinlikDk, int kapasiteDk)
     {
         var acik = ogeler.Where(o => o is { Durum: YapilacakDurumu.Acik, Tur: YapilacakTuru.Plan or YapilacakTuru.Gorev }).ToList();
@@ -124,13 +100,16 @@ public static partial class YapilacakYardimcisi
     }
 }
 
-// The one view of a day (K-0024, §1): what the Bugün screen and the calendar's day show. Built on what exists: the brain's day plan and
-// tasks (BeyinOkuma), the database's reminders and synced events, the stored briefing. It writes nothing.
+// The one view of a day (K-0024, §1): what the Bugün screen and the calendar's day show. Built on what exists: the app's to-dos (K-0040/m05),
+// the brain's tasks that are due or late (BeyinOkuma), the database's reminders and synced events, the stored briefing. It writes nothing.
 public class GunGorunumuServisi(
     AppDbContext db, BeyinIstemcisi beyin, GunAyari gunAyari, HatirlaticiAyari hatirlaticiAyari, ZamanCizelgesiServisi cizelge,
     BrifingHazirlayici brifing, TimeProvider saat, ILogger<GunGorunumuServisi> log)
 {
     public const int OzetEnUzun = 300;
+
+    // How far back "dünden kalanlar" looks: the open to-dos of the last week, so a day the app was not opened does not strand them.
+    public const int KalanGeriGun = 7;
 
     public async Task<GunGorunumuDto> GetirAsync(DateOnly tarih, Guid? kullaniciId, CancellationToken ct)
     {
@@ -140,54 +119,21 @@ public class GunGorunumuServisi(
         var (bas, son) = TakvimZamani.GunAraligi(tarih);
         var kapasiteDk = await GunKapasitesi.DkAsync(db, gunAyari, tarih, ct);
 
-        // The plan. A brain that is not set up gives none; one that is set up but cannot be read says so, so a day is never shown empty
-        // only because the read failed.
-        var planDurumu = "yok";
-        BeyinGunDto? plan = null;
-        // A plan item that names a hidden task, or one in a closed folder, is not shown (E9): every read of the day below goes through this set.
-        IReadOnlySet<string>? izinliGorevler = null;
+        // The to-dos of the day, in the order they were added in.
+        var yapilacaklar = await db.Yapilacaklar.AsNoTracking().Where(y => y.Gun == tarih).OrderBy(y => y.Sira).ThenBy(y => y.CreatedAt).ThenBy(y => y.Id).ToListAsync(ct);
+        var ogeler = yapilacaklar.Select(YapilacakYardimcisi.Oge).ToList();
+
+        // The brain's tasks: due on this day, and (for today) the ones that are late. A brain that is not set up gives none; one that is set up
+        // but cannot be read says so, so a day is never shown without its tasks only because the read failed (the to-dos are still there).
+        var gorevDurumu = "yok";
         if (beyin.Bagli)
         {
-            izinliGorevler = await BeyinOkuma.IzinliGorevlerAl(beyin, log, ct);
-            var yanit = await BeyinOkuma.GunAl($"{tarih:yyyy-MM-dd}", beyin, log, ct, gunAyari, kapasiteDk, izinliGorevler);
-            planDurumu = yanit.Basarili ? "tamam" : "okunamadi";
-            plan = yanit.Veri;
-        }
-
-        var ogeler = new List<YapilacakDto>();
-        if (plan is not null)
-        {
-            foreach (var bolum in plan.Bolumler)
-            {
-                foreach (var m in bolum.Maddeler)
-                {
-                    var (tur, kimlik, maddeId, gorev) = YapilacakYardimcisi.Kimlikle(m.Id, m.Gorev);
-                    var (baslik, bolunmus) = YapilacakYardimcisi.BaslikAyir(m.Baslik);
-                    ogeler.Add(new YapilacakDto(
-                        kimlik, tur, baslik, null, null, false, m.TahminDk, m.SureDk is > 0 ? m.SureDk : null,
-                        BeyinGorunum.Yapildi(m.Durum) ? YapilacakDurumu.Yapildi : YapilacakDurumu.Acik, m.Proje, bolum.Ad, null, bolunmus,
-                        null, maddeId, gorev, null, null, null, tarih));
-                }
-            }
-
-            // Overdue tasks are today's business. A task that already has an item (a plan item linked to it) shows its lateness on that item.
-            if (bugun)
-            {
-                foreach (var g in plan.Geciken)
-                {
-                    var mevcut = ogeler.FindIndex(o => o.GorevKimligi == g.Kimlik);
-                    if (mevcut >= 0)
-                    {
-                        ogeler[mevcut] = ogeler[mevcut] with { GecikmeGun = g.Gun };
-                        continue;
-                    }
-
-                    var (baslik, bolunmus) = YapilacakYardimcisi.BaslikAyir(g.Baslik);
-                    ogeler.Add(new YapilacakDto(
-                        $"g:{g.Kimlik}", YapilacakTuru.Gorev, baslik, null, null, false, null, null, YapilacakDurumu.Acik, g.Proje, null, g.Gun,
-                        bolunmus, null, null, g.Kimlik, null, null, null, g.Bitis ?? tarih));
-                }
-            }
+            var yanit = await BeyinOkuma.AcikGorevlerAl(beyin, log, ct);
+            gorevDurumu = yanit.Basarili ? "tamam" : "okunamadi";
+            if (!yanit.Basarili)
+                log.LogWarning("The day view could not read the tasks ({Durum})", yanit.Durum);
+            else
+                await GorevSatirlariniEkleAsync(ogeler, yanit.Veri!, tarih, bugunGunu, ct);
         }
 
         // Calendar events (database): all-day first in the list, timed ones with their hours.
@@ -206,12 +152,13 @@ public class GunGorunumuServisi(
 
         // Reminders: the ones tied to an item of this list join it; the rest are rows of their own when one of their moments is in the day
         // (open overdue ones too, on today: the reminders tab is gone, so a late reminder must show here).
+        var maddeIdleri = yapilacaklar.Select(y => y.Id.ToString()).ToList();
         var adaylar = await db.Hatirlaticilar.AsNoTracking()
             .Where(h => h.Durum != HatirlaticiDurumu.Arsiv
                 && (h.Tekrar != Tekrar.Yok
                     || (h.SonrakiAn >= bas && h.SonrakiAn < son)
                     || (h.ErteleAn != null && h.ErteleAn >= bas && h.ErteleAn < son)
-                    || h.MaddeTarihi == tarih
+                    || (h.MaddeId != null && maddeIdleri.Contains(h.MaddeId))
                     || (h.Durum == HatirlaticiDurumu.Acik && (h.GorevKimligi != null || (bugun && (h.ErteleAn ?? h.SonrakiAn) < bas)))))
             .OrderBy(h => h.ErteleAn ?? h.SonrakiAn).ThenBy(h => h.Id).ToListAsync(ct);
         var yapilanlar = (await db.HatirlaticiOlaylari.AsNoTracking()
@@ -224,7 +171,7 @@ public class GunGorunumuServisi(
             var oge = ogeler[i];
             var h = adaylar
                 .Where(a => !kullanilan.Contains(a.Id)
-                    && ((oge.MaddeId is not null && a.MaddeId == oge.MaddeId && a.MaddeTarihi == tarih)
+                    && ((oge.MaddeId is not null && a.MaddeId == oge.MaddeId)
                         || (oge.GorevKimligi is not null && a.GorevKimligi == oge.GorevKimligi)))
                 // The one that matches the item itself first, then an open one before a closed one, then the earlier moment.
                 .OrderBy(a => oge.MaddeId is not null && a.MaddeId == oge.MaddeId ? 0 : 1)
@@ -263,25 +210,50 @@ public class GunGorunumuServisi(
         ogeler.AddRange(etkinlikSatirlari);
 
         // Order: what has an hour by the clock (an event before a reminder at the same minute), then what has none: late items first (the
-        // later, the earlier in the list), all-day events, the plan in the brain's order, and the reminders without an hour last.
+        // later, the earlier in the list), all-day events, the to-dos by priority and then the order they were put in, and the reminders without an hour last.
         var sirali = ogeler
             .Select((o, i) => (Oge: o, Sira: i))
             .OrderBy(x => SiraGrubu(x.Oge))
             .ThenBy(x => SiraGrubu(x.Oge) == 0 ? x.Oge.Saat : "", StringComparer.Ordinal)
             .ThenBy(x => x.Oge.Tur == YapilacakTuru.Etkinlik ? 0 : 1)
             .ThenByDescending(x => x.Oge.GecikmeGun ?? 0)
+            // The ones without an hour: a higher priority first, then the order they were put in.
+            .ThenBy(x => SiraGrubu(x.Oge) == 3 ? OncelikYardimcisi.Sira(x.Oge.Oncelik) : 0)
             .ThenBy(x => x.Sira)
             .Select(x => x.Oge).ToList();
 
         var yuk = YapilacakYardimcisi.Yuk(sirali, etkinlikDk, kapasiteDk);
-
-        var dundenKalanlar = new List<DundenKalanDto>();
-        if (bugun && beyin.Bagli)
-            dundenKalanlar = await DundenKalanlarAsync(tarih, kullaniciId, sirali, izinliGorevler!, ct);
+        var dundenKalanlar = bugun ? await DundenKalanlarAsync(tarih, kullaniciId, ct) : [];
 
         return new GunGorunumuDto(
-            tarih, bugun, plan?.Kapandi ?? false, bugun ? await OzetAsync(tarih, plan, sirali, yuk, ct) : null, yuk, dundenKalanlar, sirali,
-            new GunKaynaklariDto(planDurumu, await cizelge.GoogleDurumuAsync(ct), await db.TakvimEsitlemeleri.AsNoTracking().MaxAsync(e => e.SonEsitleme, ct)));
+            tarih, bugun, false, bugun ? await OzetAsync(tarih, sirali, yuk, ct) : null, yuk, dundenKalanlar, sirali,
+            new GunKaynaklariDto(gorevDurumu, await cizelge.GoogleDurumuAsync(ct), await db.TakvimEsitlemeleri.AsNoTracking().MaxAsync(e => e.SonEsitleme, ct)));
+    }
+
+    // The brain's tasks of the day: those due on it, and on today also the late ones. A task that already has an item on the list shows its
+    // lateness on that item; one that an open to-do of today or a later day is tied to is being handled, so it is not listed a second time.
+    private async Task GorevSatirlariniEkleAsync(
+        List<YapilacakDto> ogeler, List<AcikGorevDto> gorevler, DateOnly tarih, DateOnly bugunGunu, CancellationToken ct)
+    {
+        var bugun = tarih == bugunGunu;
+        var adaylar = gorevler.Where(g => g.Bitis is { } bitis && (bitis == tarih || (bugun && bitis < tarih))).ToList();
+        if (adaylar.Count == 0)
+            return;
+
+        var kimlikler = adaylar.Select(g => g.Kimlik).ToList();
+        var ustlenilen = (await db.Yapilacaklar.AsNoTracking()
+            .Where(y => y.Durum == YapilacakDurumu.Acik && y.Gun >= bugunGunu && y.GorevKimligi != null && kimlikler.Contains(y.GorevKimligi))
+            .Select(y => y.GorevKimligi!).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var g in adaylar)
+        {
+            var gecikme = g.Bitis!.Value < tarih ? tarih.DayNumber - g.Bitis.Value.DayNumber : (int?)null;
+            var mevcut = ogeler.FindIndex(o => o.GorevKimligi == g.Kimlik);
+            if (mevcut >= 0)
+                ogeler[mevcut] = ogeler[mevcut] with { GecikmeGun = gecikme };
+            else if (!ustlenilen.Contains(g.Kimlik))
+                ogeler.Add(YapilacakYardimcisi.GorevOgesi(g, gecikme));
+        }
     }
 
     private static int SiraGrubu(YapilacakDto o) =>
@@ -291,34 +263,29 @@ public class GunGorunumuServisi(
         : o.Tur == YapilacakTuru.Hatirlatici ? 4
         : 3;
 
-    // What yesterday's plan left open, without what the person dropped (BirakilanMadde) and without a task that already shows up late.
-    private async Task<List<DundenKalanDto>> DundenKalanlarAsync(
-        DateOnly bugun, Guid? kullaniciId, List<YapilacakDto> ogeler, IReadOnlySet<string> izinliGorevler, CancellationToken ct)
+    // What the days before left open (the last week), without what the person dropped (BirakilanMadde: a drop is for good, the to-do's id is
+    // unique). A to-do that was carried over has moved to a later day, so it is not here any more.
+    private async Task<List<DundenKalanDto>> DundenKalanlarAsync(DateOnly bugun, Guid? kullaniciId, CancellationToken ct)
     {
-        var sabah = await BeyinOkuma.SabahAl(beyin, log, saat, ct, izinliGorevler);
-        if (!sabah.Basarili)
-            return [];
-
         var birakilan = kullaniciId is { } id
-            ? (await db.BirakilanMaddeler.AsNoTracking().Where(b => b.Tarih == bugun && b.KullaniciId == id).Select(b => b.MaddeId).ToListAsync(ct)).ToHashSet()
+            ? (await db.BirakilanMaddeler.AsNoTracking().Where(b => b.KullaniciId == id).Select(b => b.MaddeId).ToListAsync(ct)).ToHashSet()
             : [];
-        var gecikenler = ogeler.Where(o => o.GorevKimligi is not null).Select(o => o.GorevKimligi!).ToHashSet();
+        var ilk = bugun.AddDays(-KalanGeriGun);
+        var kalanlar = await db.Yapilacaklar.AsNoTracking()
+            .Where(y => y.Durum == YapilacakDurumu.Acik && y.Gun < bugun && y.Gun >= ilk)
+            .OrderBy(y => y.Gun).ThenBy(y => y.Sira).ThenBy(y => y.CreatedAt).ToListAsync(ct);
 
-        return sabah.Veri!.Maddeler
-            .Where(m => !birakilan.Contains(m.Id) && !(m.Id.StartsWith("g:", StringComparison.Ordinal) && gecikenler.Contains(m.Id[2..])))
-            .Select(m => new DundenKalanDto(m.Id, YapilacakYardimcisi.BaslikTemizle(m.Baslik), m.TahminDk, m.Proje)).ToList();
+        return kalanlar.Where(y => !birakilan.Contains(y.Id.ToString()))
+            .Select(y => new DundenKalanDto(y.Id.ToString(), y.Baslik, y.TahminDk, y.Proje, y.Gun)).ToList();
     }
 
     // Today's one or two sentences: the first card of the stored briefing, else a line from the numbers. Null when there is nothing to say.
     // A briefing is never made here (that may call Claude): only a stored one is read.
-    private async Task<string?> OzetAsync(DateOnly tarih, BeyinGunDto? plan, List<YapilacakDto> ogeler, GunYukuDto yuk, CancellationToken ct)
+    private async Task<string?> OzetAsync(DateOnly tarih, List<YapilacakDto> ogeler, GunYukuDto yuk, CancellationToken ct)
     {
         var kayit = await brifing.GetirAsync(tarih, ct);
         if (kayit is not null && BrifingHazirlayici.KartlariOku(kayit).FirstOrDefault() is { } kart && !string.IsNullOrWhiteSpace(kart.Metin))
             return kart.Metin.Length <= OzetEnUzun ? kart.Metin : kart.Metin[..OzetEnUzun].TrimEnd();
-
-        if (plan is null)
-            return null;
 
         var acik = ogeler.Count(o => o is { Durum: YapilacakDurumu.Acik, Tur: YapilacakTuru.Plan or YapilacakTuru.Gorev });
         if (acik == 0)

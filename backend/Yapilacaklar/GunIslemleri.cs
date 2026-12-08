@@ -1,6 +1,5 @@
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
-using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
 using Microsoft.EntityFrameworkCore;
 using static Kafamdakiler.Aliskanliklar.AliskanlikEndpoints;
@@ -8,35 +7,78 @@ using static Kafamdakiler.Yapilacaklar.GunEndpoints;
 
 namespace Kafamdakiler.Yapilacaklar;
 
-// The writes of the day view (K-0024, §1.1, §2, §4). Each goes to what already writes: the brain's plan and tasks (BeyinYazma), the
-// reminder rules (HatirlaticiIslemleri) and the chain between them (HatirlaticiZinciri). The endpoint has checked the permissions already.
+// The writes of the day view (K-0024, §1.1, §2, §4; K-0040/m05). A to-do is a row of the app's own database; only a to-do that is tied to a
+// brain task reaches the brain, and only to finish that task (K-0037/m01). The reminder rules (HatirlaticiIslemleri) and the chain between
+// reminders and what they are tied to (HatirlaticiZinciri) are the ones the rest of the app uses. The endpoint has checked the permissions already.
 public class GunIslemleri(
     AppDbContext db, BeyinIstemcisi beyin, GunGorunumuServisi gunServisi, HatirlaticiZinciriServisi zincir, HatirlaticiAyari ayar,
     TimeProvider saat, ILogger<GunIslemleri> log)
 {
-    // "Yaptım" on any item of the list. `onek` is m, g or h. A refusal is a YazmaYaniti (400/404/409/503) that is not kept under an
-    // Idempotency-Key; what was written is a 200, and an uncertain brain answer a 202.
-    public async Task<YazmaYaniti> YaptimAsync(DateOnly gun, char onek, string deger, string kimlik, bool geri, Guid? kullaniciId, CancellationToken ct)
+    public const int EnUzunBaslik = 200;
+
+    // "Yaptım" on any item of the list. `onek` is m (a to-do), g (a task) or h (a reminder). A refusal is a YazmaYaniti (400/404/409) that is
+    // not kept under an Idempotency-Key; what was written is a 200.
+    //
+    // A to-do is marked done first and kept so: when the task it is tied to cannot be finished in the brain (no brain, a refusal, no answer),
+    // the answer says so in `ZincirHatasi` and nothing is undone.
+    public async Task<YazmaYaniti> YaptimAsync(DateOnly gun, char onek, string deger, string kimlik, bool geri, Guid? kullaniciId, CancellationToken ct, int? sureDk = null)
     {
         var simdi = saat.GetUtcNow();
         switch (onek)
         {
             case 'm':
             {
-                if (await MaddeDenetleAsync(gun, kimlik, kullaniciId, ct) is { } yok)
-                    return yok;
+                if (await YapilacakBulAsync(deger, ct) is not { } y)
+                    return YapilacakYok;
 
-                var yanit = await BeyinYazma.MaddeIsaretle($"{gun:yyyy-MM-dd}", new MaddeIsaretleGirdi(deger, geri), beyin, log, ct);
-                if (!yanit.Basarili)
-                    return yanit;
+                if (geri)
+                {
+                    // Taking it back opens the to-do again. A task that the tick finished stays finished (the brain has no way back here),
+                    // and the reminders are left as they are.
+                    if (y.Durum == YapilacakDurumu.Yapildi)
+                    {
+                        y.Durum = YapilacakDurumu.Acik;
+                        y.YapilmaAni = null;
+                        y.UpdatedAt = simdi;
+                        await db.SaveChangesAsync(ct);
+                    }
 
-                var dto = (MaddeIsaretlendiDto)yanit.Veri!;
-                // Only a tick closes what is tied to the item; taking it back leaves the reminders as they are.
-                var zincirSonucu = geri
-                    ? ZincirSonucu.Bos
-                    : await HatirlaticiZinciri.MaddeIsaretlendiAsync(db, dto.Tarih, deger, dto, ayar.VarsayilanSaat, simdi, log, ct);
-                var oge = await OgeAlAsync(gun, kimlik, kullaniciId, () => MaddedenOge(dto.Madde, kimlik, gun), ct);
-                return YazmaYaniti.Tamam(new YaptimYanitiDto(oge, zincirSonucu.Kimlikler, zincirSonucu.Hata));
+                    return YazmaYaniti.Tamam(new YaptimYanitiDto(await OgeAsync(y, ct), [], null));
+                }
+
+                if (y.Durum == YapilacakDurumu.Yapildi)
+                {
+                    // Ticking twice changes nothing, but a real time given now is kept.
+                    if (sureDk is not null)
+                    {
+                        y.GercekSureDk = sureDk;
+                        y.UpdatedAt = simdi;
+                        await db.SaveChangesAsync(ct);
+                    }
+
+                    return YazmaYaniti.Tamam(new YaptimYanitiDto(await OgeAsync(y, ct), [], null));
+                }
+
+                y.Durum = YapilacakDurumu.Yapildi;
+                y.YapilmaAni = simdi;
+                y.UpdatedAt = simdi;
+                if (sureDk is not null)
+                    y.GercekSureDk = sureDk;
+                await db.SaveChangesAsync(ct);
+
+                var gorevKapandi = false;
+                string? gorevHatasi = null;
+                if (y.GorevKimligi is { } gorev)
+                {
+                    var bitti = await BeyinYazma.GorevBitir(gorev, beyin, log, saat, ct);
+                    gorevKapandi = bitti.Basarili;
+                    if (!bitti.Basarili)
+                        gorevHatasi = HatirlaticiZinciriServisi.BeyinHatasi(bitti, "Bağlı görev bitirilemedi");
+                }
+
+                // The reminders tied to the to-do go quiet; the ones tied to the task too, when the task is finished.
+                var zincirSonucu = await HatirlaticiZinciri.YapilacakYapildiAsync(db, y, gorevKapandi, ayar.VarsayilanSaat, simdi, log, ct);
+                return YazmaYaniti.Tamam(new YaptimYanitiDto(await OgeAsync(y, ct), zincirSonucu.Kimlikler, gorevHatasi ?? zincirSonucu.Hata));
             }
 
             case 'g':
@@ -46,6 +88,15 @@ public class GunIslemleri(
                 var yanit = await BeyinYazma.GorevBitir(deger, beyin, log, saat, ct);
                 if (!yanit.Basarili)
                     return yanit;
+
+                // The to-dos tied to the task are done with it.
+                var bagli = await db.Yapilacaklar.Where(y => y.GorevKimligi == deger && y.Durum == YapilacakDurumu.Acik).ToListAsync(ct);
+                foreach (var y in bagli)
+                {
+                    y.Durum = YapilacakDurumu.Yapildi;
+                    y.YapilmaAni = simdi;
+                    y.UpdatedAt = simdi;
+                }
 
                 var zincirSonucu = await HatirlaticiZinciri.GorevBitirildiAsync(db, deger, ayar.VarsayilanSaat, simdi, log, ct);
                 var oge = (onceki ?? GorevOgesi(kimlik, deger, gun)) with { Durum = YapilacakDurumu.Yapildi };
@@ -92,49 +143,40 @@ public class GunIslemleri(
         }
     }
 
-    // Carry an item to the next day (E2). A plan item goes through the brain's own `gun devret`; a task that has no item is added to the next
-    // day's plan as an item linked to it (`gun ekle --gorev`, with the task's title); a reminder is snoozed to tomorrow (its own "yarin").
-    // The answer is the item as it is on its new day.
-    public async Task<YazmaYaniti> DevretAsync(DateOnly gun, char onek, string deger, string kimlik, Guid? kullaniciId, CancellationToken ct)
+    // Carry an item to another day (E2), the next one unless `hedefGun` says otherwise. A to-do moves to the day (it keeps its id, its
+    // reminder and its task link); a task that has no to-do gets one on that day (as "bugüne çek" does); a reminder is snoozed to tomorrow
+    // (its own "yarin"). The answer is the item as it is on its new day.
+    public async Task<YazmaYaniti> DevretAsync(
+        DateOnly gun, char onek, string deger, string kimlik, Guid? kullaniciId, CancellationToken ct, DateOnly? hedefGun = null)
     {
         var simdi = saat.GetUtcNow();
         switch (onek)
         {
             case 'm':
             {
-                if (await MaddeDenetleAsync(gun, kimlik, kullaniciId, ct) is { } yok)
-                    return yok;
+                if (await YapilacakBulAsync(deger, ct) is not { } y)
+                    return YapilacakYok;
+                if (y.Durum == YapilacakDurumu.Yapildi)
+                    return YazmaYaniti.Red(StatusCodes.Status409Conflict, "Devredilemez", "Biten yapılacak başka güne devredilmez.");
 
-                var yanit = await BeyinYazma.MaddeDevret($"{gun:yyyy-MM-dd}", new MaddeDevretGirdi(deger), beyin, log, ct);
-                if (!yanit.Basarili)
-                    return yanit;
+                var hedef = hedefGun ?? gun.AddDays(1);
+                if (HedefGunDenetle(hedef) is { } hata)
+                    return hata;
+                if (hedef == y.Gun)
+                    return YazmaYaniti.Sorun("gun", "Yapılacak zaten o günde.");
 
-                // The answer of `gun devret` describes the item it left behind, with that item's id; the one on the new day has an id of its own
-                // (E10). The answer is built from the new day as the list shows it: the open item with the same title, the last one (it was added last).
-                var dto = (MaddeDevredildiDto)yanit.Veri!;
-                var baslik = YapilacakYardimcisi.BaslikAyir(dto.Madde.Baslik).Baslik;
-                var oge = await OgeAlAsync(
-                    dto.DevredilenGun, $"m:{dto.Madde.Id}", kullaniciId, () => MaddedenOge(dto.Madde, $"m:{dto.Madde.Id}", dto.DevredilenGun), ct,
-                    esle: o => o is { Tur: YapilacakTuru.Plan, Durum: YapilacakDurumu.Acik } && o.Baslik == baslik);
-                return YazmaYaniti.Tamam(new DevretYanitiDto(oge));
+                await GuneTasiAsync(y, hedef, simdi, ct);
+                return YazmaYaniti.Tamam(new DevretYanitiDto(await OgeAsync(y, ct)));
             }
 
             case 'g':
             {
-                var gorev = await OgeAlAsync(gun, kimlik, kullaniciId, () => null, ct);
-                if (gorev is null)
-                    return YazmaYaniti.Red(StatusCodes.Status404NotFound, "Bulunamadı", "Görev o günün listesinde yok.");
+                var hedef = hedefGun ?? gun.AddDays(1);
+                if (HedefGunDenetle(hedef) is { } hata)
+                    return hata;
 
-                var yarin = gun.AddDays(1);
-                var metin = Kisalt(YapilacakYardimcisi.BaslikTemizle(gorev.Baslik), BeyinYazma.EnUzunMetin);
-                var yanit = await BeyinYazma.MaddeEkle($"{yarin:yyyy-MM-dd}", new MaddeEkleGirdi(metin, null, deger), beyin, log, ct);
-                if (!yanit.Basarili)
-                    return yanit;
-
-                var dto = (MaddeEklendiDto)yanit.Veri!;
-                var yeniKimlik = $"m:{dto.Madde.Id}";
-                var oge = await OgeAlAsync(yarin, yeniKimlik, kullaniciId, () => MaddedenOge(dto.Madde, yeniKimlik, yarin), ct);
-                return YazmaYaniti.Tamam(new DevretYanitiDto(oge));
+                var yanit = await GorevdenYapilacakAsync(deger, hedef, null, null, null, ct);
+                return yanit.Basarili ? YazmaYaniti.Tamam(new DevretYanitiDto((YapilacakDto)yanit.Veri!)) : yanit;
             }
 
             default:
@@ -157,24 +199,50 @@ public class GunIslemleri(
         }
     }
 
-    // A new item (§4): `gun ekle` with the title and the estimate in the brain's own syntax (what the approval queue's "plan-ekle" does),
-    // then the reminder when the body has one, tied to the item that was just written.
+    // "Bugüne al" on a leftover of an earlier day: the to-do moves to `bugun` (the day of the list that shows it).
+    public async Task<YazmaYaniti> DundenAlAsync(DateOnly bugun, string yapilacakId, CancellationToken ct)
+    {
+        if (await YapilacakBulAsync(yapilacakId, ct) is not { } y)
+            return YapilacakYok;
+        if (y.Durum == YapilacakDurumu.Yapildi)
+            return YazmaYaniti.Red(StatusCodes.Status409Conflict, "Devredilemez", "Biten yapılacak başka güne devredilmez.");
+
+        if (y.Gun != bugun)
+            await GuneTasiAsync(y, bugun, saat.GetUtcNow(), ct);
+        return YazmaYaniti.Tamam(new DevretYanitiDto(await OgeAsync(y, ct)));
+    }
+
+    // A new to-do (§4) on `gun`, and the reminder when the body has one, tied to it. Both are written together or not at all.
     public async Task<YazmaYaniti> OgeEkleAsync(DateOnly gun, YeniOgeGirdisi girdi, Guid? kullaniciId, CancellationToken ct)
     {
-        var baslik = girdi.Baslik!.Trim();
-        var metin = PlanEkleTuru.MaddeMetni(new PlanEkleYuku($"{gun:yyyy-MM-dd}", baslik, girdi.Bolum, girdi.TahminDk));
-        var yanit = await BeyinYazma.MaddeEkle($"{gun:yyyy-MM-dd}", new MaddeEkleGirdi(metin, girdi.Bolum, null), beyin, log, ct);
-        if (!yanit.Basarili)
-            return yanit;
+        if (BaslikDenetle(girdi.Baslik, out var baslik) is { } baslikHatasi)
+            return baslikHatasi;
+        if (girdi.TahminKimden is not null && girdi.TahminDk is null)
+            return YazmaYaniti.Sorun("tahminKimden", "Tahmin verilmeden kimin verdiği yazılamaz.");
 
-        var dto = (MaddeEklendiDto)yanit.Veri!;
+        var proje = string.IsNullOrWhiteSpace(girdi.Proje) ? null : girdi.Proje.Trim();
+        var gorevKimligi = string.IsNullOrWhiteSpace(girdi.GorevKimligi) ? null : girdi.GorevKimligi.Trim();
+        AcikGorevDto? gorev = null;
+        if (gorevKimligi is not null)
+        {
+            var bulunan = await GorevBulAsync(gorevKimligi, ct);
+            if (bulunan.Hata is not null)
+                return bulunan.Hata;
+
+            gorev = bulunan.Gorev;
+            proje ??= gorev!.Proje ?? gorev.Alan;
+        }
+
         var simdi = saat.GetUtcNow();
-        var kimlik = $"m:{dto.Madde.Id}";
+        var y = YeniYapilacak(
+            gun, baslik!, girdi.Saat, girdi.TahminDk, girdi.TahminKimden, proje, gorevKimligi, await SiradakiSiraAsync(gun, ct), simdi,
+            girdi.Oncelik ?? (gorev is null ? Oncelik.Normal : OncelikYardimcisi.Beyinden(gorev.Oncelik)));
+        db.Yapilacaklar.Add(y);
         if (girdi.Hatirlatici is { } hatirlatici)
         {
             var yaz = new HatirlaticiYazDto
             {
-                Baslik = Kisalt(YapilacakYardimcisi.BaslikTemizle(dto.Madde.Baslik), 200),
+                Baslik = baslik!,
                 Tur = HatirlaticiTuru.Gorev,
                 Gun = gun,
                 // The hour of the form is the reminder's when the reminder has none of its own.
@@ -184,32 +252,140 @@ public class GunIslemleri(
                 Acil = hatirlatici.Acil,
                 Israrli = hatirlatici.Israrli,
                 OnceGun = hatirlatici.OnceGun,
-                MaddeId = dto.Madde.Id,
-                MaddeTarihi = dto.Tarih,
-                GorevKimligi = dto.Madde.Gorev,
+                MaddeId = y.Id.ToString(),
+                MaddeTarihi = gun,
+                GorevKimligi = gorevKimligi,
             };
             var h = new Hatirlatici();
             HatirlaticiIslemleri.Uygula(h, yaz, ayar.VarsayilanSaat, simdi);
             db.Hatirlaticilar.Add(h);
-            await db.SaveChangesAsync(ct);
         }
 
-        var oge = await OgeAlAsync(gun, kimlik, kullaniciId, () => MaddedenOge(dto.Madde, kimlik, gun), ct);
-        return YazmaYaniti.Tamam(oge);
+        await db.SaveChangesAsync(ct);
+        return YazmaYaniti.Tamam(await OgeAsync(y, ct));
+    }
+
+    // Editing a to-do (PUT): the title, the hour, the estimate, the project and the real time are replaced as given.
+    public async Task<YazmaYaniti> DuzenleAsync(string yapilacakId, DuzenleGirdisi girdi, CancellationToken ct)
+    {
+        if (await YapilacakBulAsync(yapilacakId, ct) is not { } y)
+            return YapilacakYok;
+        if (BaslikDenetle(girdi.Baslik, out var baslik) is { } baslikHatasi)
+            return baslikHatasi;
+
+        if (girdi.TahminDk != y.TahminDk)
+        {
+            // The estimate is the person's own once they change it.
+            y.TahminDk = girdi.TahminDk;
+            y.TahminKimden = girdi.TahminDk is null ? null : TahminKimden.Kisi;
+        }
+
+        y.Baslik = baslik!;
+        if (girdi.Oncelik is { } oncelik)
+            y.Oncelik = oncelik;
+        y.Saat = girdi.Saat;
+        y.GercekSureDk = girdi.SureDk;
+        y.Proje = string.IsNullOrWhiteSpace(girdi.Proje) ? null : girdi.Proje.Trim();
+        y.UpdatedAt = saat.GetUtcNow();
+        await db.SaveChangesAsync(ct);
+        return YazmaYaniti.Tamam(await OgeAsync(y, ct));
+    }
+
+    // The order of the day's to-dos in one call (drag to reorder). Every id must be a to-do of `gun`; the ones named take the places 0..n-1 in
+    // the order given and the day's others follow in their old order. Nothing is written when one id is wrong. The answer is the day's to-dos
+    // as the list shows them.
+    public async Task<YazmaYaniti> SiralaAsync(DateOnly gun, SiraGirdisi girdi, Guid? kullaniciId, CancellationToken ct)
+    {
+        var idler = new List<Guid>();
+        foreach (var kimlik in girdi.Kimlikler!)
+        {
+            if (YapilacakKimligi(kimlik) is not { } parca)
+                return YazmaYaniti.Sorun("kimlikler", $"'{kimlik}' m:<yapılacak> biçiminde olmalı.");
+            idler.Add(Guid.Parse(parca.Deger));
+        }
+
+        if (idler.Distinct().Count() != idler.Count)
+            return YazmaYaniti.Sorun("kimlikler", "Bir kimlik iki kez verilemez.");
+
+        var gununkiler = await db.Yapilacaklar.Where(y => y.Gun == gun).OrderBy(y => y.Sira).ThenBy(y => y.CreatedAt).ThenBy(y => y.Id).ToListAsync(ct);
+        var bilinen = gununkiler.ToDictionary(y => y.Id);
+        if (idler.FirstOrDefault(id => !bilinen.ContainsKey(id)) is { } yok && yok != Guid.Empty)
+            return YazmaYaniti.Red(StatusCodes.Status404NotFound, "Bulunamadı", $"Yapılacak o günün listesinde yok ({yok}).");
+
+        var simdi = saat.GetUtcNow();
+        var sira = 0;
+        foreach (var id in idler)
+            Yerlestir(bilinen[id]);
+        foreach (var y in gununkiler.Where(y => !idler.Contains(y.Id)))
+            Yerlestir(y);
+
+        void Yerlestir(Yapilacak y)
+        {
+            if (y.Sira != sira)
+            {
+                y.Sira = sira;
+                y.UpdatedAt = simdi;
+            }
+
+            sira++;
+        }
+
+        await db.SaveChangesAsync(ct);
+        var gorunum = await gunServisi.GetirAsync(gun, kullaniciId, ct);
+        return YazmaYaniti.Tamam(gorunum.Ogeler.Where(o => o.Tur == YapilacakTuru.Plan).ToList());
+    }
+
+    private static GunEndpoints.KimlikParcasi? YapilacakKimligi(string kimlik) => GunEndpoints.YapilacakKimligi(kimlik);
+
+    // Deleting a to-do: its reminders go with it (a reminder is a property of the item it is about, K-0037). The brain task it was tied to is left alone.
+    public async Task<YazmaYaniti> SilAsync(string yapilacakId, CancellationToken ct)
+    {
+        if (await YapilacakBulAsync(yapilacakId, ct) is not { } y)
+            return YapilacakYok;
+
+        var maddeId = y.Id.ToString();
+        db.Hatirlaticilar.RemoveRange(await db.Hatirlaticilar.Where(h => h.MaddeId == maddeId).ToListAsync(ct));
+        db.Yapilacaklar.Remove(y);
+        await db.SaveChangesAsync(ct);
+        return YazmaYaniti.Tamam(new SilindiDto(y.Id.ToString()));
+    }
+
+    // "Bugüne çek": the task becomes a to-do of `gun`, tied to it, titled like the task. When it already has an open to-do on that day, that
+    // one is the answer (tapping twice makes one).
+    public Task<YazmaYaniti> BugunCekAsync(DateOnly gun, BugunCekGirdisi girdi, CancellationToken ct) =>
+        GorevdenYapilacakAsync(girdi.GorevKimligi!.Trim(), gun, girdi.Saat, girdi.TahminDk, girdi.Oncelik, ct);
+
+    private async Task<YazmaYaniti> GorevdenYapilacakAsync(string gorevKimligi, DateOnly gun, TimeOnly? yapilacakSaati, int? tahminDk, Oncelik? oncelik, CancellationToken ct)
+    {
+        var bulunan = await GorevBulAsync(gorevKimligi, ct);
+        if (bulunan.Hata is not null)
+            return bulunan.Hata;
+
+        var mevcut = await db.Yapilacaklar.FirstOrDefaultAsync(y => y.Gun == gun && y.GorevKimligi == gorevKimligi && y.Durum == YapilacakDurumu.Acik, ct);
+        if (mevcut is not null)
+            return YazmaYaniti.Tamam(await OgeAsync(mevcut, ct));
+
+        var gorev = bulunan.Gorev!;
+        var y = YeniYapilacak(
+            gun, Kisalt(gorev.Baslik, EnUzunBaslik), yapilacakSaati, tahminDk, tahminDk is null ? null : TahminKimden.Kisi, gorev.Proje ?? gorev.Alan,
+            gorevKimligi, await SiradakiSiraAsync(gun, ct), saat.GetUtcNow(), oncelik ?? OncelikYardimcisi.Beyinden(gorev.Oncelik));
+        db.Yapilacaklar.Add(y);
+        await db.SaveChangesAsync(ct);
+        return YazmaYaniti.Tamam(await OgeAsync(y, ct));
     }
 
     // The reminder of an item (§2): POST sets it up.
     public async Task<IResult> HatirlaticiKurAsync(DateOnly gun, string kimlik, KimlikParcasi parca, OgeHatirlaticiDto dto, Guid? kullaniciId, CancellationToken ct)
     {
-        var bulunan = await OgeBulAsync(gun, kimlik, kullaniciId, ct);
+        var bulunan = await OgeBulAsync(gun, kimlik, parca, kullaniciId, ct);
         if (bulunan.Hata is not null)
             return bulunan.Hata;
 
-        if (await Hatirlaticilari(gun, parca).AnyAsync(h => h.Durum == HatirlaticiDurumu.Acik, ct))
+        if (await Hatirlaticilari(parca).AnyAsync(h => h.Durum == HatirlaticiDurumu.Acik, ct))
             return Cakisma("Bu öğenin zaten bir hatırlatıcısı var; değiştirmek için PUT, kaldırmak için DELETE kullan.");
 
         var oge = bulunan.Oge!;
-        var plan = parca.Onek == 'm';
+        var yapilacak = parca.Onek == 'm';
         var yaz = new HatirlaticiYazDto
         {
             Baslik = Kisalt(oge.Baslik, 200),
@@ -221,10 +397,10 @@ public class GunIslemleri(
             Acil = dto.Acil,
             Israrli = dto.Israrli,
             OnceGun = dto.OnceGun,
-            // A plan item is named with the day of its plan file; a task by its slug (an item that is linked to a task carries both).
-            MaddeId = plan ? parca.Deger : null,
-            MaddeTarihi = plan ? gun : null,
-            GorevKimligi = plan ? oge.GorevKimligi : parca.Deger,
+            // A to-do is named by its Guid; a task by its slug (a to-do that is tied to a task carries both).
+            MaddeId = yapilacak ? parca.Deger : null,
+            MaddeTarihi = yapilacak ? oge.Tarih : null,
+            GorevKimligi = yapilacak ? oge.GorevKimligi : parca.Deger,
         };
         var simdi = saat.GetUtcNow();
         var h = new Hatirlatici();
@@ -237,7 +413,7 @@ public class GunIslemleri(
     // PUT: the open reminder of the item gets the new rule (its title and its link stay; a snooze is cleared, as when a reminder is edited).
     public async Task<IResult> HatirlaticiDegistirAsync(DateOnly gun, KimlikParcasi parca, OgeHatirlaticiDto dto, CancellationToken ct)
     {
-        var h = await Hatirlaticilari(gun, parca).Where(x => x.Durum == HatirlaticiDurumu.Acik).OrderBy(x => x.SonrakiAn).FirstOrDefaultAsync(ct);
+        var h = await Hatirlaticilari(parca).Where(x => x.Durum == HatirlaticiDurumu.Acik).OrderBy(x => x.SonrakiAn).FirstOrDefaultAsync(ct);
         if (h is null)
             return Results.NotFound();
 
@@ -270,7 +446,7 @@ public class GunIslemleri(
     // DELETE: every reminder tied to the item goes (the closed ones too: they would otherwise come back as "the item's reminder").
     public async Task<IResult> HatirlaticiKaldirAsync(DateOnly gun, KimlikParcasi parca, CancellationToken ct)
     {
-        var liste = await Hatirlaticilari(gun, parca).ToListAsync(ct);
+        var liste = await Hatirlaticilari(parca).ToListAsync(ct);
         if (liste.Count == 0)
             return Results.NotFound();
 
@@ -279,57 +455,120 @@ public class GunIslemleri(
         return Results.NoContent();
     }
 
-    // The reminders tied to an item, as the day view ties them: a plan item by its id and day, a task by its slug.
-    private IQueryable<Hatirlatici> Hatirlaticilari(DateOnly gun, KimlikParcasi parca)
+    // The reminders tied to an item, as the day view ties them: a to-do by its Guid, a task by its slug.
+    private IQueryable<Hatirlatici> Hatirlaticilari(KimlikParcasi parca)
     {
         var deger = parca.Deger;
         return parca.Onek == 'm'
-            ? db.Hatirlaticilar.Where(h => h.Durum != HatirlaticiDurumu.Arsiv && h.MaddeId == deger && h.MaddeTarihi == gun)
+            ? db.Hatirlaticilar.Where(h => h.Durum != HatirlaticiDurumu.Arsiv && h.MaddeId == deger)
             : db.Hatirlaticilar.Where(h => h.Durum != HatirlaticiDurumu.Arsiv && h.GorevKimligi == deger && h.MaddeId == null);
     }
 
-    // A plan item may be written to only when the day lists it: the list leaves out what links to a hidden task or one in a closed folder (E9), and
-    // the brain would tick or carry it (and close the task with it) all the same. 404 when the day does not list it, 503 / 502 when the day cannot be read.
-    private async Task<YazmaYaniti?> MaddeDenetleAsync(DateOnly gun, string kimlik, Guid? kullaniciId, CancellationToken ct)
+    private static readonly YazmaYaniti YapilacakYok = YazmaYaniti.Red(StatusCodes.Status404NotFound, "Bulunamadı", "Yapılacak bulunamadı.");
+
+    // The to-do named by a Guid text; null when the text is not a Guid or no such to-do exists (tracked: the caller changes it).
+    private async Task<Yapilacak?> YapilacakBulAsync(string kimlik, CancellationToken ct) =>
+        Guid.TryParse(kimlik, out var id) ? await db.Yapilacaklar.FirstOrDefaultAsync(y => y.Id == id, ct) : null;
+
+    private async Task<int> SiradakiSiraAsync(DateOnly gun, CancellationToken ct) =>
+        (await db.Yapilacaklar.Where(y => y.Gun == gun).MaxAsync(y => (int?)y.Sira, ct) ?? -1) + 1;
+
+    private async Task GuneTasiAsync(Yapilacak y, DateOnly hedef, DateTimeOffset simdi, CancellationToken ct)
     {
-        // A text that is not the id of an item at all is the write's own 400 (it never reaches the brain); the list is only asked about real ids.
-        if (!BeyinYazma.MaddeKimligiGecerli(kimlik[2..]))
-            return null;
+        y.Gun = hedef;
+        y.Sira = await SiradakiSiraAsync(hedef, ct);
+        y.UpdatedAt = simdi;
+        await db.SaveChangesAsync(ct);
+    }
+
+    internal static Yapilacak YeniYapilacak(
+        DateOnly gun, string baslik, TimeOnly? yapilacakSaati, int? tahminDk, TahminKimden? tahminKimden, string? proje, string? gorevKimligi, int sira,
+        DateTimeOffset simdi, Oncelik oncelik = Oncelik.Normal) => new()
+    {
+        Oncelik = oncelik,
+        Baslik = baslik,
+        Gun = gun,
+        Saat = yapilacakSaati,
+        TahminDk = tahminDk,
+        TahminKimden = tahminDk is null ? null : tahminKimden ?? TahminKimden.Kisi,
+        Proje = proje,
+        GorevKimligi = gorevKimligi,
+        Sira = sira,
+        CreatedAt = simdi,
+        UpdatedAt = simdi,
+    };
+
+    // The title is a line: no control characters, no line breaks.
+    private static YazmaYaniti? BaslikDenetle(string? girdi, out string? baslik)
+    {
+        baslik = girdi?.Trim();
+        if (string.IsNullOrEmpty(baslik))
+            return YazmaYaniti.Sorun("baslik", "Başlık zorunlu.");
+        if (baslik.Length > EnUzunBaslik)
+            return YazmaYaniti.Sorun("baslik", $"Başlık en çok {EnUzunBaslik} karakter olabilir.");
+        return baslik.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029')
+            ? YazmaYaniti.Sorun("baslik", "Başlıkta denetim karakteri ya da satır sonu olamaz.")
+            : null;
+    }
+
+    private static YazmaYaniti? HedefGunDenetle(DateOnly hedef) =>
+        hedef.Year is >= 2000 and <= 2100 ? null : YazmaYaniti.Sorun("gun", "Gün makul bir aralıkta olmalı.");
+
+    // The task, if the API may show it (open, not hidden, not in a closed folder): 404 otherwise, 503 / 502 / 504 when the brain cannot be read.
+    private async Task<(YazmaYaniti? Hata, AcikGorevDto? Gorev)> GorevBulAsync(string gorevKimligi, CancellationToken ct)
+    {
+        var liste = await BeyinOkuma.AcikGorevlerAl(beyin, log, ct);
+        if (!liste.Basarili)
+            return (YazmaYaniti.Red(liste.Durum, liste.Baslik ?? "Beyin okunamadı", liste.Ayrinti ?? "Görevler beyinden okunamadı."), null);
+
+        return liste.Veri!.FirstOrDefault(g => g.Kimlik == gorevKimligi) is { } gorev
+            ? (null, gorev)
+            : (YazmaYaniti.Red(StatusCodes.Status404NotFound, "Bulunamadı", "İstenen görev bulunamadı."), null);
+    }
+
+    // The item of a task or a reminder as the day shows it, or the answer to give when it cannot be found. A to-do is found by its id.
+    private async Task<(YapilacakDto? Oge, IResult? Hata)> OgeBulAsync(DateOnly gun, string kimlik, KimlikParcasi parca, Guid? kullaniciId, CancellationToken ct)
+    {
+        if (parca.Onek == 'm')
+        {
+            return await YapilacakBulAsync(parca.Deger, ct) is { } y
+                ? (await OgeAsync(y, ct), null)
+                : (null, Results.Problem(title: "Bulunamadı", detail: "Yapılacak bulunamadı.", statusCode: StatusCodes.Status404NotFound));
+        }
 
         var gorunum = await gunServisi.GetirAsync(gun, kullaniciId, ct);
+        if (gorunum.Ogeler.FirstOrDefault(o => o.Kimlik == kimlik) is { } oge)
+            return (oge, null);
+
         return gorunum.Kaynaklar.Plan switch
         {
-            "yok" => YazmaYaniti.Red(StatusCodes.Status503ServiceUnavailable, "Beyin bağlı değil", "Bu makinede beyin ayarlı değil ya da komutu bulunamadı."),
-            "okunamadi" => YazmaYaniti.Red(StatusCodes.Status502BadGateway, "Beyin cevabı anlaşılamadı", "Günün planı okunamadı, biraz sonra tekrar dene."),
-            _ => gorunum.Ogeler.Any(o => o.Kimlik == kimlik) ? null : YazmaYaniti.Red(StatusCodes.Status404NotFound, "Bulunamadı", "Madde o günün listesinde yok."),
+            "yok" => (null, Results.Problem(title: "Beyin bağlı değil", detail: "Bu makinede beyin ayarlı değil ya da komutu bulunamadı.", statusCode: StatusCodes.Status503ServiceUnavailable)),
+            "okunamadi" => (null, Results.Problem(title: "Beyin cevabı anlaşılamadı", detail: "Görevler okunamadı, biraz sonra tekrar dene.", statusCode: StatusCodes.Status502BadGateway)),
+            _ => (null, Results.Problem(title: "Bulunamadı", detail: "Öğe o günün listesinde yok.", statusCode: StatusCodes.Status404NotFound)),
         };
     }
 
-    // The item as the day shows it, or the answer to give when it cannot be found: 503 without a brain, 502 when it cannot be read, 404.
-    private async Task<(YapilacakDto? Oge, IResult? Hata)> OgeBulAsync(DateOnly gun, string kimlik, Guid? kullaniciId, CancellationToken ct)
+    // The row of a to-do with the reminder that is tied to it (an open one first), as the day shows it.
+    private async Task<YapilacakDto> OgeAsync(Yapilacak y, CancellationToken ct)
     {
-        var gorunum = await gunServisi.GetirAsync(gun, kullaniciId, ct);
-        if (gorunum.Kaynaklar.Plan == "yok")
-            return (null, Results.Problem(title: "Beyin bağlı değil", detail: "Bu makinede beyin ayarlı değil ya da komutu bulunamadı.", statusCode: StatusCodes.Status503ServiceUnavailable));
-        if (gorunum.Kaynaklar.Plan == "okunamadi")
-            return (null, Results.Problem(title: "Beyin cevabı anlaşılamadı", detail: "Günün planı okunamadı, biraz sonra tekrar dene.", statusCode: StatusCodes.Status502BadGateway));
-
-        return gorunum.Ogeler.FirstOrDefault(o => o.Kimlik == kimlik) is { } oge
-            ? (oge, null)
-            : (null, Results.Problem(title: "Bulunamadı", detail: "Öğe o günün listesinde yok.", statusCode: StatusCodes.Status404NotFound));
+        var oge = YapilacakYardimcisi.Oge(y);
+        var maddeId = y.Id.ToString();
+        var gorev = y.GorevKimligi;
+        var h = await db.Hatirlaticilar.AsNoTracking()
+            .Where(x => x.Durum != HatirlaticiDurumu.Arsiv && (x.MaddeId == maddeId || (gorev != null && x.GorevKimligi == gorev)))
+            .OrderBy(x => x.MaddeId == maddeId ? 0 : 1).ThenBy(x => x.Durum == HatirlaticiDurumu.Acik ? 0 : 1).ThenBy(x => x.SonrakiAn)
+            .FirstOrDefaultAsync(ct);
+        return h is null ? oge : oge with { Saat = oge.Saat ?? YapilacakYardimcisi.HatirlaticiSaati(h), Hatirlatici = YapilacakYardimcisi.Ozet(h) };
     }
 
     // The item as the day shows it after the write; `yedek` builds it from what the write answered when the day cannot be read or no longer lists it.
-    private async Task<YapilacakDto> OgeAlAsync(
-        DateOnly gun, string kimlik, Guid? kullaniciId, Func<YapilacakDto?> yedek, CancellationToken ct, Func<YapilacakDto, bool>? esle = null)
+    private async Task<YapilacakDto> OgeAlAsync(DateOnly gun, string kimlik, Guid? kullaniciId, Func<YapilacakDto?> yedek, CancellationToken ct)
     {
         try
         {
             var gorunum = await gunServisi.GetirAsync(gun, kullaniciId, ct);
             if (gorunum.Ogeler.FirstOrDefault(o => o.Kimlik == kimlik) is { } oge)
                 return oge;
-            if (esle is not null && gorunum.Ogeler.LastOrDefault(esle) is { } eslesen)
-                return eslesen;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -338,15 +577,6 @@ public class GunIslemleri(
         }
 
         return yedek()!;
-    }
-
-    private static YapilacakDto MaddedenOge(YazilanMaddeDto m, string kimlik, DateOnly tarih)
-    {
-        var (baslik, bolunmus) = YapilacakYardimcisi.BaslikAyir(m.Baslik);
-        return new YapilacakDto(
-            kimlik, YapilacakTuru.Plan, baslik, null, null, false, m.TahminDk, m.SureDk is > 0 ? m.SureDk : null,
-            BeyinGorunum.Yapildi(m.Durum) ? YapilacakDurumu.Yapildi : YapilacakDurumu.Acik, m.Proje, m.Bolum, null, bolunmus, null,
-            m.Id, m.Gorev, null, null, null, tarih);
     }
 
     private static YapilacakDto GorevOgesi(string kimlik, string slug, DateOnly tarih) => new(

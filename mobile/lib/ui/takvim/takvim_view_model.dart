@@ -91,6 +91,26 @@ class TakvimViewModel extends ChangeNotifier {
     }
   }
 
+  /// Google's link is cut and has to be made again (the day's `kaynaklar.google`): Takvim says so and offers "Yeniden bağlan".
+  bool get googleYenidenBaglan => gun.gun?.kaynaklar.google == 'yenidenBaglan';
+
+  /// The consent screen's address of Google, or a sentence for the person when it cannot be had.
+  Future<({Uri? adres, String? hata})> googleAdresiAl() async {
+    try {
+      return (adres: await _repo.googleBaglanAdresi(), hata: null);
+    } on DioException catch (e) {
+      return (
+        adres: null,
+        hata: switch (e.response?.statusCode) {
+          403 => 'Bağlantıyı yalnız Sahip hesabı yenileyebilir.',
+          503 => 'Google Takvim bu sunucuda ayarlanmamış.',
+          null => 'Bağlantı yok; internete bağlanınca tekrar dene.',
+          _ => 'Google bağlantısı başlatılamadı.',
+        },
+      );
+    }
+  }
+
   /// A write elsewhere moved something: the dots are read again, quietly.
   void _araligiTazele() => unawaited(_araligiYukle());
 

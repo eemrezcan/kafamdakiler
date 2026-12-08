@@ -7,16 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Yapilacaklar;
 
-// The calendar's range view (K-0024, §3): a count per day for the month grid, and what is coming. Reminders and events come from the
-// database, tasks from one `gorev liste`, and the plan only for the days around today (a day file is read per day, so further out it is 0).
+// The calendar's range view (K-0024, §3): a count per day for the month grid, and what is coming. To-dos, reminders and events come from
+// the database (K-0040/m05), tasks from one `gorev liste`.
 public class TakvimAraligiServisi(
     AppDbContext db, BeyinIstemcisi beyin, GunAyari gunAyari, HatirlaticiAyari hatirlaticiAyari, TimeProvider saat, ILogger<TakvimAraligiServisi> log)
 {
     public const int EnCokGun = 42;
-
-    // The plan is read for yesterday .. a week from today.
-    public const int PlanGeriGun = 1;
-    public const int PlanIleriGun = 7;
 
     public const int YaklasanGun = 30;
     public const int YaklasanEnCok = 20;
@@ -53,25 +49,18 @@ public class TakvimAraligiServisi(
             .Where(e => (e.TumGun && e.BaslangicGunu <= sonGun && e.BitisGunu > ilkGun) || (!e.TumGun && e.Baslangic >= ilkBas && e.Baslangic < sonSon))
             .ToListAsync(ct);
 
+        // The to-dos of the app in the range (every day of it, not only the days around today), and the ones coming after it.
+        var yapilacaklar = await db.Yapilacaklar.AsNoTracking().Where(y => y.Gun >= ilkGun && y.Gun <= sonGun).ToListAsync(ct);
+
         // Tasks with a due date, all from one call. A brain that is not set up or cannot be read leaves the task counts at 0.
         var gorevler = new List<AcikGorevDto>();
-        var planlar = new Dictionary<DateOnly, BeyinGunDto>();
         if (beyin.Bagli)
         {
-            // The plan items that name a hidden task, or one in a closed folder, are not counted (E9). The task list below is filtered by its own read.
-            var izinliGorevler = await BeyinOkuma.IzinliGorevlerAl(beyin, log, ct);
             var liste = await BeyinOkuma.AcikGorevlerAl(beyin, log, ct);
             if (liste.Basarili)
                 gorevler = liste.Veri!.Where(g => g.Bitis is not null).ToList();
             else
                 log.LogWarning("The calendar could not read the tasks ({Durum})", liste.Durum);
-
-            foreach (var gun in gunler.Where(g => g >= bugun.AddDays(-PlanGeriGun) && g <= bugun.AddDays(PlanIleriGun)))
-            {
-                var yanit = await BeyinOkuma.GunAl($"{gun:yyyy-MM-dd}", beyin, log, ct, gunAyari, Kapasite(gun), izinliGorevler);
-                if (yanit.Basarili)
-                    planlar[gun] = yanit.Veri!;
-            }
         }
 
         var sonuc = new List<TakvimGunuDto>(gunler.Count);
@@ -81,15 +70,9 @@ public class TakvimAraligiServisi(
             var etkinlikDk = etkinlikGunu.Where(e => !e.TumGun).Sum(e => Math.Max(0, (int)Math.Round((e.Bitis - e.Baslangic).TotalMinutes)));
             var hatirlaticiSayisi = bagsizlar.Count(h => YapilacakYardimcisi.Anlar(h, gun, hatirlaticiAyari.VarsayilanSaat, yapilanlar).Count > 0);
 
-            var planSayisi = 0;
-            var planAcikDk = 0;
-            if (planlar.TryGetValue(gun, out var plan))
-            {
-                // A task due that day shows in the plan as a made-up item `g:<task>`: it is counted with the tasks, not twice.
-                var maddeler = plan.Bolumler.SelectMany(b => b.Maddeler).ToList();
-                planSayisi = maddeler.Count(m => !m.Id.StartsWith("g:", StringComparison.Ordinal));
-                planAcikDk = maddeler.Where(m => m.Durum == "acik").Sum(m => m.TahminDk ?? 0);
-            }
+            var gununYapilacaklari = yapilacaklar.Where(y => y.Gun == gun).ToList();
+            var planSayisi = gununYapilacaklari.Count;
+            var planAcikDk = gununYapilacaklari.Where(y => y.Durum == YapilacakDurumu.Acik).Sum(y => y.TahminDk ?? 0);
 
             sonuc.Add(new TakvimGunuDto(
                 gun, new TakvimSayilariDto(planSayisi, gorevler.Count(g => g.Bitis == gun), hatirlaticiSayisi, etkinlikGunu.Count),
@@ -99,7 +82,7 @@ public class TakvimAraligiServisi(
         return new TakvimAraligiDto(sonuc, await YaklasanAsync(bugun, yaklasanSonu, hatirlaticilar, gorevler, ct));
     }
 
-    // What is coming in the next 30 days (after today): reminders, tasks with a due date and all-day events, soonest first, at most 20.
+    // What is coming in the next 30 days (after today): open to-dos, reminders, tasks with a due date and all-day events, soonest first, at most 20.
     private async Task<List<YapilacakDto>> YaklasanAsync(
         DateOnly bugun, DateOnly son, List<Hatirlatici> hatirlaticilar, List<AcikGorevDto> gorevler, CancellationToken ct)
     {
@@ -113,13 +96,21 @@ public class TakvimAraligiServisi(
             .Where(h => h.Durum == HatirlaticiDurumu.Acik && h.GorevKimligi is not null && gorevKimlikleri.Contains(h.GorevKimligi))
             .GroupBy(h => h.GorevKimligi!).ToDictionary(g => g.Key, g => g.OrderBy(h => h.EtkinAn).First());
 
-        foreach (var g in gorevler.Where(g => g.Bitis > bugun && g.Bitis <= son))
+        // The open to-dos of the days after today. A task that one of them is tied to is not listed again as a task.
+        var gelecek = await db.Yapilacaklar.AsNoTracking()
+            .Where(y => y.Durum == YapilacakDurumu.Acik && y.Gun > bugun && y.Gun <= son).OrderBy(y => y.Gun).ThenBy(y => y.Sira).ToListAsync(ct);
+        var ustlenilen = gelecek.Where(y => y.GorevKimligi is not null).Select(y => y.GorevKimligi!).ToHashSet(StringComparer.Ordinal);
+        foreach (var y in gelecek)
+            satirlar.Add((y.Gun, y.Saat is { } ysaat ? $"{ysaat:HH:mm}" : "", YapilacakYardimcisi.Oge(y)));
+
+        foreach (var g in gorevler.Where(g => g.Bitis > bugun && g.Bitis <= son && !ustlenilen.Contains(g.Kimlik)))
         {
             hatirlaticiBagi.TryGetValue(g.Kimlik, out var bagli);
-            var (baslik, bolunmus) = YapilacakYardimcisi.BaslikAyir(g.Baslik);
-            satirlar.Add((g.Bitis!.Value, bagli is null ? "" : YapilacakYardimcisi.HatirlaticiSaati(bagli) ?? "", new YapilacakDto(
-                $"g:{g.Kimlik}", YapilacakTuru.Gorev, baslik, bagli is null ? null : YapilacakYardimcisi.HatirlaticiSaati(bagli), null, false, null, null,
-                YapilacakDurumu.Acik, g.Proje, null, null, bolunmus, bagli is null ? null : YapilacakYardimcisi.Ozet(bagli), null, g.Kimlik, null, null, null, g.Bitis.Value)));
+            satirlar.Add((g.Bitis!.Value, bagli is null ? "" : YapilacakYardimcisi.HatirlaticiSaati(bagli) ?? "", YapilacakYardimcisi.GorevOgesi(g, null) with
+            {
+                Saat = bagli is null ? null : YapilacakYardimcisi.HatirlaticiSaati(bagli),
+                Hatirlatici = bagli is null ? null : YapilacakYardimcisi.Ozet(bagli),
+            }));
         }
 
         // Open reminders: the next moment of each from tomorrow on (a repeating one shows its next turn, the rest of its turns are the grid's).

@@ -75,6 +75,28 @@ public static class GunMetinleri
     public static string? SaatAraligi(YapilacakDto oge) =>
         oge.TumGun ? "Tüm gün" : oge.Saat is null ? null : oge.BitisSaati is null ? oge.Saat : $"{oge.Saat}–{oge.BitisSaati}";
 
+    // The one word the weight of the day gets: "Sığıyor", "X fazla" (over the day's capacity) or "Az iş var" (under two fifths of it).
+    // `Sinif` is the modifier of the bar: is-asim, is-az or is-sigiyor.
+    public static (string Etiket, string Sinif) YukDurumu(GunYukuDto yuk)
+    {
+        var toplam = yuk.AcikTahminDk + yuk.EtkinlikDk;
+        if (yuk.AsimDk > 0)
+            return ($"{Kafamdakiler.Beyin.BeyinGorunum.Dakika(yuk.AsimDk)} fazla", "is-asim");
+
+        return toplam * 5 < yuk.KapasiteDk * 2 ? ("Az iş var", "is-az") : ("Sığıyor", "is-sigiyor");
+    }
+
+    // The bar's fill, 0 to 100.
+    public static int Doluluk(GunYukuDto yuk) =>
+        Math.Min(100, (int)Math.Round(100.0 * (yuk.AcikTahminDk + yuk.EtkinlikDk) / Math.Max(1, yuk.KapasiteDk)));
+
+    // What "Bir kısmını devret" offers: the open to-dos and tasks without an hour, the least important and the longest first.
+    public static List<YapilacakDto> DevretAdaylari(IEnumerable<YapilacakDto> ogeler) =>
+        ogeler.Where(o => o is { Durum: YapilacakDurumu.Acik, Tur: YapilacakTuru.Plan or YapilacakTuru.Gorev } && o.Saat is null)
+            .OrderByDescending(o => OncelikYardimcisi.Sira(o.Oncelik)).ThenByDescending(o => o.TahminDk ?? 0).ToList();
+
+    public static string OncelikAdi(string? oncelik) => oncelik switch { "yuksek" => "Yüksek", "dusuk" => "Düşük", _ => "Normal" };
+
     // "d MMMM ddd" (3 Kasım Salı) for the day navigation and the calendar's headings.
     public static string GunEtiketi(DateOnly gun) => gun.ToString("d MMMM ddd", Tr);
 
@@ -91,4 +113,14 @@ public record GunSatiriModeli(YapilacakDto Oge, DateOnly Gun, string Donus, bool
 public record HatirlaticiAlanlari(HatirlaticiOzetDto? Ozet);
 
 // The new-item form partial's model: the day it adds to and where it goes back to.
-public record YeniOgeModeli(DateOnly Gun, string Donus);
+// `Gorevler` are the brain's open tasks it may tie the to-do to; `Kimlik` keeps the field ids of two forms on one page apart.
+public record YeniOgeModeli(DateOnly Gun, string Donus, IReadOnlyList<Kafamdakiler.Beyin.AcikGorevDto>? Gorevler = null, string Kimlik = "yeni");
+
+// The day's weight card: the view of the day, the day it is shown for and whether it is today's page.
+public record GunOzetiModeli(GunGorunumuDto Gorunum, DateOnly Gun, bool BugunSayfasi, string Donus, string? SonrakiGunAdresi);
+
+// The list of the day: the view, the day, where the forms come back to, whether it may be written, and the project titles.
+public record GunListesiModeli(GunGorunumuDto Gorunum, DateOnly Gun, string Donus, bool Yazilabilir, IReadOnlyDictionary<string, string> ProjeAdlari);
+
+// The hour-by-hour view's model: the day's rows, whether they may be moved, and where its calls go.
+public record SaatSaatModeli(GunGorunumuDto Gorunum, DateOnly Gun, string Donus, bool Yazilabilir, string SayfaAdresi);

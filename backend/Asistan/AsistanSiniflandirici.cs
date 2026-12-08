@@ -4,11 +4,14 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Claude;
+using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Gelen;
 using Kafamdakiler.Isler;
 using Kafamdakiler.Ses;
 using Kafamdakiler.Takvim;
+using Kafamdakiler.Yapilacaklar;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Asistan;
 
@@ -50,7 +53,7 @@ public record SiniflandirmaSonucu(
 // the voice module's own rules (IsCikarServisi.Cevir: the kind, past dates, the 730-day limit, the project that must exist, the kind's
 // shape), plus the same kind of rules for the two new kinds. No photo ever goes in: only text.
 public partial class AsistanSiniflandirici(
-    ClaudeIstemcisi claude, BeyinIstemcisi beyin, IsCikarServisi isCikar, TimeProvider saat, ILogger<AsistanSiniflandirici> gunluk)
+    ClaudeIstemcisi claude, BeyinIstemcisi beyin, IsCikarServisi isCikar, AppDbContext db, TimeProvider saat, ILogger<AsistanSiniflandirici> gunluk)
 {
     public const string Not = "not";
     public const string Is = "is";
@@ -266,12 +269,8 @@ public partial class AsistanSiniflandirici(
             else if (!yanit.BagliDegil)
                 gunluk.LogWarning("The open tasks could not be read for the assistant ({Durum}); it works without them", yanit.Durum);
 
-            if (acik is not null)
-            {
-                var izinli = await BeyinOkuma.IzinliGorevlerAl(beyin, gunluk, ct);
-                bugunku = await GunSatirlariAl(bugun, izinli, ct);
-                dunku = await GunSatirlariAl(bugun.AddDays(-1), izinli, ct);
-            }
+            bugunku = await GunSatirlariAl(bugun, ct);
+            dunku = await GunSatirlariAl(bugun.AddDays(-1), ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -281,17 +280,10 @@ public partial class AsistanSiniflandirici(
         return new PlanBaglami(gorevler, bugunku, dunku, acik);
     }
 
-    private async Task<List<PlanSatiri>> GunSatirlariAl(DateOnly gun, IReadOnlySet<string> izinli, CancellationToken ct)
-    {
-        var yanit = await BeyinOkuma.GunAl($"{gun:yyyy-MM-dd}", beyin, gunluk, ct, izinliGorevler: izinli);
-        if (!yanit.Basarili)
-        {
-            gunluk.LogWarning("The plan of {Gun} could not be read for the assistant ({Durum}); it works without it", gun, yanit.Durum);
-            return [];
-        }
-
-        return yanit.Veri!.Bolumler.SelectMany(b => b.Maddeler).Select(m => new PlanSatiri(m.Baslik, m.Durum, m.Gorev)).ToList();
-    }
+    // One day's to-dos as lines of the context (the app's own rows): the title, "acik" or "yapildi", the task it is tied to.
+    private async Task<List<PlanSatiri>> GunSatirlariAl(DateOnly gun, CancellationToken ct) =>
+        (await db.Yapilacaklar.AsNoTracking().Where(y => y.Gun == gun).OrderBy(y => y.Sira).ThenBy(y => y.CreatedAt).ToListAsync(ct))
+        .Select(y => new PlanSatiri(y.Baslik, y.Durum == YapilacakDurumu.Yapildi ? "yapildi" : "acik", y.GorevKimligi)).ToList();
 
     // Claude's question after cleaning: one line, 1 to 3 short distinct options. Anything else is no question.
     public static AsistanSorusuOnerisi? SoruTemizle(AsistanSorusuOnerisi? soru)
@@ -382,7 +374,7 @@ public partial class AsistanSiniflandirici(
 
         return "Açık görevler (plan-ekle'nin gorev alanı yalnız bu kimliklerden biri olabilir):\n" + gorevler +
                "Bugünün planı (bunlar zaten planda):\n" + Plan(b.Bugun) +
-               "Dünün planı (tamam olanlar yapıldı; açık kalanlar bugüne devredilmiş olabilir):\n" + Plan(b.Dun) + "\n";
+               "Dünün planı (yapildi olanlar yapıldı; açık kalanlar bugüne devredilmiş olabilir):\n" + Plan(b.Dun) + "\n";
     }
 
     // The answer shape: the voice call's schema with the two new kinds, the card's `tip`, and (when it may ask) one optional `soru`.

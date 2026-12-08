@@ -555,6 +555,12 @@ class ApiService {
     return GoogleDurum.fromJson(yanit.data!);
   }
 
+  /// `POST /api/google/baglan` (Sahip): the address of Google's consent screen, to open in the browser. 503 when Google is not set up.
+  Future<String> googleBaglanAdresi() async {
+    final yanit = await _dio.post<Map<String, dynamic>>('/api/google/baglan');
+    return yanit.data!['adres'] as String;
+  }
+
   /// A sync round now. 503 when the Google settings are missing, 409 when Google refuses the access.
   Future<GoogleEsitlemeOzeti> googleEsitle() async {
     final yanit = await _dio.post<Map<String, dynamic>>('/api/google/esitle');
@@ -570,10 +576,11 @@ class ApiService {
   }
 
   /// `POST /api/gun/{tarih}/yaptim`: the one "done" for any kind of row. [anahtar] is the `Idempotency-Key`.
-  Future<YaptimYaniti> gunYaptim(String tarih, String kimlik, {bool geri = false, required String anahtar}) async {
+  /// [sureDk] is the real time of a to-do ticked now.
+  Future<YaptimYaniti> gunYaptim(String tarih, String kimlik, {bool geri = false, int? sureDk, required String anahtar}) async {
     final yanit = await _dio.post<Map<String, dynamic>>(
       '/api/gun/$tarih/yaptim',
-      data: {'kimlik': kimlik, 'geri': geri},
+      data: {'kimlik': kimlik, 'geri': geri, 'sureDk': ?sureDk},
       options: Options(headers: {'Idempotency-Key': anahtar}),
     );
     return YaptimYaniti.fromJson(yanit.data!);
@@ -582,6 +589,33 @@ class ApiService {
   /// `POST /api/gun/{tarih}/dunden/{maddeId}/birak`: yesterday's open item is let go (nothing is written to the brain).
   Future<void> dundenBirak(String tarih, String maddeId) =>
       _dio.post<void>('/api/gun/$tarih/dunden/${Uri.encodeComponent(maddeId)}/birak');
+
+  /// `POST /api/gun/{tarih}/dunden/{maddeId}/al`: yesterday's open to-do moves to [tarih] (today).
+  Future<void> gunDundenAl(String tarih, String maddeId) =>
+      _dio.post<void>('/api/gun/$tarih/dunden/${Uri.encodeComponent(maddeId)}/al');
+
+  /// `PUT /api/gun/{tarih}/ogeler/{kimlik}`: the to-do's own fields are replaced as given.
+  Future<Yapilacak> gunOgeDuzenle(String tarih, String kimlik, OgeDuzenle duzenle) async {
+    final yanit = await _dio.put<Map<String, dynamic>>('/api/gun/$tarih/ogeler/${Uri.encodeComponent(kimlik)}', data: duzenle.toJson());
+    return Yapilacak.fromJson((yanit.data!['oge'] ?? yanit.data!) as Map<String, dynamic>);
+  }
+
+  /// `DELETE /api/gun/{tarih}/ogeler/{kimlik}`: the to-do and the reminders tied to it go.
+  Future<void> gunOgeSil(String tarih, String kimlik) =>
+      _dio.delete<void>('/api/gun/$tarih/ogeler/${Uri.encodeComponent(kimlik)}');
+
+  /// `POST /api/gun/{tarih}/bugune-cek`: a task of the brain becomes a to-do of [tarih], tied to the task.
+  Future<Yapilacak> gunBugunCek(String tarih, BugunCekYaz yaz, {required String anahtar}) async {
+    final yanit = await _dio.post<Map<String, dynamic>>(
+      '/api/gun/$tarih/bugune-cek',
+      data: yaz.govde(),
+      options: Options(headers: {'Idempotency-Key': anahtar}),
+    );
+    return Yapilacak.fromJson((yanit.data!['oge'] ?? yanit.data!) as Map<String, dynamic>);
+  }
+
+  /// `PUT /api/gun/{tarih}/sira`: the day's to-dos without an hour, first to last (`m:<guid>`).
+  Future<void> gunSira(String tarih, List<String> kimlikler) => _dio.put<void>('/api/gun/$tarih/sira', data: {'kimlikler': kimlikler});
 
   /// `POST /api/gun/{tarih}/ogeler`: a new "yapılacak", with a reminder when the body carries one.
   Future<Yapilacak> gunOgeEkle(String tarih, YeniOgeYaz yaz, {required String anahtar}) async {
@@ -628,10 +662,10 @@ class ApiService {
   }
 
   /// `POST /api/gun/{tarih}/devret` (sözleşme E2): the row [kimlik] goes to the next day. Answers the row of the new day.
-  Future<Yapilacak> gunDevret(String tarih, String kimlik, {required String anahtar}) async {
+  Future<Yapilacak> gunDevret(String tarih, String kimlik, {DateTime? gun, required String anahtar}) async {
     final yanit = await _dio.post<Map<String, dynamic>>(
       '/api/gun/$tarih/devret',
-      data: {'kimlik': kimlik},
+      data: {'kimlik': kimlik, 'gun': ?(gun == null ? null : tarihMetni(gun))},
       options: Options(headers: {'Idempotency-Key': anahtar}),
     );
     return Yapilacak.fromJson((yanit.data!['oge'] ?? yanit.data!) as Map<String, dynamic>);

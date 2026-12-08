@@ -71,11 +71,8 @@ public sealed class JsonCevabi(int durum, string json, bool tekrar = false) : IR
 public static partial class BeyinYazma
 {
     public const int EnUzunMetin = 300;
-    public const int EnUzunBolum = 60;
-    public const int EnUzunNot = 500;
     public const int EnUzunBaslik = 200;
     public const int EnUzunAyrinti = 300;
-    public const int EnCokBolmeGunu = 14;
 
     internal static readonly JsonSerializerOptions JsonSecenekleri = new(JsonSerializerDefaults.Web)
     {
@@ -90,7 +87,6 @@ public static partial class BeyinYazma
         ["yasak-yol"] = StatusCodes.Status400BadRequest,
         ["bulunamadi"] = StatusCodes.Status404NotFound,
         ["gizli"] = StatusCodes.Status404NotFound,
-        ["gun-kapali"] = StatusCodes.Status409Conflict,
     };
 
     // `hata` is not a bare success: it carries the brain's own message, which may hold paths, so it goes to the log only.
@@ -114,7 +110,6 @@ public static partial class BeyinYazma
         {
             StatusCodes.Status400BadRequest => YazmaYaniti.Red(durum, "Geçersiz istek", "Beyin isteği kabul etmedi. Hiçbir şey yazılmadı."),
             StatusCodes.Status404NotFound => YazmaYaniti.Red(durum, "Bulunamadı", "Madde ya da görev bulunamadı. Hiçbir şey yazılmadı."),
-            StatusCodes.Status409Conflict when kod == "gun-kapali" => YazmaYaniti.Red(durum, "Gün kapandı", "Kapanmış güne yazılmaz."),
             StatusCodes.Status409Conflict => YazmaYaniti.Red(durum, "İşlem uygulanamadı", "Beyin işlemi uygulamadı: madde ya da görev bu işleme uygun değil. Hiçbir şey yazılmadı."),
             _ => YazmaYaniti.Red(durum, "Beyin cevabı anlaşılamadı", "Beyin hata verdi ya da beklenmeyen bir cevap döndü. Hiçbir şey yazılmadı."),
         };
@@ -145,78 +140,6 @@ public static partial class BeyinYazma
             log.LogWarning("Brain write answered in an unexpected shape: {Mesaj}", e.Message);
             return YazmaYaniti.Belirsiz("Beyin yazdı ama cevabı anlaşılamadı. Günün planına bak.");
         }
-    }
-
-    // Plan items
-
-    public static async Task<YazmaYaniti> MaddeEkle(string tarih, MaddeEkleGirdi girdi, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
-    {
-        if (TarihDenetle(tarih, out var gun) is { } tarihHatasi) return tarihHatasi;
-        if (MetinDenetle(girdi.Metin, "metin", EnUzunMetin, out var metin) is { } metinHatasi) return metinHatasi;
-        if (Istege(girdi.Bolum, "bolum", EnUzunBolum, out var bolum) is { } bolumHatasi) return bolumHatasi;
-        if (bolum is not null && bolum.Equals("Kapanış", StringComparison.OrdinalIgnoreCase))
-            return YazmaYaniti.Sorun("bolum", "Kapanış bölümüne madde eklenmez.");
-
-        string? gorev = null;
-        if (!string.IsNullOrWhiteSpace(girdi.Gorev))
-        {
-            gorev = girdi.Gorev.Trim();
-            if (!GorevKimligiGecerli(gorev))
-                return YazmaYaniti.Sorun("gorev", "Görev kimliği küçük harf, rakam ve tire olmalı.");
-            // A hidden task, or one in a closed folder, must look like one that does not exist.
-            var bulunan = await GorevBulAsync(gorev, beyin, log, ct);
-            if (bulunan.Hata is not null) return bulunan.Hata;
-        }
-
-        return await MaddeYazAsync(gun, metin!, bolum, gorev, beyin, log, ct);
-    }
-
-    internal static Task<YazmaYaniti> MaddeYazAsync(DateOnly gun, string metin, string? bolum, string? gorev, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
-    {
-        var komut = new List<string> { "gun", "ekle", $"--tarih={gun:yyyy-MM-dd}" };
-        if (bolum is not null) komut.Add($"--bolum={bolum}");
-        if (gorev is not null) komut.Add($"--gorev={gorev}");
-
-        return YazAsync(beyin, log, komut, [metin], r => new MaddeEklendiDto(
-            BeyinOkuma.Tarih(r, "tarih") ?? throw new InvalidDataException("tarih yok"),
-            Madde(Nesne(r, "madde")),
-            r.TryGetProperty("tahmin_onerisi", out var t) && t.ValueKind == JsonValueKind.Object ? BeyinOkuma.Sayi(t, "oneri_dk") : null), ct);
-    }
-
-    public static Task<YazmaYaniti> MaddeIsaretle(string tarih, MaddeIsaretleGirdi girdi, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
-    {
-        if (TarihDenetle(tarih, out var gun) is { } tarihHatasi) return Task.FromResult(tarihHatasi);
-        if (MaddeDenetle(girdi.Madde, out var madde) is { } maddeHatasi) return Task.FromResult(maddeHatasi);
-
-        var komut = new List<string> { "gun", "isaretle", $"--tarih={gun:yyyy-MM-dd}" };
-        if (girdi.Geri) komut.Add("--geri");
-
-        return YazAsync(beyin, log, komut, [madde!], r => new MaddeIsaretlendiDto(
-            BeyinOkuma.Tarih(r, "tarih") ?? throw new InvalidDataException("tarih yok"),
-            Madde(Nesne(r, "madde")),
-            r.TryGetProperty("gorev_kapandi", out var k) && k.ValueKind == JsonValueKind.True), ct);
-    }
-
-    public static Task<YazmaYaniti> MaddeDevret(string tarih, MaddeDevretGirdi girdi, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
-    {
-        if (TarihDenetle(tarih, out var gun) is { } tarihHatasi) return Task.FromResult(tarihHatasi);
-        if (MaddeDenetle(girdi.Madde, out var madde) is { } maddeHatasi) return Task.FromResult(maddeHatasi);
-
-        return YazAsync(beyin, log, ["gun", "devret", $"--tarih={gun:yyyy-MM-dd}"], [madde!], r => new MaddeDevredildiDto(
-            BeyinOkuma.Tarih(r, "tarih") ?? throw new InvalidDataException("tarih yok"),
-            BeyinOkuma.Tarih(r, "devredilen_gun") ?? throw new InvalidDataException("devredilen_gun yok"),
-            Madde(Nesne(r, "madde"))), ct);
-    }
-
-    public static Task<YazmaYaniti> MaddeNotu(string tarih, MaddeNotGirdi girdi, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
-    {
-        if (TarihDenetle(tarih, out var gun) is { } tarihHatasi) return Task.FromResult(tarihHatasi);
-        if (MaddeDenetle(girdi.Madde, out var madde) is { } maddeHatasi) return Task.FromResult(maddeHatasi);
-        if (MetinDenetle(girdi.Metin, "metin", EnUzunNot, out var metin) is { } metinHatasi) return Task.FromResult(metinHatasi);
-
-        return YazAsync(beyin, log, ["gun", "not", $"--tarih={gun:yyyy-MM-dd}"], [madde!, metin!], r => new MaddeNotuDto(
-            BeyinOkuma.Tarih(r, "tarih") ?? throw new InvalidDataException("tarih yok"),
-            Madde(Nesne(r, "madde"))), ct);
     }
 
     // Tasks
@@ -274,55 +197,6 @@ public static partial class BeyinYazma
             r.TryGetProperty("plan", out var p) && p.ValueKind == JsonValueKind.Object), ct);
     }
 
-    // Split a task over days: `gun ekle --tarih` for each day, in order, the last one with `--gorev`. The brain is not a transaction: when a day
-    // fails the run stops, nothing is undone, and the answer says which days were written.
-    public static async Task<YazmaYaniti> GunlereBol(string kimlik, GunlereBolGirdi girdi, BeyinIstemcisi beyin, ILogger log, TimeProvider saat, CancellationToken ct)
-    {
-        if (!GorevKimligiGecerli(kimlik))
-            return YazmaYaniti.Sorun("kimlik", "Görev kimliği küçük harf, rakam ve tire olmalı.");
-        if (girdi.GunSayisi is < 1 or > EnCokBolmeGunu)
-            return YazmaYaniti.Sorun("gunSayisi", $"Gün sayısı 1 ile {EnCokBolmeGunu} arasında olmalı.");
-
-        var baslangic = GunSiniri.Bugun(saat.GetUtcNow());
-        if (!string.IsNullOrWhiteSpace(girdi.Baslangic) && TarihDenetle(girdi.Baslangic, out baslangic, "baslangic") is { } baslangicHatasi)
-            return baslangicHatasi;
-        if (Istege(girdi.Metin, "metin", EnUzunMetin - 20, out var ozelMetin) is { } metinHatasi) return metinHatasi;
-        if (Istege(girdi.Bolum, "bolum", EnUzunBolum, out var bolum) is { } bolumHatasi) return bolumHatasi;
-        if (bolum is not null && bolum.Equals("Kapanış", StringComparison.OrdinalIgnoreCase))
-            return YazmaYaniti.Sorun("bolum", "Kapanış bölümüne madde eklenmez.");
-
-        var bulunan = await GorevBulAsync(kimlik, beyin, log, ct);
-        if (bulunan.Hata is not null) return bulunan.Hata;
-
-        var temel = ozelMetin ?? Kisalt(bulunan.Baslik!, EnUzunMetin - 20);
-        var yazilanlar = new List<BolmeGunuDto>();
-        for (var i = 0; i < girdi.GunSayisi; i++)
-        {
-            var gun = baslangic.AddDays(i);
-            var metin = girdi.GunSayisi == 1 ? temel : $"{temel} ({i + 1}/{girdi.GunSayisi})";
-            // Only the last day's item is linked to the task: a tick on a linked item finishes the whole task (the brain's
-            // rule), so the earlier days carry just the (1/3) count in their text and ticking them closes nothing.
-            var baglanacak = i == girdi.GunSayisi - 1 ? kimlik : null;
-            var yanit = await MaddeYazAsync(gun, metin, bolum, baglanacak, beyin, log, ct);
-
-            if (yanit.Basarili)
-            {
-                yazilanlar.Add(new BolmeGunuDto(gun, ((MaddeEklendiDto)yanit.Veri!).Madde));
-                continue;
-            }
-
-            if (yazilanlar.Count == 0)
-                return yanit;
-
-            var baslik = yanit.Baslik ?? (yanit.Veri as BelirsizYazmaDto)?.Baslik;
-            var ayrinti = yanit.Ayrinti ?? (yanit.Veri as BelirsizYazmaDto)?.Ayrinti;
-            var hata = new BolmeHatasiDto(gun, yanit.Durum, baslik, ayrinti, yanit.Tur == YazmaTuru.Belirsiz);
-            return YazmaYaniti.Kismi(new GunlereBolSonucuDto(kimlik, girdi.GunSayisi, false, yazilanlar, hata));
-        }
-
-        return YazmaYaniti.Tamam(new GunlereBolSonucuDto(kimlik, girdi.GunSayisi, true, yazilanlar, null));
-    }
-
     // The task, if the API may see it: open, not hidden, not in a closed folder. Anything else looks like it does not exist.
     private static async Task<(YazmaYaniti? Hata, string? Baslik)> GorevBulAsync(string kimlik, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
     {
@@ -332,7 +206,7 @@ public static partial class BeyinYazma
 
         try
         {
-            var gorev = BeyinOkuma.Dizi(sonuc.Veri!.Value)
+            var gorev = BeyinOkuma.GorevDizisi(sonuc.Veri!.Value)
                 .FirstOrDefault(g => BeyinOkuma.Metin(g, "kimlik") == kimlik && BeyinOkuma.Gorunur(g) && BeyinOkuma.AcikYol(g));
             return gorev.ValueKind == JsonValueKind.Object
                 ? (null, BeyinOkuma.Gerekli(gorev, "baslik"))
@@ -353,19 +227,6 @@ public static partial class BeyinYazma
         if (DateOnly.TryParseExact(tarih, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out gun))
             return null;
         return YazmaYaniti.Sorun(alan, "Tarih yyyy-MM-dd biçiminde olmalı.");
-    }
-
-    // Only the permanent id of a plan item (six hex digits, at least one a letter: a number alone is a list position to the
-    // brain) or `g:<task>` for an item that exists only as a task. A title fragment or a position never gets through.
-    // For the pages: show a tick or carry-over button only for an id the writes would accept.
-    public static bool MaddeKimligiGecerli(string? madde) => MaddeDenetle(madde, out _) is null;
-
-    internal static YazmaYaniti? MaddeDenetle(string? madde, out string? temiz)
-    {
-        temiz = madde?.Trim();
-        if (temiz is { Length: > 0 and <= 120 } && MaddeKalibi().IsMatch(temiz))
-            return null;
-        return YazmaYaniti.Sorun("madde", "Madde, kalıcı kimliğiyle (ör. a3f09c) verilmeli.");
     }
 
     internal static YazmaYaniti? MetinDenetle(string? deger, string alan, int enUzun, out string? temiz)
@@ -395,17 +256,10 @@ public static partial class BeyinYazma
 
     internal static bool GorevKimligiGecerli(string kimlik) => kimlik.Length <= 100 && BeyinOkuma.KimlikKalibi().IsMatch(kimlik);
 
-    private static string Kisalt(string metin, int enUzun) => metin.Length <= enUzun ? metin : metin[..enUzun].TrimEnd();
 
     // Conversions
 
     private static JsonElement Nesne(JsonElement e, string ad) =>
         e.TryGetProperty(ad, out var d) && d.ValueKind == JsonValueKind.Object ? d : throw new InvalidDataException($"'{ad}' alanı yok");
 
-    private static YazilanMaddeDto Madde(JsonElement m) => new(
-        BeyinOkuma.Gerekli(m, "id"), BeyinOkuma.Gerekli(m, "baslik"), BeyinOkuma.Metin(m, "bolum"), BeyinOkuma.Metin(m, "durum"),
-        BeyinOkuma.Sayi(m, "tahmin_dk"), BeyinOkuma.Sayi(m, "sure_dk"), BeyinOkuma.Metin(m, "proje"), BeyinOkuma.Metin(m, "gorev"));
-
-    [GeneratedRegex(@"^(?:(?=[0-9a-f]*[a-f])[0-9a-f]{6}|g:[a-z0-9]+(?:-[a-z0-9]+)*)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex MaddeKalibi();
 }

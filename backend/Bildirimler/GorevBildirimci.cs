@@ -119,7 +119,7 @@ public class GorevBildirimci(
 
         try
         {
-            return BeyinOkuma.Dizi(yanit.Veri!.Value).Where(BeyinOkuma.Gorunur).Where(BeyinOkuma.AcikYol)
+            return BeyinOkuma.GorevDizisi(yanit.Veri!.Value).Where(BeyinOkuma.Gorunur).Where(BeyinOkuma.AcikYol)
                 .Select(g => new BildirimGorevi(
                     BeyinOkuma.Gerekli(g, "yol"), BeyinOkuma.Gerekli(g, "kimlik"), BeyinOkuma.Gerekli(g, "baslik"),
                     BeyinOkuma.Metin(g, "proje"), BeyinOkuma.Metin(g, "oncelik"), BeyinOkuma.Tarih(g, "bitis")))

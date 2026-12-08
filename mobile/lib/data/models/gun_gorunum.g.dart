@@ -29,6 +29,7 @@ DundenKalan _$DundenKalanFromJson(Map<String, dynamic> json) => DundenKalan(
   baslik: json['baslik'] as String,
   tahminDk: (json['tahminDk'] as num?)?.toInt(),
   proje: json['proje'] as String?,
+  gun: const NullableTarihDonusturucu().fromJson(json['gun'] as String?),
 );
 
 Map<String, dynamic> _$DundenKalanToJson(DundenKalan instance) =>
@@ -37,6 +38,7 @@ Map<String, dynamic> _$DundenKalanToJson(DundenKalan instance) =>
       'baslik': instance.baslik,
       'tahminDk': instance.tahminDk,
       'proje': instance.proje,
+      'gun': const NullableTarihDonusturucu().toJson(instance.gun),
     };
 
 HatirlaticiOzet _$HatirlaticiOzetFromJson(Map<String, dynamic> json) =>
@@ -82,15 +84,6 @@ const _$HaftaGunuEnumMap = {
   HaftaGunu.paz: 'paz',
 };
 
-BolunmusBilgi _$BolunmusBilgiFromJson(Map<String, dynamic> json) =>
-    BolunmusBilgi(
-      sira: (json['sira'] as num).toInt(),
-      toplam: (json['toplam'] as num).toInt(),
-    );
-
-Map<String, dynamic> _$BolunmusBilgiToJson(BolunmusBilgi instance) =>
-    <String, dynamic>{'sira': instance.sira, 'toplam': instance.toplam};
-
 Yapilacak _$YapilacakFromJson(Map<String, dynamic> json) => Yapilacak(
   kimlik: json['kimlik'] as String,
   tur: $enumDecode(_$YapilacakTuruEnumMap, json['tur']),
@@ -102,11 +95,7 @@ Yapilacak _$YapilacakFromJson(Map<String, dynamic> json) => Yapilacak(
   sureDk: (json['sureDk'] as num?)?.toInt(),
   durum: json['durum'] as String? ?? 'acik',
   proje: json['proje'] as String?,
-  bolum: json['bolum'] as String?,
   gecikmeGun: (json['gecikmeGun'] as num?)?.toInt(),
-  bolunmus: json['bolunmus'] == null
-      ? null
-      : BolunmusBilgi.fromJson(json['bolunmus'] as Map<String, dynamic>),
   hatirlatici: json['hatirlatici'] == null
       ? null
       : HatirlaticiOzet.fromJson(json['hatirlatici'] as Map<String, dynamic>),
@@ -116,6 +105,8 @@ Yapilacak _$YapilacakFromJson(Map<String, dynamic> json) => Yapilacak(
   etkinlikId: json['etkinlikId'] as String?,
   yer: json['yer'] as String?,
   tarih: const NullableTarihDonusturucu().fromJson(json['tarih'] as String?),
+  tahminKimden: json['tahminKimden'] as String?,
+  oncelik: json['oncelik'] as String?,
 );
 
 Map<String, dynamic> _$YapilacakToJson(Yapilacak instance) => <String, dynamic>{
@@ -129,9 +120,7 @@ Map<String, dynamic> _$YapilacakToJson(Yapilacak instance) => <String, dynamic>{
   'sureDk': instance.sureDk,
   'durum': instance.durum,
   'proje': instance.proje,
-  'bolum': instance.bolum,
   'gecikmeGun': instance.gecikmeGun,
-  'bolunmus': instance.bolunmus?.toJson(),
   'hatirlatici': instance.hatirlatici?.toJson(),
   'maddeId': instance.maddeId,
   'gorevKimligi': instance.gorevKimligi,
@@ -139,6 +128,8 @@ Map<String, dynamic> _$YapilacakToJson(Yapilacak instance) => <String, dynamic>{
   'etkinlikId': instance.etkinlikId,
   'yer': instance.yer,
   'tarih': const NullableTarihDonusturucu().toJson(instance.tarih),
+  'tahminKimden': instance.tahminKimden,
+  'oncelik': instance.oncelik,
 };
 
 const _$YapilacakTuruEnumMap = {
@@ -288,7 +279,8 @@ YeniOgeYaz _$YeniOgeYazFromJson(Map<String, dynamic> json) => YeniOgeYaz(
   saat: json['saat'] as String?,
   tahminDk: (json['tahminDk'] as num?)?.toInt(),
   proje: json['proje'] as String?,
-  bolum: json['bolum'] as String?,
+  oncelik: json['oncelik'] as String?,
+  gorevKimligi: json['gorevKimligi'] as String?,
   hatirlatici: json['hatirlatici'] == null
       ? null
       : HatirlaticiGovde.fromJson(json['hatirlatici'] as Map<String, dynamic>),
@@ -300,8 +292,45 @@ Map<String, dynamic> _$YeniOgeYazToJson(YeniOgeYaz instance) =>
       'saat': ?instance.saat,
       'tahminDk': ?instance.tahminDk,
       'proje': ?instance.proje,
-      'bolum': ?instance.bolum,
+      'oncelik': ?instance.oncelik,
+      'gorevKimligi': ?instance.gorevKimligi,
       'hatirlatici': ?instance.hatirlatici?.toJson(),
+    };
+
+OgeDuzenle _$OgeDuzenleFromJson(Map<String, dynamic> json) => OgeDuzenle(
+  baslik: json['baslik'] as String,
+  saat: json['saat'] as String?,
+  tahminDk: (json['tahminDk'] as num?)?.toInt(),
+  sureDk: (json['sureDk'] as num?)?.toInt(),
+  proje: json['proje'] as String?,
+  oncelik: json['oncelik'] as String?,
+);
+
+Map<String, dynamic> _$OgeDuzenleToJson(OgeDuzenle instance) =>
+    <String, dynamic>{
+      'baslik': instance.baslik,
+      'saat': instance.saat,
+      'tahminDk': instance.tahminDk,
+      'sureDk': instance.sureDk,
+      'proje': instance.proje,
+      'oncelik': instance.oncelik,
+    };
+
+BugunCekYaz _$BugunCekYazFromJson(Map<String, dynamic> json) => BugunCekYaz(
+  gorevKimligi: json['gorevKimligi'] as String,
+  saat: json['saat'] as String?,
+  tahminDk: (json['tahminDk'] as num?)?.toInt(),
+  oncelik: json['oncelik'] as String?,
+  baslik: json['baslik'] as String?,
+);
+
+Map<String, dynamic> _$BugunCekYazToJson(BugunCekYaz instance) =>
+    <String, dynamic>{
+      'gorevKimligi': instance.gorevKimligi,
+      'saat': ?instance.saat,
+      'tahminDk': ?instance.tahminDk,
+      'oncelik': ?instance.oncelik,
+      'baslik': ?instance.baslik,
     };
 
 GunAyari _$GunAyariFromJson(Map<String, dynamic> json) => GunAyari(

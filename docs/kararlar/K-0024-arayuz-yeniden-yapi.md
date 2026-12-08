@@ -174,10 +174,10 @@ durum: guncel
 tarih: 2026-12-02
 ilgili: m04
 ```
-test: backend.Tests/GunSayfalariTests.cs::Bugun_ShowsTheSummary_TheWeightOfTheDay_AndOneListByTheClock
-test: backend.Tests/GunSayfalariTests.cs::Bugun_TheCapacitySetting_ChangesTheBarAndTheOverflowMessage
-test: backend.Tests/GunSayfalariTests.cs::Bugun_LeftoversOfYesterday_CanBeCarried_OrLetGo_AndLettingGoIsTheRowThePhoneShares
-test: backend.Tests/BugunSayfasiTests.cs::Home_IsTodaysPage_WithTheAssistantsSummary_AndSaysTheBrainIsOffInsteadOfFailing
+test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_Opens_WithTheSummaryCard_TheDaysWeight_AndTheNewItemFormsFields
+test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_TheWeightWord_FollowsTheCapacity_AndAFullDayOffersToCarrySomeOver
+test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_WhatYesterdayLeft_CanBeTakenToday_OrLetGo
+test: backend.Tests/BugunSayfasiTests.cs::Home_IsTodaysPage_WithTheDaysSummaryCard_AndNeedsNoBrainForItsOwnToDos
 test: backend.Tests/BugunSayfasiTests.cs::Home_ListsALateReminderInTheOneList_AndTodaysHabits_ButAnotherDayDoesNot
 kısmen: sınanmayan kısım 'Yaklaşanlar' ve 'zaman çizelgesi' kartlarının Bugün'de olmaması; yalnız 'Yaklaşan hatırlatıcılar' başlığının olmaması sınanır
 

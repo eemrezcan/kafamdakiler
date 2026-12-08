@@ -1,8 +1,9 @@
 @using Kafamdakiler.Beyin
 @using Kafamdakiler.Yapilacaklar
 @model Kafamdakiler.Pages.GunSatiriModeli
-@* One row of the day list: plan item, task, reminder or event, with its one "yaptım" and its detail (reminder, carry over, split, note).
-   The forms post to the page that shows the row and come back to `donus`. *@
+@* One row of the day list: to-do, task, reminder or event, with its one "yaptım" and its detail (edit, real time, reminder, carry over, delete,
+   "bugüne çek"). The forms post to the page that shows the row and come back to `donus`. The left stripe is the priority of a to-do or task
+   (high red, low grey); a to-do without an hour and still open can be dragged to reorder (gun.js, SortableJS). *@
 @{
     var oge = Model.Oge;
     var t = Model.Gun.ToString("yyyy-MM-dd");
@@ -14,10 +15,15 @@
     var plan = oge.Tur == YapilacakTuru.Plan;
     var hatirlaticiKurulabilir = Model.Yazilabilir && (plan || gorev) && !yapildi;
     var devretVar = Model.Yazilabilir && !etkinlik && !yapildi && (plan || gorev || oge.Tur == YapilacakTuru.Hatirlatici);
-    var bolVar = Model.Yazilabilir && gorev && !yapildi && oge.GorevKimligi is not null && oge.MaddeId is null;
-    var notVar = Model.Yazilabilir && plan && !yapildi && oge.MaddeId is not null && BeyinYazma.MaddeKimligiGecerli(oge.MaddeId);
-    var ayrintiVar = hatirlaticiKurulabilir || devretVar || bolVar || notVar || oge.Tur == YapilacakTuru.Hatirlatici || oge.Yer is not null;
+    var duzenlenebilir = Model.Yazilabilir && plan;
+    var bugunCekVar = Model.Yazilabilir && gorev && !yapildi && oge.GecikmeGun is not null && oge.GorevKimligi is not null;
+    var siralanabilir = Model.Yazilabilir && plan && !yapildi && oge.Saat is null;
+    var ayrintiVar = hatirlaticiKurulabilir || devretVar || duzenlenebilir || bugunCekVar || oge.Tur == YapilacakTuru.Hatirlatici || oge.Yer is not null;
     var saatMetni = Kafamdakiler.Pages.GunMetinleri.SaatAraligi(oge);
+    var oncelik = oge.Oncelik ?? "normal";
+    var seritSinifi = (plan || gorev) && oncelik == "yuksek" ? "kd-oncelik-yuksek"
+        : (plan || gorev) && oncelik == "dusuk" ? "kd-oncelik-dusuk"
+        : Kafamdakiler.Pages.GunMetinleri.TurRengi(oge.Tur);
 }
 @{
     var tekrarVar = oge.Hatirlatici is { } hh && hh.Tekrar != Kafamdakiler.Hatirlaticilar.Tekrar.Yok;
@@ -32,7 +38,7 @@
             <div class="kd-satir-meta">
                 @if (yapildi)
                 {
-                    <span>Yapıldı</span>
+                    <span>Yapıldı@(oge.SureDk is { } gercek && plan ? $" · {BeyinGorunum.Dakika(gercek)}" : "")</span>
                 }
                 @if (oge.Yer is not null)
                 {
@@ -50,9 +56,13 @@
                 {
                     <span class="kd-oge-gecikme">@(kac > 0 ? $"{kac} gün gecikti" : "Gecikti")</span>
                 }
+                @if ((plan || gorev) && !yapildi && oncelik != "normal")
+                {
+                    <span class="kd-oge-oncelik kd-oge-oncelik--@oncelik">@Kafamdakiler.Pages.GunMetinleri.OncelikAdi(oncelik) öncelik</span>
+                }
                 @if (oge.TahminDk is { } dk && !etkinlik)
                 {
-                    <span>@BeyinGorunum.Dakika(dk)</span>
+                    <span>@BeyinGorunum.Dakika(dk)@(oge.TahminKimden == "claude" ? " · Claude tahmini" : "")</span>
                 }
                 @if (oge.Hatirlatici is { } hat)
                 {
@@ -71,7 +81,7 @@
             }
         </span>;
 }
-<article class="kd-satir kd-oge @(yapildi ? "is-yapildi" : "")" data-kd-oge="@oge.Kimlik">
+<article class="kd-satir kd-oge @seritSinifi @(yapildi ? "is-yapildi" : "")" data-kd-oge="@oge.Kimlik" data-oncelik="@oncelik" data-kd-surukle="@(siralanabilir ? "true" : null)">
     @* The box sits at the right, before the chevron; it is outside the folding part, so ticking never folds the row. *@
     @if (yaptimVar)
     {
@@ -100,67 +110,118 @@
                 <span class="kd-oge-ok" aria-hidden="true"><svg class="kd-icon"><use href="/img/icons.svg#lucide-chevron-left"></use></svg></span>
             </summary>
             <div class="kd-oge-ayrinti-govde">
-                        @if (hatirlaticiKurulabilir)
-                        {
-                            var adres = oge.Hatirlatici is null ? "HatirlaticiKur" : "HatirlaticiDegistir";
-                            <form method="post" asp-page-handler="@adres" asp-route-tarih="@t" class="kd-oge-form">
-                                <input type="hidden" name="kimlik" value="@oge.Kimlik" />
-                                <input type="hidden" name="donus" value="@Model.Donus" />
-                                <h3 class="kd-eyebrow">Hatırlatıcı</h3>
-                                <partial name="_HatirlaticiAlanlari" model="new Kafamdakiler.Pages.HatirlaticiAlanlari(oge.Hatirlatici)" />
-                                <button type="submit" class="btn btn-outline-primary btn-sm">@(oge.Hatirlatici is null ? "Hatırlatıcı kur" : "Güncelle")</button>
-                            </form>
-                            @if (oge.Hatirlatici is not null)
+                @if (duzenlenebilir)
+                {
+                    <form method="post" asp-page-handler="Duzenle" asp-route-tarih="@t" class="kd-oge-form kd-duzenle" data-kd-form>
+                        <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                        <input type="hidden" name="donus" value="@Model.Donus" />
+                        <input type="hidden" name="d.Proje" value="@oge.Proje" />
+                        <h3 class="kd-eyebrow">Düzenle</h3>
+                        <div class="kd-alan-izgara">
+                            <label class="kd-hat-alan kd-alan-genis">
+                                <span>Başlık</span>
+                                <input class="form-control" name="d.Baslik" value="@oge.Baslik" maxlength="200" required data-kd-baslik />
+                            </label>
+                            <label class="kd-hat-alan">
+                                <span>Saat</span>
+                                <input class="form-control" type="time" name="d.Saat" value="@oge.Saat" />
+                            </label>
+                            <label class="kd-hat-alan">
+                                <span>Tahmin (dk)</span>
+                                <input class="form-control" type="number" name="d.TahminDk" value="@oge.TahminDk" min="1" max="720" inputmode="numeric" />
+                            </label>
+                            @if (yapildi)
                             {
-                                <form method="post" asp-page-handler="HatirlaticiKaldir" asp-route-tarih="@t" class="kd-oge-form">
-                                    <input type="hidden" name="kimlik" value="@oge.Kimlik" />
-                                    <input type="hidden" name="donus" value="@Model.Donus" />
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Hatırlatıcıyı kaldır</button>
-                                </form>
+                                <label class="kd-hat-alan">
+                                    <span>Gerçek süre (dk)</span>
+                                    <input class="form-control" type="number" name="d.SureDk" value="@oge.SureDk" min="1" max="1440" inputmode="numeric" />
+                                </label>
                             }
-                        }
-    
-                        @if (oge.Tur == YapilacakTuru.Hatirlatici && oge.HatirlaticiId is { } hid)
-                        {
-                            <a class="btn btn-outline-primary btn-sm" asp-page="/Hatirlaticilar/Duzenle" asp-route-id="@hid">Hatırlatıcıyı düzenle</a>
-                        }
-    
-                        @if (devretVar)
-                        {
-                            <form method="post" asp-page-handler="Devret" asp-route-tarih="@t" class="kd-oge-form">
-                                <input type="hidden" name="kimlik" value="@oge.Kimlik" />
-                                <input type="hidden" name="donus" value="@Model.Donus" />
-                                <button type="submit" class="btn btn-outline-primary btn-sm">Devret</button>
-                                <small class="kd-muted">@(oge.Tur == YapilacakTuru.Hatirlatici ? "Hatırlatıcı yarına ertelenir." : "Yarının planına geçer.")</small>
-                            </form>
-                        }
-    
-                        @if (bolVar)
-                        {
-                            <form method="post" asp-page-handler="Bol" class="kd-gun-form">
-                                <input type="hidden" name="kimlik" value="@oge.GorevKimligi" />
-                                <input type="hidden" name="donus" value="@Model.Donus" />
-                                <label class="visually-hidden">Kaç güne</label>
-                                <input class="form-control" type="number" name="gunSayisi" min="1" max="@BeyinYazma.EnCokBolmeGunu" value="2" required />
-                                <label class="visually-hidden">Başlangıç günü</label>
-                                <input class="form-control" type="date" name="baslangic" value="@t" />
-                                <button type="submit" class="btn btn-outline-primary btn-sm">Günlere böl</button>
-                            </form>
-                            <small class="kd-muted">Her güne bir madde yazılır; görev yalnız son günün maddesine bağlanır, o madde yapılınca görev biter.</small>
-                        }
-    
-                        @if (notVar)
-                        {
-                            <form method="post" asp-page-handler="Not" asp-route-tarih="@t" class="kd-gun-form">
-                                <input type="hidden" name="madde" value="@oge.MaddeId" />
-                                <input type="hidden" name="donus" value="@Model.Donus" />
-                                <label class="visually-hidden">Not</label>
-                                <input class="form-control" name="metin" maxlength="@BeyinYazma.EnUzunNot" placeholder="Not ekle" required />
-                                <button type="submit" class="btn btn-outline-primary btn-sm">Kaydet</button>
-                            </form>
-                        }
-                    </div>
-                
+                            else
+                            {
+                                <input type="hidden" name="d.SureDk" value="@oge.SureDk" />
+                            }
+                            <label class="kd-hat-alan">
+                                <span>Öncelik</span>
+                                <select class="form-select" name="d.Oncelik">
+                                    <option value="yuksek" selected="@(oncelik == "yuksek")">Yüksek</option>
+                                    <option value="normal" selected="@(oncelik == "normal")">Normal</option>
+                                    <option value="dusuk" selected="@(oncelik == "dusuk")">Düşük</option>
+                                </select>
+                            </label>
+                        </div>
+                        <p class="kd-form-hata" data-kd-hata role="alert" hidden></p>
+                        <button type="submit" class="btn btn-primary btn-sm">Kaydet</button>
+                    </form>
+                    @if (!yapildi)
+                    {
+                        <form method="post" asp-page-handler="Yaptim" asp-route-tarih="@t" class="kd-oge-form kd-gercek-sure" data-kd-form>
+                            <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                            <input type="hidden" name="geri" value="false" />
+                            <input type="hidden" name="donus" value="@Model.Donus" />
+                            <label class="kd-hat-alan">
+                                <span>Gerçek süre (dk)</span>
+                                <input class="form-control" type="number" name="sureDk" min="1" max="1440" inputmode="numeric" placeholder="ne kadar sürdü?" />
+                            </label>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Yaptım, süreyi yaz</button>
+                        </form>
+                    }
+                }
+
+                @if (hatirlaticiKurulabilir)
+                {
+                    var adres = oge.Hatirlatici is null ? "HatirlaticiKur" : "HatirlaticiDegistir";
+                    <form method="post" asp-page-handler="@adres" asp-route-tarih="@t" class="kd-oge-form">
+                        <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                        <input type="hidden" name="donus" value="@Model.Donus" />
+                        <h3 class="kd-eyebrow">Hatırlatıcı</h3>
+                        <partial name="_HatirlaticiAlanlari" model="new Kafamdakiler.Pages.HatirlaticiAlanlari(oge.Hatirlatici)" />
+                        <button type="submit" class="btn btn-outline-primary btn-sm">@(oge.Hatirlatici is null ? "Hatırlatıcı kur" : "Güncelle")</button>
+                    </form>
+                    @if (oge.Hatirlatici is not null)
+                    {
+                        <form method="post" asp-page-handler="HatirlaticiKaldir" asp-route-tarih="@t" class="kd-oge-form">
+                            <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                            <input type="hidden" name="donus" value="@Model.Donus" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Hatırlatıcıyı kaldır</button>
+                        </form>
+                    }
+                }
+
+                @if (oge.Tur == YapilacakTuru.Hatirlatici && oge.HatirlaticiId is { } hid)
+                {
+                    <a class="btn btn-outline-primary btn-sm" asp-page="/Hatirlaticilar/Duzenle" asp-route-id="@hid">Hatırlatıcıyı düzenle</a>
+                }
+
+                @if (bugunCekVar)
+                {
+                    <form method="post" asp-page-handler="BugunCek" asp-route-tarih="@t" class="kd-oge-form">
+                        <input type="hidden" name="gorev" value="@oge.GorevKimligi" />
+                        <input type="hidden" name="donus" value="@Model.Donus" />
+                        <button type="submit" class="btn btn-primary btn-sm">Bu güne çek</button>
+                        <small class="kd-muted">Görev, bu günün yapılacağı olur.</small>
+                    </form>
+                }
+
+                @if (devretVar)
+                {
+                    <form method="post" asp-page-handler="Devret" asp-route-tarih="@t" class="kd-oge-form">
+                        <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                        <input type="hidden" name="donus" value="@Model.Donus" />
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Devret</button>
+                        <small class="kd-muted">@(oge.Tur == YapilacakTuru.Hatirlatici ? "Hatırlatıcı yarına ertelenir." : "Yarının listesine geçer.")</small>
+                    </form>
+                }
+
+                @if (duzenlenebilir)
+                {
+                    <form method="post" asp-page-handler="Sil" asp-route-tarih="@t" class="kd-oge-form" data-kd-onay="Bu yapılacak silinsin mi? Bağlı hatırlatıcısı da gider.">
+                        <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                        <input type="hidden" name="donus" value="@Model.Donus" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Sil</button>
+                    </form>
+                }
+            </div>
         </details>
     }
     else

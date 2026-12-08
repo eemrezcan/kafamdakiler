@@ -16,12 +16,13 @@ namespace Kafamdakiler.Yapilacaklar;
 
 public record BirakildiDto(DateOnly Tarih, string MaddeId, bool Birakildi);
 
-// The endpoints of the day and calendar views (K-0024, API sözleşmesi §1-§4). The day itself is read with `takvim.oku`; the writes check
-// the permission of what they touch (`plan.yaz`, `gorev.yaz`, `hatirlatici.yaz`), by the kind of the id in the request.
+// The endpoints of the day and calendar views (K-0024, API sözleşmesi §1-§4) and of the to-dos of the app (K-0040/m05). The day itself is read
+// with `takvim.oku`; the writes check the permission of what they touch (`plan.yaz` for a to-do, `gorev.yaz`, `hatirlatici.yaz`), by the kind
+// of the id in the request. A to-do is `m:<guid>`; it lives in the app's database, only finishing the task it is tied to reaches the brain.
 public static class GunEndpoints
 {
     // The id of "yaptım" and of the shortcuts: the kind letter, a colon, the id.
-    private const char PlanOneki = 'm';
+    private const char PlanOneki = 'm'; // a to-do of the app
     private const char GorevOneki = 'g';
     private const char HatirlaticiOneki = 'h';
     private const char EtkinlikOneki = 'e';
@@ -38,6 +39,12 @@ public static class GunEndpoints
             GunCoz(tarih, saat) is not { } gun
                 ? TarihHatasi
                 : Results.Ok(await servis.GetirAsync(gun, BildirimEndpoints.KullaniciId(kullanici), ct)));
+
+        // The to-dos of one day (not the tasks, reminders and events the day view joins to them).
+        oku.MapGet("/gun/{tarih}/ogeler", async (string tarih, GunGorunumuServisi servis, TimeProvider saat, ClaimsPrincipal kullanici, CancellationToken ct) =>
+            GunCoz(tarih, saat) is not { } gun
+                ? TarihHatasi
+                : Results.Ok((await servis.GetirAsync(gun, BildirimEndpoints.KullaniciId(kullanici), ct)).Ogeler.Where(o => o.Tur == YapilacakTuru.Plan).ToList()));
 
         oku.MapGet("/takvim", async (string? baslangic, string? bitis, TakvimAraligiServisi servis, CancellationToken ct) =>
         {
@@ -66,7 +73,7 @@ public static class GunEndpoints
 
             var kimlik = girdi.Kimlik!.Trim();
             if (Ayir(kimlik) is not { } parca)
-                return Sorun("kimlik", "Kimlik m:<madde>, g:<görev> ya da h:<hatırlatıcı> biçiminde olmalı.");
+                return Sorun("kimlik", "Kimlik m:<yapılacak>, g:<görev> ya da h:<hatırlatıcı> biçiminde olmalı.");
 
             switch (parca.Onek)
             {
@@ -80,15 +87,15 @@ public static class GunEndpoints
                     return Results.Problem(
                         type: GeriAlinamazAnahtari, title: "Görev geri alınamaz", detail: "Biten görev buradan yeniden açılamaz.",
                         statusCode: StatusCodes.Status409Conflict, extensions: new Dictionary<string, object?> { ["kod"] = GeriAlinamazAnahtari });
-                case HatirlaticiOneki when !Guid.TryParse(parca.Deger, out _):
-                    return Sorun("kimlik", "Hatırlatıcı kimliği geçerli bir Guid olmalı.");
+                case PlanOneki or HatirlaticiOneki when !Guid.TryParse(parca.Deger, out _):
+                    return Sorun("kimlik", "Yapılacak ve hatırlatıcı kimliği geçerli bir Guid olmalı.");
             }
 
             return await tekrar.CalistirAsync(kullanici, anahtar, "gun-yaptim", new { tarih, girdi },
-                () => islemler.YaptimAsync(gun, parca.Onek, parca.Deger, kimlik, girdi.Geri, BildirimEndpoints.KullaniciId(kullanici), ct), CancellationToken.None);
+                () => islemler.YaptimAsync(gun, parca.Onek, parca.Deger, kimlik, girdi.Geri, BildirimEndpoints.KullaniciId(kullanici), ct, girdi.SureDk), CancellationToken.None);
         });
 
-        // Carry an item to the next day: a plan item (the brain's devret), a task (an item for it tomorrow), a reminder (snoozed to tomorrow).
+        // Carry an item to another day (`gun` in the body, the next day when it is left out): a to-do moves, a task gets a to-do on that day, a reminder is snoozed to tomorrow.
         girisli.MapPost("/devret", async (string tarih, DevretGirdisi girdi, [FromHeader(Name = Anahtar)] string? anahtar, ClaimsPrincipal kullanici,
             TekrarGuvenligi tekrar, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
         {
@@ -97,7 +104,7 @@ public static class GunEndpoints
 
             var kimlik = girdi.Kimlik!.Trim();
             if (Ayir(kimlik) is not { } parca)
-                return Sorun("kimlik", "Kimlik m:<madde>, g:<görev> ya da h:<hatırlatıcı> biçiminde olmalı.");
+                return Sorun("kimlik", "Kimlik m:<yapılacak>, g:<görev> ya da h:<hatırlatıcı> biçiminde olmalı.");
 
             switch (parca.Onek)
             {
@@ -106,27 +113,30 @@ public static class GunEndpoints
                 case PlanOneki or GorevOneki when !IzinVar(kullanici, BeyinPolicies.PlanYaz):
                 case HatirlaticiOneki when !IzinVar(kullanici, HatirlaticiPolicies.Yaz):
                     return Yasak();
-                case HatirlaticiOneki when !Guid.TryParse(parca.Deger, out _):
-                    return Sorun("kimlik", "Hatırlatıcı kimliği geçerli bir Guid olmalı.");
+                case PlanOneki or HatirlaticiOneki when !Guid.TryParse(parca.Deger, out _):
+                    return Sorun("kimlik", "Yapılacak ve hatırlatıcı kimliği geçerli bir Guid olmalı.");
             }
 
             return await tekrar.CalistirAsync(kullanici, anahtar, "gun-devret", new { tarih, girdi },
-                () => islemler.DevretAsync(gun, parca.Onek, parca.Deger, kimlik, BildirimEndpoints.KullaniciId(kullanici), ct), CancellationToken.None);
+                () => islemler.DevretAsync(gun, parca.Onek, parca.Deger, kimlik, BildirimEndpoints.KullaniciId(kullanici), ct, girdi.Gun), CancellationToken.None);
         });
 
-        // "Bırak" on a leftover of yesterday: nothing goes to the brain, the item just leaves today's list. Repeating it changes nothing.
+        // "Bırak" on a leftover of an earlier day: the to-do just leaves the "dünden kalanlar" list for good (it stays in the database, open).
+        // Repeating it changes nothing.
         girisli.MapPost("/dunden/{maddeId}/birak", async (string tarih, string maddeId, ClaimsPrincipal kullanici, AppDbContext db, TimeProvider saat, CancellationToken ct) =>
         {
             if (GunCoz(tarih, saat) is not { } gun)
                 return TarihHatasi;
             if (!IzinVar(kullanici, BeyinPolicies.PlanYaz))
                 return Yasak();
-            if (!BeyinYazma.MaddeKimligiGecerli(maddeId))
-                return Sorun("maddeId", "Madde, kalıcı kimliğiyle (ör. a3f09c) verilmeli.");
+            if (!Guid.TryParse(maddeId, out var yapilacakId))
+                return Sorun("maddeId", "Yapılacak kimliği geçerli bir Guid olmalı.");
             if (BildirimEndpoints.KullaniciId(kullanici) is not { } kullaniciId)
                 return Results.Unauthorized();
+            if (!await db.Yapilacaklar.AnyAsync(y => y.Id == yapilacakId, ct))
+                return Results.Problem(title: "Bulunamadı", detail: "Yapılacak bulunamadı.", statusCode: StatusCodes.Status404NotFound);
 
-            var temiz = maddeId.Trim();
+            var temiz = yapilacakId.ToString();
             if (!await db.BirakilanMaddeler.AnyAsync(b => b.Tarih == gun && b.MaddeId == temiz && b.KullaniciId == kullaniciId, ct))
             {
                 db.BirakilanMaddeler.Add(new BirakilanMadde { Tarih = gun, MaddeId = temiz, KullaniciId = kullaniciId, BirakmaAni = saat.GetUtcNow() });
@@ -143,7 +153,33 @@ public static class GunEndpoints
             return Results.Ok(new BirakildiDto(gun, temiz, true));
         });
 
-        // A new item, and a reminder for it when the body has one. The reminder part is checked before anything is written.
+        // "Bugüne al" on a leftover: the to-do moves to the day of the list (the path's day).
+        girisli.MapPost("/dunden/{maddeId}/al", async (string tarih, string maddeId, ClaimsPrincipal kullanici, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
+        {
+            if (GunCoz(tarih, saat) is not { } gun)
+                return TarihHatasi;
+            if (!IzinVar(kullanici, BeyinPolicies.PlanYaz))
+                return Yasak();
+            if (!Guid.TryParse(maddeId, out var yapilacakId))
+                return Sorun("maddeId", "Yapılacak kimliği geçerli bir Guid olmalı.");
+
+            return (await islemler.DundenAlAsync(gun, yapilacakId.ToString(), ct)).Sonuc();
+        });
+
+        // "Bugüne çek": a task of the brain (an overdue one, say) becomes a to-do of the day, tied to the task.
+        girisli.MapPost("/bugune-cek", async (string tarih, BugunCekGirdisi girdi, [FromHeader(Name = Anahtar)] string? anahtar, ClaimsPrincipal kullanici,
+            TekrarGuvenligi tekrar, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
+        {
+            if (GunCoz(tarih, saat) is not { } gun)
+                return TarihHatasi;
+            if (!IzinVar(kullanici, BeyinPolicies.PlanYaz))
+                return Yasak();
+
+            return await tekrar.CalistirAsync(kullanici, anahtar, "gun-bugune-cek", new { tarih, girdi },
+                () => islemler.BugunCekAsync(gun, girdi, ct), CancellationToken.None);
+        });
+
+        // A new to-do, and a reminder for it when the body has one. Both are written together or not at all.
         girisli.MapPost("/ogeler", async (string tarih, YeniOgeGirdisi girdi, [FromHeader(Name = Anahtar)] string? anahtar, ClaimsPrincipal kullanici,
             TekrarGuvenligi tekrar, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
         {
@@ -156,6 +192,43 @@ public static class GunEndpoints
                 () => islemler.OgeEkleAsync(gun, girdi, BildirimEndpoints.KullaniciId(kullanici), ct), CancellationToken.None);
         });
 
+        // The order of the day's to-dos in one call: the ids first to last.
+        girisli.MapPut("/sira", async (string tarih, SiraGirdisi girdi, ClaimsPrincipal kullanici, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
+        {
+            if (GunCoz(tarih, saat) is not { } gun)
+                return TarihHatasi;
+            if (!IzinVar(kullanici, BeyinPolicies.PlanYaz))
+                return Yasak();
+
+            return (await islemler.SiralaAsync(gun, girdi, BildirimEndpoints.KullaniciId(kullanici), ct)).Sonuc();
+        });
+
+        // Edit and delete a to-do (`m:<guid>`).
+        girisli.MapPut("/ogeler/{kimlik}", async (string tarih, string kimlik, DuzenleGirdisi girdi, ClaimsPrincipal kullanici, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
+        {
+            if (GunCoz(tarih, saat) is null)
+                return TarihHatasi;
+            if (YapilacakKimligi(kimlik) is not { } parca)
+                return Sorun("kimlik", "Kimlik m:<yapılacak> biçiminde olmalı.");
+            if (!IzinVar(kullanici, BeyinPolicies.PlanYaz))
+                return Yasak();
+
+            return (await islemler.DuzenleAsync(parca.Deger, girdi, ct)).Sonuc();
+        });
+
+        girisli.MapDelete("/ogeler/{kimlik}", async (string tarih, string kimlik, ClaimsPrincipal kullanici, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
+        {
+            if (GunCoz(tarih, saat) is null)
+                return TarihHatasi;
+            if (YapilacakKimligi(kimlik) is not { } parca)
+                return Sorun("kimlik", "Kimlik m:<yapılacak> biçiminde olmalı.");
+            if (!IzinVar(kullanici, BeyinPolicies.PlanYaz))
+                return Yasak();
+
+            var yanit = await islemler.SilAsync(parca.Deger, ct);
+            return yanit.Basarili ? Results.NoContent() : yanit.Sonuc();
+        });
+
         // The reminder of an item: one per item. POST sets it up, PUT changes it, DELETE takes it away.
         var hatirlatici = app.MapGroup("/api/gun/{tarih}/ogeler/{kimlik}/hatirlatici").WithTags("Gün")
             .RequireAuthorization(HatirlaticiPolicies.Yaz);
@@ -165,7 +238,7 @@ public static class GunEndpoints
             if (GunCoz(tarih, saat) is not { } gun)
                 return TarihHatasi;
             if (OgeKimligi(kimlik) is not { } parca)
-                return Sorun("kimlik", "Kimlik m:<madde> ya da g:<görev> biçiminde olmalı.");
+                return Sorun("kimlik", "Kimlik m:<yapılacak> ya da g:<görev> biçiminde olmalı.");
 
             return await islemler.HatirlaticiKurAsync(gun, kimlik, parca, dto, BildirimEndpoints.KullaniciId(kullanici), ct);
         });
@@ -175,7 +248,7 @@ public static class GunEndpoints
             if (GunCoz(tarih, saat) is not { } gun)
                 return TarihHatasi;
             if (OgeKimligi(kimlik) is not { } parca)
-                return Sorun("kimlik", "Kimlik m:<madde> ya da g:<görev> biçiminde olmalı.");
+                return Sorun("kimlik", "Kimlik m:<yapılacak> ya da g:<görev> biçiminde olmalı.");
 
             return await islemler.HatirlaticiDegistirAsync(gun, parca, dto, ct);
         });
@@ -185,7 +258,7 @@ public static class GunEndpoints
             if (GunCoz(tarih, saat) is not { } gun)
                 return TarihHatasi;
             if (OgeKimligi(kimlik) is not { } parca)
-                return Sorun("kimlik", "Kimlik m:<madde> ya da g:<görev> biçiminde olmalı.");
+                return Sorun("kimlik", "Kimlik m:<yapılacak> ya da g:<görev> biçiminde olmalı.");
 
             return await islemler.HatirlaticiKaldirAsync(gun, parca, ct);
         });
@@ -218,6 +291,11 @@ public static class GunEndpoints
             ? new KimlikParcasi(kimlik[0], kimlik[2..])
             : null;
 
-    // The id of an item a reminder can be set on: a plan item or a task.
-    internal static KimlikParcasi? OgeKimligi(string kimlik) => Ayir(kimlik) is { Onek: PlanOneki or GorevOneki } parca ? parca : null;
+    // The id of an item a reminder can be set on: a to-do or a task. A to-do's id must be a Guid.
+    internal static KimlikParcasi? OgeKimligi(string kimlik) =>
+        Ayir(kimlik) is { Onek: PlanOneki or GorevOneki } parca && (parca.Onek != PlanOneki || Guid.TryParse(parca.Deger, out _)) ? parca : null;
+
+    // `m:<guid>`: the id of a to-do.
+    internal static KimlikParcasi? YapilacakKimligi(string kimlik) =>
+        Ayir(kimlik) is { Onek: PlanOneki } parca && Guid.TryParse(parca.Deger, out _) ? parca : null;
 }

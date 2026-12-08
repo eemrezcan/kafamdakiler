@@ -61,7 +61,7 @@ public sealed class AsistanGirdiApiTests(UygulamaFabrikasi uygulama) : AsistanTe
         var hatirlatici = Assert.Single(await Satirlar(db => db.Hatirlaticilar));
         Assert.Equal($"h:{hatirlatici.Id}", sonuclar[0].GetProperty("hedef").GetProperty("kimlik").GetString());
         Assert.Equal($"/gun/{Yarin}", sonuclar[0].GetProperty("hedef").GetProperty("rota").GetString());
-        Assert.Equal("m:a3f09c", sonuclar[1].GetProperty("hedef").GetProperty("kimlik").GetString());
+        Assert.Equal($"m:{Assert.Single(await Satirlar(db => db.Yapilacaklar)).Id}", sonuclar[1].GetProperty("hedef").GetProperty("kimlik").GetString());
         Assert.Equal("g:yeni", sonuclar[2].GetProperty("hedef").GetProperty("kimlik").GetString());
         var yakalama = Assert.Single(await Satirlar(db => db.Yakalamalar));
         Assert.Equal(yakalama.Id.ToString(), sonuclar[4].GetProperty("hedef").GetProperty("kimlik").GetString());
@@ -71,8 +71,8 @@ public sealed class AsistanGirdiApiTests(UygulamaFabrikasi uygulama) : AsistanTe
         Assert.Equal((new DateOnly(2026, 11, 10), new TimeOnly(9, 0), "Ali'yi ara"), (hatirlatici.Gun, hatirlatici.Saat, hatirlatici.Baslik));
         Assert.Equal("Kitap kulübü için bir fikir: aylık tema seçelim.", yakalama.Metin);
         Assert.Equal(YakalamaDurumu.Bekliyor, yakalama.Durum);
-        var gunEkle = Beyin.Cagrilar().Select(SahteBeyin.Argumanlar).Single(a => a[0] == "gun" && a[1] == "ekle");
-        Assert.Equal("Raporu bitir ~30dk", gunEkle[^1]);
+        var yapilacak = Assert.Single(await Satirlar(db => db.Yapilacaklar));
+        Assert.Equal(("Raporu bitir", 30), (yapilacak.Baslik, yapilacak.TahminDk));
         Assert.Equal(1, BeyinCagrisi("gorev", "ekle"));
         var isEkle = Beyin.Cagrilar().Select(SahteBeyin.Argumanlar).Single(a => a[0] == "is" && a[1] == "ekle");
         Assert.Contains("--proje=kitap-kulubu", isEkle);
@@ -163,7 +163,7 @@ public sealed class AsistanGirdiApiTests(UygulamaFabrikasi uygulama) : AsistanTe
             Assert.Equal("gecersiz", s.GetProperty("durum").GetString());
             Assert.Contains("Çok fazla öneri", s.GetProperty("mesaj").GetString());
         });
-        Assert.Equal(10, BeyinCagrisi("gun", "ekle"));
+        Assert.Equal(10, YapilacakSayisi());
     }
 
     // The question
@@ -264,7 +264,7 @@ public sealed class AsistanGirdiApiTests(UygulamaFabrikasi uygulama) : AsistanTe
         var soru = ilk.GetProperty("soru");
         Assert.Contains("Belki bir iş", soru.GetProperty("metin").GetString());
         Assert.Equal(["Plana ekle", "Not olarak kaydet"], soru.GetProperty("secenekler").EnumerateArray().Select(s => s.GetString()));
-        Assert.Equal(0, BeyinCagrisi("gun", "ekle"));
+        Assert.Equal(0, YapilacakSayisi());
 
         var son = await OkuAsync(await GonderAsync(HttpMethod.Post, $"/api/asistan/sorular/{soru.GetProperty("id").GetGuid()}/cevap", sahip, fabrika, new { cevap = "Not olarak kaydet" }));
         Assert.Equal("not", Assert.Single(son.GetProperty("sonuclar").EnumerateArray()).GetProperty("tur").GetString());
@@ -319,7 +319,7 @@ public sealed class AsistanGirdiApiTests(UygulamaFabrikasi uygulama) : AsistanTe
         Assert.Empty(await Satirlar(db => db.Eylemler));
         Assert.Empty(await Satirlar(db => db.Yakalamalar));
         Assert.Empty(await Satirlar(db => db.Bildirimler));
-        Assert.Equal(0, BeyinCagrisi("gun", "ekle") + BeyinCagrisi("gorev", "ekle") + BeyinCagrisi("is", "ekle"));
+        Assert.Equal(0, YapilacakSayisi() + BeyinCagrisi("gorev", "ekle") + BeyinCagrisi("is", "ekle"));
 
         // Each permission opens its own kind and no other.
         foreach (var izin in new[] { "hatirlatici.yaz", "yakalama.yaz", "isler.yaz" })
@@ -331,7 +331,7 @@ public sealed class AsistanGirdiApiTests(UygulamaFabrikasi uygulama) : AsistanTe
         Assert.Single(await Satirlar(db => db.Hatirlaticilar));
         Assert.Single(await Satirlar(db => db.Yakalamalar));
         Assert.Equal(1, BeyinCagrisi("is", "ekle"));
-        Assert.Equal(0, BeyinCagrisi("gun", "ekle") + BeyinCagrisi("gorev", "ekle"));
+        Assert.Equal(0, YapilacakSayisi() + BeyinCagrisi("gorev", "ekle"));
         // The task and the plan item and the event come with their own permissions.
         foreach (var izin in new[] { "plan.yaz", "gorev.yaz", "takvim.yaz" })
             await IzinAsync(sahip, izin, fabrika);
@@ -502,19 +502,6 @@ public sealed class AsistanGirdiApiTests(UygulamaFabrikasi uygulama) : AsistanTe
         Assert.Single(await Satirlar(db => db.Hatirlaticilar));
         Assert.Single(await Satirlar(db => db.Eylemler));
         Assert.Single(await Satirlar(db => db.Bildirimler));
-    }
-
-    [Fact]
-    public async Task Id_ADifferentIdIsANewInput_AndAnotherPersonsIdsAreTheirOwn()
-    {
-        var (fabrika, sahip) = await HazirlaAsync(google: false);
-        AsistanClaude.YapiliYanit(Cevap(Oneri("plan-ekle", "Raporu bitir", gun: BugunMetni)));
-
-        await GirdiAsync(fabrika, sahip, Guid.NewGuid(), "Raporu bitir");
-        await GirdiAsync(fabrika, sahip, Guid.NewGuid(), "Raporu bitir");
-
-        Assert.Equal(2, ClaudeCagrilari().Count);
-        Assert.Equal(2, (await Satirlar(db => db.Eylemler)).Count);
     }
 
     // Validation

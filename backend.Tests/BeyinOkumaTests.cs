@@ -100,9 +100,6 @@ public class BeyinOkumaTests : IDisposable
             await BeyinOkuma.Not("../x.md", kapali, Gunluk, Ct),
             await BeyinOkuma.Proje("../x", kapali, Gunluk, Ct),
             await BeyinOkuma.Proje("Büyük", kapali, Gunluk, Ct),
-            await BeyinOkuma.Gun("2026-13-45", kapali, Gunluk, Ct),
-            await BeyinOkuma.Gun("bugun", kapali, Gunluk, Ct),
-            await BeyinOkuma.Gun("2026-11-3", kapali, Gunluk, Ct),
         };
 
         foreach (var s in sonuclar)
@@ -127,7 +124,6 @@ public class BeyinOkumaTests : IDisposable
         {
             await BeyinOkuma.Projeler(kapali, Gunluk, Ct),
             await BeyinOkuma.Proje("kitap-kulubu", kapali, Gunluk, Ct),
-            await BeyinOkuma.Gun("2026-11-03", kapali, Gunluk, Ct),
             await BeyinOkuma.Ara("kitap", null, null, kapali, Gunluk, Ct),
             await BeyinOkuma.Not("etiketler.md", kapali, Gunluk, Ct),
         };
@@ -212,7 +208,6 @@ public class BeyinOkumaTests : IDisposable
 
         await BeyinOkuma.Projeler(istemci, Gunluk, Ct);
         await BeyinOkuma.Ara("a", null, null, istemci, Gunluk, Ct);
-        await BeyinOkuma.Gun("2026-11-03", istemci, Gunluk, Ct);
 
         foreach (var cagri in _beyin.Cagrilar())
             Assert.DoesNotContain(SahteBeyin.Argumanlar(cagri), a => a.Contains("gizli", StringComparison.OrdinalIgnoreCase));
@@ -294,31 +289,6 @@ public class BeyinOkumaTests : IDisposable
         Assert.Equal(["alan", "alinti", "baslik", "proje", "yol"], govde[0].EnumerateObject().Select(p => p.Name).Order().ToArray());
     }
 
-    [Fact]
-    public async Task Gun_ConvertsPlanItemsAndDropsHiddenOnes()
-    {
-        _beyin.Cikti("""
-            {"tarih": "2026-11-03", "gun_adi": "3 Kasım 2026", "hafta_gunu": "Salı", "bugun": false, "plan_var": true, "plan_yol": "kisisel/plan.md", "kapandi": false,
-             "bolumler": [{"ad": "Yapılacaklar", "maddeler": [
-                {"no": 1, "id": "d64fb2", "baslik": "Takvim", "metin": "t", "durum": "acik", "tahmin_dk": 90, "sure_dk": 45, "notlar": ["n"], "gorev": null, "proje": null},
-                {"no": 2, "id": "x", "baslik": "Gizli madde", "durum": "acik", "gizli": true}]}],
-             "geciken": [{"kimlik": "g", "baslik": "Geç", "bitis": "2026-11-01", "gun": 2, "proje": "p", "alan": "projects", "oncelik": null},
-                         {"kimlik": "h", "baslik": "Gizli görev", "bitis": "2026-11-01", "gun": 2, "gizli": true}],
-             "toplam": {"madde": 2, "yapildi": 0, "acik": 2, "tahmin_dk": 90, "tahmin": "1s30dk"}}
-            """);
-
-        var (durum, govde) = await Oku(await BeyinOkuma.Gun("2026-11-03", Bagli(), Gunluk, Ct), Ct);
-
-        Assert.Equal(200, durum);
-        Assert.Equal("2026-11-03", govde.GetProperty("tarih").GetString());
-        var maddeler = govde.GetProperty("bolumler")[0].GetProperty("maddeler");
-        Assert.Equal(1, maddeler.GetArrayLength());
-        Assert.Equal(90, maddeler[0].GetProperty("tahminDk").GetInt32());
-        Assert.Equal(["g"], govde.GetProperty("geciken").EnumerateArray().Select(g => g.GetProperty("kimlik").GetString()).ToArray());
-        Assert.DoesNotContain("kisisel/plan.md", govde.ToString());
-        Assert.DoesNotContain("Gizli", govde.ToString());
-    }
-
     // The closed folders (finans/, kisisel/): nothing from them leaves, wherever the brain mentions a path.
 
     [Fact]
@@ -378,20 +348,6 @@ public class BeyinOkumaTests : IDisposable
             """);
         var (_, liste) = await Oku(await BeyinOkuma.Projeler(Bagli(), Gunluk, Ct), Ct);
         Assert.Equal(["a"], liste.EnumerateArray().Select(p => p.GetProperty("kimlik").GetString()).ToArray());
-    }
-
-    [Fact]
-    public async Task Gun_DropsOverdueTasksFromTheClosedFolders()
-    {
-        _beyin.Cikti("""
-            {"tarih": "2026-11-03", "plan_var": true, "bolumler": [],
-             "geciken": [{"kimlik": "g", "baslik": "Açık", "yol": "projects/p/gorevler/g.md", "gun": 2},
-                         {"kimlik": "h", "baslik": "Kişisel", "yol": "kisisel/gorevler/dis-randevusu-al.md", "gun": 2}]}
-            """);
-
-        var (_, govde) = await Oku(await BeyinOkuma.Gun("2026-11-03", Bagli(), Gunluk, Ct), Ct);
-
-        Assert.Equal(["g"], govde.GetProperty("geciken").EnumerateArray().Select(g => g.GetProperty("kimlik").GetString()).ToArray());
     }
 
     // The plain-text snippet

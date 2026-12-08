@@ -147,7 +147,7 @@ test: mobile/test/ui/yakala_baslangic_test.dart::shared text fills the text fiel
 test: mobile/test/ui/gelen_screen_test.dart::swipe left puts the card aside without deciding anything
 test: backend.Tests/GelenApiTests.cs::Place_SendsTheRightArgumentsToTheBrain
 test: mobile/test/routing/gezinme_test.dart::the projects are listed on the tab itself: a row opens the project, back returns to the tab
-test: backend.Tests/BeyinSayfalariTests.cs::Day_DefaultsToToday_ShowsThePlan_AndDropsTheHiddenLine
+test: backend.Tests/GizlilikApiTests.cs::Day_LeavesOutTheLateTasksOfHiddenAndClosedFolders
 test: mobile/test/routing/gezinme_test.dart::search is here only: words typed -> the results page already searched -> a hit opens the note -> back keeps the results
 kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi, Gelen kutusunda etiket ve başlık önerisi başka kayıtlarda
 

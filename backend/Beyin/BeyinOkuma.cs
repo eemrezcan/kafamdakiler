@@ -99,13 +99,6 @@ public static partial class BeyinOkuma
     public static async Task<IResult> Proje(string kimlik, BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
         (await ProjeAl(kimlik, beyin, log, ct)).Sonuc();
 
-    public static async Task<IResult> Gun(
-        string tarih, BeyinIstemcisi beyin, ILogger log, CancellationToken ct, GunAyari? ayar = null, int? kapasiteDk = null, IReadOnlySet<string>? izinliGorevler = null) =>
-        (await GunAl(tarih, beyin, log, ct, ayar, kapasiteDk, izinliGorevler)).Sonuc();
-
-    public static async Task<IResult> Sabah(BeyinIstemcisi beyin, ILogger log, TimeProvider saat, CancellationToken ct, IReadOnlySet<string>? izinliGorevler = null) =>
-        (await SabahAl(beyin, log, saat, ct, izinliGorevler)).Sonuc();
-
     public static async Task<IResult> Ara(string? q, string? proje, int? limit, BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
         (await AraAl(q, proje, limit, beyin, log, ct)).Sonuc();
 
@@ -119,8 +112,8 @@ public static partial class BeyinOkuma
         CalistirAsync(beyin, log, ["proje", "liste"], null, ProjeListesi, ct);
 
     public static Task<BeyinYaniti<List<AcikGorevDto>>> AcikGorevlerAl(BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
-        CalistirAsync(beyin, log, ["gorev", "liste"], null, veri => Dizi(veri).Where(Gorunur).Where(AcikYol).Select(g => new AcikGorevDto(
-            Gerekli(g, "kimlik"), Gerekli(g, "baslik"), Metin(g, "proje"), Metin(g, "alan"), Tarih(g, "bitis"), Metin(g, "sonraki_adim"))).ToList(), ct);
+        CalistirAsync(beyin, log, ["gorev", "liste"], null, veri => GorevDizisi(veri).Where(Gorunur).Where(AcikYol).Select(g => new AcikGorevDto(
+            Gerekli(g, "kimlik"), Gerekli(g, "baslik"), Metin(g, "proje"), Metin(g, "alan"), Tarih(g, "bitis"), Metin(g, "sonraki_adim"), Metin(g, "oncelik"))).ToList(), ct);
 
     public static Task<BeyinYaniti<ProjeDto>> ProjeAl(string kimlik, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
     {
@@ -128,42 +121,6 @@ public static partial class BeyinOkuma
             return Task.FromResult(Sorun<ProjeDto>("kimlik", "Proje kimliği küçük harf, rakam ve tire olmalı."));
 
         return CalistirAsync(beyin, log, ["proje", "goster"], [kimlik], ProjeAyrintisi, ct);
-    }
-
-    // `kapasiteDk` is the capacity of that very day when the caller knows it (the person's weekday and weekend setting, GunKapasitesi);
-    // without it the `Gun:KapasiteSaat` setting in `ayar` decides.
-    //
-    // `izinliGorevler` (from IzinliGorevlerAl) keeps out of the answer every plan item that names a task the API may not show (K-0024, E9):
-    // the plan file does not say where a task lives, so a hidden task, or one in a closed folder (`kisisel/`, `finans/`), would show up in the day by
-    // its link. Left null the day is as the brain printed it (the old endpoints and the web pages).
-    public static Task<BeyinYaniti<BeyinGunDto>> GunAl(
-        string tarih, BeyinIstemcisi beyin, ILogger log, CancellationToken ct, GunAyari? ayar = null, int? kapasiteDk = null,
-        IReadOnlySet<string>? izinliGorevler = null)
-    {
-        if (!DateOnly.TryParseExact(tarih, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var gun))
-            return Task.FromResult(Sorun<BeyinGunDto>("tarih", "Tarih yyyy-MM-dd biçiminde olmalı."));
-
-        var kapasite = kapasiteDk ?? (ayar ?? new GunAyari()).KapasiteDk;
-        return CalistirAsync(beyin, log, ["gun", "goster", $"--tarih={gun:yyyy-MM-dd}"], null, g => GunAyrintisi(g, kapasite, izinliGorevler), ct);
-    }
-
-    // Yesterday's plan, by the day-turn rule (05:00): only what is still open. "Taşı" is `gun devret` on that date;
-    // "bırak" writes nothing to the brain (closing yesterday is the closing job's work).
-    public static async Task<BeyinYaniti<SabahKartiDto>> SabahAl(
-        BeyinIstemcisi beyin, ILogger log, TimeProvider saat, CancellationToken ct, IReadOnlySet<string>? izinliGorevler = null)
-    {
-        var an = saat.GetUtcNow();
-        var bugun = GunSiniri.Bugun(an);
-        var dun = GunSiniri.Dun(an);
-        var yanit = await GunAl($"{dun:yyyy-MM-dd}", beyin, log, ct, izinliGorevler: izinliGorevler);
-        if (!yanit.Basarili)
-            return new BeyinYaniti<SabahKartiDto>(yanit.Durum, Baslik: yanit.Baslik, Ayrinti: yanit.Ayrinti, Alanlar: yanit.Alanlar);
-
-        var gun = yanit.Veri!;
-        var acik = gun.Bolumler
-            .SelectMany(b => b.Maddeler.Where(m => m.Durum == "acik").Select(m => new SabahMaddesiDto(m.Id, m.Baslik, b.Ad, m.TahminDk, m.Proje, m.Gorev)))
-            .ToList();
-        return new BeyinYaniti<SabahKartiDto>(StatusCodes.Status200OK, new SabahKartiDto(bugun, dun, gun.Kapandi, acik));
     }
 
     public static Task<BeyinYaniti<List<AramaSonucuDto>>> AraAl(string? q, string? proje, int? limit, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
@@ -229,7 +186,7 @@ public static partial class BeyinOkuma
 
         try
         {
-            var gorevler = Dizi(sonuc.Veri!.Value).Select(g => (Kimlik: Metin(g, "kimlik"), Izinli: Gorunur(g) && AcikYol(g))).Where(g => g.Kimlik is not null).ToList();
+            var gorevler = GorevDizisi(sonuc.Veri!.Value).Select(g => (Kimlik: Metin(g, "kimlik"), Izinli: Gorunur(g) && AcikYol(g))).Where(g => g.Kimlik is not null).ToList();
             var yasak = gorevler.Where(g => !g.Izinli).Select(g => g.Kimlik!).ToHashSet(StringComparer.Ordinal);
             return gorevler.Where(g => g.Izinli && !yasak.Contains(g.Kimlik!)).Select(g => g.Kimlik!).ToHashSet(StringComparer.Ordinal);
         }
@@ -240,35 +197,11 @@ public static partial class BeyinOkuma
         }
     }
 
-    private static BeyinGunDto GunAyrintisi(JsonElement g, int kapasiteDk, IReadOnlySet<string>? izinliGorevler = null)
-    {
-        var bolumler = DiziAlani(g, "bolumler").Select(b => new BeyinGunBolumuDto(
-            Gerekli(b, "ad"),
-            DiziAlani(b, "maddeler").Where(Gorunur).Where(m => izinliGorevler is null || Metin(m, "gorev") is not { } gorev || izinliGorevler.Contains(gorev)).Select(m => new BeyinGunMaddesiDto(
-                Gerekli(m, "id"), Gerekli(m, "baslik"), Metin(m, "durum"), Sayi(m, "tahmin_dk"), Sayi(m, "sure_dk"),
-                Metin(m, "proje"), Metin(m, "gorev"))).ToList())).ToList();
-
-        // Only open items count; one without an estimate counts as zero.
-        var acikTahmin = bolumler.SelectMany(b => b.Maddeler).Where(m => m.Durum == "acik").Sum(m => m.TahminDk ?? 0);
-
-        return new BeyinGunDto(
-            Tarih(g, "tarih") ?? throw new InvalidDataException("tarih yok"), Metin(g, "gun_adi"), Metin(g, "hafta_gunu"),
-            Bool(g, "bugun"), Bool(g, "plan_var"), Bool(g, "kapandi"),
-            bolumler,
-            DiziAlani(g, "geciken").Where(Gorunur).Where(AcikYol).Where(x => izinliGorevler is null || Metin(x, "kimlik") is { } k && izinliGorevler.Contains(k)).Select(x => new GecikenGorevDto(
-                Gerekli(x, "kimlik"), Gerekli(x, "baslik"), Tarih(x, "bitis"), Sayi(x, "gun"), Metin(x, "proje"), Metin(x, "oncelik"))).ToList(),
-            // With the filter on, the totals are counted from what is left: the brain's own count includes what was left out.
-            izinliGorevler is not null
-                ? new BeyinGunToplamiDto(
-                    bolumler.Sum(b => b.Maddeler.Count), bolumler.Sum(b => b.Maddeler.Count(m => m.Durum == "yapildi")), bolumler.Sum(b => b.Maddeler.Count(m => m.Durum == "acik")))
-                : g.TryGetProperty("toplam", out var t) && t.ValueKind == JsonValueKind.Object
-                    ? new BeyinGunToplamiDto(Sayi(t, "madde") ?? 0, Sayi(t, "yapildi") ?? 0, Sayi(t, "acik") ?? 0)
-                    : null,
-            acikTahmin > kapasiteDk ? new GunKapasiteUyarisi(acikTahmin, kapasiteDk, acikTahmin - kapasiteDk) : null);
-    }
-
+    // `ara --json` answers an object whose `sonuclar` is the list of hits (K-0040/m02).
     private static List<AramaSonucuDto> AramaSonuclari(JsonElement veri) =>
-        Dizi(veri).Where(Gorunur).Where(AcikYol).Select(s => new AramaSonucuDto(
+        (veri.ValueKind == JsonValueKind.Object && veri.TryGetProperty("sonuclar", out var sonuclar) && sonuclar.ValueKind == JsonValueKind.Array
+            ? sonuclar.EnumerateArray()
+            : throw new InvalidDataException("'sonuclar' listesi bekleniyordu")).Where(Gorunur).Where(AcikYol).Select(s => new AramaSonucuDto(
             Gerekli(s, "yol"), Metin(s, "baslik") ?? Gerekli(s, "yol"), Metin(s, "proje"), Metin(s, "alan"), DuzMetin.Temizle(Metin(s, "alinti")))).ToList();
 
     private static NotDto NotAyrintisi(JsonElement n)
@@ -295,6 +228,13 @@ public static partial class BeyinOkuma
 
     internal static IEnumerable<JsonElement> Dizi(JsonElement e) =>
         e.ValueKind == JsonValueKind.Array ? e.EnumerateArray() : throw new InvalidDataException("liste bekleniyordu");
+
+    // The answer of `gorev liste --json` (K-0040/m02): an object whose `gorevler` is the list of tasks (it also says how many are waiting:
+    // `bekleyen_sayisi`). A bare list is not the shape any more.
+    internal static IEnumerable<JsonElement> GorevDizisi(JsonElement veri) =>
+        veri.ValueKind == JsonValueKind.Object && veri.TryGetProperty("gorevler", out var gorevler) && gorevler.ValueKind == JsonValueKind.Array
+            ? gorevler.EnumerateArray()
+            : throw new InvalidDataException("'gorevler' listesi bekleniyordu");
 
     internal static IEnumerable<JsonElement> DiziAlani(JsonElement e, string ad) =>
         e.TryGetProperty(ad, out var d) && d.ValueKind == JsonValueKind.Array ? d.EnumerateArray() : [];

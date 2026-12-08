@@ -4,6 +4,7 @@ using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Takvim;
+using Kafamdakiler.Yapilacaklar;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Brifing;
@@ -11,11 +12,10 @@ namespace Kafamdakiler.Brifing;
 // Either the input of a briefing or the reason it could not be read.
 public record GirdiSonucu(BrifingGirdisi? Girdi, string? Mesaj = null);
 
-// Reads what the briefing is made from: the day plan and yesterday's leftovers from the brain, the reminders and the approval
-// queue from the database. Everything is worked out here (counts, days, the capacity excess), so Claude never has to.
+// Reads what the briefing is made from: the day's to-dos and the leftovers, the reminders and the approval queue, all from the database. Everything is worked out here (counts, days, the capacity excess), so Claude never has to.
 // With the brain not set up on this machine its parts are simply empty. With the brain set up but unreadable the whole read fails:
 // a briefing that says nothing about the plan because the plan could not be read would look like an empty day.
-public class BrifingGirdiOkuyucu(AppDbContext db, BeyinIstemcisi beyin, GunAyari gunAyari, ILogger<BrifingGirdiOkuyucu> gunluk)
+public class BrifingGirdiOkuyucu(AppDbContext db, GunAyari gunAyari)
 {
     // Only the briefing's own day: a reminder of tomorrow or later read as "today" in the morning (2026-11-11 feedback).
     public const int HatirlaticiGunSayisi = 0;
@@ -26,35 +26,30 @@ public class BrifingGirdiOkuyucu(AppDbContext db, BeyinIstemcisi beyin, GunAyari
     public const int EnCokOnay = 5;
     public const int EnCokTakvim = 15;
 
+    // How far back "kalan" looks: the last week, as the day view's leftovers do.
+    public const int GunguvenligiGeriGun = GunGorunumuServisi.KalanGeriGun;
+
+    private static BrifingMaddesi Madde(Yapilacak y) => new($"m:{y.Id}", y.Baslik, null, y.TahminDk, y.Proje);
+
     public async Task<GirdiSonucu> OkuAsync(DateOnly gun, CancellationToken ct)
     {
-        List<BrifingMaddesi> plan = [], kalan = [];
-        int toplam = 0, yapildi = 0;
-        BrifingKapasitesi? kapasite = null;
+        List<BrifingMaddesi> plan, kalan;
+        BrifingKapasitesi? kapasite;
 
-        if (beyin.Bagli)
-        {
-            // What links to a hidden task or one in a closed folder never reaches the briefing (nor Claude, which writes it from this).
-            var izinli = await BeyinOkuma.IzinliGorevlerAl(beyin, gunluk, ct);
-            var bugunYaniti = await BeyinOkuma.GunAl($"{gun:yyyy-MM-dd}", beyin, gunluk, ct, gunAyari, await GunKapasitesi.DkAsync(db, gunAyari, gun, ct), izinli);
-            if (!bugunYaniti.Basarili)
-                return new GirdiSonucu(null, "Bugünün planı beyinden okunamadı.");
-            var dunYaniti = await BeyinOkuma.GunAl($"{gun.AddDays(-1):yyyy-MM-dd}", beyin, gunluk, ct, gunAyari, await GunKapasitesi.DkAsync(db, gunAyari, gun.AddDays(-1), ct), izinli);
-            if (!dunYaniti.Basarili)
-                return new GirdiSonucu(null, "Dünün planı beyinden okunamadı.");
+        // The day's to-dos and what the days before left open (the app's own rows, K-0040/m05): no brain is read.
+        var bugunkuler = await db.Yapilacaklar.AsNoTracking().Where(y => y.Gun == gun).OrderBy(y => y.Sira).ThenBy(y => y.CreatedAt).ToListAsync(ct);
+        var toplam = bugunkuler.Count;
+        var yapildi = bugunkuler.Count(y => y.Durum == YapilacakDurumu.Yapildi);
+        var acikBugun = bugunkuler.Where(y => y.Durum == YapilacakDurumu.Acik).ToList();
+        plan = acikBugun.Take(EnCokMadde).Select(Madde).ToList();
+        var kapasiteDk = await GunKapasitesi.DkAsync(db, gunAyari, gun, ct);
+        var acikTahmin = acikBugun.Sum(y => y.TahminDk ?? 0);
+        kapasite = acikTahmin > kapasiteDk ? new BrifingKapasitesi(acikTahmin, kapasiteDk, acikTahmin - kapasiteDk) : null;
 
-            var bugun = bugunYaniti.Veri!;
-            var maddeler = bugun.Bolumler.SelectMany(b => b.Maddeler.Select(m => (Bolum: b.Ad, Madde: m))).ToList();
-            toplam = maddeler.Count;
-            yapildi = maddeler.Count(m => BeyinGorunum.Yapildi(m.Madde.Durum));
-            plan = maddeler.Where(m => m.Madde.Durum == "acik").Take(EnCokMadde)
-                .Select(m => new BrifingMaddesi(m.Madde.Id, m.Madde.Baslik, m.Bolum, m.Madde.TahminDk, m.Madde.Proje)).ToList();
-            kapasite = bugun.KapasiteUyarisi is { } u ? new BrifingKapasitesi(u.AcikTahminDk, u.KapasiteDk, u.AsimDk) : null;
-
-            kalan = dunYaniti.Veri!.Bolumler.SelectMany(b => b.Maddeler.Where(m => m.Durum == "acik").Select(m => (Bolum: b.Ad, Madde: m)))
-                .Take(EnCokMadde)
-                .Select(m => new BrifingMaddesi(m.Madde.Id, m.Madde.Baslik, m.Bolum, m.Madde.TahminDk, m.Madde.Proje)).ToList();
-        }
+        var ilk = gun.AddDays(-GunguvenligiGeriGun);
+        kalan = (await db.Yapilacaklar.AsNoTracking().Where(y => y.Durum == YapilacakDurumu.Acik && y.Gun < gun && y.Gun >= ilk)
+                .OrderBy(y => y.Gun).ThenBy(y => y.Sira).Take(EnCokMadde).ToListAsync(ct))
+            .Select(Madde).ToList();
 
         return new GirdiSonucu(new BrifingGirdisi(
             gun, toplam, yapildi, plan, kalan, await HatirlaticilariAlAsync(gun, ct), await BekleyenSayisiAsync(ct),
