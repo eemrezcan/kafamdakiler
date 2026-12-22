@@ -16,7 +16,7 @@ RUN dotnet publish backend/Kafamdakiler.csproj -c Release -r linux-x64 --self-co
 
 # Stage 2: the EF Core migration bundle, a single executable that applies the migrations without the SDK.
 FROM build AS migrations
-RUN dotnet tool install --global dotnet-ef --version 10.0.14
+RUN dotnet tool install --global dotnet-ef --version 10.0.16
 ENV PATH="${PATH}:/root/.dotnet/tools"
 RUN dotnet ef migrations bundle --project backend/Kafamdakiler.csproj --configuration Release --output /out/efbundle
 
