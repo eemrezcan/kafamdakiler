@@ -98,7 +98,7 @@ void main() {
       expect(find.text('BUGÜN PLANLI DEĞİL'), findsNothing);
     });
 
-    testWidgets('the + button opens the new habit form; the Asistan has none and no write control', (tester) async {
+    testWidgets('the + button opens the new habit form', (tester) async {
       ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su')];
       await goster(tester);
       await tester.tap(find.byTooltip('Yeni alışkanlık'));
