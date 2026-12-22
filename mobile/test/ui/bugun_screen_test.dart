@@ -136,6 +136,19 @@ void main() {
       expect(tester.widget<Checkbox>(find.byKey(const ValueKey('yaptim-m:cc22dd'))).value, isFalse);
     });
 
+    testWidgets('the "Geri al" message leaves by itself, so it does not stay over the + button', (tester) async {
+      await goster(tester, gun: ornekGun(ogeler: yedekIsler));
+
+      await tester.tap(find.byKey(const ValueKey('yaptim-m:cc22dd')));
+      await bekle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Geri al'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Geri al'), findsNothing);
+    });
+
     testWidgets('a finished task offers no "Geri al": the server cannot reopen it', (tester) async {
       await goster(tester, gun: ornekGun(ogeler: [ornekYapilacak(kimlik: 'g:rapor', baslik: 'Raporu yaz', tahminDk: 60)]));
 

@@ -446,7 +446,7 @@ class _SaatCizelgesiState extends State<SaatCizelgesi> {
                                 ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [baslikYazisi(), saatYazisi])
                                 : Row(
                                     children: [
-                                      Expanded(child: baslikYazisi()),
+                                      Flexible(flex: 2, child: baslikYazisi()),
                                       const SizedBox(width: 4),
                                       Flexible(child: ClipRect(child: saatYazisi)),
                                     ],
@@ -524,7 +524,8 @@ class _SaatsizCip extends StatelessWidget {
                       oge.tahminDk == null ? oge.baslik : '${oge.baslik} · ${sureMetni(oge.tahminDk!)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.bodySmall,
+                      // The theme leaves `primaryContainer` at `primary`: the text on it is `onPrimary`.
+                      style: vurgulu ? tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onPrimary) : tema.textTheme.bodySmall,
                     ),
                   ),
                 ),

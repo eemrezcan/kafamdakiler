@@ -49,6 +49,7 @@ class BugunScreen extends StatelessWidget {
       ..showSnackBar(SnackBar(
         content: Text(onceki >= 1 ? '${a.ad}: işaret kaldırıldı' : '${a.ad}: yapıldı'),
         action: SnackBarAction(label: 'Geri al', onPressed: () => viewModel.miktarYaz(a, onceki)),
+        persist: false,
       ));
   }
 
@@ -70,6 +71,8 @@ class BugunScreen extends StatelessWidget {
         action: yapiliyordu || !geriAlinabilir
             ? null
             : SnackBarAction(label: 'Geri al', onPressed: () => gun.yaptim(oge.copyWith(durum: 'yapildi'))),
+        // With an action Flutter keeps the message until it is dismissed, over the + button.
+        persist: false,
       ));
   }
 
