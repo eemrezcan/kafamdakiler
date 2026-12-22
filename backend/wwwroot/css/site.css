@@ -4044,6 +4044,15 @@ button.kd-yaptim:focus-visible {
   color: var(--kd-bg);
 }
 
+/* On the day's list the tick is violet, as on the phone. */
+.kd-gun-liste button.kd-yaptim:hover .kd-yaptim-kutu { border-color: var(--kd-violet); color: var(--kd-violet); }
+
+.kd-gun-liste .kd-yaptim.is-yapildi .kd-yaptim-kutu {
+  border-color: var(--kd-violet);
+  background: var(--kd-violet);
+  color: var(--kd-bg);
+}
+
 .kd-yaptim--pasif {
   opacity: 0.55;
 }
@@ -4118,9 +4127,11 @@ button.kd-yaptim:focus-visible {
 .kd-secici {
   display: flex;
   border: 1px solid var(--kd-line-strong);
-  border-radius: 999px;
+  border-radius: 0.375rem;
   overflow: hidden;
 }
+
+.kd-secici .kd-icon { width: 1rem; height: 1rem; margin-right: 0.5rem; }
 
 .kd-secici[hidden] { display: none; }
 
@@ -4261,6 +4272,10 @@ button.kd-yaptim:focus-visible {
 
 .kd-yuk-eylem:hover { text-decoration: underline; color: var(--kd-violet); }
 
+/* The action takes the colour of the sentence it answers. */
+.kd-yuk-mesaj.is-asim ~ .kd-yuk-eylem { color: var(--kd-danger); }
+.kd-yuk-mesaj.is-az ~ .kd-yuk-eylem { color: var(--kd-ok); }
+
 .kd-devret-satir {
   display: flex;
   align-items: center;
@@ -4285,20 +4300,12 @@ button.kd-yaptim:focus-visible {
 }
 
 .kd-dunden > p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.3em;
-  flex: 1 1 12rem;
-  min-width: 0;
-  margin: 0;
-}
-
-.kd-dunden-baslik {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
+  flex: 1 1 11rem;
   min-width: 0;
+  margin: 0;
   overflow: hidden;
 }
 
@@ -4306,6 +4313,13 @@ button.kd-yaptim:focus-visible {
 
 .kd-dunden form { margin: 0; }
 .kd-dunden .btn { min-height: 2.75rem; }
+.kd-dunden .btn-link { color: var(--kd-violet); text-decoration: none; }
+
+.kd-dunden .btn-primary {
+  border-color: transparent;
+  background: rgba(var(--kd-violet-rgb), 0.24);
+  color: var(--kd-violet);
+}
 
 /* Today's habits: a row of rings that scrolls sideways. */
 .kd-serit {
@@ -4566,7 +4580,7 @@ button.kd-yaptim:focus-visible {
 
 .kd-eylemler form { margin: 0; }
 
-.kd-eylem {
+.kd-is-eylem {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4584,10 +4598,10 @@ button.kd-yaptim:focus-visible {
   cursor: pointer;
 }
 
-.kd-eylem:hover { background: rgba(var(--kd-violet-rgb), 0.08); }
-.kd-eylem:focus-visible { outline: 2px solid var(--kd-violet); outline-offset: -2px; }
+.kd-is-eylem:hover { background: rgba(var(--kd-violet-rgb), 0.08); }
+.kd-is-eylem:focus-visible { outline: 2px solid var(--kd-violet); outline-offset: -2px; }
 
-.kd-eylem-simge {
+.kd-is-eylem-simge {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -4597,7 +4611,7 @@ button.kd-yaptim:focus-visible {
   color: var(--kd-violet);
 }
 
-.kd-eylem.is-tehlike .kd-eylem-simge { color: var(--kd-danger); }
+.kd-is-eylem.is-tehlike .kd-is-eylem-simge { color: var(--kd-danger); }
 
 .kd-pencere-bolum {
   display: grid;
@@ -4639,6 +4653,7 @@ button.kd-yaptim:focus-visible {
 /* A chip that can be pressed, not a faint label. */
 .kd-sure-dugmeleri .kd-filter-chip {
   min-height: 2.75rem;
+  border-radius: 0.375rem;
   border-color: var(--kd-line-strong);
   background: transparent;
   color: var(--kd-text);

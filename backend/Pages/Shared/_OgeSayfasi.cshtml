@@ -39,8 +39,8 @@
                 <div class="kd-eylemler">
                     @if (hatirlaticiKurulabilir)
                     {
-                        <button type="button" class="kd-eylem" data-kd-ac="hatirlatici">
-                            <span class="kd-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-bell"></use></svg></span>Hatırlatıcı
+                        <button type="button" class="kd-is-eylem" data-kd-ac="hatirlatici">
+                            <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-bell"></use></svg></span>Hatırlatıcı
                         </button>
                     }
                     @if (devretVar)
@@ -48,8 +48,8 @@
                         <form method="post" asp-page-handler="Devret" asp-route-tarih="@t">
                             <input type="hidden" name="kimlik" value="@oge.Kimlik" />
                             <input type="hidden" name="donus" value="@Model.Donus" />
-                            <button type="submit" class="kd-eylem">
-                                <span class="kd-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#arrow-right"></use></svg></span>Yarına devret
+                            <button type="submit" class="kd-is-eylem">
+                                <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#arrow-right"></use></svg></span>Yarına devret
                             </button>
                         </form>
                     }
@@ -58,24 +58,24 @@
                         <form method="post" asp-page-handler="BugunCek" asp-route-tarih="@t">
                             <input type="hidden" name="gorev" value="@oge.GorevKimligi" />
                             <input type="hidden" name="donus" value="@Model.Donus" />
-                            <button type="submit" class="kd-eylem">
-                                <span class="kd-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar-plus"></use></svg></span>Bugüne çek
+                            <button type="submit" class="kd-is-eylem">
+                                <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar-plus"></use></svg></span>Bugüne çek
                             </button>
                         </form>
                     }
                     @if (duzenlenebilir)
                     {
-                        <button type="button" class="kd-eylem" data-kd-ac="duzenle" aria-expanded="false">
-                            <span class="kd-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-pencil"></use></svg></span>Düzenle
+                        <button type="button" class="kd-is-eylem" data-kd-ac="duzenle" aria-expanded="false">
+                            <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-pencil"></use></svg></span>Düzenle
                         </button>
-                        <button type="button" class="kd-eylem" data-kd-ac="sure" aria-expanded="false">
-                            <span class="kd-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-timer"></use></svg></span>Gerçek süre
+                        <button type="button" class="kd-is-eylem" data-kd-ac="sure" aria-expanded="false">
+                            <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-timer"></use></svg></span>Gerçek süre
                         </button>
                         <form method="post" asp-page-handler="Sil" asp-route-tarih="@t" data-kd-onay="Bu yapılacak silinsin mi? Bağlı hatırlatıcısı da gider.">
                             <input type="hidden" name="kimlik" value="@oge.Kimlik" />
                             <input type="hidden" name="donus" value="@Model.Donus" />
-                            <button type="submit" class="kd-eylem is-tehlike">
-                                <span class="kd-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-trash-2"></use></svg></span>Sil
+                            <button type="submit" class="kd-is-eylem is-tehlike">
+                                <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-trash-2"></use></svg></span>Sil
                             </button>
                         </form>
                     }
