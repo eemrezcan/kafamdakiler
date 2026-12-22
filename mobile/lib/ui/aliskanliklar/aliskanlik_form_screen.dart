@@ -1,27 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/models/aliskanlik.dart';
 import '../../data/models/enums.dart';
+import '../../utils/aliskanlik_gorunum.dart';
 import '../../utils/dogrulama.dart';
+import '../../utils/metin.dart';
 import '../core/ikonlar.dart';
 import '../core/renkler.dart';
 import '../core/widgets.dart';
 import 'aliskanlik_form_view_model.dart';
 
-const _gunEtiketleri = {
-  HaftaGunu.pzt: 'Pzt',
-  HaftaGunu.sal: 'Sal',
-  HaftaGunu.car: 'Çar',
-  HaftaGunu.per: 'Per',
-  HaftaGunu.cum: 'Cum',
-  HaftaGunu.cmt: 'Cmt',
-  HaftaGunu.paz: 'Paz',
+/// Opens the form of a new habit, from the bottom like the other forms.
+void aliskanlikFormuAc(BuildContext context) => context.push('/aliskanlik/yeni');
+
+/// A page shown as a bottom sheet, so the form keeps its own address (and the router's role check).
+class AlttanSayfa extends Page<void> {
+  const AlttanSayfa({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => ModalBottomSheetRoute<void>(
+        settings: this,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (context) => (ModalRoute.of(context)!.settings as AlttanSayfa).child,
+      );
+}
+
+/// What a new habit of a type starts with, the same as on the web: one name away from being saved.
+const _oneriler = {
+  AliskanlikTuru.sayac: (ikon: 'glass-water', renk: 'blue', hedef: '8', birim: 'bardak'),
+  AliskanlikTuru.raf: (ikon: 'book-open', renk: 'violet', hedef: '30', birim: 'sayfa'),
 };
 
-/// Habit form. A new habit starts with the Sayaç / Raf choice; the fields
+/// Habit form, the same fields in the same order as the web window. A new habit starts with the Sayaç / Raf choice; the fields
 /// below depend on it. Validation repeats the API rules (M05).
 class AliskanlikFormScreen extends StatefulWidget {
   const AliskanlikFormScreen({super.key, required this.viewModel});
@@ -35,8 +52,8 @@ class AliskanlikFormScreen extends StatefulWidget {
 class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
   final _form = GlobalKey<FormState>();
   final _ad = TextEditingController();
-  final _hedef = TextEditingController();
-  final _birim = TextEditingController();
+  final _hedef = TextEditingController(text: _oneriler[AliskanlikTuru.sayac]!.hedef);
+  final _birim = TextEditingController(text: _oneriler[AliskanlikTuru.sayac]!.birim);
   final _ogeEtiketi = TextEditingController(text: 'Kitap');
   final _altBaslikEtiketi = TextEditingController(text: 'Yazar');
   final _haftalikSayi = TextEditingController(text: '3');
@@ -45,10 +62,13 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
   var _olcu = Olcu.sayili;
   var _yon = HedefYonu.enAz;
   var _siklik = Siklik.herGun;
-  var _ikon = varsayilanIkon;
-  var _renk = varsayilanRenk;
+  var _ikon = _oneriler[AliskanlikTuru.sayac]!.ikon;
+  var _renk = _oneriler[AliskanlikTuru.sayac]!.renk;
   final _gunler = <HaftaGunu>{};
   String? _gunHatasi;
+
+  /// The direction of the habit being edited: a yes/no "en çok" made earlier stays as it is.
+  bool _evetEnCok = false;
   bool _dolduruldu = false;
 
   AliskanlikFormViewModel get _vm => widget.viewModel;
@@ -79,6 +99,21 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
       ..addAll(a.gunler ?? const []);
     _ikon = a.ikon;
     _renk = a.renk;
+    _evetEnCok = a.olcu == Olcu.evetHayir && a.hedefYonu == HedefYonu.enCok;
+  }
+
+  /// Changing the type swaps the suggestions that were left as they were.
+  void _turDegistir(AliskanlikTuru tur) {
+    final eski = _oneriler[_tur]!, yeni = _oneriler[tur]!;
+    if (_ikon == eski.ikon) _ikon = yeni.ikon;
+    if (_renk == eski.renk) _renk = yeni.renk;
+    if (_hedef.text == eski.hedef) _hedef.text = yeni.hedef;
+    if (_birim.text == eski.birim) _birim.text = yeni.birim;
+    _tur = tur;
+    if (_raf) {
+      _olcu = Olcu.sayili;
+      _yon = HedefYonu.enAz;
+    }
   }
 
   bool get _raf => _tur == AliskanlikTuru.raf;
@@ -97,7 +132,13 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
       ikon: _ikon,
       renk: _renk,
       olcu: _sayili ? Olcu.sayili : Olcu.evetHayir,
-      hedefYonu: _raf ? HedefYonu.enAz : _yon,
+      hedefYonu: _raf
+          ? HedefYonu.enAz
+          : _sayili
+              ? _yon
+              : _evetEnCok
+                  ? HedefYonu.enCok
+                  : HedefYonu.enAz,
       gunlukHedef: _sayili ? sayiCoz(_hedef.text) : null,
       birim: _sayili ? bos(_birim) : null,
       ogeEtiketi: _raf ? bos(_ogeEtiketi) : null,
@@ -107,7 +148,6 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
       gunler: _siklik == Siklik.belirliGunler
           ? (HaftaGunu.values.where(_gunler.contains).toList())
           : null,
-      sira: _vm.mevcut?.sira ?? 0,
       arsivlendi: _vm.mevcut?.arsivlendi ?? false,
     );
     if (await _vm.kaydet(yaz) && mounted) {
@@ -123,12 +163,15 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
       builder: (context, _) {
         if (_vm.mevcut != null && !_dolduruldu) _doldur(_vm.mevcut!);
         return Scaffold(
-          appBar: AppBar(title: Text(_vm.duzenleme ? 'Alışkanlığı düzenle' : 'Yeni alışkanlık')),
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            title: Text(_vm.duzenleme ? 'Alışkanlığı düzenle' : 'Yeni alışkanlık'),
+            actions: [IconButton(tooltip: 'Kapat', icon: const Icon(LucideIcons.x), onPressed: () => context.pop())],
+          ),
           body: _vm.yukleniyor
               ? const Center(child: CircularProgressIndicator())
               : (_vm.duzenleme && _vm.mevcut == null)
                   ? BosDurum(metin: _vm.hata ?? 'Alışkanlık bulunamadı.', dugme: 'Tekrar dene', onPressed: _vm.yukle)
-                  // The list's explicit padding replaces its automatic one, so SafeArea keeps Kaydet above the system bar.
                   // The list's explicit padding replaces its automatic one, so SafeArea keeps Kaydet above the system bar.
                   : SafeArea(top: false, child: OrtaGenislik(child: _formu(context))),
         );
@@ -138,171 +181,161 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
 
   Widget _formu(BuildContext context) {
     final tema = Theme.of(context);
+    final soluk = tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
+
+    Widget etiket(String metin) => Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: Text(
+            trBuyuk(metin),
+            style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.onSurfaceVariant, letterSpacing: 0.8),
+          ),
+        );
+    Widget secim<T>(List<(T, String)> secenekler, T secili, ValueChanged<T> onSecildi) => Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (deger, ad) in secenekler)
+              ChoiceChip(label: Text(ad), selected: deger == secili, onSelected: (_) => setState(() => onSecildi(deger))),
+          ],
+        );
+
     return Form(
       key: _form,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (!_vm.duzenleme) ...[
-            SegmentedButton<AliskanlikTuru>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: AliskanlikTuru.sayac, label: Text('Sayaç')),
-                ButtonSegment(value: AliskanlikTuru.raf, label: Text('Raf')),
-              ],
-              selected: {_tur},
-              onSelectionChanged: (s) => setState(() {
-                _tur = s.first;
-                if (_raf) {
-                  _olcu = Olcu.sayili;
-                  _yon = HedefYonu.enAz;
-                }
-              }),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!_vm.duzenleme) ...[
+              etiket('Tür'),
+              secim([(AliskanlikTuru.sayac, 'Sayaç'), (AliskanlikTuru.raf, 'Raf')], _tur, _turDegistir),
+              const SizedBox(height: 4),
+              Text(
+                _raf ? 'Kitap, dizi, kurs: nereye kadar geldin?' : 'Su iç, meditasyon, en çok 2 kahve: günlük sayı ya da tik.',
+                style: soluk,
+              ),
+            ] else
+              Text('Tür: ${_raf ? 'Raf' : 'Sayaç'} (sonradan değişmez)', style: soluk),
+            etiket('Ad'),
+            TextFormField(
+              key: const ValueKey('form-ad'),
+              controller: _ad,
+              textCapitalization: TextCapitalization.sentences,
+              validator: (v) => zorunluMetin(v, 'Ad', max: 100),
             ),
-            const SizedBox(height: 4),
-            Text(
-              _raf
-                  ? 'Raf: kitap, dizi, kurs gibi öğeleri olan alışkanlık; her gün "nereye kadar geldin" girilir.'
-                  : 'Sayaç: su, meditasyon, kahve gibi günlük sayılan alışkanlık.',
-              style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-          ],
-          TextFormField(
-            controller: _ad,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Ad'),
-            validator: (v) => zorunluMetin(v, 'Ad', max: 100),
-          ),
-          const SizedBox(height: 16),
-          Text('İkon', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          _IkonSecici(secili: _ikon, onSecildi: (k) => setState(() => _ikon = k)),
-          const SizedBox(height: 16),
-          Text('Renk', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          _RenkSecici(secili: _renk, onSecildi: (k) => setState(() => _renk = k)),
-          const SizedBox(height: 16),
-          if (!_raf) ...[
-            SegmentedButton<Olcu>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: Olcu.evetHayir, label: Text('Evet / hayır')),
-                ButtonSegment(value: Olcu.sayili, label: Text('Sayılı')),
-              ],
-              selected: {_olcu},
-              onSelectionChanged: (s) => setState(() {
-                _olcu = s.first;
-                if (_olcu == Olcu.evetHayir) _yon = HedefYonu.enAz;
-              }),
-            ),
-            const SizedBox(height: 16),
-          ],
-          if (_sayili) ...[
+            etiket('İkon'),
+            _IkonSecici(secili: _ikon, onSecildi: (k) => setState(() => _ikon = k)),
+            etiket('Renk'),
+            _RenkSecici(secili: _renk, onSecildi: (k) => setState(() => _renk = k)),
             if (!_raf) ...[
-              SegmentedButton<HedefYonu>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: HedefYonu.enAz, label: Text('En az (iyi alışkanlık)')),
-                  ButtonSegment(value: HedefYonu.enCok, label: Text('En çok (sınır)')),
+              etiket('Ölçü'),
+              secim([(Olcu.sayili, 'Sayılı'), (Olcu.evetHayir, 'Evet / hayır')], _olcu, (o) {
+                _olcu = o;
+                if (o == Olcu.evetHayir) _yon = HedefYonu.enAz;
+              }),
+            ],
+            if (_sayili) ...[
+              if (!_raf) ...[
+                etiket('Hedef yönü'),
+                secim([(HedefYonu.enAz, 'En az'), (HedefYonu.enCok, 'En çok')], _yon, (y) => _yon = y),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _hedef,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                      decoration: const InputDecoration(labelText: 'Günlük hedef', errorMaxLines: 3),
+                      validator: (v) => hedefDogrula(v, _raf ? HedefYonu.enAz : _yon),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _birim,
+                      decoration: const InputDecoration(labelText: 'Birim', errorMaxLines: 3),
+                      validator: (v) => zorunluMetin(v, 'Birim', max: 30),
+                    ),
+                  ),
                 ],
-                selected: {_yon},
-                onSelectionChanged: (s) => setState(() => _yon = s.first),
+              ),
+            ],
+            if (_raf) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _ogeEtiketi,
+                decoration: const InputDecoration(labelText: 'Öğe adı', hintText: 'Kitap, Dizi, Kurs'),
+                validator: (v) => zorunluMetin(v, 'Öğe adı', max: 30),
               ),
               const SizedBox(height: 16),
-            ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _hedef,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                    decoration: const InputDecoration(labelText: 'Günlük hedef'),
-                    validator: (v) => hedefDogrula(v, _raf ? HedefYonu.enAz : _yon),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _birim,
-                    decoration: const InputDecoration(labelText: 'Birim', hintText: 'bardak, sayfa, dakika'),
-                    validator: (v) => zorunluMetin(v, 'Birim', max: 30),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-          ],
-          if (_raf) ...[
-            TextFormField(
-              controller: _ogeEtiketi,
-              decoration: const InputDecoration(labelText: 'Öğe adı', hintText: 'Kitap, Dizi, Kurs'),
-              validator: (v) => zorunluMetin(v, 'Öğe adı', max: 30),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _altBaslikEtiketi,
-              decoration: const InputDecoration(labelText: 'Alt başlık adı (isteğe bağlı)', hintText: 'Yazar'),
-            ),
-            const SizedBox(height: 16),
-          ],
-          DropdownButtonFormField<Siklik>(
-            initialValue: _siklik,
-            decoration: const InputDecoration(labelText: 'Sıklık'),
-            items: const [
-              DropdownMenuItem(value: Siklik.herGun, child: Text('Her gün')),
-              DropdownMenuItem(value: Siklik.haftadaN, child: Text('Haftada N gün')),
-              DropdownMenuItem(value: Siklik.belirliGunler, child: Text('Belirli günler')),
-            ],
-            onChanged: (s) => setState(() => _siklik = s!),
-          ),
-          if (_siklik == Siklik.haftadaN) ...[
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _haftalikSayi,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: 'Haftada kaç gün (1-6)'),
-              validator: haftalikSayiDogrula,
-            ),
-          ],
-          if (_siklik == Siklik.belirliGunler) ...[
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final g in HaftaGunu.values)
-                  FilterChip(
-                    label: Text(_gunEtiketleri[g]!),
-                    selected: _gunler.contains(g),
-                    onSelected: (v) => setState(() {
-                      v ? _gunler.add(g) : _gunler.remove(g);
-                      _gunHatasi = null;
-                    }),
-                  ),
-              ],
-            ),
-            if (_gunHatasi != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_gunHatasi!, style: TextStyle(color: tema.colorScheme.error)),
+              TextFormField(
+                controller: _altBaslikEtiketi,
+                decoration: const InputDecoration(labelText: 'Alt başlık adı', hintText: 'Yazar, Sezon, Hoca'),
+                validator: (v) => (v?.trim().length ?? 0) > 30 ? 'Alt başlık adı en çok 30 karakter olabilir.' : null,
               ),
+            ],
+            etiket('Sıklık'),
+            secim(
+              [(Siklik.herGun, 'Her gün'), (Siklik.haftadaN, 'Haftada N gün'), (Siklik.belirliGunler, 'Belirli günler')],
+              _siklik,
+              (s) => _siklik = s,
+            ),
+            if (_siklik == Siklik.haftadaN) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _haftalikSayi,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(labelText: 'Haftada kaç gün?', errorMaxLines: 3),
+                validator: haftalikSayiDogrula,
+              ),
+            ],
+            if (_siklik == Siklik.belirliGunler) ...[
+              etiket('Günler'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final g in HaftaGunu.values)
+                    FilterChip(
+                      label: Text(gunAdlari[g]!),
+                      selected: _gunler.contains(g),
+                      onSelected: (v) => setState(() {
+                        v ? _gunler.add(g) : _gunler.remove(g);
+                        _gunHatasi = null;
+                      }),
+                    ),
+                ],
+              ),
+              if (_gunHatasi != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_gunHatasi!, style: TextStyle(color: tema.colorScheme.error)),
+                ),
+            ],
+            if (_vm.hata != null) ...[
+              const SizedBox(height: 16),
+              Text(_vm.hata!, style: TextStyle(color: tema.colorScheme.error)),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: _vm.kaydediliyor ? null : _kaydet,
+              child: _vm.kaydediliyor
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Kaydet'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => context.pop(),
+              child: const Text('Vazgeç'),
+            ),
           ],
-          if (_vm.hata != null) ...[
-            const SizedBox(height: 16),
-            Text(_vm.hata!, style: TextStyle(color: tema.colorScheme.error)),
-          ],
-          const SizedBox(height: 24),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: _vm.kaydediliyor ? null : _kaydet,
-            child: _vm.kaydediliyor
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Kaydet'),
-          ),
-        ],
+        ),
       ),
     );
   }

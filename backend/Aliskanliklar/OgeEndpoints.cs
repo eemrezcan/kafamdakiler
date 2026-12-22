@@ -72,6 +72,17 @@ public static class OgeEndpoints
 
         // Sessions
 
+        // The latest sessions of a habit across all its items (finished and dropped ones too). A Sayac has none.
+        oku.MapGet("/aliskanliklar/{aliskanlikId:guid}/oturumlar", async (Guid aliskanlikId, AppDbContext db, CancellationToken ct, int adet = 5) =>
+        {
+            if (adet is < 1 or > 50)
+                return Sorun("adet", "Adet 1 ile 50 arasında olmalı.");
+            if (!await db.Aliskanliklar.AnyAsync(a => a.Id == aliskanlikId, ct))
+                return Results.NotFound();
+
+            return Results.Ok(await SonOturumlarAsync(db, aliskanlikId, adet, ct));
+        });
+
         oku.MapGet("/ogeler/{ogeId:guid}/oturumlar", async (Guid ogeId, AppDbContext db, CancellationToken ct) =>
         {
             if (!await db.Ogeler.AnyAsync(o => o.Id == ogeId, ct))
@@ -120,6 +131,22 @@ public static class OgeEndpoints
             var sonuc = await OturumSilAsync(db, oturum, ct);
             return sonuc.Basarili ? Results.NoContent() : Yanit(sonuc);
         });
+    }
+
+    // The latest sessions of a habit, newest first: the API and the habit's page read them through this one query.
+    internal static async Task<List<AliskanlikOturumDto>> SonOturumlarAsync(AppDbContext db, Guid aliskanlikId, int adet, CancellationToken ct)
+    {
+        var satirlar = await db.Oturumlar.Where(t => t.Oge!.AliskanlikId == aliskanlikId)
+            .OrderByDescending(t => t.Tarih).ThenByDescending(t => t.CreatedAt).Take(adet)
+            .Select(t => new { Oturum = t, OgeAd = t.Oge!.Ad, Son = !t.Oge.Oturumlar.Any(x => x.BitisKonum > t.BitisKonum) })
+            .ToListAsync(ct);
+
+        return satirlar.Select(s =>
+        {
+            var o = OturumDtoYap(s.Oturum, s.Son);
+            return new AliskanlikOturumDto(o.Id, o.OgeId, o.Tarih, o.BaslangicKonum, o.BitisKonum, o.Miktar, o.Dakika,
+                o.Olusturulma, o.Son, s.OgeAd);
+        }).ToList();
     }
 
     internal static string? FotografUrl(Guid? fotografId) =>

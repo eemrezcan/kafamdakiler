@@ -72,8 +72,6 @@ import '../ui/raf/oge_detay_screen.dart';
 import '../ui/raf/oge_detay_view_model.dart';
 import '../ui/raf/oge_form_screen.dart';
 import '../ui/raf/oge_form_view_model.dart';
-import '../ui/raf/raf_screen.dart';
-import '../ui/raf/raf_view_model.dart';
 import '../ui/shell/ana_iskele.dart';
 import '../ui/yakalama/ses_view_model.dart';
 import '../ui/yakalama/yakala_screen.dart';
@@ -493,38 +491,38 @@ GoRouter routerOlustur(
       ),
       GoRoute(
         path: '/aliskanlik/yeni',
-        builder: (context, state) => _sayfa(
-          (c) => AliskanlikFormViewModel(repo: c.read<AliskanlikRepository>()),
-          (vm) => AliskanlikFormScreen(viewModel: vm),
+        pageBuilder: (context, state) => AlttanSayfa(
+          key: state.pageKey,
+          child: _sayfa(
+            (c) => AliskanlikFormViewModel(repo: c.read<AliskanlikRepository>()),
+            (vm) => AliskanlikFormScreen(viewModel: vm),
+          ),
         ),
       ),
       GoRoute(
         path: '/aliskanlik/:id',
         builder: (context, state) => _sayfa(
-          (c) => AliskanlikDetayViewModel(repo: c.read<AliskanlikRepository>(), id: state.pathParameters['id']!)..yukle(),
+          (c) => AliskanlikDetayViewModel(
+            repo: c.read<AliskanlikRepository>(),
+            esitleyici: c.read<Esitleyici>(),
+            id: state.pathParameters['id']!,
+          )..yukle(),
           (vm) => AliskanlikDetayScreen(viewModel: vm),
         ),
         routes: [
-          // A Raf habit's shelf page (no tab of its own; reached from the habit, as on the web).
-          GoRoute(
-            path: 'raf',
-            builder: (context, state) => _sayfa(
-              (c) => RafViewModel(
-                repo: c.read<AliskanlikRepository>(),
-                esitleyici: c.read<Esitleyici>(),
-                aliskanlikId: state.pathParameters['id']!,
-              )..yukle(),
-              (vm) => RafScreen(viewModel: vm),
-            ),
-          ),
+          // The shelf used to have a page of its own; it is part of the habit's page now.
+          GoRoute(path: 'raf', redirect: (_, state) => '/aliskanlik/${state.pathParameters['id']}'),
           GoRoute(
             path: 'duzenle',
-            builder: (context, state) => _sayfa(
-              (c) => AliskanlikFormViewModel(
-                repo: c.read<AliskanlikRepository>(),
-                duzenlenenId: state.pathParameters['id'],
-              )..yukle(),
-              (vm) => AliskanlikFormScreen(viewModel: vm),
+            pageBuilder: (context, state) => AlttanSayfa(
+              key: state.pageKey,
+              child: _sayfa(
+                (c) => AliskanlikFormViewModel(
+                  repo: c.read<AliskanlikRepository>(),
+                  duzenlenenId: state.pathParameters['id'],
+                )..yukle(),
+                (vm) => AliskanlikFormScreen(viewModel: vm),
+              ),
             ),
           ),
           GoRoute(

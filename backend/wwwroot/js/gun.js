@@ -228,11 +228,25 @@ window.kdBildir = function (mesaj, hata) {
   });
 })();
 
-// Bugün and Takvim: the to-dos without an hour are dragged to reorder (SortableJS): a mouse drags at once, a finger after a short press. The order is
-// written by one call (handler=Sira); a to-do cannot cross into another priority (the list shows the higher ones first anyway).
-(function () {
+// Dragging to reorder (SortableJS), the same everywhere: a mouse drags at once, a finger after a short press.
+window.kdSurukle = function (liste, ayar) {
   if (typeof Sortable === 'undefined') return;
+  new Sortable(liste, Object.assign({
+    delay: 300,
+    delayOnTouchOnly: true,
+    touchStartThreshold: 8,
+    animation: 150,
+    ghostClass: 'is-surukleniyor',
+    preventOnFilter: false,
+    // The library's own dragging works on a button or a link in every browser.
+    forceFallback: true,
+    fallbackTolerance: 4
+  }, ayar));
+};
 
+// Bugün and Takvim: the to-dos without an hour are dragged to reorder. The order is written by one call (handler=Sira); a to-do cannot cross
+// into another priority (the list shows the higher ones first anyway).
+(function () {
   function belirtec() {
     var girdi = document.querySelector('input[name="__RequestVerificationToken"]');
     return girdi ? girdi.value : '';
@@ -240,18 +254,10 @@ window.kdBildir = function (mesaj, hata) {
 
   window.kdGunKurucular.push(function (kok) {
   window.kdBul(kok, '[data-kd-siralama="true"]').forEach(function (liste) {
-    new Sortable(liste, {
+    window.kdSurukle(liste, {
       draggable: '.kd-is[data-kd-surukle="true"]',
-      delay: 300,
-      delayOnTouchOnly: true,
-      touchStartThreshold: 8,
-      animation: 150,
-      ghostClass: 'is-surukleniyor',
-      // The row itself is a button: only the box is left out. The library's own dragging works on a button in every browser.
+      // The row itself is a button: only the box is left out.
       filter: '.kd-satir-islem, .kd-satir-islem *',
-      preventOnFilter: false,
-      forceFallback: true,
-      fallbackTolerance: 4,
       onMove: function (e) {
         var yan = e.related;
         return !(yan && yan.dataset.kdSurukle === 'true' && yan.dataset.oncelik !== e.dragged.dataset.oncelik);
@@ -284,12 +290,37 @@ window.kdGunKur = function (kok) { window.kdGunKurucular.forEach(function (kur) 
 window.kdGunKur(document);
 
 // Brings the page up to date without loading it again (a reload flashes): reads it once more and swaps the parts that follow from the day's
-// to-dos. The hour grid stays; `kd:gun-yenilendi` hands it the fresh page. Falls back to a reload when the page cannot be read.
+// to-dos, or the habit list. The hour grid stays; `kd:gun-yenilendi` hands it the fresh page. Falls back to a reload when the page cannot be
+// read; the habit list only says so (offline, a reload would lose the page).
 (function () {
   var sira = 0;
   // Each of these may also come or go (the "Bir kısmını devret" window only stands on a day that is too full).
   var PARCALAR = ['.kd-ozet', '#devret-pencere', '[data-kd-gun-kok] > .kd-bolum-basligi', '[data-kd-gun-kok] .kd-gun-liste', '.kd-takvim .kd-ay',
-    '[aria-labelledby="yaklasan-baslik"]'];
+    '[aria-labelledby="yaklasan-baslik"]', '#kd-aliskanlik-icerik'];
+  var KOK = '[data-kd-gun-kok], #kd-aliskanlik-icerik';
+
+  // What the person has in hand on the habit list: the focused control, a number typed but not saved, the chosen cover.
+  function sakla() {
+    var icerik = document.getElementById('kd-aliskanlik-icerik');
+    if (!icerik) return null;
+    var odak = icerik.contains(document.activeElement) ? document.activeElement.getAttribute('data-kd-odak') : null;
+    var yazilan = Array.prototype.filter.call(icerik.querySelectorAll('input[type="number"][data-kd-odak]'),
+      function (g) { return g.value !== g.defaultValue; }).map(function (g) { return [g.getAttribute('data-kd-odak'), g.value]; });
+    var kapaklar = Array.prototype.map.call(icerik.querySelectorAll('input[type="radio"]:checked'), function (g) { return [g.name, g.value]; });
+    return { odak: odak, yazilan: yazilan, kapaklar: kapaklar };
+  }
+
+  function geriKoy(eldeki) {
+    if (!eldeki) return;
+    function bul(ad) { return document.querySelector('[data-kd-odak="' + ad + '"]'); }
+    eldeki.yazilan.forEach(function (y) { var g = bul(y[0]); if (g) g.value = y[1]; });
+    eldeki.kapaklar.forEach(function (k) {
+      var g = document.querySelector('input[type="radio"][name="' + k[0] + '"][value="' + k[1] + '"]');
+      if (g) g.checked = true;
+    });
+    var odakli = eldeki.odak && bul(eldeki.odak);
+    if (odakli) odakli.focus({ preventScroll: true });
+  }
 
   function yerlestir(eski, yeni, sonrasi) {
     if (yeni) {
@@ -302,10 +333,19 @@ window.kdGunKur(document);
   }
 
   function uygula(sayfa) {
+    // A card that is being dragged is not taken from under the finger.
+    if (document.querySelector('.kd-habit.sortable-chosen')) {
+      setTimeout(function () { uygula(sayfa); }, 300);
+      return;
+    }
+    var eldeki = sakla();
+    // A card's window was moved to the body when it opened; the fresh list brings its own.
+    document.querySelectorAll('body > [data-kd-kart-penceresi]').forEach(function (p) { p.remove(); });
     PARCALAR.forEach(function (secici) {
       yerlestir(document.querySelector(secici), sayfa.querySelector(secici), document.querySelector('.kd-ozet') || document.querySelector('[data-kd-gun-kok]'));
     });
-    var kok = document.querySelector('[data-kd-gun-kok]');
+    geriKoy(eldeki);
+    var kok = document.querySelector(KOK);
     var yeniler = Array.prototype.slice.call(sayfa.querySelectorAll('[data-kd-sayfa]'));
     var kalan = yeniler.map(function (p) { return p.id; });
     document.querySelectorAll('[data-kd-sayfa]').forEach(function (p) { if (kalan.indexOf(p.id) < 0) p.remove(); });
@@ -322,11 +362,15 @@ window.kdGunKur(document);
       // A later change has asked again: its answer is the fresher one.
       if (benim !== sira) return;
       var sayfa = new DOMParser().parseFromString(html, 'text/html');
-      if (!sayfa.querySelector('[data-kd-gun-kok]')) throw new Error('not the day');
+      if (!sayfa.querySelector(KOK)) throw new Error('not the page');
       // An open window is left alone; the page follows when it closes.
       var acik = document.querySelector('.modal.show');
       if (acik) acik.addEventListener('hidden.bs.modal', function () { if (benim === sira) uygula(sayfa); }, { once: true });
       else uygula(sayfa);
-    }).catch(function () { if (benim === sira) window.location.reload(); });
+    }).catch(function () {
+      if (benim !== sira) return;
+      if (document.getElementById('kd-aliskanlik-icerik')) window.kdBildir('Sayfa güncellenemedi; bağlantıyı kontrol et.', true);
+      else window.location.reload();
+    });
   };
 })();

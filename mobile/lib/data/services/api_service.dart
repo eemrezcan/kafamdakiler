@@ -133,6 +133,15 @@ class ApiService {
 
   Future<void> aliskanlikSil(String id) => _dio.delete<void>('/api/aliskanliklar/$id');
 
+  /// The new order of every habit outside the archive.
+  Future<void> aliskanlikSirala(List<String> idler) => _dio.put<void>('/api/aliskanliklar/sira', data: {'idler': idler});
+
+  /// The latest sessions of a shelf habit, newest first, each with its item's name.
+  Future<List<Oturum>> sonOturumlariGetir(String aliskanlikId, {int adet = 5}) async {
+    final yanit = await _dio.get<List<dynamic>>('/api/aliskanliklar/$aliskanlikId/oturumlar', queryParameters: {'adet': adet});
+    return _liste(yanit, Oturum.fromJson);
+  }
+
   // ---- Daily records (Sayac) and days ----
 
   /// Writes the day's total (not an increment); idempotent.

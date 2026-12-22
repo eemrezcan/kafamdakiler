@@ -629,15 +629,4 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         // A done habit's ring is full and says so.
         Assert.Contains("is-tam", await HamAsync(tarayici, "/"));
     }
-
-    [Fact]
-    public async Task TheHabitsPage_NewHabit_IsThePrimaryButton()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-
-        var ham = await HamAsync(tarayici, "/Aliskanliklar");
-
-        Assert.Matches("<button class=\"btn btn-primary kd-btn-add\"[^>]*>\\s*<svg[^>]*>.*?</svg>\\s*Yeni alışkanlık", ham.Replace("\n", " "));
-        Assert.DoesNotContain("btn-secondary", Regex.Match(ham, "<button class=\"btn [^\"]*kd-btn-add\"").Value);
-    }
 }

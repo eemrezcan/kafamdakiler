@@ -46,8 +46,9 @@ public class AliskanlikYazDto : IValidatableObject
 
     public List<Gunler>? Gunler { get; set; }
 
+    // Left out: a new habit goes to the end, an existing one keeps its place.
     [Range(0, 10_000, ErrorMessage = "Sıra 0 ile 10.000 arasında olmalı.")]
-    public int Sira { get; set; }
+    public int? Sira { get; set; }
 
     public bool Arsivlendi { get; set; }
 
@@ -89,6 +90,13 @@ public class AliskanlikYazDto : IValidatableObject
     }
 }
 
+// The new order of the habit list: every habit that is not archived, first to last.
+public class SiraYazDto
+{
+    [Required(ErrorMessage = "Kimlik listesi zorunlu.")]
+    public List<Guid>? Idler { get; set; }
+}
+
 public record BugunDto(DateOnly Tarih, decimal Miktar, int? Dakika, double Deger, bool Planli);
 
 public record DevamEdenDto(Guid Id, string Ad, string? AltBaslik, string? FotografUrl, decimal GuncelKonum, decimal? Toplam, double? Ilerleme);
@@ -97,7 +105,8 @@ public record AliskanlikDto(
     Guid Id, string Ad, AliskanlikTuru Tur, string Ikon, string Renk, Olcu Olcu, HedefYonu HedefYonu,
     decimal? GunlukHedef, string? Birim, string? OgeEtiketi, string? AltBaslikEtiketi,
     Siklik Siklik, int? HaftalikSayi, List<Gunler> Gunler, int Sira, bool Arsivlendi, DateTimeOffset Olusturulma,
-    BugunDto Bugun, double Guc, int Seri, int EnUzunSeri, List<DevamEdenDto> DevamEdenler);
+    BugunDto Bugun, double Guc, int Seri, int EnUzunSeri, List<DevamEdenDto> DevamEdenler,
+    List<GunDto> SonGunler); // the last 7 days including today, oldest first
 
 // Daily entry (Sayac) and days
 
@@ -184,3 +193,9 @@ public class OturumGuncelleDto
 public record OturumDto(
     Guid Id, Guid OgeId, DateOnly Tarih, decimal BaslangicKonum, decimal BitisKonum, decimal Miktar, int? Dakika,
     DateTimeOffset Olusturulma, bool Son);
+
+// A session in the list of a whole habit: the fields of OturumDto and the item's name.
+public record AliskanlikOturumDto(
+    Guid Id, Guid OgeId, DateOnly Tarih, decimal BaslangicKonum, decimal BitisKonum, decimal Miktar, int? Dakika,
+    DateTimeOffset Olusturulma, bool Son, string OgeAd)
+    : OturumDto(Id, OgeId, Tarih, BaslangicKonum, BitisKonum, Miktar, Dakika, Olusturulma, Son);

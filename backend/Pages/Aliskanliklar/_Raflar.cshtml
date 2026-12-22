@@ -9,10 +9,13 @@
 <section class="kd-panel kd-raf @Gorunum.RenkSinifi(a.Renk)" id="raf" aria-labelledby="kd-raf-title">
     <div class="kd-raf-ust">
         <h2 class="kd-eyebrow" id="kd-raf-title">Raf</h2>
-        <a class="btn btn-outline-primary btn-sm" asp-page="OgeDuzenle" asp-route-aliskanlikId="@a.Id">
-            <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-plus"></use></svg>
-            @etiket ekle
-        </a>
+        <div class="kd-head-actions">
+            <a class="btn btn-outline-primary btn-sm" asp-page="OgeDuzenle" asp-route-aliskanlikId="@a.Id">@etiket ekle</a>
+            @if (Model.Raf.Devam.Count > 0)
+            {
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#okuma-modal">Okudum</button>
+            }
+        </div>
     </div>
 
     @if (Model.Raf.BosMu)

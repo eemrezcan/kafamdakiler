@@ -7,6 +7,7 @@ import '../../data/models/aliskanlik.dart';
 import '../../data/models/gun_gorunum.dart';
 import '../../data/repositories/bildirim_izni.dart';
 import '../../routing/router.dart';
+import '../../utils/aliskanlik_gorunum.dart';
 import '../../utils/metin.dart';
 import '../core/widgets.dart';
 import '../gun/gun_view_model.dart';
@@ -154,7 +155,7 @@ class BugunScreen extends StatelessWidget {
           aliskanliklar: planli,
           yazabilir: yazabilir,
           onTik: (a) => _tik(context, a),
-          onArti: (a) => viewModel.miktarYaz(a, (a.bugun?.miktar ?? 0) + 1),
+          onArti: (a) => viewModel.miktarYaz(a, (a.bugun?.miktar ?? 0) + adim(a)),
           onSayiGir: (a) => _sayiGir(context, a),
           onRafAc: (a) => okumaKaydiAc(context, aliskanlik: a),
         ),

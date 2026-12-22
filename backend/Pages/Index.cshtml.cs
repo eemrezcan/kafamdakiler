@@ -37,7 +37,7 @@ public class IndexModel(
         : null;
 
     // The habits planned for today, as the same cards as the habits page (tick, −/+, "Nereye kadar geldin?" work here too).
-    public List<Aliskanliklar.IndexModel.Kart> BugunkuAliskanliklar { get; private set; } = [];
+    public List<AliskanlikDto> BugunkuAliskanliklar { get; private set; } = [];
 
     // Forms are offered for an open day only.
     public bool Yazilabilir => Gorunum is { Kapandi: false };
@@ -82,14 +82,7 @@ public class IndexModel(
         {
             var liste = await Db.Aliskanliklar.Where(a => !a.Arsivlendi).OrderBy(a => a.Sira).ThenBy(a => a.CreatedAt).ToListAsync(ct);
             var dtolar = await AliskanlikEndpoints.DtoYapAsync(Db, liste, ct);
-            var bugun = AliskanlikIslemleri.Bugun();
-            for (var i = 0; i < liste.Count; i++)
-            {
-                if (!dtolar[i].Bugun.Planli)
-                    continue;
-                var gunler = await AliskanlikEndpoints.GunleriHesaplaAsync(Db, liste[i], bugun.AddDays(-6), bugun, ct);
-                BugunkuAliskanliklar.Add(new Aliskanliklar.IndexModel.Kart(dtolar[i], gunler));
-            }
+            BugunkuAliskanliklar.AddRange(dtolar.Where(a => a.Bugun.Planli));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

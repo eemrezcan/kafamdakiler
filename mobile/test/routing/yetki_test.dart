@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:kafamdakiler/data/models/ben.dart';
 import 'package:kafamdakiler/data/repositories/kullanici_repository.dart';
 import 'package:kafamdakiler/routing/router.dart';
@@ -46,6 +47,7 @@ const _herkesinRotalari = [
 ];
 
 void main() {
+  setUpAll(() => initializeDateFormatting('tr'));
   group('route gate (M07)', () {
     test('Asistan cannot open the management forms', () {
       for (final rota in _yonetimRotalari) {

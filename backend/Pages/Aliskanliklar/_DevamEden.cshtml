@@ -26,10 +26,9 @@
     </p>
     <button type="button" class="btn kd-btn-hue kd-okudum" data-bs-toggle="modal" data-bs-target="#@modalId">Okudum</button>
 </div>
-<div class="modal fade kd-modal" id="@modalId" tabindex="-1" aria-labelledby="@modalId-baslik" aria-hidden="true">
+<div class="modal fade kd-modal" data-kd-kart-penceresi id="@modalId" tabindex="-1" aria-labelledby="@modalId-baslik" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content" method="post" asp-page="/Aliskanliklar/Index" asp-page-handler="Ilerleme">
-            @if (ViewData["Donus"] is string donus) { <input type="hidden" name="donus" value="@donus" /> }
+        <form class="modal-content" method="post" asp-page="/Aliskanliklar/Index" asp-page-handler="Ilerleme" data-kd-yerinde>
             <input type="hidden" name="ogeId" value="@o.Id" />
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="@modalId-baslik">@o.Ad</h2>

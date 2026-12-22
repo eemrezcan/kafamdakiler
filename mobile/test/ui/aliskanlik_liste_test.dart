@@ -1,9 +1,13 @@
+import 'dart:convert';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kafamdakiler/data/models/aliskanlik.dart';
 import 'package:kafamdakiler/data/models/enums.dart';
+import 'package:kafamdakiler/data/models/gun.dart';
 import 'package:kafamdakiler/data/models/oge.dart';
 import 'package:kafamdakiler/data/models/oturum.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
@@ -14,8 +18,8 @@ import 'package:kafamdakiler/ui/aliskanliklar/aliskanlik_liste_view_model.dart';
 
 import '../test_destek.dart';
 
-/// The Alışkanlıklar tab (K-0024): a card per habit with its quick write, the shelf habit with its book and the reading entry,
-/// the archive as a plain list, and the habit's page with its latest sessions.
+/// The Alışkanlıklar tab: the two sections, the quick writes, the drag that reorders them, the archive, the + button and the
+/// habit's page with its menu, shelf and latest sessions.
 void main() {
   late TestOrtami ortam;
   late GoRouter router;
@@ -34,8 +38,8 @@ void main() {
         bugun: BugunDurumu(tarih: sabitBugun, miktar: a.gunlukHedef ?? 1, deger: 1, planli: true),
       );
 
-  Future<AliskanlikListeViewModel> goster(WidgetTester tester, {String rol = 'Sahip', bool cevrimdisi = true}) async {
-    tester.view.physicalSize = const Size(360, 1400);
+  Future<AliskanlikListeViewModel> goster(WidgetTester tester, {String rol = 'Sahip', bool cevrimdisi = true, double olcek = 1, double boy = 1800}) async {
+    tester.view.physicalSize = Size(360, boy);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final kullanici = (await tester.runAsync(() => testKullanicisi(ortam, rol: rol)))!;
@@ -45,12 +49,20 @@ void main() {
     if (cevrimdisi) ortam.api.cevrimdisi = true;
     router = GoRouter(routes: [
       GoRoute(path: '/', builder: (c, s) => AliskanlikListeScreen(viewModel: vm)),
+      GoRoute(path: '/aliskanlik/yeni', builder: (c, s) => const Scaffold(body: Text('yeni form'))),
       GoRoute(path: '/aliskanlik/:id', builder: (c, s) => Scaffold(body: Text('detay ${s.pathParameters['id']}'))),
       GoRoute(path: '/oge/:id/oturum', builder: (c, s) => Scaffold(body: Text('kronometre ${s.pathParameters['id']}'))),
-      GoRoute(path: '/aliskanlik/:id/raf', builder: (c, s) => Scaffold(body: Text('raf ${s.pathParameters['id']}'))),
+      GoRoute(path: '/raf/:id/oge-yeni', builder: (c, s) => Scaffold(body: Text('öğe formu ${s.pathParameters['id']}'))),
     ]);
     addTearDown(router.dispose);
-    await tester.pumpWidget(testSarmalayici(ortam, kullanici, MaterialApp.router(routerConfig: router)));
+    await tester.pumpWidget(testSarmalayici(
+      ortam,
+      kullanici,
+      MaterialApp.router(
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(olcek)), child: child!),
+      ),
+    ));
     await bekle(tester);
     return vm;
   }
@@ -59,21 +71,49 @@ void main() {
       (await tester.runAsync(() => ortam.db.select(ortam.db.bekleyenIslemler).get()))!;
 
   group('the list', () {
-    testWidgets('a card per habit; the title says how many are done today', (tester) async {
+    testWidgets('the date, the two sections with their count, and the archive row', (tester) async {
       ortam.api.aliskanliklar = [
         tamamlanmis(ornekAliskanlik(id: 'a', ad: 'Spor', olcu: Olcu.evetHayir)),
         ornekAliskanlik(id: 'b', ad: 'Su', miktar: 5, sira: 1),
-        ornekAliskanlik(id: 'c', ad: 'Yoga', olcu: Olcu.evetHayir, sira: 2),
-        ornekAliskanlik(id: 'd', ad: 'Pazartesi koşusu', planli: false, sira: 3),
+        ornekAliskanlik(id: 'd', ad: 'Pazartesi koşusu', planli: false, sira: 2),
       ];
       await goster(tester);
 
-      expect(find.text('Spor'), findsOneWidget);
-      expect(find.text('Su'), findsOneWidget);
-      expect(find.text('Yoga'), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('aliskanlik-ozet'))).data, '1 / 3 bugün', reason: 'the habit not planned today is not counted');
-      expect(find.byTooltip('Bir artır'), findsNWidgets(2), reason: 'the two counters, planned today or not');
-      expect(find.byTooltip('Yapıldı olarak işaretle'), findsOneWidget, reason: 'Yoga; Spor is done already');
+      expect(find.text('CUMARTESİ, 31 EKİM'), findsOneWidget);
+      expect(find.text('BUGÜN · 1 / 2'), findsOneWidget);
+      expect(find.text('BUGÜN PLANLI DEĞİL'), findsOneWidget);
+      double y(String metin) => tester.getTopLeft(find.text(metin)).dy;
+      expect(y('Spor'), lessThan(y('Su')));
+      expect(y('BUGÜN PLANLI DEĞİL'), greaterThan(y('Su')));
+      expect(y('Pazartesi koşusu'), greaterThan(y('BUGÜN PLANLI DEĞİL')));
+      expect(y('Arşiv'), greaterThan(y('Pazartesi koşusu')));
+      expect(find.byTooltip('Bir artır'), findsNWidgets(2), reason: 'the unplanned habit takes writes too');
+      expect(find.byTooltip('Arşivdekileri göster'), findsNothing, reason: 'no archive button in the top bar');
+    });
+
+    testWidgets('with every habit planned today there is no second heading', (tester) async {
+      ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su')];
+      await goster(tester);
+
+      expect(find.text('BUGÜN PLANLI DEĞİL'), findsNothing);
+    });
+
+    testWidgets('the + button opens the new habit form', (tester) async {
+      ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su')];
+      await goster(tester);
+      await tester.tap(find.byTooltip('Yeni alışkanlık'));
+      await tester.pumpAndSettle();
+      expect(find.text('yeni form'), findsOneWidget);
+    });
+
+    testWidgets('the Asistan has no + button, no write control and cannot drag', (tester) async {
+      ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su'), ornekAliskanlik(id: 'c', ad: 'Yoga', olcu: Olcu.evetHayir, sira: 1)];
+      await goster(tester, rol: 'Asistan');
+
+      expect(find.byTooltip('Yeni alışkanlık'), findsNothing);
+      expect(find.byTooltip('Bir artır'), findsNothing);
+      expect(find.byTooltip('Yapıldı olarak işaretle'), findsNothing);
+      expect(find.byType(ReorderableDelayedDragStartListener), findsNothing);
     });
 
     testWidgets('a counter\'s plus writes the day through the queue and shows at once', (tester) async {
@@ -90,19 +130,43 @@ void main() {
       expect(find.textContaining('6 / 8'), findsWidgets);
     });
 
-    testWidgets('a yes/no habit is ticked, and "Geri al" takes it back', (tester) async {
+    testWidgets('offline, the dot of today and the section count follow the queued write', (tester) async {
+      Gun gun(int once) => Gun(tarih: sabitBugun.subtract(Duration(days: once)), miktar: 0, deger: 0, planli: true, guc: 0);
+      ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su', miktar: 7).copyWith(sonGunler: [for (var i = 6; i >= 0; i--) gun(i)])];
+      await goster(tester);
+      expect(find.byKey(const ValueKey('nokta-31-yapilmadi')), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Bir artır'));
+      await bekle(tester);
+
+      expect(find.byKey(const ValueKey('nokta-31-tamam')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nokta-30-yapilmadi')), findsOneWidget);
+      expect(find.text('BUGÜN · 1 / 1'), findsOneWidget);
+    });
+
+    testWidgets('a cache written before the last seven days were sent still opens', (tester) async {
+      final eski = ornekAliskanlik(id: 'b', ad: 'Su').toJson()..remove('sonGunler');
+      expect(Aliskanlik.fromJson(jsonDecode(jsonEncode(eski)) as Map<String, dynamic>).sonGunler, isEmpty);
+    });
+
+    testWidgets('a yes/no habit is ticked, and its own button takes it back', (tester) async {
       ortam.api.aliskanliklar = [ornekAliskanlik(id: 'a', ad: 'Yoga', olcu: Olcu.evetHayir)];
       await goster(tester);
 
       await tester.tap(find.byTooltip('Yapıldı olarak işaretle'));
       await bekle(tester);
       expect((await kuyruk(tester)).single.tur, BekleyenTur.gunYaz);
-      expect(find.text('Yoga: yapıldı'), findsOneWidget);
+      expect(find.text('İşaretlendi'), findsOneWidget);
+      expect(find.text('Geri al'), findsNothing);
 
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Geri al'));
+      await tester.tap(find.text('Yapıldı · geri al'));
       await bekle(tester);
       expect((await kuyruk(tester)).map((s) => s.tur), [BekleyenTur.gunYaz, BekleyenTur.gunSil]);
+      // The first message leaves before the second one comes.
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Geri alındı'), findsOneWidget);
     });
 
     testWidgets('the name opens the habit\'s page', (tester) async {
@@ -115,9 +179,11 @@ void main() {
       expect(find.text('detay b'), findsOneWidget);
     });
 
-    testWidgets('empty list: the Sahip is told where the plus is; a server error shows a retry', (tester) async {
+    testWidgets('empty list: the message, where the + is, and the archive row', (tester) async {
       await goster(tester);
-      expect(find.textContaining('Henüz alışkanlık yok'), findsOneWidget);
+      expect(find.text('Henüz alışkanlık yok.'), findsOneWidget);
+      expect(find.text('Sağ alttaki + ile ekle.'), findsOneWidget);
+      expect(find.text('Arşiv'), findsOneWidget);
     });
 
     testWidgets('a server error on the first load: the message and a retry button', (tester) async {
@@ -128,9 +194,12 @@ void main() {
       expect(find.text('Tekrar dene'), findsOneWidget);
     });
 
-    testWidgets('360 dp: no overflow with a long name; the top bar has the bell and the profile', (tester) async {
-      ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Çok uzun bir alışkanlık adı taşmamalı ekranda', miktar: 5)];
-      await goster(tester);
+    testWidgets('360 dp and text at 1,3: no overflow with a long name; the top bar has the bell and the profile', (tester) async {
+      ortam.api.aliskanliklar = [
+        ornekAliskanlik(id: 'b', ad: 'Çok uzun bir alışkanlık adı taşmamalı ekranda', miktar: 5),
+        ornekAliskanlik(id: 'r', ad: 'Kitap okuma', tur: AliskanlikTuru.raf, birim: 'sayfa', hedef: 30, sira: 1),
+      ];
+      await goster(tester, olcek: 1.3);
 
       expect(tester.takeException(), isNull);
       expect(find.byTooltip('Profil'), findsOneWidget);
@@ -151,19 +220,7 @@ void main() {
           devamEdenler: kitaplar,
         );
 
-    testWidgets('"Okudum" and "Kronometre" sit side by side at the same width, also at 360 dp', (tester) async {
-      ortam.api.aliskanliklar = [kitap(const [sapiens])];
-      await goster(tester);
-
-      final okudum = tester.getRect(find.byKey(const ValueKey('okudum-k1')));
-      final kronometre = tester.getRect(find.byKey(const ValueKey('kronometre-k1')));
-      expect(okudum.width, closeTo(kronometre.width, 0.5));
-      expect(okudum.top, closeTo(kronometre.top, 0.5), reason: 'one row');
-      expect(okudum.right, lessThan(kronometre.left));
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('the book in progress with "Okudum" and "Kronometre"; "Okudum" opens the reading entry on that book', (tester) async {
+    testWidgets('the book in progress with "Okudum" and the stopwatch icon; "Okudum" opens the reading entry', (tester) async {
       ortam.api.aliskanliklar = [kitap(const [sapiens])];
       await goster(tester);
 
@@ -197,14 +254,15 @@ void main() {
       expect(find.text('kronometre k1'), findsOneWidget);
     });
 
-    testWidgets('no book in progress: "Rafa git"', (tester) async {
+    testWidgets('no book in progress: "Kitap ekle"', (tester) async {
       ortam.api.aliskanliklar = [kitap(const [])];
       await goster(tester);
 
-      await tester.tap(find.text('Rafa git'));
+      expect(find.text('Devam eden kitap yok.'), findsOneWidget);
+      await tester.tap(find.text('Kitap ekle'));
       await tester.pumpAndSettle();
 
-      expect(find.text('raf r'), findsOneWidget);
+      expect(find.text('öğe formu r'), findsOneWidget);
     });
 
     testWidgets('the Asistan account sees the book but not the reading buttons', (tester) async {
@@ -218,27 +276,100 @@ void main() {
   });
 
   group('the archive', () {
-    testWidgets('a plain list of the archived habits, with no quick writes and no summary', (tester) async {
+    testWidgets('the archived habits as cards, with no + and no archive row; the back button returns', (tester) async {
       ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Eski alışkanlık')];
       final vm = await goster(tester, cevrimdisi: false);
 
-      await tester.tap(find.byTooltip('Arşivdekileri göster'));
+      await tester.tap(find.byKey(const ValueKey('arsiv-satiri')));
       await bekle(tester);
+      await tester.pumpAndSettle();
 
       expect(vm.arsiv, isTrue);
       expect(find.text('Eski alışkanlık'), findsOneWidget);
-      expect(find.byTooltip('Bir artır'), findsNothing);
-      expect(find.byKey(const ValueKey('aliskanlik-ozet')), findsNothing);
+      expect(find.byTooltip('Bir artır'), findsOneWidget);
+      expect(find.byTooltip('Yeni alışkanlık'), findsNothing);
+      expect(find.byKey(const ValueKey('arsiv-satiri')), findsNothing);
+
+      await tester.tap(find.byType(BackButton));
+      await bekle(tester);
+      expect(vm.arsiv, isFalse);
+    });
+
+    testWidgets('an empty archive says so', (tester) async {
+      await goster(tester, cevrimdisi: false);
+      await tester.tap(find.byKey(const ValueKey('arsiv-satiri')));
+      await bekle(tester);
+
+      expect(find.text('Arşivde alışkanlık yok.'), findsOneWidget);
+    });
+  });
+
+  group('reordering', () {
+    // Server order: two planned habits with an unplanned one between them.
+    List<Aliskanlik> uc() => [
+          ornekAliskanlik(id: 'a', ad: 'Birinci'),
+          ornekAliskanlik(id: 'x', ad: 'Planlı değil', planli: false, sira: 1),
+          ornekAliskanlik(id: 'b', ad: 'İkinci', sira: 2),
+        ];
+
+    Future<void> surukle(WidgetTester tester) async {
+      final bas = tester.getCenter(find.text('Birinci'));
+      final hedef = tester.getCenter(find.byKey(const ValueKey('kart-b')));
+      final parmak = await tester.startGesture(bas);
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      for (var i = 0; i < 6; i++) {
+        await parmak.moveBy(Offset(0, (hedef.dy - bas.dy + 40) / 6));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await parmak.up();
+      await tester.pumpAndSettle();
+      await bekle(tester);
+    }
+
+    testWidgets('a card moves inside its section; the server gets every habit and the other section keeps its place', (tester) async {
+      ortam.api.aliskanliklar = uc();
+      final vm = await goster(tester, cevrimdisi: false);
+
+      await surukle(tester);
+
+      expect(ortam.api.siralar, [
+        ['b', 'x', 'a'],
+      ]);
+      expect((await tester.runAsync(ortam.repo.onbellektenOku))!.map((a) => a.id), ['a', 'x', 'b'],
+          reason: 'the reload after saving reads the fake server, which keeps its order');
+      expect(vm.liste, hasLength(3));
+    });
+
+    testWidgets('offline the cards go back and a message says why', (tester) async {
+      ortam.api.aliskanliklar = uc();
+      final vm = await goster(tester);
+
+      await surukle(tester);
+
+      expect(vm.liste!.map((a) => a.id), ['a', 'x', 'b']);
+      expect(find.textContaining('internet bağlantısı gerekir'), findsOneWidget);
+      expect((await tester.runAsync(ortam.repo.onbellektenOku))!.map((a) => a.id), ['a', 'x', 'b']);
+    });
+
+    testWidgets('a refused order goes back too', (tester) async {
+      ortam.api.aliskanliklar = uc();
+      ortam.api.siraHatasi = 500;
+      final vm = await goster(tester, cevrimdisi: false);
+
+      await surukle(tester);
+
+      expect(vm.liste!.map((a) => a.id), ['a', 'x', 'b']);
+      expect(find.textContaining('Sunucu hata verdi (500)'), findsOneWidget);
     });
   });
 
   group('the habit page', () {
-    Future<AliskanlikDetayViewModel> detay(WidgetTester tester, String id, {String rol = 'Sahip'}) async {
-      tester.view.physicalSize = const Size(360, 1600);
+    Future<AliskanlikDetayViewModel> detay(WidgetTester tester, String id, {String rol = 'Sahip', double olcek = 1}) async {
+      tester.view.physicalSize = const Size(360, 2600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final kullanici = (await tester.runAsync(() => testKullanicisi(ortam, rol: rol)))!;
-      final vm = AliskanlikDetayViewModel(repo: ortam.repo, id: id);
+      final vm = AliskanlikDetayViewModel(repo: ortam.repo, esitleyici: ortam.esitleyici, id: id);
       addTearDown(vm.dispose);
       await tester.runAsync(vm.yukle);
       // The page is on top of another one: deleting the habit pops it.
@@ -246,74 +377,147 @@ void main() {
         GoRoute(path: '/', builder: (c, s) => const Scaffold(body: Text('liste'))),
         GoRoute(path: '/detay', builder: (c, s) => AliskanlikDetayScreen(viewModel: vm)),
         GoRoute(path: '/aliskanlik/:id/duzenle', builder: (c, s) => Scaffold(body: Text('düzenle ${s.pathParameters['id']}'))),
-        GoRoute(path: '/aliskanlik/:id/raf', builder: (c, s) => Scaffold(body: Text('raf ${s.pathParameters['id']}'))),
+        GoRoute(path: '/raf/:id/oge-yeni', builder: (c, s) => Scaffold(body: Text('öğe formu ${s.pathParameters['id']}'))),
+        GoRoute(path: '/oge/:id', builder: (c, s) => Scaffold(body: Text('öğe ${s.pathParameters['id']}'))),
       ]);
       addTearDown(router.dispose);
-      await tester.pumpWidget(testSarmalayici(ortam, kullanici, MaterialApp.router(routerConfig: router)));
+      await tester.pumpWidget(testSarmalayici(
+        ortam,
+        kullanici,
+        MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(olcek)), child: child!),
+        ),
+      ));
       router.push('/detay');
       await bekle(tester);
       return vm;
     }
 
-    Oturum oturum(String id, String ogeId, double bas, double bit, DateTime an, {int? dakika}) => Oturum(
+    Oturum oturum(String id, String ogeAd, double bas, double bit, int gun, {int? dakika}) => Oturum(
           id: id,
-          ogeId: ogeId,
-          tarih: DateTime.utc(an.year, an.month, an.day),
+          ogeId: 'k1',
+          tarih: DateTime.utc(2026, 10, gun),
           baslangicKonum: bas,
           bitisKonum: bit,
           miktar: bit - bas,
           dakika: dakika,
-          olusturulma: an,
+          olusturulma: DateTime.utc(2026, 10, gun),
           son: false,
+          ogeAd: ogeAd,
         );
 
-    testWidgets('the streak, the 30 days and the latest sessions of the books in progress, newest first', (tester) async {
-      const sapiens = OgeOzet(id: 'k1', ad: 'Sapiens', guncelKonum: 212, toplam: 412, ilerleme: 0.51);
-      const atomic = OgeOzet(id: 'k2', ad: 'Atomic Habits', guncelKonum: 48, toplam: 320, ilerleme: 0.15);
-      ortam.api.aliskanliklar = [
-        ornekAliskanlik(id: 'r', ad: 'Kitap okuma', tur: AliskanlikTuru.raf, birim: 'sayfa', devamEdenler: const [sapiens, atomic]),
+    List<Gun> gunler() => [
+          for (var i = 40; i >= 0; i--)
+            Gun(tarih: sabitBugun.subtract(Duration(days: i)), miktar: i.isEven ? 8 : 0, deger: i.isEven ? 1 : 0, planli: true, guc: 0.5),
+        ];
+
+    Aliskanlik rafli() => ornekAliskanlik(
+          id: 'r',
+          ad: 'Kitap okuma',
+          tur: AliskanlikTuru.raf,
+          birim: 'sayfa',
+          hedef: 30,
+          devamEdenler: const [OgeOzet(id: 'k1', ad: 'Sapiens', guncelKonum: 212, toplam: 412, ilerleme: 0.51)],
+        );
+
+    testWidgets('a shelf habit: stats, the shelf with its items and year, the days and the latest sessions, in order', (tester) async {
+      ortam.api.aliskanliklar = [rafli()];
+      ortam.api.gunler = {'r': gunler()};
+      ortam.api.ogeler = [
+        ornekOge(id: 'k1', aliskanlikId: 'r'),
+        Oge(
+          id: 'k2',
+          aliskanlikId: 'r',
+          ad: 'Biten kitap',
+          baslangicKonumu: 0,
+          guncelKonum: 40,
+          durum: OgeDurumu.bitti,
+          bitisTarihi: DateTime.utc(2026, 9, 1),
+          olusturulma: DateTime.utc(2026, 8, 1),
+        ),
       ];
-      ortam.api.oturumlar = {
-        'k1': [oturum('o1', 'k1', 168, 200, DateTime.utc(2026, 10, 29, 9), dakika: 41), oturum('o2', 'k1', 200, 212, DateTime.utc(2026, 10, 31, 5), dakika: 18)],
-        'k2': [oturum('o3', 'k2', 30, 48, DateTime.utc(2026, 10, 30, 8))],
-      };
-      await detay(tester, 'r');
+      ortam.api.sonOturumlar = [oturum('o2', 'Sapiens', 200, 212, 31, dakika: 18), oturum('o1', 'Biten kitap', 30, 40, 30)];
+      await detay(tester, 'r', olcek: 1.3);
 
       expect(find.text('SERİ'), findsOneWidget);
-      expect(find.text('3'), findsWidgets, reason: 'the streak');
-      expect(find.text('Son 30 gün'), findsOneWidget);
-      expect(find.text('Son oturumlar'), findsOneWidget);
-      final satirlar = tester.widgetList<Text>(find.descendant(of: find.byKey(const ValueKey('detay-oturumlar')), matching: find.byType(Text))).map((t) => t.data).toList();
-      expect(satirlar.first, 'Sapiens · 200 → 212');
-      expect(satirlar, contains('31 Ekim · 18 dk'));
-      expect(satirlar, contains('Atomic Habits · 30 → 48'));
-      expect(satirlar, contains('Sapiens · 168 → 200'));
-      expect(satirlar.indexOf('Atomic Habits · 30 → 48'), lessThan(satirlar.indexOf('Sapiens · 168 → 200')), reason: 'newest first');
+      expect(find.text('Her gün · günde en az 30 sayfa'), findsOneWidget);
+      expect(find.byKey(const ValueKey('detay-raf')), findsOneWidget);
+      expect(find.text('DEVAM · 1'), findsOneWidget);
+      expect(find.text('BİTTİ · 1'), findsOneWidget);
+      expect(find.text('SIRADAKİ · 0'), findsNothing);
+      expect(find.text('YIL ÖZETİ'), findsOneWidget);
+      expect(find.text('Kitap ekle'), findsOneWidget);
+      expect(find.text('GÜNLER'), findsOneWidget);
+      expect(find.text('GÜNLÜK MİKTAR (SAYFA)'), findsOneWidget);
+      expect(find.byKey(const ValueKey('miktar-grafigi')), findsOneWidget);
+      expect(find.text('Rafa git'), findsNothing);
+      final satirlar =
+          tester.widgetList<Text>(find.descendant(of: find.byKey(const ValueKey('detay-oturumlar')), matching: find.byType(Text))).map((t) => t.data).toList();
+      expect(satirlar, containsAllInOrder(['Sapiens · 200 → 212', '31 Ekim · 18 dk', 'Biten kitap · 30 → 40', '30 Ekim']));
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Okudum'));
+      await tester.pumpAndSettle();
+      expect(find.text('Okuma kaydı'), findsOneWidget);
     });
 
-    testWidgets('a counter has no session list', (tester) async {
+    testWidgets('the Asistan sees the shelf without "Kitap ekle" and "Okudum", and has no menu', (tester) async {
+      ortam.api.aliskanliklar = [rafli()];
+      ortam.api.ogeler = [ornekOge(id: 'k1', aliskanlikId: 'r')];
+      await detay(tester, 'r', rol: 'Asistan');
+
+      expect(find.byKey(const ValueKey('detay-raf')), findsOneWidget);
+      expect(find.text('Kitap ekle'), findsNothing);
+      expect(find.text('Okudum'), findsNothing);
+      expect(find.byTooltip('Diğer işlemler'), findsNothing);
+    });
+
+    testWidgets('a counter: the day map of the last five weeks and the chart, no shelf and no sessions', (tester) async {
       ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su')];
+      ortam.api.gunler = {'b': gunler()};
       await detay(tester, 'b');
 
+      // 2026-10-31 is a Saturday: the map starts on Monday 28 September.
+      expect(find.byKey(const ValueKey('harita-10-31-tamam')), findsOneWidget);
+      expect(find.byKey(const ValueKey('harita-10-30-yapilmadi')), findsOneWidget);
+      expect(find.byKey(const ValueKey('harita-9-28-yoktu')), findsOneWidget);
+      expect(find.byKey(const ValueKey('harita-9-27-yoktu')), findsNothing);
+      expect(find.byKey(const ValueKey('miktar-grafigi')), findsOneWidget);
+      expect(find.byKey(const ValueKey('detay-raf')), findsNothing);
       expect(find.byKey(const ValueKey('detay-oturumlar')), findsNothing);
     });
 
-    testWidgets('offline the sessions are left out and the rest of the page shows', (tester) async {
-      const sapiens = OgeOzet(id: 'k1', ad: 'Sapiens', guncelKonum: 212, toplam: 412, ilerleme: 0.51);
-      ortam.api.aliskanliklar = [ornekAliskanlik(id: 'r', ad: 'Kitap okuma', tur: AliskanlikTuru.raf, devamEdenler: const [sapiens])];
-      ortam.api.oturumlar = {'k1': [oturum('o1', 'k1', 200, 212, DateTime.utc(2026, 10, 31, 5))]};
+    testWidgets('a yes/no habit has no chart; without any record there is one sentence instead', (tester) async {
+      ortam.api.aliskanliklar = [ornekAliskanlik(id: 'a', ad: 'Yoga', olcu: Olcu.evetHayir), ornekAliskanlik(id: 'b', ad: 'Su', sira: 1)];
+      ortam.api.gunler = {'a': gunler()};
+      await detay(tester, 'a');
+      expect(find.text('GÜNLER'), findsOneWidget);
+      expect(find.byKey(const ValueKey('miktar-grafigi')), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await detay(tester, 'b');
+      expect(find.text('Henüz kayıt yok.'), findsOneWidget);
+      expect(find.text('GÜNLER'), findsNothing);
+    });
+
+    testWidgets('offline the sessions and the days are left out and the rest of the page shows', (tester) async {
+      ortam.api.aliskanliklar = [rafli()];
+      ortam.api.sonOturumlar = [oturum('o1', 'Sapiens', 200, 212, 31)];
+      await tester.runAsync(() => ortam.repo.listele());
       ortam.api.cevrimdisi = true;
       await detay(tester, 'r');
 
+      expect(find.text('Kitap okuma'), findsOneWidget);
       expect(find.byKey(const ValueKey('detay-oturumlar')), findsNothing);
-      expect(find.text('Son oturumlar'), findsNothing);
+      expect(find.text('GÜNLER'), findsNothing);
     });
 
     testWidgets('the menu: edit, archive and delete (the Sahip only)', (tester) async {
       ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su')];
       await detay(tester, 'b');
 
-      await tester.tap(find.byTooltip('Seçenekler'));
+      await tester.tap(find.byTooltip('Diğer işlemler'));
       await tester.pumpAndSettle();
       expect(find.text('Düzenle'), findsOneWidget);
       expect(find.text('Arşivle'), findsOneWidget);
@@ -328,7 +532,7 @@ void main() {
       ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su')];
       await detay(tester, 'b');
 
-      await tester.tap(find.byTooltip('Seçenekler'));
+      await tester.tap(find.byTooltip('Diğer işlemler'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sil'));
       await tester.pumpAndSettle();
@@ -340,13 +544,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(ortam.api.aliskanlikYazimlari, ['sil:b']);
       expect(find.text('liste'), findsOneWidget, reason: 'the page closed after the delete');
-    });
-
-    testWidgets('the Asistan account has no menu', (tester) async {
-      ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su')];
-      await detay(tester, 'b', rol: 'Asistan');
-
-      expect(find.byTooltip('Seçenekler'), findsNothing);
     });
   });
 }

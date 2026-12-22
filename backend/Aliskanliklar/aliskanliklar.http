@@ -138,6 +138,20 @@ Content-Type: image/jpeg
 GET {{host}}/api/dosyalar/<dosya-id>
 Authorization: Bearer {{token}}
 
+### 13. Reorder: every habit that is not archived, first to last (the ids from step 6) -> 204
+PUT {{host}}/api/aliskanliklar/sira
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "idler": ["{{suAliskanlikId}}", "{{kitapAliskanlikId}}"] }
+
+### 14. The latest sessions of the whole habit, newest first, with "ogeAd" (adet 1-50, default 5)
+GET {{host}}/api/aliskanliklar/{{kitapAliskanlikId}}/oturumlar?adet=5
+Authorization: Bearer {{token}}
+
+### Note: "sira" is optional in POST and PUT. Left out, POST appends the habit and PUT keeps its place.
+### Every habit in a response carries "sonGunler": the last 7 days (today included), oldest first.
+
 ### ---------------- Error examples ----------------
 
 ### E0. 400: malformed JSON -> ProblemDetails (no exception page)
@@ -206,6 +220,17 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "miktar": 10 }
+
+### E8. 400: the reorder list misses a habit, or names one twice -> errors: { idler: [...] }
+PUT {{host}}/api/aliskanliklar/sira
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "idler": ["{{suAliskanlikId}}", "{{suAliskanlikId}}"] }
+
+### E9. 400: adet outside 1-50 -> errors: { adet: [...] }
+GET {{host}}/api/aliskanliklar/{{kitapAliskanlikId}}/oturumlar?adet=51
+Authorization: Bearer {{token}}
 
 ### Clean up: deleting a habit removes its items, sessions and photos
 DELETE {{host}}/api/aliskanliklar/{{kitapAliskanlikId}}

@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../utils/aliskanlik_gunu.dart';
 import '../../utils/gun_degeri.dart';
 import '../models/aliskanlik.dart';
+import '../models/enums.dart';
 import '../models/oge.dart';
 import '../models/oturum.dart';
 import '../models/eylem.dart';
@@ -63,17 +64,32 @@ Aliskanlik _aliskanligaUygula(Aliskanlik a, List<BekleyenIslemlerData> bekleyenl
   }
   if (!degisti) return a;
 
-  return a.copyWith(
-    devamEdenler: devam,
-    bugun: BugunDurumu(
-      tarih: bugun,
-      miktar: miktar,
-      dakika: dakika,
-      deger: gunDegeri(olcu: a.olcu, hedefYonu: a.hedefYonu, hedef: a.gunlukHedef, miktar: miktar),
-      planli: a.bugunPlanli,
-    ),
+  // A cache of an earlier day says nothing about whether the habit is planned today.
+  final planli = eskiGun ? _planliMi(a, bugun) : a.bugunPlanli;
+  final durum = BugunDurumu(
+    tarih: bugun,
+    miktar: miktar,
+    dakika: dakika,
+    deger: gunDegeri(olcu: a.olcu, hedefYonu: a.hedefYonu, hedef: a.gunlukHedef, miktar: miktar),
+    planli: planli,
   );
+  return a.copyWith(devamEdenler: devam, bugun: durum, sonGunler: _sonYediGun(a, durum));
 }
+
+/// The seven dots up to [bugun.tarih]: the cached days that are still inside the window, today taken from [bugun].
+List<Gun> _sonYediGun(Aliskanlik a, BugunDurumu bugun) {
+  final eski = {for (final g in a.sonGunler) g.tarih: g};
+  return [
+    for (var i = 6; i >= 1; i--)
+      if (bugun.tarih.subtract(Duration(days: i)) case final t)
+        eski[t] ?? Gun(tarih: t, miktar: 0, deger: 0, planli: _planliMi(a, t), guc: 0),
+    Gun(tarih: bugun.tarih, miktar: bugun.miktar, dakika: bugun.dakika, deger: bugun.deger, planli: bugun.planli, guc: eski[bugun.tarih]?.guc ?? a.guc),
+  ];
+}
+
+/// The server's rule: only "Belirli günler" has unplanned days.
+bool _planliMi(Aliskanlik a, DateTime gun) =>
+    a.siklik != Siklik.belirliGunler || (a.gunler ?? const <HaftaGunu>[]).contains(HaftaGunu.values[gun.weekday - 1]);
 
 OgeOzet _ozetiIlerlet(OgeOzet o, double bitis) => o.copyWith(
       guncelKonum: bitis,

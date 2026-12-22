@@ -7,16 +7,19 @@ import 'package:provider/provider.dart';
 import '../../config/app_theme.dart';
 import '../../data/models/aliskanlik.dart';
 import '../../data/models/enums.dart';
-import '../../data/models/gun.dart';
+import '../../data/models/oturum.dart';
 import '../../data/repositories/kullanici_repository.dart';
-import '../../utils/aliskanlik_gunu.dart';
+import '../../utils/aliskanlik_gorunum.dart';
 import '../../utils/dogrulama.dart';
-import '../bugun/aliskanlik_karti.dart' show yuzdeMetni;
+import '../../utils/metin.dart';
 import '../core/ikonlar.dart';
 import '../core/renkler.dart';
 import '../core/widgets.dart';
-import '../../utils/metin.dart';
+import '../oturum/okuma_kaydi_sheet.dart';
 import 'aliskanlik_detay_view_model.dart';
+import 'aliskanlik_karti.dart' show yuzdeMetni;
+import 'gun_cizimleri.dart';
+import 'raf_bolumu.dart';
 
 enum _Menu { duzenle, arsivle, sil }
 
@@ -69,22 +72,28 @@ class AliskanlikDetayScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sahip = context.watch<KullaniciRepository>().sahip;
+    final tema = Theme.of(context);
     return ListenableBuilder(
       listenable: viewModel,
       builder: (context, _) {
         final a = viewModel.aliskanlik;
         return Scaffold(
           appBar: AppBar(
-            title: Text(a?.ad ?? 'Alışkanlık'),
+            title: Text(
+              trBuyuk('Alışkanlıklar'),
+              style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.onSurfaceVariant, letterSpacing: 0.8),
+            ),
+            titleSpacing: 0,
             actions: [
               if (sahip && a != null)
                 PopupMenuButton<_Menu>(
-                  tooltip: 'Seçenekler',
+                  tooltip: 'Diğer işlemler',
+                  icon: const Icon(LucideIcons.ellipsisVertical),
                   onSelected: (s) => _menu(context, s),
-                  itemBuilder: (_) => [
+                  itemBuilder: (context) => [
                     const PopupMenuItem(value: _Menu.duzenle, child: Text('Düzenle')),
                     PopupMenuItem(value: _Menu.arsivle, child: Text(a.arsivlendi ? 'Arşivden çıkar' : 'Arşivle')),
-                    const PopupMenuItem(value: _Menu.sil, child: Text('Sil')),
+                    PopupMenuItem(value: _Menu.sil, child: Text('Sil', style: TextStyle(color: Theme.of(context).colorScheme.error))),
                   ],
                 ),
             ],
@@ -97,7 +106,10 @@ class AliskanlikDetayScreen extends StatelessWidget {
                       dugme: 'Tekrar dene',
                       onPressed: viewModel.yukle,
                     ))
-              : OrtaGenislik(child: _Icerik(aliskanlik: a, gunler: viewModel.gunler, oturumlar: viewModel.oturumlar)),
+              : RefreshIndicator(
+                  onRefresh: viewModel.yukle,
+                  child: OrtaGenislik(child: _Icerik(viewModel: viewModel, aliskanlik: a, sahip: sahip)),
+                ),
         );
       },
     );
@@ -105,117 +117,162 @@ class AliskanlikDetayScreen extends StatelessWidget {
 }
 
 class _Icerik extends StatelessWidget {
-  const _Icerik({required this.aliskanlik, required this.gunler, required this.oturumlar});
+  const _Icerik({required this.viewModel, required this.aliskanlik, required this.sahip});
 
+  final AliskanlikDetayViewModel viewModel;
   final Aliskanlik aliskanlik;
-  final List<Gun>? gunler;
-  final List<OturumSatiri> oturumlar;
+  final bool sahip;
 
   @override
   Widget build(BuildContext context) {
     final a = aliskanlik;
     final tema = Theme.of(context);
+    final soluk = tema.colorScheme.onSurfaceVariant;
     final renk = aliskanlikRengi(context, a.renk);
-    final rakam = KdYazi.of(context).sayi;
+    final gunler = viewModel.gunler;
+    final kayitVar = gunler != null && gunler.any((g) => g.miktar > 0);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         Row(
           children: [
             CircleAvatar(
-              radius: 28,
+              radius: 23,
               backgroundColor: renk.withValues(alpha: 0.16),
-              child: Icon(lucideIkonu(a.ikon), color: renk, size: 28),
+              child: Icon(lucideIkonu(a.ikon), color: renk, size: 24),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             Expanded(child: Text(a.ad, style: tema.textTheme.headlineSmall)),
           ],
         ),
+        const SizedBox(height: 8),
+        Text(hedefSatiri(a), style: TextStyle(color: soluk)),
         if (a.arsivlendi)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Chip(avatar: const Icon(LucideIcons.archive, size: 16), label: const Text('Arşivde')),
-          ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            _Istatistik(etiket: 'Güç', deger: yuzdeMetni(a.guc), rakam: rakam),
-            const SizedBox(width: 8),
-            _Istatistik(etiket: 'Seri', deger: '${a.seri}', rakam: rakam),
-            const SizedBox(width: 8),
-            _Istatistik(etiket: 'En uzun seri', deger: '${a.enUzunSeri}', rakam: rakam),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Güç, düzenin: yaptığın her gün artar, kaçırınca biraz düşer; tek kaçırma sıfırlamaz.',
-          style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 16),
-        Text(_ozet(a), style: TextStyle(color: tema.colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 24),
-        Text('Son 30 gün', style: tema.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        if (gunler == null)
-          Text(
-            'Günlük ızgara yüklenemedi (çevrimdışı olabilirsin). Çevrimiçi olunca bu ekranı yeniden aç.',
-            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-          )
-        else
-          _GunIzgarasi(gunler: gunler!, birim: a.birim, renk: renk, ilkGun: aliskanlikGunu(a.olusturulma)),
-        if (oturumlar.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text('Son oturumlar', style: tema.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Card(
-            key: const ValueKey('detay-oturumlar'),
-            child: Column(
-              children: [
-                for (final o in oturumlar)
-                  ListTile(
-                    minTileHeight: 56,
-                    title: Text('${o.ogeAd} · ${sayiMetni(o.oturum.baslangicKonum)} → ${sayiMetni(o.oturum.bitisKonum)}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text('${DateFormat('d MMMM', 'tr').format(o.oturum.tarih)}${o.oturum.dakika == null ? '' : ' · ${o.oturum.dakika} dk'}'),
-                  ),
-              ],
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Chip(avatar: Icon(LucideIcons.archive, size: 16), label: Text('Arşivde')),
             ),
           ),
-        ],
-        if (a.tur == AliskanlikTuru.raf) ...[
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            onPressed: () => context.push('/aliskanlik/${a.id}/raf'),
-            icon: const Icon(LucideIcons.libraryBig),
-            label: const Text('Rafa git'),
+        const SizedBox(height: 16),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Istatistik(etiket: 'Güç', deger: yuzdeMetni(a.guc)),
+              const SizedBox(width: 12),
+              _Istatistik(etiket: a.siklik == Siklik.haftadaN ? 'Seri (hafta)' : 'Seri', deger: '${a.seri}'),
+              const SizedBox(width: 12),
+              _Istatistik(etiket: 'En uzun seri', deger: '${a.enUzunSeri}'),
+            ],
           ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Güç, düzenin: yaptığın her gün artar, kaçırınca biraz düşer; tek kaçırma sıfırlamaz.',
+          style: tema.textTheme.bodySmall?.copyWith(color: soluk),
+        ),
+        if (a.tur == AliskanlikTuru.raf) ...[
+          const SizedBox(height: 16),
+          RafBolumu(
+            aliskanlik: a,
+            ogeler: viewModel.ogeler,
+            bugun: viewModel.bugun,
+            sahip: sahip,
+            onOkudum: () => okumaKaydiAc(context, aliskanlik: a, raftaAcik: true),
+          ),
+        ],
+        const SizedBox(height: 16),
+        if (gunler == null)
+          Text('Günler ve grafik için internet bağlantısı gerekir.', style: TextStyle(color: soluk))
+        else if (!kayitVar)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text('Henüz kayıt yok.', textAlign: TextAlign.center, style: TextStyle(color: soluk)),
+          )
+        else ...[
+          Panel(
+            baslik: 'Günler',
+            child: GunHaritasi(gunler: gunler, olusturulma: a.olusturulma, birim: a.birim, renk: renk),
+          ),
+          if (a.olcu == Olcu.sayili) ...[
+            const SizedBox(height: 16),
+            Panel(
+              baslik: 'Günlük miktar (${a.birim ?? ''})',
+              child: MiktarGrafigi(
+                gunler: gunler.length > 30 ? gunler.sublist(gunler.length - 30) : gunler,
+                hedef: a.gunlukHedef,
+                birim: a.birim ?? '',
+                renk: renk,
+              ),
+            ),
+          ],
+        ],
+        if (viewModel.oturumlar.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _SonOturumlar(oturumlar: viewModel.oturumlar),
         ],
       ],
     );
   }
-
-  String _ozet(Aliskanlik a) {
-    final tur = a.tur == AliskanlikTuru.raf ? 'Raf' : 'Sayaç';
-    final hedef = a.olcu == Olcu.evetHayir
-        ? 'yaptım / yapmadım'
-        : '${a.hedefYonu == HedefYonu.enCok ? 'en çok' : 'en az'} ${sayiMetni(a.gunlukHedef)} ${a.birim ?? ''} / gün';
-    final siklik = switch (a.siklik) {
-      Siklik.herGun => 'her gün',
-      Siklik.haftadaN => 'haftada ${a.haftalikSayi} gün',
-      Siklik.belirliGunler => (a.gunler ?? const []).map((g) => g.name).join(', '),
-    };
-    return '$tur · $hedef · $siklik';
-  }
 }
 
-/// A stat box like the web's `.kd-stat`: hairline border, small uppercase
-/// label on top, the value below.
+class _SonOturumlar extends StatelessWidget {
+  const _SonOturumlar({required this.oturumlar});
+
+  final List<Oturum> oturumlar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final soluk = tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
+    return Panel(
+      key: const ValueKey('detay-oturumlar'),
+      baslik: 'Son oturumlar',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, o) in oturumlar.indexed) ...[
+            if (i > 0) Divider(height: 1, color: tema.colorScheme.outlineVariant),
+            InkWell(
+              onTap: () => context.push('/oge/${o.ogeId}'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${o.ogeAd ?? ''} · ${sayiMetni(o.baslangicKonum)} → ${sayiMetni(o.bitisKonum)}'),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${DateFormat('d MMMM', 'tr').format(o.tarih)}${(o.dakika ?? 0) > 0 ? ' · ${_sure(o.dakika!)}' : ''}',
+                      style: soluk,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// "40 dk", "2 sa 5 dk", as on the web.
+  String _sure(int dk) => dk < 60
+      ? '$dk dk'
+      : dk % 60 == 0
+          ? '${dk ~/ 60} sa'
+          : '${dk ~/ 60} sa ${dk % 60} dk';
+}
+
+/// A stat box like the web's `.kd-stat`: hairline border, small uppercase label on top, the value below.
 class _Istatistik extends StatelessWidget {
-  const _Istatistik({required this.etiket, required this.deger, required this.rakam});
+  const _Istatistik({required this.etiket, required this.deger});
 
   final String etiket;
   final String deger;
-  final TextStyle rakam;
 
   @override
   Widget build(BuildContext context) {
@@ -230,119 +287,20 @@ class _Istatistik extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               trBuyuk(etiket),
               style: tema.textTheme.labelSmall?.copyWith(color: tema.colorScheme.onSurfaceVariant, letterSpacing: 0.6),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
-            Text(deger, style: rakam.copyWith(fontSize: 22, fontWeight: FontWeight.w600)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(deger, style: KdYazi.of(context).sayi.copyWith(fontSize: 22, fontWeight: FontWeight.w600)),
+            ),
           ],
         ),
       ),
-    );
-  }
-}
-
-/// 30 small squares, oldest first, in the habit colour: the darker, the
-/// fuller the day. Days that were not planned stay as an outline; days before
-/// the habit existed are a faint fill, so they do not read as "missed".
-class _GunIzgarasi extends StatelessWidget {
-  const _GunIzgarasi({required this.gunler, this.birim, required this.renk, required this.ilkGun});
-
-  final List<Gun> gunler;
-  final String? birim;
-  final Color renk;
-  final DateTime ilkGun;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context).colorScheme;
-    final bicim = DateFormat('d.MM.yyyy');
-    final rakam = KdYazi.of(context).sayi.copyWith(fontSize: 11);
-
-    BoxDecoration kutu(Gun g) {
-      if (g.tarih.isBefore(ilkGun)) {
-        return BoxDecoration(color: tema.outlineVariant.withValues(alpha: tema.outlineVariant.a * 0.5), borderRadius: BorderRadius.circular(8));
-      }
-      if (!g.planli) {
-        return BoxDecoration(border: Border.all(color: tema.outlineVariant), borderRadius: BorderRadius.circular(8));
-      }
-      return BoxDecoration(
-        color: renk.withValues(alpha: 0.14 + 0.86 * g.deger.clamp(0, 1)),
-        borderRadius: BorderRadius.circular(8),
-      );
-    }
-
-    // On a strong fill the number needs the surface colour to stay readable.
-    Color yazi(Gun g) => !g.tarih.isBefore(ilkGun) && g.planli && g.deger > 0.5 ? tema.surface : tema.onSurfaceVariant;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final g in gunler)
-              Tooltip(
-                message: g.tarih.isBefore(ilkGun)
-                    ? '${bicim.format(g.tarih)}: alışkanlık henüz yoktu'
-                    : '${bicim.format(g.tarih)}: ${g.planli ? '${sayiMetni(g.miktar)} ${birim ?? ''}' : 'planlı değil'}',
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: kutu(g),
-                  child: Text('${g.tarih.day}', style: rakam.copyWith(color: yazi(g))),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 16,
-          runSpacing: 6,
-          children: [
-            _Aciklama(renk: renk, metin: 'hedef tamam'),
-            _Aciklama(renk: renk.withValues(alpha: 0.5), metin: 'kısmen'),
-            _Aciklama(renk: renk.withValues(alpha: 0.14), metin: 'yapılmadı'),
-            _Aciklama(cerceve: tema.outlineVariant, metin: 'planlı değil'),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// One legend entry: a small square like the grid's, and its meaning.
-class _Aciklama extends StatelessWidget {
-  const _Aciklama({this.renk, this.cerceve, required this.metin});
-
-  final Color? renk;
-  final Color? cerceve;
-  final String metin;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            color: renk,
-            border: cerceve != null ? Border.all(color: cerceve!) : null,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(metin, style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant)),
-      ],
     );
   }
 }

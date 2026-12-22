@@ -66,7 +66,7 @@ void main() {
         builder: (c, s) => BugunScreen(viewModel: bugun, gun: gunVm, bildirimIzni: izin, yazabilir: kullanici.sahip),
       ),
       GoRoute(path: '/takvim', builder: (c, s) => const Scaffold(body: Text('takvim sekmesi'))),
-      GoRoute(path: '/aliskanlik/:id/raf', builder: (c, s) => Scaffold(body: Text('raf ${s.pathParameters['id']}'))),
+      GoRoute(path: '/aliskanlik/:id', builder: (c, s) => Scaffold(body: Text('raf ${s.pathParameters['id']}'))),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(testSarmalayici(ortam, kullanici, MaterialApp.router(routerConfig: router)));
@@ -388,7 +388,7 @@ void main() {
       expect(find.textContaining('Devam eden kitap yok'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('okuma-raf')));
       await tester.pumpAndSettle();
-      expect(find.text('raf kitap'), findsOneWidget);
+      expect(find.text('raf kitap'), findsOneWidget, reason: 'the shelf is on the habit\'s page');
     });
 
     testWidgets('the Asistan sees the rings but they do not write', (tester) async {

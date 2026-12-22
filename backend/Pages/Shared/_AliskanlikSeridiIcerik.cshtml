@@ -1,7 +1,7 @@
 @using Kafamdakiler.Aliskanliklar
-@model Kafamdakiler.Pages.Aliskanliklar.IndexModel.Kart
+@model AliskanlikDto
 @{
-    var a = Model.Aliskanlik;
+    var a = Model;
     var (oran, _) = Gorunum.Ilerleme(a);
     var yuzde = (int)Math.Round(Math.Clamp(oran, 0, 1) * 100);
 }

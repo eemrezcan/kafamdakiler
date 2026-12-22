@@ -17,6 +17,7 @@ class Oturum {
     this.dakika,
     required this.olusturulma,
     required this.son,
+    this.ogeAd,
   });
 
   final String id;
@@ -29,6 +30,9 @@ class Oturum {
   final int? dakika;
   final DateTime olusturulma;
   final bool son;
+
+  /// The item's name; only the list of a whole habit sends it.
+  final String? ogeAd;
 
   factory Oturum.fromJson(Map<String, dynamic> json) => _$OturumFromJson(json);
   Map<String, dynamic> toJson() => _$OturumToJson(this);

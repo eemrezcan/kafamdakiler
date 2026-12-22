@@ -31,6 +31,7 @@ class BugunViewModel extends ChangeNotifier {
 
   bool _yukleniyor = false;
   bool get yukleniyor => _yukleniyor;
+  bool _tekrar = false;
 
   bool _cevrimdisi = false;
   bool get cevrimdisi => _cevrimdisi;
@@ -41,15 +42,22 @@ class BugunViewModel extends ChangeNotifier {
   /// Sends what is queued, then reloads. The first load shows a skeleton; a
   /// refresh keeps the list on screen.
   Future<void> yukle() async {
-    if (_yukleniyor) return;
+    // A change that arrives during a load (a new order, a new habit) is read again.
+    if (_yukleniyor) {
+      _tekrar = true;
+      return;
+    }
     _yukleniyor = true;
     _hata = null;
     notifyListeners();
     try {
       await _esitleyici.gonder();
-      final sonuc = await _repo.listele();
-      _liste = sonuc.liste;
-      _cevrimdisi = sonuc.cevrimdisi;
+      do {
+        _tekrar = false;
+        final sonuc = await _repo.listele();
+        _liste = sonuc.liste;
+        _cevrimdisi = sonuc.cevrimdisi;
+      } while (_tekrar);
     } on DioException catch (e) {
       _hata = e.response != null
           ? 'Alışkanlıklar alınamadı (sunucu hatası ${e.response!.statusCode}). Aşağı çekip tekrar dene.'

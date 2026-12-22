@@ -7,61 +7,88 @@ import '../../data/models/aliskanlik.dart';
 import '../../data/models/gun.dart';
 import '../../data/repositories/aliskanlik_repository.dart';
 import '../../data/repositories/esitleyici.dart';
+import '../core/hata_metni.dart';
 
-/// The "Alışkanlıklar" tab: all habits (or the archived ones), each with its quick write: tick, +/-, the reading entry.
+/// The "Alışkanlıklar" tab: the habits in two sections (planned today or not), or the archive, each with its quick write, and the
+/// drag that reorders a section.
 ///
 /// Writes are optimistic, like on the strip of Bugün: they go to the phone queue first, the list is rebuilt from the cache with
 /// the queue on top, and the sender runs in the background.
 class AliskanlikListeViewModel extends ChangeNotifier {
-  AliskanlikListeViewModel({required this._repo, required this._esitleyici}) {
+  AliskanlikListeViewModel({required this._repo, required this._esitleyici}) : _gorulenGonderim = _esitleyici.gonderimSayisi {
     _repo.addListener(yukle);
+    _esitleyici.addListener(_kuyrukDegisti);
   }
 
   final AliskanlikRepository _repo;
   final Esitleyici _esitleyici;
+  int _gorulenGonderim;
 
   List<Aliskanlik>? _liste;
   List<Aliskanlik>? get liste => _liste;
+
+  /// The archive as the server gave it; the archive is not cached, so the queue is laid over this.
+  List<Aliskanlik> _arsivHam = const [];
+
+  List<Aliskanlik> get planli => [for (final a in _liste ?? const <Aliskanlik>[]) if (a.bugunPlanli) a];
+  List<Aliskanlik> get digerleri => [for (final a in _liste ?? const <Aliskanlik>[]) if (!a.bugunPlanli) a];
+
+  /// How many of today's planned habits reached their goal or stayed under their limit (the "BUGÜN · 1 / 4").
+  int get tamam => planli.where((a) => (a.bugun?.deger ?? 0) >= 1).length;
 
   bool _arsiv = false;
   bool get arsiv => _arsiv;
 
   bool _yukleniyor = false;
   bool get yukleniyor => _yukleniyor;
+  bool _tekrar = false;
+  bool _kapandi = false;
 
   String? _hata;
   String? get hata => _hata;
 
+  /// Today, as the habit day.
+  DateTime get bugun => _repo.bugun;
+
   Future<void> arsivGoster(bool deger) {
     _arsiv = deger;
     _liste = null;
+    notifyListeners();
     return yukle();
   }
 
   Future<void> yukle() async {
-    if (_yukleniyor) return;
+    // A change that arrives during a load is read again, or the list would keep what was there before it.
+    if (_yukleniyor) {
+      _tekrar = true;
+      return;
+    }
     _yukleniyor = true;
     _hata = null;
     notifyListeners();
     try {
-      _liste = (await _repo.listele(arsiv: _arsiv)).liste;
+      do {
+        _tekrar = false;
+        final arsiv = _arsiv;
+        if (arsiv) {
+          _arsivHam = await _repo.arsivListesi();
+          if (arsiv == _arsiv) _liste = await _repo.birlestir(_arsivHam);
+        } else {
+          final liste = (await _repo.listele()).liste;
+          if (arsiv == _arsiv) _liste = liste;
+        }
+      } while (_tekrar);
     } on DioException catch (e) {
       _hata = e.response != null
           ? 'Liste alınamadı (sunucu hatası ${e.response!.statusCode}). Aşağı çekip tekrar dene.'
           : 'Liste alınamadı. İnternet bağlantını kontrol edip tekrar dene.';
     } finally {
       _yukleniyor = false;
-      notifyListeners();
+      _bildir();
     }
   }
 
-  /// Habits planned today whose value reached 1 (the "1 / 5 bugün" under the title); the archive has none.
-  ({int tamam, int planli}) get bugunOzeti {
-    final planli = [for (final a in _liste ?? const <Aliskanlik>[]) if (a.bugunPlanli && !a.arsivlendi) a];
-    return (tamam: planli.where((a) => (a.bugun?.deger ?? 0) >= 1).length, planli: planli.length);
-  }
-
-  /// Toggles a yes/no habit. Returns the previous amount (for "Geri al").
+  /// Toggles a yes/no habit. Returns the previous amount.
   Future<double> tikDegistir(Aliskanlik a) async {
     final onceki = a.bugun?.miktar ?? 0;
     await miktarYaz(a, onceki >= 1 ? 0 : 1);
@@ -77,16 +104,61 @@ class AliskanlikListeViewModel extends ChangeNotifier {
     } else {
       await _esitleyici.gunYazKuyrugaAl(a.id, tarih, GunYaz(miktar: yeni, dakika: dakika));
     }
-    if (!_arsiv) {
-      _liste = await _repo.yerelListe();
-      notifyListeners();
-    }
+    await _yerelYenile();
     unawaited(_esitleyici.gonder());
+  }
+
+  /// The card at [eski] of one section was dropped at [yeni]. The section's habits trade places among themselves and every other
+  /// habit stays where it is, as on the web; the server takes the whole order. Returns a message when it could not be saved, and
+  /// the cards go back.
+  Future<String?> siraDegistir({required bool planliBolum, required int eski, required int yeni}) async {
+    final once = _liste;
+    if (once == null || _arsiv || eski == yeni) return null;
+    final bolum = planliBolum ? planli : digerleri;
+    bolum.insert(yeni, bolum.removeAt(eski));
+    var sira = 0;
+    final yeniListe = [for (final a in once) a.bugunPlanli == planliBolum ? bolum[sira++] : a];
+    _liste = yeniListe;
+    notifyListeners();
+    try {
+      await _repo.sirala(yeniListe);
+      return null;
+    } on DioException catch (e) {
+      _liste = once;
+      _bildir();
+      if (cevrimdisiHata(e)) return 'Sıralamak için internet bağlantısı gerekir. Bağlanıp tekrar dene.';
+      // The list changed elsewhere (a habit added or archived): read it again.
+      if (e.response?.statusCode == 400) unawaited(yukle());
+      return hataMetni(e, islem: 'Sıra kaydedilemedi');
+    }
+  }
+
+  Future<void> _yerelYenile() async {
+    final liste = _arsiv ? await _repo.birlestir(_arsivHam) : await _repo.yerelListe();
+    if (_liste == null) return;
+    _liste = liste;
+    _bildir();
+  }
+
+  void _kuyrukDegisti() {
+    if (_esitleyici.gonderimSayisi != _gorulenGonderim) {
+      _gorulenGonderim = _esitleyici.gonderimSayisi;
+      yukle();
+    } else {
+      // A write queued elsewhere (the reading entry): show it at once.
+      unawaited(_yerelYenile());
+    }
+  }
+
+  void _bildir() {
+    if (!_kapandi) notifyListeners();
   }
 
   @override
   void dispose() {
+    _kapandi = true;
     _repo.removeListener(yukle);
+    _esitleyici.removeListener(_kuyrukDegisti);
     super.dispose();
   }
 }
