@@ -9,15 +9,13 @@ namespace Kafamdakiler.Pages.Aliskanliklar;
 // The habit panel: today's habits as cards, and the archive. (The briefing and the timeline are on the home page.)
 public class IndexModel(AppDbContext db) : PageModel
 {
-    public record Kart(AliskanlikDto Aliskanlik, List<GunDto> SonGunler);
-
     // Habits planned for today first; the rest are shown dimmed below.
-    public List<Kart> Planli { get; private set; } = [];
-    public List<Kart> Diger { get; private set; } = [];
+    public List<AliskanlikDto> Planli { get; private set; } = [];
+    public List<AliskanlikDto> Diger { get; private set; } = [];
     public DateOnly BugunTarihi { get; private set; }
 
     // Today's summary: how many of today's planned habits reached their goal (or stayed under the limit).
-    public int BugunTamam => Planli.Count(k => k.Aliskanlik.Bugun.Deger >= 1);
+    public int BugunTamam => Planli.Count(a => a.Bugun.Deger >= 1);
 
     [TempData]
     public string? Hata { get; set; }
@@ -37,11 +35,17 @@ public class IndexModel(AppDbContext db) : PageModel
         var dtolar = await AliskanlikEndpoints.DtoYapAsync(db, liste, ct);
 
         BugunTarihi = AliskanlikIslemleri.Bugun();
-        for (var i = 0; i < liste.Count; i++)
-        {
-            var gunler = await AliskanlikEndpoints.GunleriHesaplaAsync(db, liste[i], BugunTarihi.AddDays(-6), BugunTarihi, ct);
-            (dtolar[i].Bugun.Planli ? Planli : Diger).Add(new Kart(dtolar[i], gunler));
-        }
+        Planli = dtolar.Where(a => a.Bugun.Planli).ToList();
+        Diger = dtolar.Where(a => !a.Bugun.Planli).ToList();
+    }
+
+    public record SiraIstegi(List<Guid>? Kimlikler);
+
+    // Cards of one section were dragged (or moved with the keyboard) into a new order.
+    public async Task<IActionResult> OnPostSiraAsync([FromBody] SiraIstegi? istek, CancellationToken ct)
+    {
+        var sonuc = await AliskanlikIslemleri.BolumSiralaAsync(db, istek?.Kimlikler ?? [], ct);
+        return new JsonResult(new { tamam = sonuc.Basarili, mesaj = sonuc.Basarili ? "Sıra kaydedildi" : sonuc.Mesaj });
     }
 
     // Yes/no habit: one tap ticks today, another tap takes it back.
@@ -81,8 +85,7 @@ public class IndexModel(AppDbContext db) : PageModel
             return NotFound();
         if (miktar is null or < 0)
         {
-            Hata = "Bugünkü miktarı 0 ya da daha büyük bir sayı olarak yaz.";
-            return Don(Sonuc.Tamam, id, null);
+            return Don(Sonuc.Gecersiz("miktar", "Bugünkü miktarı 0 ya da daha büyük bir sayı olarak yaz."), id, null);
         }
 
         return Don(await AliskanlikIslemleri.KayitYazAsync(db, a, AliskanlikIslemleri.Bugun(), miktar.Value, null, ct), id, "Kaydedildi");
@@ -96,8 +99,7 @@ public class IndexModel(AppDbContext db) : PageModel
             return NotFound();
         if (bitisKonum is null)
         {
-            Hata = "Nereye kadar geldiğini yaz.";
-            return Don(Sonuc.Tamam, oge.AliskanlikId, null);
+            return Don(Sonuc.Gecersiz("bitisKonum", "Nereye kadar geldiğini yaz."), oge.AliskanlikId, null);
         }
 
         var (sonuc, _) = await AliskanlikIslemleri.OturumEkleAsync(db, oge,
@@ -109,6 +111,10 @@ public class IndexModel(AppDbContext db) : PageModel
     // "donus=bugun"; nothing else is read from it, so it cannot send the browser anywhere else).
     private IActionResult Don(Sonuc sonuc, Guid aliskanlikId, string? bildirim)
     {
+        // The script of the page sends the same form and updates the card in place: it gets the outcome, not a redirect.
+        if (Request.Headers.ContainsKey(Yerinde.Baslik))
+            return new JsonResult(new { tamam = sonuc.Basarili, mesaj = sonuc.Basarili ? bildirim : sonuc.Mesaj });
+
         if (!sonuc.Basarili)
             Hata = sonuc.Mesaj;
         else

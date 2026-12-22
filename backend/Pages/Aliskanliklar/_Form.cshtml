@@ -1,0 +1,193 @@
+@using Kafamdakiler.Aliskanliklar
+@model AliskanlikFormModeli
+@* The habit form, the same on its own page and inside the windows. Without JavaScript every part shows and the server checks what was sent;
+   aliskanliklar.js hides what does not apply (data-kd-when, data-kd-gizle) and, in a window, sends it without leaving the page. *@
+@{
+    var girdi = Model.Input;
+    var yeni = Model.Id is null;
+    var gunler = girdi.Gunler ?? [];
+}
+<form method="post" class="kd-form" id="kd-aliskanlik-formu" novalidate asp-page="/Aliskanliklar/Duzenle" asp-route-id="@Model.Id"
+      data-kd-yeni="@(yeni ? "true" : null)">
+    <div asp-validation-summary="ModelOnly" class="kd-alert" role="alert"></div>
+    @if (Model.Donus is not null)
+    {
+        <input type="hidden" name="Donus" value="@Model.Donus" />
+    }
+
+    @if (yeni)
+    {
+        <fieldset class="kd-field">
+            <legend class="kd-field-label">Tür</legend>
+            <div class="kd-options kd-options--yan">
+                <label class="kd-option">
+                    <input type="radio" asp-for="Input.Tur" value="Sayac" />
+                    <span><strong>Sayaç</strong></span>
+                </label>
+                <label class="kd-option">
+                    <input type="radio" asp-for="Input.Tur" value="Raf" />
+                    <span><strong>Raf</strong></span>
+                </label>
+            </div>
+            <p class="kd-muted" data-kd-when="Input.Tur=Sayac">Su iç, meditasyon, en çok 2 kahve: günlük sayı ya da tik.</p>
+            <p class="kd-muted" data-kd-when="Input.Tur=Raf">Kitap, dizi, kurs: nereye kadar geldin?</p>
+        </fieldset>
+    }
+    else
+    {
+        <input type="hidden" asp-for="Input.Tur" />
+        <p class="kd-muted">Tür: @(girdi.Tur == AliskanlikTuru.Raf ? "Raf" : "Sayaç") (sonradan değişmez)</p>
+    }
+
+    <div class="kd-field">
+        <label class="kd-field-label" asp-for="Input.Ad">Ad</label>
+        <div class="kd-field-control">
+            <input class="form-control" asp-for="Input.Ad" autocomplete="off" maxlength="100" />
+        </div>
+        <span class="kd-field-error" asp-validation-for="Input.Ad"></span>
+    </div>
+
+    <fieldset class="kd-field">
+        <legend class="kd-field-label">İkon</legend>
+        <div class="kd-picker" role="radiogroup">
+            @foreach (var ikon in Gorunum.Ikonlar)
+            {
+                <label class="kd-pick" title="@ikon">
+                    <input type="radio" name="Input.Ikon" value="@ikon" checked="@(girdi.Ikon == ikon)" />
+                    <span><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-@ikon"></use></svg></span>
+                    <span class="visually-hidden">@ikon</span>
+                </label>
+            }
+        </div>
+        <span class="kd-field-error" asp-validation-for="Input.Ikon"></span>
+    </fieldset>
+
+    <fieldset class="kd-field">
+        <legend class="kd-field-label">Renk</legend>
+        <div class="kd-picker kd-picker--colors" role="radiogroup">
+            @foreach (var renk in Gorunum.Renkler)
+            {
+                <label class="kd-pick kd-pick--color @Gorunum.RenkSinifi(renk)" title="@renk">
+                    <input type="radio" name="Input.Renk" value="@renk" checked="@(girdi.Renk == renk)" />
+                    <span></span>
+                    <span class="visually-hidden">@renk</span>
+                </label>
+            }
+        </div>
+        <span class="kd-field-error" asp-validation-for="Input.Renk"></span>
+    </fieldset>
+
+    <fieldset class="kd-field" data-kd-gizle="Input.Tur=Raf">
+        <legend class="kd-field-label">Ölçü</legend>
+        <div class="kd-options kd-options--yan">
+            <label class="kd-option">
+                <input type="radio" asp-for="Input.Olcu" value="Sayili" data-kd-zorla />
+                <span><strong>Sayılı</strong></span>
+            </label>
+            <label class="kd-option">
+                <input type="radio" asp-for="Input.Olcu" value="EvetHayir" />
+                <span><strong>Evet / hayır</strong></span>
+            </label>
+        </div>
+        <span class="kd-field-error" asp-validation-for="Input.Olcu"></span>
+    </fieldset>
+
+    <fieldset class="kd-field" data-kd-gizle="Input.Tur=Raf|Input.Olcu=EvetHayir">
+        <legend class="kd-field-label">Hedef yönü</legend>
+        <div class="kd-options kd-options--yan">
+            <label class="kd-option">
+                <input type="radio" asp-for="Input.HedefYonu" value="EnAz" data-kd-zorla="@(Model.EvetEnCok ? null : "true")" />
+                <span><strong>En az</strong></span>
+            </label>
+            <label class="kd-option">
+                <input type="radio" asp-for="Input.HedefYonu" value="EnCok" />
+                <span><strong>En çok</strong></span>
+            </label>
+        </div>
+        <span class="kd-field-error" asp-validation-for="Input.HedefYonu"></span>
+    </fieldset>
+
+    <div class="kd-field-row" data-kd-when="Input.Olcu=Sayili">
+        <div class="kd-field">
+            <label class="kd-field-label" asp-for="Input.GunlukHedef">Günlük hedef</label>
+            <div class="kd-field-control">
+                <input class="form-control" asp-for="Input.GunlukHedef" type="number" step="any" min="0" inputmode="decimal" />
+            </div>
+            <span class="kd-field-error" asp-validation-for="Input.GunlukHedef"></span>
+        </div>
+        <div class="kd-field">
+            <label class="kd-field-label" asp-for="Input.Birim">Birim</label>
+            <div class="kd-field-control">
+                <input class="form-control" asp-for="Input.Birim" maxlength="30" autocomplete="off" />
+            </div>
+            <span class="kd-field-error" asp-validation-for="Input.Birim"></span>
+        </div>
+    </div>
+
+    <div class="kd-field-row" data-kd-when="Input.Tur=Raf">
+        <div class="kd-field">
+            <label class="kd-field-label" asp-for="Input.OgeEtiketi">Öğe adı</label>
+            <div class="kd-field-control">
+                <input class="form-control" asp-for="Input.OgeEtiketi" maxlength="30" autocomplete="off" placeholder="Kitap, Dizi, Kurs" />
+            </div>
+            <span class="kd-field-error" asp-validation-for="Input.OgeEtiketi"></span>
+        </div>
+        <div class="kd-field">
+            <label class="kd-field-label" asp-for="Input.AltBaslikEtiketi">Alt başlık adı</label>
+            <div class="kd-field-control">
+                <input class="form-control" asp-for="Input.AltBaslikEtiketi" maxlength="30" autocomplete="off" placeholder="Yazar, Sezon, Hoca" />
+            </div>
+            <span class="kd-field-error" asp-validation-for="Input.AltBaslikEtiketi"></span>
+        </div>
+    </div>
+
+    <fieldset class="kd-field">
+        <legend class="kd-field-label">Sıklık</legend>
+        <div class="kd-options">
+            <label class="kd-option">
+                <input type="radio" asp-for="Input.Siklik" value="HerGun" />
+                <span><strong>Her gün</strong></span>
+            </label>
+            <label class="kd-option">
+                <input type="radio" asp-for="Input.Siklik" value="HaftadaN" />
+                <span><strong>Haftada N gün</strong></span>
+            </label>
+            <label class="kd-option">
+                <input type="radio" asp-for="Input.Siklik" value="BelirliGunler" />
+                <span><strong>Belirli günler</strong></span>
+            </label>
+        </div>
+        <span class="kd-field-error" asp-validation-for="Input.Siklik"></span>
+    </fieldset>
+
+    <div class="kd-field" data-kd-when="Input.Siklik=HaftadaN">
+        <label class="kd-field-label" asp-for="Input.HaftalikSayi">Haftada kaç gün?</label>
+        <select class="form-select kd-narrow" asp-for="Input.HaftalikSayi">
+            <option value="">Seç</option>
+            @for (var n = 1; n <= 6; n++)
+            {
+                <option value="@n" selected="@(girdi.HaftalikSayi == n)">@n</option>
+            }
+        </select>
+        <span class="kd-field-error" asp-validation-for="Input.HaftalikSayi"></span>
+    </div>
+
+    <fieldset class="kd-field" data-kd-when="Input.Siklik=BelirliGunler">
+        <legend class="kd-field-label">Günler</legend>
+        <div class="kd-days">
+            @foreach (var gun in Gorunum.Haftanin)
+            {
+                <label class="kd-day">
+                    <input type="checkbox" name="Input.Gunler" value="@gun" checked="@gunler.Contains(gun)" />
+                    <span>@Gorunum.GunAdi(gun)</span>
+                </label>
+            }
+        </div>
+        <span class="kd-field-error" asp-validation-for="Input.Gunler"></span>
+    </fieldset>
+
+    <div class="kd-form-actions">
+        <button type="submit" class="btn btn-primary kd-btn-lg">Kaydet</button>
+        <a class="btn btn-outline-primary kd-btn-lg" asp-page="/Aliskanliklar/Index" data-bs-dismiss="modal">Vazgeç</a>
+    </div>
+</form>

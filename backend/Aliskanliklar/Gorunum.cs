@@ -76,6 +76,10 @@ public static class Gorunum
         _ => "Her gün",
     };
 
+    // "Seri 3", "Seri 3 hafta" for a weekly goal; nothing while there is no streak.
+    public static string SeriMetni(AliskanlikDto a) =>
+        a.Seri == 0 ? "" : a.Siklik == Siklik.HaftadaN ? $"Seri {a.Seri} hafta" : $"Seri {a.Seri}";
+
     // "6 / 8 bardak", "1 / en çok 2 kahve", "Yapıldı"
     public static string BugunMetni(AliskanlikDto a)
     {

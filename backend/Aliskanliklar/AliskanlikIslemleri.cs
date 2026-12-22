@@ -47,6 +47,20 @@ public static class AliskanlikIslemleri
         return Sonuc.Tamam;
     }
 
+    // The web page reorders one section (today's habits, or the others) at a time: the section's habits trade their
+    // places among themselves and every other habit stays where it is.
+    public static async Task<Sonuc> BolumSiralaAsync(AppDbContext db, List<Guid> bolum, CancellationToken ct)
+    {
+        var hepsi = await db.Aliskanliklar.Where(a => !a.Arsivlendi)
+            .OrderBy(a => a.Sira).ThenBy(a => a.CreatedAt).Select(a => a.Id).ToListAsync(ct);
+        var secili = bolum.ToHashSet();
+        if (secili.Count != bolum.Count || !secili.IsSubsetOf(hepsi))
+            return Sonuc.Gecersiz("idler", "Liste değişmiş. Sayfayı yenileyip tekrar dene.");
+
+        var sira = 0;
+        return await SiralaAsync(db, [.. hepsi.Select(id => secili.Contains(id) ? bolum[sira++] : id)], ct);
+    }
+
     public static void AliskanlikUygula(Aliskanlik a, AliskanlikYazDto dto)
     {
         a.Ad = dto.Ad.Trim();

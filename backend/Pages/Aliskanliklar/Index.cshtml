@@ -1,62 +1,24 @@
 @page
 @using Kafamdakiler.Aliskanliklar
+@using Kafamdakiler.Pages
 @model Kafamdakiler.Pages.Aliskanliklar.IndexModel
 @{
-    ViewData["Title"] = "Alışkanlıklar";
+    ViewData["Title"] = Model.Arsiv ? "Arşiv" : "Alışkanlıklar";
+    var bos = Model.Planli.Count == 0 && Model.Diger.Count == 0;
 }
 
 <div class="kd-page-head kd-rise">
     <div>
-        <p class="kd-eyebrow">@Gorunum.GunAdi(Model.BugunTarihi) · @Gorunum.Tarih(Model.BugunTarihi)</p>
-        <h1 class="kd-page-title">@(Model.Arsiv ? "Arşiv" : "Alışkanlıklar")</h1>
-        @if (!Model.Arsiv && Model.Planli.Count > 0)
+        @if (Model.Arsiv)
         {
-            var oran = (double)Model.BugunTamam / Model.Planli.Count;
-            <div class="kd-today">
-                <p class="kd-today-text">
-                    @if (Model.BugunTamam == Model.Planli.Count)
-                    {
-                        <text>Bugün hepsi tamam: @Model.Planli.Count / @Model.Planli.Count</text>
-                    }
-                    else
-                    {
-                        <text>Bugün @Model.Planli.Count alışkanlıktan @Model.BugunTamam tanesi tamam</text>
-                    }
-                </p>
-                <div class="kd-bar kd-bar--thin @(oran >= 1 ? "is-ok" : "")" role="progressbar" aria-label="Bugünkü genel ilerleme"
-                     aria-valuemin="0" aria-valuemax="@Model.Planli.Count" aria-valuenow="@Model.BugunTamam">
-                    <span style="width:@Gorunum.Genislik(oran)"></span>
-                </div>
-            </div>
+            <p class="kd-eyebrow"><a class="kd-back" asp-page="Index"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>Alışkanlıklar</a></p>
         }
+        else
+        {
+            <p class="kd-eyebrow">@GunMetinleri.UstTarih(Model.BugunTarihi)</p>
+        }
+        <h1 class="kd-page-title">@ViewData["Title"]</h1>
     </div>
-    @if (Model.Arsiv)
-    {
-        <a class="btn btn-outline-primary" asp-page="Index">Panele dön</a>
-    }
-    else
-    {
-    <div class="dropdown">
-        <button class="btn btn-primary kd-btn-add" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-plus"></use></svg>
-            Yeni alışkanlık
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end kd-menu">
-            <li>
-                <a class="dropdown-item" asp-page="Duzenle" asp-route-tur="Sayac">
-                    <strong>Sayaç</strong>
-                    <span>Su iç, meditasyon, en çok 2 kahve: günlük sayı ya da tik</span>
-                </a>
-            </li>
-            <li>
-                <a class="dropdown-item" asp-page="Duzenle" asp-route-tur="Raf">
-                    <strong>Raf</strong>
-                    <span>Kitap, dizi, kurs: nereye kadar geldin?</span>
-                </a>
-            </li>
-        </ul>
-    </div>
-    }
 </div>
 
 @if (Model.Hata is not null)
@@ -64,52 +26,78 @@
     <div class="kd-alert" role="alert">@Model.Hata</div>
 }
 
-@if (Model.Arsiv && Model.Planli.Count == 0 && Model.Diger.Count == 0)
-{
-    <div class="kd-empty kd-empty--small">
-        <p class="kd-empty-title">Arşivde alışkanlık yok.</p>
-        <p>Bir alışkanlığı düzenleme sayfasından arşivleyebilirsin; verisi silinmez.</p>
-    </div>
-}
-else if (Model.Planli.Count == 0 && Model.Diger.Count == 0)
-{
-    <div class="kd-empty">
-        <p class="kd-empty-title">Henüz alışkanlık yok.</p>
-        <p>Başlamak için tür seç:</p>
-        <div class="kd-empty-choices">
-            <a class="kd-choice" asp-page="Duzenle" asp-route-tur="Sayac">
-                <strong>Sayaç</strong>
-                <span>Su iç (8 bardak), meditasyon, en çok 2 kahve</span>
-            </a>
-            <a class="kd-choice" asp-page="Duzenle" asp-route-tur="Raf">
-                <strong>Raf</strong>
-                <span>Kitap, dizi, kurs: öğeler ve nereye kadar geldin</span>
-            </a>
-        </div>
-    </div>
-}
-else
-{
-    <section class="kd-habits" aria-label="Bugünün alışkanlıkları">
-        @foreach (var kart in Model.Planli)
-        {
-            <partial name="_Kart" model="kart" />
-        }
-    </section>
+@Html.AntiForgeryToken()
 
-    @if (Model.Diger.Count > 0)
+@* gun.js reads the page again after a quick entry and swaps this part. *@
+<div id="kd-aliskanlik-icerik" class="kd-aliskanlik-icerik">
+    @if (bos)
     {
-        <h2 class="kd-eyebrow kd-section-gap">Bugün planlı değil</h2>
-        <section class="kd-habits kd-habits--dim" aria-label="Bugün planlı olmayan alışkanlıklar">
-            @foreach (var kart in Model.Diger)
+        <div class="kd-empty">
+            @if (Model.Arsiv)
             {
-                <partial name="_Kart" model="kart" />
+                <p class="kd-empty-title">Arşivde alışkanlık yok.</p>
+            }
+            else
+            {
+                <p class="kd-empty-title">Henüz alışkanlık yok.</p>
+                <p class="mb-0">Sağ alttaki + ile ekle.</p>
+            }
+        </div>
+    }
+    else if (Model.Arsiv)
+    {
+        <section class="kd-habits" aria-label="Arşivdeki alışkanlıklar">
+            @foreach (var a in Model.Planli.Concat(Model.Diger))
+            {
+                <partial name="_Kart" model="a" />
             }
         </section>
     }
-}
+    else
+    {
+        @if (Model.Planli.Count > 0)
+        {
+            <h2 class="kd-eyebrow kd-section-gap">Bugün · @Model.BugunTamam / @Model.Planli.Count</h2>
+            <section class="kd-habits" aria-label="Bugünün alışkanlıkları" data-kd-kartlar>
+                @foreach (var a in Model.Planli)
+                {
+                    <partial name="_Kart" model="a" />
+                }
+            </section>
+        }
+
+        @if (Model.Diger.Count > 0)
+        {
+            <h2 class="kd-eyebrow kd-section-gap">Bugün planlı değil</h2>
+            <section class="kd-habits kd-habits--dim" aria-label="Bugün planlı olmayan alışkanlıklar" data-kd-kartlar>
+                @foreach (var a in Model.Diger)
+                {
+                    <partial name="_Kart" model="a" />
+                }
+            </section>
+        }
+    }
+</div>
 
 @if (!Model.Arsiv)
 {
-    <p class="kd-footnote"><a asp-page="Index" asp-route-arsiv="true">Arşivlenen alışkanlıklar</a></p>
+    <p id="kd-sira-ipucu" class="visually-hidden">Sırayı değiştirmek için kartı basılı tutup sürükle ya da kart seçiliyken Alt ile yukarı, aşağı ok tuşlarına bas.</p>
+
+    <a class="kd-arsiv-satiri" asp-page="Index" asp-route-arsiv="true">
+        <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-archive"></use></svg>
+        <span>Arşiv</span>
+        <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-right"></use></svg>
+    </a>
+
+    <a class="kd-fab" asp-page="Duzenle" data-bs-toggle="modal" data-bs-target="#aliskanlik-penceresi" aria-label="Yeni alışkanlık" title="Yeni alışkanlık">
+        <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-plus"></use></svg>
+    </a>
+    <partial name="_FormPenceresi" model="AliskanlikFormModeli.YeniSayac()" />
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/sortablejs-1.15.7/Sortable.min.js"></script>
+    <script src="~/js/gun.js" asp-append-version="true"></script>
+    <script src="~/js/aliskanliklar.js" asp-append-version="true"></script>
 }

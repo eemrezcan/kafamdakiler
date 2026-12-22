@@ -1,0 +1,15 @@
+@model AliskanlikFormModeli
+@* The window that holds the habit form: from the bottom on a narrow screen, in the middle on a wide one. *@
+<div class="modal fade kd-modal kd-pencere" id="aliskanlik-penceresi" tabindex="-1" aria-labelledby="aliskanlik-penceresi-baslik" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="aliskanlik-penceresi-baslik">@(Model.Id is null ? "Yeni alışkanlık" : "Alışkanlığı düzenle")</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <partial name="_Form" model="Model" />
+            </div>
+        </div>
+    </div>
+</div>
