@@ -296,22 +296,26 @@ window.kdGunKur(document);
   var sira = 0;
   // Each of these may also come or go (the "Bir kısmını devret" window only stands on a day that is too full).
   var PARCALAR = ['.kd-ozet', '#devret-pencere', '[data-kd-gun-kok] > .kd-bolum-basligi', '[data-kd-gun-kok] .kd-gun-liste', '.kd-takvim .kd-ay',
-    '[aria-labelledby="yaklasan-baslik"]', '#kd-aliskanlik-icerik'];
+    '[aria-labelledby="yaklasan-baslik"]', '#kd-aliskanlik-icerik', '#kd-bugun-aliskanlik'];
   var KOK = '[data-kd-gun-kok], #kd-aliskanlik-icerik';
 
-  // What the person has in hand on the habit list: the focused control, a number typed but not saved, the chosen cover.
+  // What the person has in hand on the habit list or the strip: the focused control, a number typed but not saved, the chosen cover, how far
+  // the strip is scrolled.
   function sakla() {
-    var icerik = document.getElementById('kd-aliskanlik-icerik');
+    var icerik = document.querySelector('#kd-aliskanlik-icerik, #kd-bugun-aliskanlik');
     if (!icerik) return null;
     var odak = icerik.contains(document.activeElement) ? document.activeElement.getAttribute('data-kd-odak') : null;
     var yazilan = Array.prototype.filter.call(icerik.querySelectorAll('input[type="number"][data-kd-odak]'),
       function (g) { return g.value !== g.defaultValue; }).map(function (g) { return [g.getAttribute('data-kd-odak'), g.value]; });
     var kapaklar = Array.prototype.map.call(icerik.querySelectorAll('input[type="radio"]:checked'), function (g) { return [g.name, g.value]; });
-    return { odak: odak, yazilan: yazilan, kapaklar: kapaklar };
+    var serit = icerik.querySelector('.kd-serit');
+    return { odak: odak, yazilan: yazilan, kapaklar: kapaklar, kaydirma: serit ? serit.scrollLeft : 0 };
   }
 
   function geriKoy(eldeki) {
     if (!eldeki) return;
+    var serit = document.querySelector('.kd-serit');
+    if (serit) serit.scrollLeft = eldeki.kaydirma;
     function bul(ad) { return document.querySelector('[data-kd-odak="' + ad + '"]'); }
     eldeki.yazilan.forEach(function (y) { var g = bul(y[0]); if (g) g.value = y[1]; });
     eldeki.kapaklar.forEach(function (k) {

@@ -100,6 +100,13 @@ public class DetayModel(AppDbContext db) : PageModel
                 hata = sonuc.Mesaj;
         }
 
+        // The script of Bugün sends the same form and updates the strip in place: it gets the outcome, not a redirect.
+        if (Request.Headers.ContainsKey(Yerinde.Baslik))
+        {
+            Bildirim = null;
+            return new JsonResult(new { tamam = hata is null, mesaj = hata ?? "Okuma kaydedildi" });
+        }
+
         // The modal on Bugün says "donus=bugun" (nothing else is read from it): back to Bugün, which shows its own error line.
         if (donus == "bugun")
         {
