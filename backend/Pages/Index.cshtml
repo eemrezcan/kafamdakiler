@@ -1,8 +1,7 @@
 @* Only date-shaped addresses match, so a mistyped address stays a 404 instead of an "invalid date" page. *@
 @page "{tarih:regex(^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$)?}"
-@using System.Globalization
 @using Kafamdakiler.Aliskanliklar
-@using Kafamdakiler.Beyin
+@using Kafamdakiler.Pages
 @using Kafamdakiler.Yapilacaklar
 @model Kafamdakiler.Pages.IndexModel
 @{
@@ -11,37 +10,38 @@
     var t = tarih.ToString("yyyy-MM-dd");
     var gorunum = Model.Gorunum;
     var donus = Model.BugunSayfasi ? "/" : $"/{t}";
+    var gorevOkunamadi = gorunum?.Kaynaklar.Plan == "okunamadi";
 }
 
 <div class="kd-page-head kd-rise kd-c-violet">
     <div>
-        <p class="kd-eyebrow">@(Model.BugunSayfasi ? "Bugün" : "Gün planı")</p>
-        <h1 class="kd-page-title">@BeyinGorunum.GunBasligi(tarih)</h1>
+        <p class="kd-eyebrow">@GunMetinleri.UstTarih(tarih)</p>
+        <h1 class="kd-page-title">@ViewData["Title"]</h1>
     </div>
 
-    @* Day by day, or straight to a date: one row. The calendar button opens the date picker and picking a date goes there (bugun.js);
-       the hidden "Git" button keeps it working without JavaScript. The page works from the address (/2026-11-03) as well. *@
-    <nav class="kd-gun-nav" aria-label="Gün gezinmesi">
-        <a class="kd-icon-btn" asp-page="/Index" asp-route-tarih="@tarih.AddDays(-1).ToString("yyyy-MM-dd")" aria-label="Önceki gün" title="Önceki gün">
-            <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
-        </a>
-        <span class="kd-gun-nav-etiket">@tarih.ToString("d MMMM ddd", new CultureInfo("tr-TR"))</span>
-        <a class="kd-icon-btn" asp-page="/Index" asp-route-tarih="@tarih.AddDays(1).ToString("yyyy-MM-dd")" aria-label="Sonraki gün" title="Sonraki gün">
-            <svg class="kd-icon kd-icon--sag" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
-        </a>
-        <form method="get" asp-page="/Index" class="kd-gun-nav-tarih">
-            <label class="visually-hidden" for="beyin-tarih">Tarih</label>
-            <input class="kd-gun-nav-girdi" type="date" id="beyin-tarih" name="tarih" value="@t" data-kd-tarih />
-            <button type="button" class="kd-icon-btn" aria-label="Tarih seç" title="Tarih seç" data-kd-tarih-ac>
-                <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar"></use></svg>
-            </button>
-            <button type="submit" class="visually-hidden">Git</button>
-        </form>
-        @if (tarih != Model.Bugun)
-        {
+    @* Another day is reached from Takvim; a day opened by its address keeps its own navigator. The calendar button opens the date picker and
+       picking a date goes there (bugun.js); the hidden "Git" button keeps it working without JavaScript. *@
+    @if (!Model.BugunSayfasi)
+    {
+        <nav class="kd-gun-nav" aria-label="Gün gezinmesi">
+            <a class="kd-icon-btn" asp-page="/Index" asp-route-tarih="@tarih.AddDays(-1).ToString("yyyy-MM-dd")" aria-label="Önceki gün" title="Önceki gün">
+                <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+            </a>
+            <span class="kd-gun-nav-etiket">@GunMetinleri.GunEtiketi(tarih)</span>
+            <a class="kd-icon-btn" asp-page="/Index" asp-route-tarih="@tarih.AddDays(1).ToString("yyyy-MM-dd")" aria-label="Sonraki gün" title="Sonraki gün">
+                <svg class="kd-icon kd-icon--sag" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+            </a>
+            <form method="get" asp-page="/Index" class="kd-gun-nav-tarih">
+                <label class="visually-hidden" for="beyin-tarih">Tarih</label>
+                <input class="kd-gun-nav-girdi" type="date" id="beyin-tarih" name="tarih" value="@t" data-kd-tarih />
+                <button type="button" class="kd-icon-btn" aria-label="Tarih seç" title="Tarih seç" data-kd-tarih-ac>
+                    <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar"></use></svg>
+                </button>
+                <button type="submit" class="visually-hidden">Git</button>
+            </form>
             <a class="kd-filter-chip" asp-page="/Index">Bugüne dön</a>
-        }
-    </nav>
+        </nav>
+    }
 </div>
 
 @if (Model.YazmaHatasi is not null)
@@ -66,101 +66,60 @@ else if (gorunum is null)
 else
 {
     var yazilabilir = Model.Yazilabilir;
-    var sayfaAdresi = Model.BugunSayfasi ? "/" : $"/{t}";
 
-    @* Two columns from 992px (main: leftovers, the list, the new-item form; side: summary and weight, the hour-by-hour view, the habit strip);
-       one column below, where `order` puts the summary first, the leftovers and the habit strip next, the list last. The wrappers vanish
-       (display: contents) on a phone so their children can be ordered together. *@
     <div class="kd-bugun">
-        <div class="kd-bugun-ana">
-            @if (gorunum.DundenKalanlar.Count > 0 && yazilabilir)
+        <partial name="_GunOzeti" model="new GunOzetiModeli(gorunum, tarih, Model.BugunSayfasi, donus)" />
+
+        @if (yazilabilir)
+        {
+            @foreach (var madde in gorunum.DundenKalanlar)
             {
-                <section class="kd-blok kd-bugun-kalan" aria-labelledby="dunden-baslik">
-                    <h2 class="kd-eyebrow kd-section-title" id="dunden-baslik">Dünden kalanlar <span>@gorunum.DundenKalanlar.Count</span></h2>
-                    <p class="kd-muted">Önceki günlerde bitmeyenler. <strong>Bugüne al</strong> bu güne taşır, <strong>Bırak</strong> yalnız bu listeden çıkarır.</p>
-                    @foreach (var madde in gorunum.DundenKalanlar)
-                    {
-                        <article class="kd-satir kd-c-violet">
-                            <div class="kd-satir-govde">
-                                <p class="kd-satir-baslik">@madde.Baslik</p>
-                                <div class="kd-satir-meta">
-                                    @if (madde.Proje is not null)
-                                    {
-                                        <span>@Model.ProjeAdi(madde.Proje)</span>
-                                    }
-                                    @if (madde.TahminDk is { } dk)
-                                    {
-                                        <span>@BeyinGorunum.Dakika(dk)</span>
-                                    }
-                                </div>
-                            </div>
-                            <div class="kd-gun-actions">
-                                <form method="post" asp-page-handler="DundenAl" asp-route-tarih="@t">
-                                    <input type="hidden" name="madde" value="@madde.MaddeId" />
-                                    <button type="submit" class="btn btn-primary btn-sm">Bugüne al</button>
-                                </form>
-                                <form method="post" asp-page-handler="DundenBirak" asp-route-tarih="@t">
-                                    <input type="hidden" name="madde" value="@madde.MaddeId" />
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Bırak</button>
-                                </form>
-                            </div>
-                        </article>
-                    }
-                </section>
+                <div class="kd-dunden">
+                    <p>Dünden kaldı: <strong>@madde.Baslik</strong>@(madde.TahminDk is { } dk ? $" · {Kafamdakiler.Beyin.BeyinGorunum.Dakika(dk)}" : "")</p>
+                    <form method="post" asp-page-handler="DundenBirak" asp-route-tarih="@t">
+                        <input type="hidden" name="madde" value="@madde.MaddeId" />
+                        <button type="submit" class="btn btn-link btn-sm">Bırak</button>
+                    </form>
+                    <form method="post" asp-page-handler="DundenAl" asp-route-tarih="@t">
+                        <input type="hidden" name="madde" value="@madde.MaddeId" />
+                        <button type="submit" class="btn btn-primary btn-sm">Bugüne al</button>
+                    </form>
+                </div>
             }
+        }
 
-            <div class="kd-bugun-plan">
-                @if (Model.GorevUyarisi is { } uyari)
-                {
-                    <div class="kd-gun-uyari" role="status">@uyari</div>
-                }
+        @if (Model.BugunSayfasi && Model.BugunkuAliskanliklar.Count > 0)
+        {
+            <section aria-labelledby="aliskanlik-baslik">
+                <div class="kd-bolum-basligi">
+                    <h2 class="kd-eyebrow" id="aliskanlik-baslik">Alışkanlıklar</h2>
+                    <a asp-page="/Aliskanliklar/Index">Tümü</a>
+                </div>
+                <partial name="_AliskanlikSeridi" model="Model.BugunkuAliskanliklar" />
+            </section>
+        }
 
-                @if (Kafamdakiler.Pages.GunMetinleri.GoogleNotu(gorunum.Kaynaklar.Google) is { } googleNotu)
-                {
-                    <p class="kd-muted">@googleNotu <a asp-page="/Yonetim/Index">Yönetim</a></p>
-                }
+        @if (Model.GorevUyarisi is { } uyari)
+        {
+            <div class="kd-gun-uyari" role="status">@uyari</div>
+        }
 
-                @if (gorunum.Kapandi)
-                {
-                    <p class="kd-muted">Bu gün kapandı; kapanmış güne yazılmaz.</p>
-                }
+        @if (GunMetinleri.GoogleNotu(gorunum.Kaynaklar.Google) is { } googleNotu)
+        {
+            <p class="kd-muted">@googleNotu <a asp-page="/Yonetim/Index">Yönetim</a></p>
+        }
 
-                <partial name="_GunListesi" model="new GunListesiModeli(gorunum, tarih, donus, yazilabilir, Model.ProjeAdlari)" />
+        @if (gorunum.Kapandi)
+        {
+            <p class="kd-muted">Bu gün kapandı; kapanmış güne yazılmaz.</p>
+        }
 
-                @if (yazilabilir)
-                {
-                    <details class="kd-blok kd-yeni-kutu">
-                        <summary class="kd-eyebrow kd-section-title">+ Yeni yapılacak</summary>
-                        <partial name="_YeniOge" model="new YeniOgeModeli(tarih, donus, Model.AcikGorevler)" />
-                    </details>
-                }
-            </div>
-        </div>
+        <partial name="_GunBolumu" model="new GunBolumuModeli(gorunum, tarih, donus, yazilabilir, donus)" />
 
-        <div class="kd-bugun-yan">
-            <partial name="_GunOzeti" model="new GunOzetiModeli(gorunum, tarih, Model.BugunSayfasi, donus, Model.SonrakiGunAdresi)" />
-
-            <partial name="_SaatSaat" model="new SaatSaatModeli(gorunum, tarih, donus, yazilabilir, sayfaAdresi)" />
-
-            @if (Model.BugunSayfasi)
-            {
-                <section class="kd-blok kd-bugun-aliskanlik" aria-labelledby="aliskanlik-baslik">
-                    <h2 class="kd-eyebrow kd-section-title" id="aliskanlik-baslik">Bugünün alışkanlıkları @if (Model.BugunkuAliskanliklar.Count > 0) { <span>@Model.BugunkuAliskanliklar.Count</span> }</h2>
-                    @if (Model.BugunkuAliskanliklar.Count > 0)
-                    {
-                        <partial name="_AliskanlikSeridi" model="Model.BugunkuAliskanliklar" />
-                        <p class="kd-footnote"><a asp-page="/Aliskanliklar/Index">Tüm alışkanlıklar</a></p>
-                    }
-                    else
-                    {
-                        <div class="kd-bos-kart">
-                            <span>Bugün için alışkanlık yok</span>
-                            <a class="btn btn-outline-primary btn-sm" asp-page="/Aliskanliklar/Duzenle" asp-route-tur="Sayac">+ Alışkanlık ekle</a>
-                        </div>
-                    }
-                </section>
-            }
-        </div>
+        @if (yazilabilir)
+        {
+            <partial name="_YeniDugmesi" model="new YapilacakFormuModeli(tarih, donus, Model.AcikGorevler, gorevOkunamadi)" />
+        }
     </div>
 }
 

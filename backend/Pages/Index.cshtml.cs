@@ -36,10 +36,6 @@ public class IndexModel(
         ? "Beyindeki görevler şu an okunamadı; yapılacaklar ve etkinlikler burada, görev satırları eksik olabilir."
         : null;
 
-    public string ProjeAdi(string kimlik) => ProjeAdlari.TryGetValue(kimlik, out var ad) ? ad : kimlik;
-
-    public string? SonrakiGunAdresi => Gorunum is null ? null : "/" + Tarih.AddDays(1).ToString("yyyy-MM-dd");
-
     // The habits planned for today, as the same cards as the habits page (tick, −/+, "Nereye kadar geldin?" work here too).
     public List<Aliskanliklar.IndexModel.Kart> BugunkuAliskanliklar { get; private set; } = [];
 

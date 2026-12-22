@@ -1,7 +1,6 @@
 @page
 @using System.Globalization
-@using Kafamdakiler.Beyin
-@using Kafamdakiler.Hatirlaticilar
+@using Kafamdakiler.Pages
 @using Kafamdakiler.Yapilacaklar
 @model Kafamdakiler.Pages.Takvim.IndexModel
 @{
@@ -17,41 +16,23 @@
     var sonraki = Model.Haftalik ? Model.Secili.AddDays(7) : Model.AyBasi.AddMonths(1);
     var oncekiAdres = Model.Haftalik ? Model.GunAdresi(onceki) : Model.Adres(onceki, onceki);
     var sonrakiAdres = Model.Haftalik ? Model.GunAdresi(sonraki) : Model.Adres(sonraki, sonraki);
-    var baslik = Model.Haftalik
-        ? $"{Model.IlkGun.ToString("d MMM", tr)} – {Model.IlkGun.AddDays(6).ToString("d MMM yyyy", tr)}"
-        : Kafamdakiler.Pages.GunMetinleri.AyBasligi(Model.AyBasi);
+    var baslik = Model.Haftalik ? GunMetinleri.HaftaAraligi(Model.IlkGun) : GunMetinleri.AyBasligi(Model.AyBasi);
     var google = seciliGorunum?.Kaynaklar.Google;
     var takvimAdresi = "/Takvim";
+    var gorevOkunamadi = seciliGorunum?.Kaynaklar.Plan == "okunamadi";
 }
 
-<div class="kd-page-head kd-rise kd-c-teal">
+<div class="kd-page-head kd-rise kd-c-violet">
     <div>
-        <p class="kd-eyebrow">Planla</p>
+        <p class="kd-eyebrow">@GunMetinleri.AyBasligi(Model.AyBasi)</p>
         <h1 class="kd-page-title">Takvim</h1>
     </div>
-    <nav class="kd-gun-nav" aria-label="@(Model.Haftalik ? "Hafta" : "Ay") gezinmesi">
-        <a class="kd-icon-btn" href="@oncekiAdres" aria-label="@(Model.Haftalik ? "Önceki hafta" : "Önceki ay")" title="@(Model.Haftalik ? "Önceki hafta" : "Önceki ay")">
-            <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
-        </a>
-        <span class="kd-gun-nav-etiket">@baslik</span>
-        <a class="kd-icon-btn" href="@sonrakiAdres" aria-label="@(Model.Haftalik ? "Sonraki hafta" : "Sonraki ay")" title="@(Model.Haftalik ? "Sonraki hafta" : "Sonraki ay")">
-            <svg class="kd-icon kd-icon--sag" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
-        </a>
-        @if (Model.Secili != Model.Bugun)
-        {
-            <a class="kd-filter-chip" href="@Model.GunAdresi(Model.Bugun)">Bugün</a>
-        }
-        <span class="kd-mod-secici" role="group" aria-label="Görünüm">
-            <a class="kd-filter-chip @(Model.Haftalik ? "is-active" : "")" href="@Model.Adres(Model.AyBasi, Model.Secili, "hafta")" aria-current="@(Model.Haftalik ? "true" : null)">Hafta</a>
-            <a class="kd-filter-chip @(Model.Haftalik ? "" : "is-active")" href="@Model.Adres(Model.AyBasi, Model.Secili, "ay")" aria-current="@(Model.Haftalik ? null : "true")">Ay</a>
-        </span>
-    </nav>
 </div>
 
 @if (google is "yenidenBaglan" or "bagliDegil")
 {
     <div class="kd-gun-uyari kd-google-uyari" role="alert">
-        <span>@Kafamdakiler.Pages.GunMetinleri.GoogleNotu(google)</span>
+        <span>@GunMetinleri.GoogleNotu(google)</span>
         <form method="post" asp-page="/Yonetim/Index" asp-page-handler="GoogleBagla" class="kd-google-form">
             <button type="submit" class="btn btn-primary btn-sm">@(google == "yenidenBaglan" ? "Yeniden bağlan" : "Google'a bağlan")</button>
         </form>
@@ -64,18 +45,39 @@
 }
 
 <div class="kd-takvim">
-    <div class="kd-takvim-ana">
-        <section class="kd-blok kd-ay @(Model.Haftalik ? "kd-hafta" : "")" aria-label="@baslik">
-            @if (!Model.AralikVar)
+    <section class="kd-takvim-ust" aria-label="@baslik">
+        <div class="kd-secici kd-mod-secici" role="group" aria-label="Görünüm">
+            <a class="@(Model.Haftalik ? "is-active" : "")" href="@Model.Adres(Model.AyBasi, Model.Secili, "hafta")" aria-current="@(Model.Haftalik ? "true" : null)">Hafta</a>
+            <a class="@(Model.Haftalik ? "" : "is-active")" href="@Model.Adres(Model.AyBasi, Model.Secili, "ay")" aria-current="@(Model.Haftalik ? null : "true")">Ay</a>
+        </div>
+        <nav class="kd-gun-nav kd-takvim-nav" aria-label="@(Model.Haftalik ? "Hafta" : "Ay") gezinmesi">
+            <a class="kd-icon-btn" href="@oncekiAdres" aria-label="@(Model.Haftalik ? "Önceki hafta" : "Önceki ay")" title="@(Model.Haftalik ? "Önceki hafta" : "Önceki ay")">
+                <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+            </a>
+            <span class="kd-gun-nav-etiket">@baslik</span>
+            @if (Model.Secili != Model.Bugun)
             {
-                <p class="kd-muted">Özet şu an hazırlanamadı; seçili günün listesi aşağıda.</p>
+                <a class="kd-filter-chip" href="@Model.GunAdresi(Model.Bugun)">Bugün</a>
             }
-            else
-            {
+            <a class="kd-icon-btn" href="@sonrakiAdres" aria-label="@(Model.Haftalik ? "Sonraki hafta" : "Sonraki ay")" title="@(Model.Haftalik ? "Sonraki hafta" : "Sonraki ay")">
+                <svg class="kd-icon kd-icon--sag" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+            </a>
+        </nav>
+
+        @if (!Model.AralikVar)
+        {
+            <p class="kd-muted">Özet şu an hazırlanamadı; seçili günün listesi aşağıda.</p>
+        }
+        else
+        {
+            <div class="kd-ay @(Model.Haftalik ? "kd-hafta" : "")">
                 <div class="kd-ay-izgara" role="grid">
-                    @foreach (var ad in haftaGunleri)
+                    @if (!Model.Haftalik)
                     {
-                        <span class="kd-ay-baslik" role="columnheader">@ad</span>
+                        foreach (var ad in haftaGunleri)
+                        {
+                            <span class="kd-ay-baslik" role="columnheader">@ad</span>
+                        }
                     }
                     @for (var i = 0; i < haftaSayisi * 7; i++)
                     {
@@ -85,11 +87,15 @@
                         var sayilar = kayit?.Sayilar;
                         var toplam = sayilar is null ? 0 : sayilar.Plan + sayilar.Gorev + sayilar.Hatirlatici + sayilar.Etkinlik;
                         var siniflar = "kd-ay-gun" + (disinda ? " is-disinda" : "") + (gun == Model.Bugun ? " is-bugun" : "") + (gun == Model.Secili ? " is-secili" : "");
-                        var etiket = $"{Kafamdakiler.Pages.GunMetinleri.GunEtiketi(gun)}" + (toplam > 0
+                        var etiket = $"{GunMetinleri.GunEtiketi(gun)}" + (toplam > 0
                             ? $": {sayilar!.Plan} yapılacak, {sayilar.Gorev} görev, {sayilar.Hatirlatici} hatırlatıcı, {sayilar.Etkinlik} etkinlik"
                             : "") + (kayit?.YukAsimi == true ? ", gün sığmıyor" : "");
                         <a class="@siniflar" href="@Model.GunAdresi(gun)" role="gridcell" aria-label="@etiket"
                            aria-current="@(gun == Model.Secili ? "date" : null)">
+                            @if (Model.Haftalik)
+                            {
+                                <span class="kd-ay-ad">@haftaGunleri[i]</span>
+                            }
                             <span class="kd-ay-sayi">@gun.Day</span>
                             <span class="kd-ay-noktalar" aria-hidden="true">
                                 @if (sayilar is { Plan: > 0 }) { <i class="kd-nokta kd-nokta--plan"></i> }
@@ -98,101 +104,90 @@
                                 @if (sayilar is { Etkinlik: > 0 }) { <i class="kd-nokta kd-nokta--etkinlik"></i> }
                                 @if (kayit?.YukAsimi == true) { <i class="kd-nokta kd-nokta--asim"></i> }
                             </span>
-                            @if (Model.Haftalik)
-                            {
-                                <span class="kd-ay-sayilar">
-                                    @if (toplam == 0) { <span>Boş</span> }
-                                    @if (sayilar is { Plan: > 0 }) { <span>@sayilar.Plan yapılacak</span> }
-                                    @if (sayilar is { Gorev: > 0 }) { <span>@sayilar.Gorev görev</span> }
-                                    @if (sayilar is { Hatirlatici: > 0 }) { <span>@sayilar.Hatirlatici hatırlatıcı</span> }
-                                    @if (sayilar is { Etkinlik: > 0 }) { <span>@sayilar.Etkinlik etkinlik</span> }
-                                    @if (kayit?.YukAsimi == true) { <span class="kd-ay-asim">Sığmıyor</span> }
-                                </span>
-                            }
                         </a>
                     }
                 </div>
-                <p class="kd-footnote kd-ay-aciklama">
-                    <span><i class="kd-nokta kd-nokta--plan"></i> yapılacak</span>
-                    <span><i class="kd-nokta kd-nokta--gorev"></i> görev</span>
-                    <span><i class="kd-nokta kd-nokta--hatirlatici"></i> hatırlatıcı</span>
-                    <span><i class="kd-nokta kd-nokta--etkinlik"></i> etkinlik</span>
-                    <span><i class="kd-nokta kd-nokta--asim"></i> gün sığmıyor</span>
-                </p>
-            }
-        </section>
-
-        <section aria-labelledby="secili-baslik">
-            <h2 class="kd-eyebrow kd-section-title kd-secili-baslik" id="secili-baslik">@BeyinGorunum.GunBasligi(Model.Secili)</h2>
-            <p class="kd-footnote"><a asp-page="/Index" asp-route-tarih="@(Model.Secili == Model.Bugun ? null : Model.Secili.ToString("yyyy-MM-dd"))">Günün sayfasını aç</a></p>
-            @if (seciliGorunum is null)
-            {
-                <div class="kd-empty kd-empty--small" role="status">
-                    <p class="kd-empty-title">Gün şu an hazırlanamadı.</p>
-                </div>
-            }
-            else
-            {
-                @if (seciliGorunum.Kaynaklar.Plan == "okunamadi")
+                @if (!Model.Haftalik)
                 {
-                    <div class="kd-gun-uyari" role="status">Beyindeki görevler şu an okunamadı; görev satırları eksik olabilir.</div>
+                    <p class="kd-ay-aciklama">
+                        <span><i class="kd-nokta kd-nokta--plan"></i> yapılacak</span>
+                        <span><i class="kd-nokta kd-nokta--gorev"></i> görev</span>
+                        <span><i class="kd-nokta kd-nokta--hatirlatici"></i> hatırlatıcı</span>
+                        <span><i class="kd-nokta kd-nokta--etkinlik"></i> etkinlik</span>
+                        <span><i class="kd-nokta kd-nokta--asim"></i> gün sığmıyor</span>
+                    </p>
                 }
+            </div>
+        }
+    </section>
 
-                <partial name="_GunListesi" model="new GunListesiModeli(seciliGorunum, Model.Secili, donus, !seciliGorunum.Kapandi, Model.ProjeAdlari)" />
-
-                @if (seciliGorunum.Kapandi)
-                {
-                    <p class="kd-muted">Bu gün kapandı; kapanmış güne yazılmaz.</p>
-                }
-            }
-        </section>
-    </div>
-
-    <div class="kd-takvim-yan">
-        @if (seciliGorunum is not null)
+    @if (seciliGorunum is null)
+    {
+        <div class="kd-empty kd-empty--small" role="status">
+            <p class="kd-empty-title">Gün şu an hazırlanamadı.</p>
+        </div>
+    }
+    else
+    {
+        @if (seciliGorunum.Kaynaklar.Plan == "okunamadi")
         {
-            <partial name="_GunOzeti" model="new GunOzetiModeli(seciliGorunum, Model.Secili, Model.Secili == Model.Bugun, donus, Model.GunAdresi(Model.Secili.AddDays(1)))" />
-            <partial name="_SaatSaat" model="new SaatSaatModeli(seciliGorunum, Model.Secili, donus, !seciliGorunum.Kapandi, takvimAdresi)" />
+            <div class="kd-gun-uyari" role="status">Beyindeki görevler şu an okunamadı; görev satırları eksik olabilir.</div>
+        }
+        @if (seciliGorunum.Kapandi)
+        {
+            <p class="kd-muted">Bu gün kapandı; kapanmış güne yazılmaz.</p>
         }
 
-        @if (seciliGorunum is null or { Kapandi: false })
-        {
-            <section class="kd-blok" aria-labelledby="yeni-baslik">
-                <h2 class="kd-eyebrow kd-section-title" id="yeni-baslik">+ Yeni yapılacak <span>@Model.Secili.ToString("d MMM", tr)</span></h2>
-                <partial name="_YeniOge" model="new YeniOgeModeli(Model.Secili, donus, Model.AcikGorevler)" />
-            </section>
-        }
+        <partial name="_GunBolumu" model="new GunBolumuModeli(seciliGorunum, Model.Secili, donus, !seciliGorunum.Kapandi, takvimAdresi, Takvim: true)" />
+        <p class="kd-gun-sayfasi"><a asp-page="/Index" asp-route-tarih="@(Model.Secili == Model.Bugun ? null : Model.Secili.ToString("yyyy-MM-dd"))">Günün sayfasını aç</a></p>
+    }
 
-        <section class="kd-blok" aria-labelledby="yaklasan-baslik">
-            <h2 class="kd-eyebrow kd-section-title" id="yaklasan-baslik">Yaklaşan @if (Model.Yaklasan.Count > 0) { <span>@Model.Yaklasan.Count</span> }</h2>
-            @if (!Model.AralikVar)
-            {
-                <p class="kd-muted">Yaklaşanlar şu an hazırlanamadı.</p>
-            }
-            else if (Model.Yaklasan.Count == 0)
-            {
-                <p class="kd-muted">Önümüzdeki 30 günde hatırlatıcı, bitişli görev ya da tüm gün etkinlik yok.</p>
-            }
-            else
-            {
-                <div class="kd-bugun-liste">
-                    @foreach (var oge in Model.Yaklasan)
-                    {
-                        var hedef = oge.Tarih;
-                        <a class="kd-bugun-satir" href="@Model.GunAdresi(hedef)">
-                            <span>@oge.Baslik</span>
-                            <small>@hedef.ToString("d MMM ddd", tr)@(oge.Saat is { } sa ? " · " + sa : "") · @Kafamdakiler.Pages.GunMetinleri.TurAdi(oge.Tur)</small>
+    <section aria-labelledby="yaklasan-baslik">
+        <div class="kd-bolum-basligi">
+            <h2 class="kd-eyebrow" id="yaklasan-baslik">Yaklaşan</h2>
+        </div>
+        @if (!Model.AralikVar)
+        {
+            <p class="kd-muted">Yaklaşanlar şu an hazırlanamadı.</p>
+        }
+        else if (Model.Yaklasan.Count == 0)
+        {
+            <p class="kd-muted">Önümüzdeki 30 günde hatırlatıcı, bitişli görev ya da tüm gün etkinlik yok.</p>
+        }
+        else
+        {
+            @* The same row as the day's list, the day where the hour stands; a tap shows that day. *@
+            <div class="kd-gun-liste">
+                @foreach (var oge in Model.Yaklasan)
+                {
+                    var ayrinti = GunMetinleri.SatirAyrintisi(oge);
+                    <article class="kd-is @GunMetinleri.SeritSinifi(oge)">
+                        <a class="kd-oge-ac" href="@Model.GunAdresi(oge.Tarih)">
+                            <span class="kd-oge-saat">@oge.Tarih.ToString("d MMM", tr)</span>
+                            <span class="kd-oge-govde">
+                                <span class="kd-oge-baslik">@oge.Baslik</span>
+                                @if (ayrinti.Count > 0 || oge.Saat is not null)
+                                {
+                                    <span class="kd-oge-alt">@string.Join(" · ", new[] { oge.Saat }.Concat(ayrinti.Select(p => p.Metin)).Where(p => p is not null))</span>
+                                }
+                            </span>
                         </a>
-                    }
-                </div>
-            }
-            <p class="kd-footnote">
-                <a asp-page="/Hatirlaticilar/Index">Tüm hatırlatıcılar</a> ·
-                <a asp-page="/Hatirlaticilar/Duzenle">Bağsız hatırlatıcı kur</a>
-            </p>
-        </section>
-    </div>
+                        <span class="kd-yaptim-bos"></span>
+                    </article>
+                }
+            </div>
+        }
+        <p class="kd-yardim">
+            <a asp-page="/Hatirlaticilar/Index">Tüm hatırlatıcılar</a> ·
+            <a asp-page="/Hatirlaticilar/Duzenle">Bağsız hatırlatıcı kur</a>
+        </p>
+    </section>
 </div>
+
+@if (seciliGorunum is { Kapandi: false })
+{
+    <partial name="_YeniDugmesi" model="new YapilacakFormuModeli(Model.Secili, donus, Model.AcikGorevler, gorevOkunamadi)" />
+}
 
 @section Scripts {
     <script src="~/lib/sortablejs-1.15.7/Sortable.min.js"></script>

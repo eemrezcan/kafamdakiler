@@ -204,7 +204,7 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
 
         var aralik = Metin(await HamAsync(tarayici, "/Takvim?ay=2026-12&gun=2026-12-03"));
         Assert.Contains("Aralık 2026", aralik);
-        Assert.Contains("3 Aralık 2026 Perşembe", aralik);
+        Assert.Contains("Perşembe 3 Aralık", aralik);
         Assert.Contains("Dişçi", aralik);
 
         var bozuk = await HamAsync(tarayici, "/Takvim?ay=bozuk&gun=yok");
@@ -555,22 +555,7 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         Assert.Equal("/Bildirimler", yabanci.Headers.Location!.OriginalString);
     }
 
-    // W3: the row folds as one piece, the habit strip, the primary button
-
-    [Fact]
-    public async Task ARowWithNothingToOpen_IsPlain_NoDetailNoChevron()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        BugunPlani([]);
-        var etkinlik = await TumGunEtkinligiEkleAsync("Konferans", BugunGunu, BugunGunu);
-
-        var satir = Satir(await HamAsync(tarayici, "/"), $"e:{etkinlik.Id}");
-        satir = satir[..satir.IndexOf("</article>", StringComparison.Ordinal)];
-
-        Assert.Contains("Konferans", satir);
-        Assert.DoesNotContain("<details", satir);
-        Assert.DoesNotContain("kd-oge-ok", satir);
-    }
+    // W3: the habit strip, the primary button
 
     private async Task<Aliskanlik> AliskanlikEkleAsync(string ad, AliskanlikTuru tur, Olcu olcu, decimal? hedef = null, string? birim = null, bool kitap = false)
     {
@@ -603,9 +588,9 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         Assert.Contains("class=\"kd-habit ", await HamAsync(tarayici, "/Aliskanliklar"));
         // Ring, name and today's value on each; the ring carries the progress.
         var metin = Duz(ham[ham.IndexOf("class=\"kd-serit\"", StringComparison.Ordinal)..]);
-        Assert.Contains("Egzersiz Henüz yapılmadı", metin);
-        Assert.Contains("Su 0 / 8 bardak", metin);
-        Assert.Contains("Okuma 0 / 20 sayfa", metin);
+        Assert.Contains("Egzersiz bekliyor", metin);
+        Assert.Contains("Su 0 / 8", metin);
+        Assert.Contains("Okuma 0 / 20", metin);
         Assert.Contains("style=\"--p:0\"", ham);
         // Yes/no: a tick form; counter: +1 step; shelf with a book: the reading log modal; shelf without one: the shelf page.
         Assert.Contains($"/Aliskanliklar?id={evet.Id}&amp;handler=Tik", ham);
@@ -639,8 +624,8 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         }
 
         var metin = Duz(await HamAsync(tarayici, "/"));
-        Assert.Contains("Su 1 / 8 bardak", metin);
-        Assert.Contains("Egzersiz Yapıldı", metin);
+        Assert.Contains("Su 1 / 8", metin);
+        Assert.Contains("Egzersiz tamam", metin);
         // A done habit's ring is full and says so.
         Assert.Contains("is-tam", await HamAsync(tarayici, "/"));
     }

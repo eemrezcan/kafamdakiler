@@ -1,5 +1,5 @@
-// Bugün and Takvim: the reminder fields of a form. The weekly days show only while the repeat is "Her hafta", and the fields of the
-// new-item form show only while "Hatırlatıcı kur" is ticked. Without JavaScript everything stays visible and the server ignores what
+// Bugün and Takvim: the reminder fields of a form. The weekly days show only while the repeat is "Her hafta", and the fields show only
+// while the reminder switch is on. Without JavaScript everything stays visible and the server ignores what
 // does not apply (days for another repeat, the fields of an unticked reminder).
 (function () {
   function gunleriGuncelle(kutu) {
@@ -15,12 +15,23 @@
     gunleriGuncelle(kutu);
   });
 
-  document.querySelectorAll('[data-kd-yeni-oge]').forEach(function (form) {
+  // "Hatırlatıcı" / "Hatırlatıcı ekle": the fields show only while the switch is on. On the sheet of a row that has no reminder yet there is
+  // nothing to save while it is off; on one that has, saving with the switch off takes the reminder away (the form goes to that handler).
+  document.querySelectorAll('form').forEach(function (form) {
     var ac = form.querySelector('[data-kd-hat-ac]');
     var kutu = form.querySelector('[data-kd-hat-kutu]');
     if (!ac || !kutu) return;
-    function guncelle() { kutu.hidden = !ac.checked; }
+    var kaydet = form.querySelector('[data-kd-hat-kaydet]');
+    var kaldir = form.dataset.kdKaldir;
+    var adres = form.getAttribute('action');
+    function guncelle() {
+      kutu.hidden = !ac.checked;
+      if (kaydet) kaydet.hidden = !ac.checked && !kaldir;
+    }
     ac.addEventListener('change', guncelle);
+    form.addEventListener('submit', function () {
+      if (kaldir) form.setAttribute('action', ac.checked ? adres : kaldir);
+    });
     guncelle();
   });
 })();
@@ -83,12 +94,16 @@ window.kdBildir = function (mesaj, hata) {
   });
 
   // 15 dk, 30 dk, 1 sa, 2 sa: a tap puts the minutes in the estimate field (tapping the same one again clears it).
-  document.querySelectorAll('[data-kd-yeni-oge]').forEach(function (form) {
+  document.querySelectorAll('[data-kd-yapilacak]').forEach(function (form) {
     var tahmin = form.querySelector('[data-kd-tahmin]');
     var dugmeler = form.querySelectorAll('[data-kd-sure]');
     if (!tahmin) return;
     function isaretle() {
-      dugmeler.forEach(function (d) { d.classList.toggle('is-active', d.dataset.kdSure === tahmin.value); });
+      dugmeler.forEach(function (d) {
+        var secili = d.dataset.kdSure === tahmin.value;
+        d.classList.toggle('is-active', secili);
+        d.setAttribute('aria-pressed', String(secili));
+      });
     }
     dugmeler.forEach(function (d) {
       d.addEventListener('click', function () {
@@ -98,6 +113,95 @@ window.kdBildir = function (mesaj, hata) {
     });
     tahmin.addEventListener('input', isaretle);
     isaretle();
+  });
+
+  // "Göreve bağla": the search narrows the list. Until the person picks a priority the task's own shows and none is sent, so the server gives
+  // the to-do the task's; an empty title takes the task's.
+  document.querySelectorAll('[data-kd-yapilacak]').forEach(function (form) {
+    var gorev = form.querySelector('[data-kd-gorev]');
+    if (!gorev) return;
+    var ara = form.querySelector('[data-kd-gorev-ara]');
+    var baslik = form.querySelector('[data-kd-baslik]');
+    var oncelikler = form.querySelectorAll('[data-kd-oncelik] input');
+    var hepsi = Array.prototype.slice.call(gorev.options, 1);
+    var elle = false;
+    oncelikler.forEach(function (o) { o.addEventListener('change', function () { elle = true; }); });
+
+    ara.addEventListener('input', function () {
+      var aranan = ara.value.trim().toLocaleLowerCase('tr');
+      var secili = gorev.value;
+      gorev.length = 1;
+      hepsi.forEach(function (o) {
+        if (o.value === secili || o.text.toLocaleLowerCase('tr').indexOf(aranan) >= 0) gorev.add(o);
+      });
+      gorev.value = secili;
+    });
+    gorev.addEventListener('change', function () {
+      var secilen = gorev.options[gorev.selectedIndex];
+      if (!elle) {
+        var oncelik = (secilen && secilen.dataset.oncelik) || 'normal';
+        oncelikler.forEach(function (o) { o.checked = o.value === oncelik; });
+      }
+      if (gorev.value && baslik.value.trim() === '') baslik.value = secilen.text.split(' · ')[0];
+    });
+    form.addEventListener('submit', function (e) {
+      if (e.defaultPrevented || elle || !gorev.value) return;
+      oncelikler.forEach(function (o) { o.disabled = true; });
+    });
+    window.addEventListener('pageshow', function () { oncelikler.forEach(function (o) { o.disabled = false; }); });
+  });
+
+  // The window of a new to-do opens with the cursor in the title.
+  var yeniPencere = document.getElementById('yeni-pencere');
+  if (yeniPencere) yeniPencere.addEventListener('shown.bs.modal', function () { yeniPencere.querySelector('[data-kd-baslik]').focus(); });
+
+  // The sheet of a row: "Düzenle" and "Gerçek süre" open their part, "Hatırlatıcı" turns the switch on and goes to it.
+  document.querySelectorAll('[data-kd-sayfa]').forEach(function (pencere) {
+    var dugmeler = pencere.querySelectorAll('[data-kd-ac]');
+    function goster(ad) {
+      pencere.querySelectorAll('[data-kd-bolum]').forEach(function (b) { b.hidden = b.dataset.kdBolum !== ad; });
+      dugmeler.forEach(function (d) {
+        if (d.hasAttribute('aria-expanded')) d.setAttribute('aria-expanded', String(d.dataset.kdAc === ad));
+      });
+    }
+    dugmeler.forEach(function (dugme) {
+      dugme.addEventListener('click', function () {
+        var ad = dugme.dataset.kdAc;
+        if (ad === 'hatirlatici') {
+          goster('');
+          var ac = pencere.querySelector('[data-kd-hat-form] [data-kd-hat-ac]');
+          ac.checked = true;
+          ac.dispatchEvent(new Event('change'));
+          ac.focus();
+          ac.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        var bolum = pencere.querySelector('[data-kd-bolum="' + ad + '"]');
+        goster(bolum.hidden ? ad : '');
+        var ilk = !bolum.hidden && bolum.querySelector('input:not([type="hidden"])');
+        if (ilk) ilk.focus();
+      });
+    });
+    pencere.addEventListener('hidden.bs.modal', function () { goster(''); });
+  });
+
+  // "Liste | Saat saat" on a narrow screen (from 992px both show). The choice is kept for the reload after a block is moved.
+  document.querySelectorAll('[data-kd-gun-kok]').forEach(function (kok) {
+    var secici = kok.querySelector('[data-kd-gorunum-secici]');
+    if (!secici) return;
+    function sec(mod) {
+      kok.dataset.kdMod = mod;
+      secici.querySelectorAll('[data-kd-gorunum]').forEach(function (d) { d.setAttribute('aria-pressed', String(d.dataset.kdGorunum === mod)); });
+      document.dispatchEvent(new CustomEvent('kd:gorunum'));
+    }
+    secici.hidden = false;
+    secici.addEventListener('click', function (e) {
+      var dugme = e.target.closest('[data-kd-gorunum]');
+      if (!dugme) return;
+      sessionStorage.setItem('kd-gorunum', dugme.dataset.kdGorunum);
+      sec(dugme.dataset.kdGorunum);
+    });
+    sec(sessionStorage.getItem('kd-gorunum') === 'saat' ? 'saat' : 'liste');
   });
 
   // A form that asks first ("Sil").
@@ -120,14 +224,17 @@ window.kdBildir = function (mesaj, hata) {
 
   document.querySelectorAll('[data-kd-siralama="true"]').forEach(function (liste) {
     new Sortable(liste, {
-      draggable: '.kd-oge[data-kd-surukle="true"]',
+      draggable: '.kd-is[data-kd-surukle="true"]',
       delay: 300,
       delayOnTouchOnly: true,
       touchStartThreshold: 8,
       animation: 150,
       ghostClass: 'is-surukleniyor',
-      filter: 'button, input, select, textarea, a, label',
+      // The row itself is a button: only the box is left out. The library's own dragging works on a button in every browser.
+      filter: '.kd-satir-islem, .kd-satir-islem *',
       preventOnFilter: false,
+      forceFallback: true,
+      fallbackTolerance: 4,
       onMove: function (e) {
         var yan = e.related;
         return !(yan && yan.dataset.kdSurukle === 'true' && yan.dataset.oncelik !== e.dragged.dataset.oncelik);
@@ -135,7 +242,7 @@ window.kdBildir = function (mesaj, hata) {
       onEnd: function (e) {
         if (e.oldIndex === e.newIndex) return;
         var kimlikler = Array.prototype.map.call(
-          liste.querySelectorAll('.kd-oge[data-kd-surukle="true"]'), function (satir) { return satir.dataset.kdOge; });
+          liste.querySelectorAll('.kd-is[data-kd-surukle="true"]'), function (satir) { return satir.dataset.kdOge; });
         fetch(window.location.pathname + '?handler=Sira&tarih=' + encodeURIComponent(liste.dataset.kdGun), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': belirtec() },

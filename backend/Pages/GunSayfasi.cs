@@ -38,6 +38,9 @@ public class YeniOgeFormu
 {
     public string? Baslik { get; set; }
 
+    // The day it goes to (yyyy-MM-dd); empty: the day of the page.
+    public string? Gun { get; set; }
+
     public string? Saat { get; set; }
 
     public int? TahminDk { get; set; }
@@ -61,6 +64,9 @@ public class DuzenleFormu
     public string? Oncelik { get; set; }
 
     public string? Proje { get; set; }
+
+    // The day it moves to (yyyy-MM-dd); empty: it stays.
+    public string? Gun { get; set; }
 }
 
 // What the drag of a block on the hour-by-hour view sends: the to-do, its new hour (HH:mm) and/or its new estimate in minutes.
@@ -101,12 +107,10 @@ public abstract class GunSayfasi(
     [BindProperty(Name = "d")]
     public DuzenleFormu D { get; set; } = new();
 
-    // The brain's open tasks the new-item form may tie a to-do to, and the project titles for the rows (empty when the brain is off or unreadable).
+    // The brain's open tasks the new-item form may tie a to-do to (empty when the brain is off or unreadable).
     public List<AcikGorevDto> AcikGorevler { get; protected set; } = [];
 
-    public Dictionary<string, string> ProjeAdlari { get; protected set; } = [];
-
-    // Reads the brain once for what the rows and the form name: project titles and open tasks. Nothing here may stop the page.
+    // Nothing here may stop the page.
     protected async Task BeyinListeleriniYukleAsync(GunGorunumuDto? gorunum, CancellationToken ct)
     {
         if (gorunum?.Kaynaklar.Plan != "tamam")
@@ -114,7 +118,6 @@ public abstract class GunSayfasi(
 
         try
         {
-            ProjeAdlari = ((await BeyinOkuma.ProjelerAl(Istemci, Gunluk, ct)).Veri ?? []).ToDictionary(p => p.Kimlik, p => p.Baslik);
             AcikGorevler = (await BeyinOkuma.AcikGorevlerAl(Istemci, Gunluk, ct)).Veri ?? [];
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -212,7 +215,7 @@ public abstract class GunSayfasi(
     // "Düzenle" on a to-do (`m:<guid>`): the same call as PUT /api/gun/{tarih}/ogeler/{kimlik}.
     public async Task<IActionResult> OnPostDuzenleAsync(string? tarih, string? kimlik)
     {
-        if (GunBul(tarih) is null)
+        if (GunBul(tarih) is not { } gun)
             return DonusSonucu();
         if (GunEndpoints.YapilacakKimligi(kimlik?.Trim() ?? "") is not { } parca)
             return Reddet("Yalnız yapılacak düzenlenir.");
@@ -230,7 +233,15 @@ public abstract class GunSayfasi(
         if (Dogrula(girdi) is { } hata)
             return Reddet(hata);
 
-        return Don(await islemler.DuzenleAsync(parca.Deger, girdi, CancellationToken.None), "Kaydedildi");
+        // The day is read before anything is written, so a bad one leaves the to-do as it was.
+        if (!GunSec(D.Gun, gun, out var hedef))
+            return DonusSonucu();
+
+        var yanit = await islemler.DuzenleAsync(parca.Deger, girdi, CancellationToken.None);
+        // Another day is the same move as "devret", to the chosen one.
+        if (yanit.Basarili && hedef != gun)
+            yanit = await islemler.DevretAsync(gun, parca.Onek, parca.Deger, kimlik!.Trim(), KullaniciId, CancellationToken.None, hedef);
+        return Don(yanit, "Kaydedildi");
     }
 
     public async Task<IActionResult> OnPostSilAsync(string? tarih, string? kimlik)
@@ -241,6 +252,19 @@ public abstract class GunSayfasi(
             return Reddet("Yalnız yapılacak silinir.");
 
         return Don(await islemler.SilAsync(parca.Deger, CancellationToken.None), "Silindi");
+    }
+
+    // The day a form chose; `varsayilan` when it chose none. False with the message set when it is not a date.
+    private bool GunSec(string? metin, DateOnly varsayilan, out DateOnly secilen)
+    {
+        secilen = varsayilan;
+        if (string.IsNullOrWhiteSpace(metin))
+            return true;
+        if (GunBul(metin) is not { } okunan)
+            return false;
+
+        secilen = okunan;
+        return true;
     }
 
     // "Bugüne çek" on a late task: it becomes a to-do of the day, tied to the task (POST /api/gun/{tarih}/bugune-cek).
@@ -366,7 +390,7 @@ public abstract class GunSayfasi(
     // The new-item form: a line on the day's plan and, when asked, its reminder.
     public async Task<IActionResult> OnPostEkleAsync(string? tarih)
     {
-        if (GunBul(tarih) is not { } gun)
+        if (GunBul(tarih) is not { } sayfaGunu || !GunSec(Yeni.Gun, sayfaGunu, out var gun))
             return DonusSonucu();
 
         TimeOnly? saatDegeri = null;

@@ -1,0 +1,49 @@
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Yapilacaklar
+@model GunBolumuModeli
+@* A day's work, the same on Bugün and Takvim: the heading, then the list and the hour-by-hour view. Narrow: one of the two, chosen by
+   "Liste | Saat saat" (gun.js; without JavaScript both show); from 992px side by side. The rows' sheets stand outside, so a hidden half
+   never hides an open window. *@
+@{
+    var g = Model.Gorunum;
+    var acik = YapilacakYardimcisi.AcikSayisi(g.Ogeler);
+}
+<section class="kd-gun" data-kd-gun-kok aria-label="Yapılacaklar">
+    <div class="kd-bolum-basligi">
+        @if (Model.Takvim)
+        {
+            <h2 class="kd-eyebrow">@GunMetinleri.TakvimGunBasligi(Model.Gun)</h2>
+            <span class="kd-bolum-yuk @(g.Yuk.AsimDk > 0 ? "is-asim" : "")">
+                <span class="visually-hidden">Gün yükü </span>@Kafamdakiler.Beyin.BeyinGorunum.Dakika(g.Yuk.AcikTahminDk + g.Yuk.EtkinlikDk) / @Kafamdakiler.Beyin.BeyinGorunum.Dakika(g.Yuk.KapasiteDk)
+            </span>
+        }
+        else
+        {
+            <h2 class="kd-eyebrow">Yapılacaklar · @acik</h2>
+            <a asp-page="/Takvim/Index">Takvim</a>
+        }
+    </div>
+    @if (g.Ogeler.Count == 0)
+    {
+        <div class="kd-bos-kart">@(Model.Takvim || !g.Bugun ? "Bu gün için bir şey yok." : "Bugün için yapılacak yok.")</div>
+    }
+    else
+    {
+        <div class="kd-secici kd-gorunum-secici" role="group" aria-label="Görünüm" data-kd-gorunum-secici hidden>
+            <button type="button" data-kd-gorunum="liste" aria-pressed="true">Liste</button>
+            <button type="button" data-kd-gorunum="saat" aria-pressed="false">Saat saat</button>
+        </div>
+        <div class="kd-gun-iki">
+            <div class="kd-gun-iki-liste">
+                <partial name="_GunListesi" model="Model" />
+            </div>
+            <div class="kd-gun-iki-saat">
+                <partial name="_SaatSaat" model="new SaatSaatModeli(g, Model.Gun, Model.Donus, Model.Yazilabilir, Model.SayfaAdresi)" />
+            </div>
+        </div>
+    }
+</section>
+@foreach (var oge in g.Ogeler)
+{
+    <partial name="_OgeSayfasi" model="new GunSatiriModeli(oge, Model.Gun, Model.Donus, Model.Yazilabilir)" />
+}

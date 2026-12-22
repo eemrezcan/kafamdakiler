@@ -3253,92 +3253,6 @@ textarea.form-control {
   background: rgba(var(--kd-violet-rgb), 0.12);
 }
 
-/* The compact lists at the bottom of the day page. */
-.kd-bugun-liste {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.kd-bugun-satir {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.65rem 0.9rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.5rem;
-  color: var(--kd-text);
-  text-decoration: none;
-}
-
-.kd-bugun-satir:hover {
-  color: var(--kd-text);
-  border-color: var(--kd-line-strong);
-}
-
-.kd-bugun-satir small {
-  color: var(--kd-text-muted);
-  white-space: nowrap;
-}
-
-/* ---------- Bugün layout, rows and day navigation (UI pass) ---------- */
-
-/* Two columns from 992px; below, one column where `order` interleaves the wrappers' children (they dissolve with display: contents). */
-.kd-bugun {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.kd-bugun-ana,
-.kd-bugun-yan,
-.kd-bugun-plan {
-  display: contents;
-}
-
-@media (max-width: 991.98px) {
-  /* The summary and the weight of the day first, then what yesterday left, the habits, the briefing, and the list last. */
-  .kd-bugun-ozet { order: 0; }
-  .kd-bugun-kalan { order: 1; }
-  .kd-bugun-aliskanlik { order: 2; }
-  .kd-bugun-yan > .kd-brifing,
-  .kd-bugun-yan > .kd-onay-karti { order: 3; }
-  .kd-bugun-plan { order: 4; }
-  /* The hour-by-hour view comes after the list on a phone: the list is what is done there, the grid is for planning. */
-  .kd-bugun-yan > .kd-saatsaat { order: 5; }
-
-  /* display: contents drops the box, so the plan's children carry the order. */
-  .kd-bugun-plan > * { order: 4; }
-}
-
-@media (min-width: 992px) {
-  .kd-bugun {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 21rem;
-    align-items: start;
-    column-gap: 2rem;
-  }
-
-  .kd-bugun-ana,
-  .kd-bugun-yan {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .kd-bugun-plan {
-    display: block;
-  }
-}
-
-.kd-bugun .kd-blok {
-  margin-bottom: 1.5rem;
-}
-
-.kd-bugun .kd-section-title {
-  margin-bottom: 0.6rem;
-}
-
 /* Day navigation: ‹ 9 Kasım Pzt › and a small calendar, one row. */
 .kd-gun-nav {
   display: flex;
@@ -3595,9 +3509,6 @@ textarea.form-control {
   }
 }
 
-.kd-bugun-satir {
-  flex-wrap: wrap;
-}
 
 
 /* ---------- K-0024: day list, weight of the day, calendar, profile menu (W1) ---------- */
@@ -3650,75 +3561,10 @@ textarea.form-control {
   }
 }
 
-/* Summary and weight of the day. */
-.kd-ozet-metin {
-  margin: 0 0 0.75rem;
-  line-height: 1.45;
-}
-
-.kd-yuk-ust {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.4rem;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.kd-yuk-cubuk {
-  height: 0.5rem;
-  border-radius: 999px;
-  background: var(--kd-line);
-  overflow: hidden;
-}
-
-.kd-yuk-cubuk > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--kd-violet);
-}
-
-.kd-yuk-cubuk.is-asim > span {
-  background: var(--kd-danger);
-}
-
-.kd-yuk-not {
-  margin: 0.45rem 0 0;
-  font-size: 0.85rem;
-}
-
-.kd-yuk-not.is-asim {
-  color: var(--kd-danger);
-}
-
-.kd-oge.is-yapildi {
-  opacity: 0.7;
-}
-
-.kd-oge-saat {
-  margin-right: 0.5rem;
-  color: var(--kd-text-muted);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .kd-oge-tur {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-size: 0.7rem;
-}
-
-.kd-oge-ayrinti-govde {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 0.5rem;
-}
-
-.kd-oge-form {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
 }
 
 /* Reminder fields: a small grid of labelled fields, the weekly days as chips. */
@@ -3769,129 +3615,14 @@ textarea.form-control {
   gap: 0.6rem;
 }
 
-.kd-yeni-oge .kd-gun-form {
-  margin: 0;
-}
-
-.kd-yeni-oge .kd-yeni-kisa {
-  flex: 0 1 8rem;
-}
-
 .kd-yeni-hat[hidden] {
   display: none;
-}
-
-.kd-yeni-kutu > summary {
-  cursor: pointer;
-  margin-bottom: 0.6rem;
 }
 
 .kd-kapasite-form {
   display: grid;
   gap: 0.75rem;
   max-width: 22rem;
-}
-
-/* Takvim: month grid, the chosen day and what is coming. */
-.kd-takvim {
-  display: grid;
-  gap: 1.5rem;
-}
-
-@media (min-width: 992px) {
-  .kd-takvim {
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    align-items: start;
-    column-gap: 2rem;
-  }
-}
-
-.kd-takvim-ana,
-.kd-takvim-yan {
-  min-width: 0;
-}
-
-.kd-ay-izgara {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.25rem;
-}
-
-.kd-ay-baslik {
-  padding: 0.25rem 0;
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--kd-text-muted);
-}
-
-.kd-ay-gun {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  min-height: 3.25rem;
-  padding: 0.4rem 0.2rem;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
-  color: var(--kd-text);
-  text-decoration: none;
-}
-
-.kd-ay-gun:hover {
-  border-color: var(--kd-line-strong);
-  color: var(--kd-text);
-}
-
-.kd-ay-gun.is-disinda {
-  color: var(--kd-text-muted);
-  opacity: 0.55;
-}
-
-.kd-ay-gun.is-bugun .kd-ay-sayi {
-  font-weight: 700;
-  text-decoration: underline;
-}
-
-.kd-ay-gun.is-secili {
-  border-color: var(--kd-violet);
-  background: rgba(var(--kd-violet-rgb), 0.1);
-}
-
-.kd-ay-sayi {
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.kd-ay-noktalar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.15rem;
-  min-height: 0.4rem;
-}
-
-.kd-nokta {
-  display: inline-block;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: var(--kd-text-muted);
-}
-
-.kd-nokta--plan { background: var(--kd-violet); }
-.kd-nokta--gorev { background: var(--kd-hue-blue); }
-.kd-nokta--hatirlatici { background: var(--kd-hue-amber); }
-.kd-nokta--etkinlik { background: var(--kd-hue-teal); }
-.kd-nokta--asim { background: var(--kd-danger); }
-
-.kd-ay-aciklama {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.9rem;
-}
-
-.kd-ay-aciklama .kd-nokta {
-  margin-right: 0.25rem;
 }
 
 /* Habit page: the shelf inside it and the reading-log modal. */
@@ -4085,180 +3816,11 @@ textarea.form-control {
 
 /* ---------- K-0024: polish (W3) ---------- */
 
-/* A row of the day list: the tick on the left, the rest folds open as one piece. */
+/* The book's page block inside this layer (Aliskanliklar/Oge). */
 .kd-oge {
   align-items: flex-start;
   padding-top: 0.25rem;
   padding-bottom: 0.25rem;
-}
-
-.kd-oge-detay {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.kd-oge-ozet {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  cursor: pointer;
-  list-style: none;
-  border-radius: 0.4rem;
-}
-
-.kd-oge-ozet::-webkit-details-marker {
-  display: none;
-}
-
-.kd-oge-ozet .kd-satir-govde {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 0.3rem 0;
-}
-
-.kd-oge-ozet:focus-visible {
-  outline: 2px solid var(--kd-violet);
-  outline-offset: 2px;
-}
-
-.kd-oge-ok {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 50%;
-  color: var(--kd-text-muted);
-}
-
-.kd-oge-ozet:hover .kd-oge-ok {
-  border-color: var(--kd-line-strong);
-  color: var(--kd-text);
-}
-
-.kd-oge-ok .kd-icon {
-  width: 1rem;
-  height: 1rem;
-  transform: rotate(-90deg);
-  transition: transform 0.15s ease;
-}
-
-.kd-oge-detay[open] .kd-oge-ok .kd-icon {
-  transform: rotate(90deg);
-}
-
-.kd-oge-detay:not(:has(.kd-oge-ozet)) {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
-
-/* The habit strip on Bugün: a ring with the icon, the name and today's value; one tap does the habit's own thing. */
-.kd-serit {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-  gap: 0.5rem;
-}
-
-.kd-serit-oge {
-  min-width: 0;
-}
-
-.kd-serit-oge form {
-  margin: 0;
-}
-
-.kd-serit-dugme {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  min-height: 3.25rem;
-  padding: 0.4rem 0.7rem 0.4rem 0.45rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.75rem;
-  background: var(--kd-surface-solid);
-  color: var(--kd-text);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.kd-serit-dugme:hover {
-  border-color: var(--kd-hue, var(--kd-line-strong));
-  color: var(--kd-text);
-}
-
-.kd-serit-dugme:focus-visible {
-  outline: 2px solid var(--kd-violet);
-  outline-offset: 2px;
-}
-
-.kd-serit-halka {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  background: conic-gradient(var(--kd-hue, var(--kd-violet)) calc(var(--p, 0) * 1%), var(--kd-line) 0);
-  color: var(--kd-hue, var(--kd-violet));
-}
-
-.kd-serit-halka::before {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: var(--kd-surface-solid);
-}
-
-.kd-serit-halka .kd-icon {
-  position: relative;
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
-.kd-serit-oge.is-tam .kd-serit-halka::before {
-  background: var(--kd-hue, var(--kd-violet));
-}
-
-.kd-serit-oge.is-tam .kd-serit-halka {
-  color: var(--kd-surface-solid);
-}
-
-.kd-serit-metin {
-  display: grid;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.kd-serit-ad {
-  font-weight: 600;
-  font-size: 0.9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kd-serit-deger {
-  font-size: 0.78rem;
-  color: var(--kd-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kd-serit-arti {
-  flex: 0 0 auto;
-  margin-left: auto;
-  width: 1rem;
-  height: 1rem;
-  color: var(--kd-text-muted);
 }
 
 .kd-akis {
@@ -4387,12 +3949,6 @@ textarea.form-control {
     gap: 0 0.75rem;
   }
 
-  .kd-yeni-kutu > summary {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
   .kd-hat-onay input[type="checkbox"] {
     width: 22px;
     height: 22px;
@@ -4446,85 +4002,6 @@ textarea.form-control {
   }
 }
 
-/* ---------- Web, inspired by the phone app: one list card, a small check box on the right ---------- */
-
-/* The day list is one card; the rows are told apart by a hairline, like the phone's list. */
-.kd-gun-liste {
-  margin-bottom: 0.75rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.75rem;
-  background: var(--kd-surface-solid);
-  overflow: hidden;
-}
-
-.kd-gun-liste > .kd-oge {
-  position: relative;
-  align-items: stretch;
-  gap: 0;
-  min-height: 3.5rem;
-  margin: 0;
-  padding: 0 0.5rem 0 0.85rem;
-  border: 0;
-  border-top: 1px solid var(--kd-line);
-  border-radius: 0;
-  background: transparent;
-}
-
-.kd-gun-liste > .kd-oge:first-child {
-  border-top: 0;
-}
-
-.kd-gun-liste .kd-oge-ozet {
-  min-height: 3.5rem;
-}
-
-.kd-gun-liste .kd-satir-meta {
-  gap: 0.05rem 0.5rem;
-}
-
-/* Soft red text, not a pill. */
-.kd-oge-gecikme {
-  color: var(--kd-danger);
-}
-
-.kd-oge-saat {
-  margin-right: 0.5rem;
-  color: var(--kd-violet);
-  font-weight: 600;
-}
-
-/* The bell, the repeat sign or the calendar: small, left of the box. The room for the box is always kept, so rows line up. */
-.kd-oge-simgeler {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  margin-right: 2.5rem;
-  color: var(--kd-text-muted);
-}
-
-.kd-oge-simgeler .kd-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-/* The box: 40px to tap, a 22px square with 4px corners inside. It is outside the folding part, over the room kept for it. */
-.kd-oge > .kd-satir-islem,
-.kd-oge > .kd-yaptim--pasif {
-  position: absolute;
-  top: 0;
-  right: 0.5rem;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  height: 3.5rem;
-  margin: 0;
-}
-
-.kd-oge:has(> .kd-oge-detay > .kd-oge-ozet) > .kd-satir-islem,
-.kd-oge:has(> .kd-oge-detay > .kd-oge-ozet) > .kd-yaptim--pasif {
-  right: 2.5rem;
-}
-
 .kd-yaptim {
   display: grid;
   place-items: center;
@@ -4571,12 +4048,6 @@ button.kd-yaptim:focus-visible {
   opacity: 0.55;
 }
 
-/* The chevron is a bare arrow now. */
-.kd-gun-liste .kd-oge-ok {
-  width: 2rem;
-  border: 0;
-}
-
 /* Shelf item on a habit card: the cover, then name, author, bar, position and the "Okudum" button; the form is in a modal. */
 .kd-shelf-body .kd-bar {
   margin-top: 0.35rem;
@@ -4592,29 +4063,557 @@ button.kd-yaptim:focus-visible {
   max-width: 760px;
 }
 
-/* Bugün and Takvim, rebuilt on the app's own to-dos (K-0040): priority stripe, the form's fields, the weight of the day, the hour-by-hour view. */
+/* ---------- Bugün and Takvim (K-0024, K-0040): the same pieces as the phone app ---------- */
 
-/* The left stripe of a to-do or task is its priority: high red, low grey; normal keeps the hue of its kind. */
-.kd-satir.kd-oncelik-yuksek { --kd-hue: var(--kd-danger); }
-.kd-satir.kd-oncelik-dusuk { --kd-hue: var(--kd-text-muted); }
+/* Small uppercase section heading with its link or number on the right. */
+.kd-bolum-basligi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+}
 
-.kd-oge-oncelik { font-weight: 600; }
-.kd-oge-oncelik--yuksek { color: var(--kd-danger); }
-.kd-oge-oncelik--dusuk { color: var(--kd-text-muted); }
+.kd-bolum-basligi .kd-eyebrow {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
 
-.kd-satir.is-surukleniyor { opacity: 0.45; }
-.kd-gun-liste [data-kd-surukle="true"] { cursor: grab; }
+.kd-bolum-basligi a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
 
-/* The fields of the new-item and edit forms: a grid that falls to one column on a phone. */
+.kd-bolum-yuk {
+  font-size: 0.85rem;
+  color: var(--kd-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kd-bolum-yuk.is-asim { color: var(--kd-danger); font-weight: 600; }
+
+.kd-bugun,
+.kd-takvim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-bottom: 5rem;
+}
+
+.kd-bugun > *,
+.kd-takvim > * { min-width: 0; }
+
+.kd-bugun > .kd-muted,
+.kd-bugun > .kd-gun-uyari,
+.kd-takvim > .kd-muted,
+.kd-takvim > .kd-gun-uyari { margin: 0; }
+
+/* "Liste | Saat saat", "Hafta | Ay" and the priority: joined buttons, the chosen one filled. */
+.kd-secici {
+  display: flex;
+  border: 1px solid var(--kd-line-strong);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.kd-secici[hidden] { display: none; }
+
+.kd-secici > * {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-left: 1px solid var(--kd-line-strong);
+  background: transparent;
+  color: var(--kd-text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kd-secici > :first-child { border-left: 0; }
+
+.kd-secici > [aria-pressed="true"],
+.kd-secici > .is-active,
+.kd-secici > label:has(input:checked) {
+  background: rgba(var(--kd-violet-rgb), 0.18);
+  color: var(--kd-text);
+  font-weight: 600;
+}
+
+.kd-secici > :focus-visible,
+.kd-secici > label:has(input:focus-visible) {
+  outline: 2px solid var(--kd-violet);
+  outline-offset: -3px;
+}
+
+.kd-secici input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The day's summary and weight. */
+.kd-ozet {
+  padding: 1rem;
+  border: 1px solid rgba(var(--kd-violet-rgb), 0.28);
+  border-radius: 0.75rem;
+  background: rgba(var(--kd-violet-rgb), 0.09);
+}
+
+.kd-ozet-baslik {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kd-violet);
+}
+
+.kd-ozet-baslik .kd-icon { width: 0.9rem; height: 0.9rem; }
+
+.kd-ozet-metin { margin: 0; line-height: 1.45; }
+
+.kd-ozet hr { margin: 0.75rem 0; border-color: var(--kd-line-strong); }
+
+.kd-yuk-ust {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kd-yuk-cubuk {
+  position: relative;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--kd-surface-solid);
+}
+
+.kd-yuk-dolu,
+.kd-yuk-asim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--kd-violet);
+}
+
+.kd-yuk-asim {
+  right: 0;
+  border-radius: 0 999px 999px 0;
+  background: var(--kd-danger);
+}
+
+/* The thin line at the capacity. */
+.kd-yuk-isaret {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -2px;
+  background: var(--kd-text);
+}
+
+.kd-yuk-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.kd-yuk-mesaj { margin: 0; }
+.kd-yuk-mesaj.is-asim { color: var(--kd-danger); }
+.kd-yuk-mesaj.is-az { color: var(--kd-ok); }
+
+.kd-yuk-eylem {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-left: auto;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--kd-violet);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kd-yuk-eylem:hover { text-decoration: underline; color: var(--kd-violet); }
+
+.kd-devret-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--kd-line);
+}
+
+/* "Dünden kaldı": one band for each. */
+.kd-dunden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.5rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.85rem;
+  border: 1px solid var(--kd-line);
+  border-radius: 0.75rem;
+  background: rgba(var(--kd-pink-rgb), 0.1);
+}
+
+.kd-dunden > p {
+  flex: 1 1 12rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.kd-dunden form { margin: 0; }
+.kd-dunden .btn { min-height: 2.75rem; }
+
+/* Today's habits: a row of rings that scrolls sideways. */
+.kd-serit {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.4rem;
+  scrollbar-width: thin;
+}
+
+.kd-serit-oge {
+  flex: 0 0 5rem;
+  min-width: 0;
+}
+
+.kd-serit-oge form { margin: 0; }
+
+.kd-serit-dugme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--kd-text);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kd-serit-dugme:hover { color: var(--kd-text); background: rgba(var(--kd-violet-rgb), 0.08); }
+
+.kd-serit-dugme:focus-visible {
+  outline: 2px solid var(--kd-violet);
+  outline-offset: -2px;
+}
+
+.kd-serit-halka {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--kd-hue, var(--kd-violet)) calc(var(--p, 0) * 1%), var(--kd-line-strong) 0);
+  color: var(--kd-hue, var(--kd-violet));
+}
+
+.kd-serit-halka::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--kd-bg);
+}
+
+.kd-serit-halka .kd-icon {
+  position: relative;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.kd-serit-oge.is-tam .kd-serit-halka::before { background: var(--kd-hue, var(--kd-violet)); }
+.kd-serit-oge.is-tam .kd-serit-halka { color: var(--kd-bg); }
+
+.kd-serit-ad {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  width: 100%;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.kd-serit-deger {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.72rem;
+  color: var(--kd-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The list and the hour-by-hour view: one of the two on a narrow screen, side by side from 992px. */
+.kd-gun { min-width: 0; }
+.kd-gorunum-secici { margin-bottom: 0.6rem; }
+.kd-saatsaat-ad { display: none; }
+
+@media (max-width: 991.98px) {
+  .kd-gun[data-kd-mod="liste"] .kd-gun-iki-saat,
+  .kd-gun[data-kd-mod="saat"] .kd-gun-iki-liste { display: none; }
+}
+
+@media (min-width: 992px) {
+  .kd-gorunum-secici { display: none; }
+
+  .kd-gun-iki {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    align-items: start;
+    column-gap: 1.5rem;
+  }
+
+  .kd-saatsaat-ad { display: block; }
+}
+
+/* The list is one card; rows are told apart by a hairline. */
+.kd-gun-liste {
+  border: 1px solid var(--kd-line);
+  border-radius: 0.75rem;
+  background: var(--kd-surface-solid);
+  overflow: hidden;
+}
+
+.kd-is {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  padding-right: 0.25rem;
+}
+
+.kd-is + .kd-is { border-top: 1px solid var(--kd-line); }
+
+/* The priority stripe on the left edge. */
+.kd-is::before {
+  content: "";
+  position: absolute;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  left: 0;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: var(--kd-serit, transparent);
+}
+
+.kd-is.kd-oncelik-yuksek { --kd-serit: var(--kd-danger); }
+.kd-is.kd-oncelik-normal { --kd-serit: var(--kd-violet); }
+.kd-is.kd-oncelik-dusuk { --kd-serit: var(--kd-text-muted); }
+
+.kd-is.is-surukleniyor { opacity: 0.45; }
+.kd-is[data-kd-surukle="true"] .kd-oge-ac { cursor: grab; }
+
+.kd-oge-ac {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.35rem 0 0.35rem 0.8rem;
+  border: 0;
+  background: transparent;
+  color: var(--kd-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kd-oge-ac:hover { color: var(--kd-text); background: rgba(var(--kd-violet-rgb), 0.05); }
+
+.kd-oge-ac:focus-visible {
+  outline: 2px solid var(--kd-violet);
+  outline-offset: -2px;
+}
+
+.kd-oge-saat {
+  flex: 0 0 3rem;
+  color: var(--kd-violet);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kd-oge-govde {
+  flex: 1 1 auto;
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kd-oge-alt { font-size: 0.8rem; color: var(--kd-text-muted); }
+.kd-oge-gecikme { color: var(--kd-danger); }
+
+.kd-is.is-yapildi .kd-oge-baslik { text-decoration: line-through; color: var(--kd-text-muted); }
+
+.kd-oge-simge { flex: 0 0 auto; color: var(--kd-text-muted); }
+.kd-oge-simge.is-hatirlatici { color: var(--kd-violet); }
+.kd-oge-simge .kd-icon { width: 1rem; height: 1rem; }
+
+.kd-is .kd-satir-islem,
+.kd-is .kd-yaptim,
+.kd-yaptim-bos { flex: 0 0 auto; }
+
+.kd-yaptim-bos { width: 2.5rem; }
+
+.kd-yardim {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--kd-text-muted);
+}
+
+/* The + button, and the windows: from the bottom on a narrow screen, in the middle on a wide one. */
+.kd-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1040;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--kd-violet);
+  color: var(--kd-bg);
+  box-shadow: var(--kd-shadow), 0 0.25rem 0.75rem rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.kd-fab .kd-icon { width: 1.5rem; height: 1.5rem; }
+
+.kd-fab:focus-visible {
+  outline: 3px solid var(--kd-text);
+  outline-offset: 2px;
+}
+
+.kd-pencere .modal-title { overflow-wrap: anywhere; }
+
+@media (max-width: 767.98px) {
+  .kd-pencere .modal-dialog {
+    align-items: flex-end;
+    min-height: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  .kd-pencere .modal-dialog-scrollable { height: 100%; }
+  .kd-pencere .modal-dialog-scrollable .modal-content { max-height: 92%; }
+  .kd-pencere .modal-content { border-radius: 1rem 1rem 0 0; }
+}
+
+.kd-eylemler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+}
+
+.kd-eylemler form { margin: 0; }
+
+.kd-eylem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  width: 5.25rem;
+  min-height: 4.5rem;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--kd-text);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.kd-eylem:hover { background: rgba(var(--kd-violet-rgb), 0.08); }
+.kd-eylem:focus-visible { outline: 2px solid var(--kd-violet); outline-offset: -2px; }
+
+.kd-eylem-simge {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.6rem;
+  background: rgba(var(--kd-violet-rgb), 0.12);
+  color: var(--kd-violet);
+}
+
+.kd-eylem.is-tehlike .kd-eylem-simge { color: var(--kd-danger); }
+
+.kd-pencere-bolum {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--kd-line);
+}
+
+.kd-pencere-bolum[hidden] { display: none; }
+
+.kd-anahtar { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; margin: 0; }
+.kd-anahtar .form-check-input { float: none; margin: 0; }
+.kd-anahtar + .kd-yeni-hat { margin: 0; }
+[data-kd-hat-kaydet][hidden] { display: none; }
+
+.kd-yeni-oge legend { float: none; margin: 0 0 0.2rem; font-size: inherit; }
+.kd-yeni-oge fieldset { min-width: 0; }
+
+/* The fields of the to-do form: two columns that fall to one on a phone. */
 .kd-alan-izgara {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 0.6rem 0.75rem;
-  margin-bottom: 0.6rem;
 }
-
-.kd-alan-izgara { align-items: start; }
-.kd-alan-izgara .kd-alan-genis { grid-column: 1 / -1; }
 
 @media (max-width: 575.98px) {
   .kd-alan-izgara { grid-template-columns: minmax(0, 1fr); }
@@ -4624,13 +4623,27 @@ button.kd-yaptim:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin-top: 0.4rem;
+  margin-bottom: 0.25rem;
 }
 
-.kd-sure-dugmeleri .kd-filter-chip { min-height: 2.25rem; cursor: pointer; }
+/* A chip that can be pressed, not a faint label. */
+.kd-sure-dugmeleri .kd-filter-chip {
+  min-height: 2.75rem;
+  border-color: var(--kd-line-strong);
+  background: transparent;
+  color: var(--kd-text);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.kd-sure-dugmeleri .kd-filter-chip.is-active {
+  border-color: var(--kd-violet);
+  background: rgba(var(--kd-violet-rgb), 0.18);
+  font-weight: 600;
+}
 
 .kd-form-hata {
-  margin: 0 0 0.6rem;
+  margin: 0;
   color: var(--kd-danger);
   font-size: 0.9rem;
 }
@@ -4639,44 +4652,11 @@ button.kd-yaptim:focus-visible {
 
 [aria-invalid="true"] { border-color: var(--kd-danger) !important; }
 
-.kd-gercek-sure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.5rem;
-}
-
-/* The weight of the day: the word, the bar, what to do about a full day. */
-.kd-yuk-durum { font-size: 0.9rem; }
-.kd-yuk-durum.is-asim { color: var(--kd-danger); }
-.kd-yuk-durum.is-az { color: var(--kd-hue-amber); }
-.kd-yuk-durum.is-sigiyor { color: var(--kd-ok); }
-
-.kd-yuk-eylem {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-.kd-devret-panel { flex: 1 1 100%; }
-.kd-devret-panel > summary { display: inline-flex; cursor: pointer; list-style: none; }
-.kd-devret-panel > summary::-webkit-details-marker { display: none; }
-
-.kd-devret-satir {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--kd-line);
-}
-
-/* A short message in the corner (gun.js). */
+/* A short message in the corner (gun.js), above the + button. */
 .kd-gun-toast {
   position: fixed;
   right: 1rem;
-  bottom: 1rem;
+  bottom: 5.5rem;
   z-index: 1080;
   max-width: min(22rem, calc(100vw - 2rem));
   padding: 0.65rem 0.9rem;
@@ -4691,29 +4671,110 @@ button.kd-yaptim:focus-visible {
 .kd-gun-toast.is-hata { border-color: var(--kd-danger); color: var(--kd-danger); }
 .kd-gun-toast.is-gizli { opacity: 0; }
 
-/* Takvim: the week/month switch, the week's days, the Google warning. */
-.kd-mod-secici { display: inline-flex; gap: 0.25rem; }
-.kd-secili-baslik { margin-top: 0.5rem; }
+/* Takvim: the week/month switch, the grid and the week strip. */
+.kd-takvim-ust {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+}
 
-.kd-hafta .kd-ay-izgara { gap: 0.4rem; }
-.kd-hafta .kd-ay-gun { align-items: flex-start; min-height: 6.5rem; padding: 0.5rem 0.45rem; }
-.kd-hafta .kd-ay-gun.is-secili { background: rgba(var(--kd-violet-rgb), 0.1); }
+.kd-takvim-nav { justify-content: space-between; }
+.kd-takvim-nav .kd-gun-nav-etiket { flex: 1 1 auto; }
+.kd-takvim-nav .kd-filter-chip { margin: 0; color: var(--kd-text); }
 
-.kd-ay-sayilar {
+.kd-ay-izgara {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.kd-ay-baslik {
+  padding: 0.25rem 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--kd-text-muted);
+}
+
+.kd-ay-gun {
   display: flex;
   flex-direction: column;
-  gap: 0.05rem;
-  font-size: 0.72rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 3.25rem;
+  padding: 0.3rem 0;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  color: var(--kd-text);
+  text-decoration: none;
+}
+
+.kd-hafta .kd-ay-gun { min-height: 4.5rem; }
+.kd-ay-gun:hover { border-color: var(--kd-line-strong); color: var(--kd-text); }
+.kd-ay-gun.is-disinda { color: var(--kd-text-muted); opacity: 0.6; }
+.kd-ay-gun.is-bugun { border-color: var(--kd-violet); }
+
+.kd-ay-gun.is-secili {
+  border-color: var(--kd-violet);
+  background: var(--kd-violet);
+  color: var(--kd-bg);
+  opacity: 1;
+}
+
+.kd-ay-ad { font-size: 0.72rem; }
+.kd-ay-gun:not(.is-secili) .kd-ay-ad { color: var(--kd-text-muted); }
+
+.kd-ay-sayi {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kd-ay-noktalar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  min-height: 0.6rem;
+}
+
+/* On the filled day the dots sit on a small light patch, so each colour still reads. */
+.kd-ay-gun.is-secili .kd-ay-noktalar:has(.kd-nokta) {
+  padding: 1px 3px;
+  border-radius: 999px;
+  background: var(--kd-surface-solid);
+}
+
+.kd-nokta {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--kd-text-muted);
+}
+
+.kd-nokta--plan { background: var(--kd-violet); }
+.kd-nokta--gorev { background: var(--kd-hue-blue); }
+.kd-nokta--hatirlatici { background: var(--kd-hue-amber); }
+.kd-nokta--etkinlik { background: var(--kd-hue-teal); }
+.kd-nokta--asim { background: var(--kd-danger); }
+
+.kd-ay-aciklama {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.9rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
   color: var(--kd-text-muted);
-  text-align: left;
 }
 
-.kd-ay-asim { color: var(--kd-danger); font-weight: 600; }
+.kd-ay-aciklama .kd-nokta { margin-right: 0.25rem; }
 
-@media (max-width: 575.98px) {
-  .kd-hafta .kd-ay-gun { min-height: 5.25rem; padding: 0.35rem 0.2rem; }
-  .kd-ay-sayilar { font-size: 0.64rem; }
-}
+.kd-gun-sayfasi { margin: 0; text-align: center; font-size: 0.85rem; }
+.kd-gun-sayfasi a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 .kd-google-uyari {
   display: flex;
@@ -4727,8 +4788,6 @@ button.kd-yaptim:focus-visible {
 .kd-google-form { margin: 0; }
 
 /* The hour-by-hour view (FullCalendar timeGrid): the library draws it, these lines paint it in the app's colours. */
-.kd-saatsaat-kutu > summary { cursor: pointer; }
-
 .kd-saatsaat-tepsi {
   display: flex;
   flex-wrap: wrap;
@@ -4737,43 +4796,65 @@ button.kd-yaptim:focus-visible {
   margin-bottom: 0.6rem;
 }
 
+.kd-saatsaat-tepsi > .kd-muted { flex: 1 1 100%; }
+
 .kd-saatsaat-cip {
   display: inline-flex;
   align-items: center;
-  min-height: 2.25rem;
-  padding: 0.2rem 0.7rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.2rem 0.8rem;
   border: 1px dashed var(--kd-violet);
   border-radius: 999px;
   background: rgba(var(--kd-violet-rgb), 0.08);
+  color: var(--kd-text);
+  font: inherit;
   font-size: 0.85rem;
+  text-align: left;
   cursor: grab;
   touch-action: none;
 }
 
 .kd-fc {
   --fc-border-color: var(--kd-line);
-  --fc-page-bg-color: transparent;
+  --fc-page-bg-color: var(--kd-surface-solid);
   --fc-neutral-bg-color: rgba(var(--kd-violet-rgb), 0.06);
   --fc-now-indicator-color: var(--kd-danger);
   --fc-today-bg-color: transparent;
-  --fc-event-text-color: #fff;
   font-size: 0.82rem;
   color: var(--kd-text);
+  border-radius: 0.75rem;
+  background: var(--kd-surface-solid);
 }
 
 .kd-fc .fc-timegrid-slot-label,
 .kd-fc .fc-timegrid-axis,
 .kd-fc .fc-col-header-cell { color: var(--kd-text-muted); }
 .kd-fc .fc-col-header { display: none; }
-.kd-fc .fc-scrollgrid { border-radius: 0.5rem; overflow: hidden; }
-.kd-fc .fc-event { border-radius: 0.35rem; border-width: 0; cursor: default; }
-.kd-fc .fc-event-main { padding: 0.1rem 0.3rem; overflow: hidden; }
+.kd-fc .fc-timegrid-slot { height: 1.6rem; }
+.kd-fc .fc-scroller { overflow: hidden !important; }
+.kd-fc .fc-scrollgrid { border-radius: 0.75rem; overflow: hidden; }
+
+/* A block: the pale ground of its colour, a stripe on the left, text in the page's own colour. */
+.kd-fc .fc-event {
+  --kd-blok: var(--kd-violet);
+  border: 0;
+  border-left: 4px solid var(--kd-blok);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--kd-blok) 18%, var(--kd-surface-solid));
+  box-shadow: none;
+  color: var(--kd-text);
+  cursor: pointer;
+}
+
 .kd-fc .fc-event.fc-event-draggable { cursor: grab; }
-.kd-fc .fc-event.kd-fc-plan { --fc-event-bg-color: var(--kd-violet); --fc-event-border-color: var(--kd-violet); }
-.kd-fc .fc-event.kd-fc-plan.kd-fc-yuksek { --fc-event-bg-color: #b5361f; --fc-event-border-color: #b5361f; }
-.kd-fc .fc-event.kd-fc-plan.kd-fc-dusuk { --fc-event-bg-color: #6d6876; --fc-event-border-color: #6d6876; }
-.kd-fc .fc-event.kd-fc-etkinlik { --fc-event-bg-color: #1f7f7a; --fc-event-border-color: #1f7f7a; }
-.kd-fc .fc-event.kd-fc-hatirlatici { --fc-event-bg-color: #a8681a; --fc-event-border-color: #a8681a; }
-.kd-fc .fc-event.kd-fc-gorev { --fc-event-bg-color: #2f62b5; --fc-event-border-color: #2f62b5; }
-.kd-fc .fc-event.kd-fc-yapildi { opacity: 0.5; text-decoration: line-through; }
-.kd-fc .fc-event.kd-fc-tahminsiz { background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, 0.18) 6px 12px); }
+.kd-fc .fc-event .fc-event-main { padding: 0.1rem 0.35rem; overflow: hidden; color: var(--kd-text); }
+.kd-fc .fc-event:focus-visible { outline: 2px solid var(--kd-violet); outline-offset: 1px; }
+.kd-fc .fc-event.kd-fc-yuksek { --kd-blok: var(--kd-danger); }
+.kd-fc .fc-event.kd-fc-dusuk { --kd-blok: var(--kd-text-muted); }
+.kd-fc .fc-event.kd-fc-etkinlik { --kd-blok: var(--kd-hue-teal); }
+.kd-fc .fc-event.kd-fc-hatirlatici { --kd-blok: var(--kd-hue-amber); }
+.kd-fc .fc-event.kd-fc-yapildi { opacity: 0.55; text-decoration: line-through; }
+.kd-fc-baslik { font-weight: 600; line-height: 1.2; }
+.kd-fc-saat { font-size: 0.75rem; line-height: 1.2; }
+.kd-fc .fc-timegrid-event-short .fc-event-main { display: flex; gap: 0.35rem; white-space: nowrap; }
