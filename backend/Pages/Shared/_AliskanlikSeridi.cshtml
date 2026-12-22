@@ -2,7 +2,8 @@
 @model List<AliskanlikDto>
 @* Today's habits as a compact strip (K-0024): a ring with the habit's icon, its name and today's value. One tap does the habit's own thing:
    a yes/no habit is ticked (and un-ticked), a counter goes up by one step, a shelf habit opens the reading log (book, page, time). The big
-   cards are on the habits page. The forms post to the habits page and come back to Bugün ("donus=bugun"). *@
+   cards are on the habits page. The forms post to the habits page and come back to Bugün ("donus=bugun"); with JavaScript data-kd-yerinde sends
+   them in turn and the strip is brought up to date in place (aliskanliklar.js). data-kd-odak names a control, so focus survives that. *@
 <div class="kd-serit" role="list">
     @foreach (var a in Model)
     {
@@ -14,7 +15,7 @@
         <div class="kd-serit-oge @Gorunum.RenkSinifi(a.Renk) @(durum != "" ? "is-" + durum : "") @(yuzde >= 100 ? "is-tam" : "")" role="listitem" id="h-@a.Id">
             @if (raf && a.DevamEdenler.Count > 0)
             {
-                <button type="button" class="kd-serit-dugme" data-bs-toggle="modal" data-bs-target="#okuma-@a.Id" aria-label="@a.Ad: okuma kaydı ekle">
+                <button type="button" class="kd-serit-dugme" data-kd-odak="@a.Id" data-bs-toggle="modal" data-bs-target="#okuma-@a.Id" aria-label="@a.Ad: okuma kaydı ekle">
                     <partial name="_AliskanlikSeridiIcerik" model="a" />
                 </button>
             }
@@ -26,9 +27,9 @@
             }
             else if (evetHayir)
             {
-                <form method="post" asp-page="/Aliskanliklar/Index" asp-page-handler="Tik" asp-route-id="@a.Id">
+                <form method="post" asp-page="/Aliskanliklar/Index" asp-page-handler="Tik" asp-route-id="@a.Id" data-kd-yerinde>
                     <input type="hidden" name="donus" value="bugun" />
-                    <button type="submit" class="kd-serit-dugme" aria-pressed="@(yapildi ? "true" : "false")" aria-label="@a.Ad: @(yapildi ? "yapıldı, geri almak için dokun" : "yaptım olarak işaretle")">
+                    <button type="submit" class="kd-serit-dugme" data-kd-odak="@a.Id" aria-pressed="@(yapildi ? "true" : "false")" aria-label="@a.Ad: @(yapildi ? "yapıldı, geri almak için dokun" : "yaptım olarak işaretle")">
                         <partial name="_AliskanlikSeridiIcerik" model="a" />
                     </button>
                 </form>
@@ -36,10 +37,10 @@
             else
             {
                 var adim = Gorunum.Adim(a);
-                <form method="post" asp-page="/Aliskanliklar/Index" asp-page-handler="Sayi" asp-route-id="@a.Id">
+                <form method="post" asp-page="/Aliskanliklar/Index" asp-page-handler="Sayi" asp-route-id="@a.Id" data-kd-yerinde>
                     <input type="hidden" name="donus" value="bugun" />
                     <input type="hidden" name="delta" value="@Gorunum.Girdi(adim)" />
-                    <button type="submit" class="kd-serit-dugme" aria-label="@a.Ad: @Gorunum.Sayi(adim) @a.Birim ekle">
+                    <button type="submit" class="kd-serit-dugme" data-kd-odak="@a.Id" aria-label="@a.Ad: @Gorunum.Sayi(adim) @a.Birim ekle">
                         <partial name="_AliskanlikSeridiIcerik" model="a" />
                     </button>
                 </form>
@@ -51,9 +52,9 @@
 @* The reading log of each shelf habit that has a book in progress: the same form as the habit page's modal, back to Bugün afterwards. *@
 @foreach (var a in Model.Where(x => x.Tur == AliskanlikTuru.Raf && x.DevamEdenler.Count > 0))
 {
-    <div class="modal fade kd-modal" id="okuma-@a.Id" tabindex="-1" aria-labelledby="okuma-baslik-@a.Id" aria-hidden="true">
+    <div class="modal fade kd-modal" data-kd-kart-penceresi id="okuma-@a.Id" tabindex="-1" aria-labelledby="okuma-baslik-@a.Id" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form class="modal-content" method="post" asp-page="/Aliskanliklar/Detay" asp-page-handler="Okuma" asp-route-id="@a.Id">
+            <form class="modal-content" method="post" asp-page="/Aliskanliklar/Detay" asp-page-handler="Okuma" asp-route-id="@a.Id" data-kd-yerinde>
                 <input type="hidden" name="donus" value="bugun" />
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="okuma-baslik-@a.Id">Okuma kaydı · @a.Ad</h2>

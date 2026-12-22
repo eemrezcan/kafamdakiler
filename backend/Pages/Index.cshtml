@@ -96,7 +96,7 @@ else
 
         @if (Model.BugunSayfasi && Model.BugunkuAliskanliklar.Count > 0)
         {
-            <section aria-labelledby="aliskanlik-baslik">
+            <section id="kd-bugun-aliskanlik" aria-labelledby="aliskanlik-baslik">
                 <div class="kd-bolum-basligi">
                     <h2 class="kd-eyebrow" id="aliskanlik-baslik">Alışkanlıklar</h2>
                     <a asp-page="/Aliskanliklar/Index">Tümü</a>
@@ -136,4 +136,5 @@ else
     <script src="~/js/bugun.js" asp-append-version="true"></script>
     <script src="~/js/gun.js" asp-append-version="true"></script>
     <script src="~/js/gun-saat.js" asp-append-version="true"></script>
+    <script src="~/js/aliskanliklar.js" asp-append-version="true"></script>
 }

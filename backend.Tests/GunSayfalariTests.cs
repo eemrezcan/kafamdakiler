@@ -605,6 +605,44 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
     }
 
     [Fact]
+    public async Task TheHabitStrip_ItsScriptGetsTheOutcomeInsteadOfARedirect_ForATickAStepAndAReading()
+    {
+        var (_, tarayici) = await HazirlaAsync();
+        BugunPlani([]);
+        var evet = await AliskanlikEkleAsync("Egzersiz", AliskanlikTuru.Sayac, Olcu.EvetHayir, 1);
+        var sayi = await AliskanlikEkleAsync("Su", AliskanlikTuru.Sayac, Olcu.Sayili, 8, "bardak");
+        var raf = await AliskanlikEkleAsync("Okuma", AliskanlikTuru.Raf, Olcu.Sayili, 20, "sayfa", kitap: true);
+        var kitap = raf.Ogeler[0].Id.ToString();
+
+        var ham = await HamAsync(tarayici, "/");
+        Assert.Contains("id=\"kd-bugun-aliskanlik\"", ham);
+        Assert.Contains("/js/aliskanliklar.js", ham);
+        Assert.Equal(3, Regex.Matches(ham, "<form[^>]*data-kd-yerinde").Count);
+
+        tarayici.DefaultRequestHeaders.Add("X-Kd-Yerinde", "1");
+        async Task<(bool Tamam, string? Mesaj)> GonderAsync(string yol, string islem, Dictionary<string, string> alanlar)
+        {
+            var yanit = await PostAsync(tarayici, yol, islem, new(alanlar) { ["donus"] = "bugun" });
+            Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
+            using var json = System.Text.Json.JsonDocument.Parse(await yanit.Content.ReadAsStringAsync(Ct));
+            return (json.RootElement.GetProperty("tamam").GetBoolean(), json.RootElement.GetProperty("mesaj").GetString());
+        }
+
+        Assert.Equal((true, "İşaretlendi"), await GonderAsync($"/Aliskanliklar?id={evet.Id}", "Tik", []));
+        Assert.True((await GonderAsync($"/Aliskanliklar?id={sayi.Id}", "Sayi", new() { ["delta"] = "1" })).Tamam);
+        Assert.Equal((true, "Okuma kaydedildi"),
+            await GonderAsync($"/Aliskanliklar/Detay/{raf.Id}", "Okuma", new() { ["ogeId"] = kitap, ["bitisKonum"] = "12" }));
+        var hatali = await GonderAsync($"/Aliskanliklar/Detay/{raf.Id}", "Okuma", new() { ["ogeId"] = kitap });
+        Assert.Equal((false, "Nereye kadar geldiğini yaz."), hatali);
+
+        // The message was said by the script; the page does not say it again.
+        var sonra = Duz(await HamAsync(tarayici, "/"));
+        Assert.Contains("Su 1 / 8", sonra);
+        Assert.Contains("Okuma 12 / 20", sonra);
+        Assert.DoesNotContain("Okuma kaydedildi", sonra);
+    }
+
+    [Fact]
     public async Task TheHabitStrip_TheTapsWork_TheCounterGoesUpAndTheTickIsMade_BothBackOnBugun()
     {
         var (_, tarayici) = await HazirlaAsync();

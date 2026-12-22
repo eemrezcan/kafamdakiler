@@ -106,9 +106,9 @@
   });
 })();
 
-// The habit list: quick entries and reordering without loading the page again. Needs gun.js (messages, dragging, bringing the page up to date).
+// The habit list and the strip of Bugün: quick entries (and on the list reordering) without loading the page again. Needs gun.js (messages, dragging, bringing the page up to date).
 (function () {
-  if (!document.getElementById('kd-aliskanlik-icerik')) return;
+  if (!document.querySelector('#kd-aliskanlik-icerik, #kd-bugun-aliskanlik')) return;
 
   // One request at a time, in the order of the taps: the counter adds to what the server holds, so two at once would lose one.
   var kuyruk = Promise.resolve(), bekleyen = 0, degisti = false;
