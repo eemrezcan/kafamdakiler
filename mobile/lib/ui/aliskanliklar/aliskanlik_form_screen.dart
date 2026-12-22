@@ -32,6 +32,12 @@ class AlttanSayfa extends Page<void> {
       );
 }
 
+/// What a new habit of a type starts with, the same as on the web: one name away from being saved.
+const _oneriler = {
+  AliskanlikTuru.sayac: (ikon: 'glass-water', renk: 'blue', hedef: '8', birim: 'bardak'),
+  AliskanlikTuru.raf: (ikon: 'book-open', renk: 'violet', hedef: '30', birim: 'sayfa'),
+};
+
 /// Habit form, the same fields in the same order as the web window. A new habit starts with the Sayaç / Raf choice; the fields
 /// below depend on it. Validation repeats the API rules (M05).
 class AliskanlikFormScreen extends StatefulWidget {
@@ -46,8 +52,8 @@ class AliskanlikFormScreen extends StatefulWidget {
 class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
   final _form = GlobalKey<FormState>();
   final _ad = TextEditingController();
-  final _hedef = TextEditingController();
-  final _birim = TextEditingController();
+  final _hedef = TextEditingController(text: _oneriler[AliskanlikTuru.sayac]!.hedef);
+  final _birim = TextEditingController(text: _oneriler[AliskanlikTuru.sayac]!.birim);
   final _ogeEtiketi = TextEditingController(text: 'Kitap');
   final _altBaslikEtiketi = TextEditingController(text: 'Yazar');
   final _haftalikSayi = TextEditingController(text: '3');
@@ -56,8 +62,8 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
   var _olcu = Olcu.sayili;
   var _yon = HedefYonu.enAz;
   var _siklik = Siklik.herGun;
-  var _ikon = varsayilanIkon;
-  var _renk = varsayilanRenk;
+  var _ikon = _oneriler[AliskanlikTuru.sayac]!.ikon;
+  var _renk = _oneriler[AliskanlikTuru.sayac]!.renk;
   final _gunler = <HaftaGunu>{};
   String? _gunHatasi;
 
@@ -94,6 +100,20 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
     _ikon = a.ikon;
     _renk = a.renk;
     _evetEnCok = a.olcu == Olcu.evetHayir && a.hedefYonu == HedefYonu.enCok;
+  }
+
+  /// Changing the type swaps the suggestions that were left as they were.
+  void _turDegistir(AliskanlikTuru tur) {
+    final eski = _oneriler[_tur]!, yeni = _oneriler[tur]!;
+    if (_ikon == eski.ikon) _ikon = yeni.ikon;
+    if (_renk == eski.renk) _renk = yeni.renk;
+    if (_hedef.text == eski.hedef) _hedef.text = yeni.hedef;
+    if (_birim.text == eski.birim) _birim.text = yeni.birim;
+    _tur = tur;
+    if (_raf) {
+      _olcu = Olcu.sayili;
+      _yon = HedefYonu.enAz;
+    }
   }
 
   bool get _raf => _tur == AliskanlikTuru.raf;
@@ -188,13 +208,7 @@ class _AliskanlikFormScreenState extends State<AliskanlikFormScreen> {
           children: [
             if (!_vm.duzenleme) ...[
               etiket('Tür'),
-              secim([(AliskanlikTuru.sayac, 'Sayaç'), (AliskanlikTuru.raf, 'Raf')], _tur, (t) {
-                _tur = t;
-                if (_raf) {
-                  _olcu = Olcu.sayili;
-                  _yon = HedefYonu.enAz;
-                }
-              }),
+              secim([(AliskanlikTuru.sayac, 'Sayaç'), (AliskanlikTuru.raf, 'Raf')], _tur, _turDegistir),
               const SizedBox(height: 4),
               Text(
                 _raf ? 'Kitap, dizi, kurs: nereye kadar geldin?' : 'Su iç, meditasyon, en çok 2 kahve: günlük sayı ya da tik.',

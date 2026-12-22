@@ -57,7 +57,7 @@ class RafBolumu extends StatelessWidget {
     final tema = Theme.of(context);
     final a = aliskanlik;
     final etiket = a.ogeEtiketi ?? 'Öğe';
-    final kucuk = etiket.toLowerCase();
+    final kucuk = trKucuk(etiket);
     final soluk = tema.colorScheme.onSurfaceVariant;
     final renk = aliskanlikRengi(context, a.renk);
     final devamVar = ogeler.any((o) => o.durum == OgeDurumu.devam);

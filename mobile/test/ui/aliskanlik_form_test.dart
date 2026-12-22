@@ -70,4 +70,23 @@ void main() {
     expect(find.text('Çar'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a new habit starts with the suggestions of its type; what was typed stays', (tester) async {
+    tester.view.physicalSize = const Size(400, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final vm = AliskanlikFormViewModel(repo: ortam.repo);
+    addTearDown(vm.dispose);
+    await tester.pumpWidget(MaterialApp(home: AliskanlikFormScreen(viewModel: vm)));
+    await tester.pump();
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('bardak'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Günlük hedef'), '12');
+    await tester.tap(find.text('Raf'));
+    await tester.pump();
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('sayfa'), findsOneWidget);
+    expect(find.text('bardak'), findsNothing);
+  });
 }

@@ -12,6 +12,7 @@ import '../../data/models/gun.dart';
 import '../../data/models/oge.dart';
 import '../../utils/aliskanlik_gorunum.dart';
 import '../../utils/dogrulama.dart';
+import '../../utils/metin.dart';
 import '../bugun/aliskanlik_seridi.dart' show halkaDurumu;
 import '../core/ikonlar.dart';
 import '../core/renkler.dart';
@@ -229,12 +230,13 @@ class _Adimlar extends StatelessWidget {
     final tema = Theme.of(context);
     final miktar = a.bugun?.miktar ?? 0;
     final d = adim(a);
+    final adimAdi = d == 1 ? 'Bir' : sayiMetni(d);
     final cizgi = tema.inputDecorationTheme.enabledBorder?.borderSide.color ?? tema.colorScheme.outline;
     const kare = Size(48, 48);
     return Row(
       children: [
         IconButton.outlined(
-          tooltip: 'Bir azalt',
+          tooltip: '$adimAdi azalt',
           style: IconButton.styleFrom(minimumSize: kare, side: BorderSide(color: cizgi)),
           icon: const Icon(LucideIcons.minus),
           onPressed: miktar > 0 ? () => onMiktar(a, miktar - d) : null,
@@ -263,7 +265,7 @@ class _Adimlar extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         IconButton.filled(
-          tooltip: 'Bir artır',
+          tooltip: '$adimAdi artır',
           style: IconButton.styleFrom(minimumSize: kare, backgroundColor: renk, foregroundColor: tema.colorScheme.onPrimary),
           icon: const Icon(LucideIcons.plus),
           onPressed: () => onMiktar(a, miktar + d),
@@ -294,7 +296,7 @@ class _RafGirisi extends StatelessWidget {
       runSpacing: 8,
       children: [
         Text(
-          'Devam eden ${etiket.toLowerCase()} yok.',
+          'Devam eden ${trKucuk(etiket)} yok.',
           style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         if (yazabilir) FilledButton(onPressed: () => context.push('/raf/${a.id}/oge-yeni'), child: Text('$etiket ekle')),

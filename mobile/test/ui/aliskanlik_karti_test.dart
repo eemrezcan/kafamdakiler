@@ -61,8 +61,8 @@ void main() {
 
   testWidgets('a fractional goal steps by 0,5; a whole one by 1', (tester) async {
     await goster(tester, ornekAliskanlik(hedef: 2.5, birim: 'km', miktar: 1));
-    await tester.tap(find.byTooltip('Bir artır'));
-    await tester.tap(find.byTooltip('Bir azalt'));
+    await tester.tap(find.byTooltip('0,5 artır'));
+    await tester.tap(find.byTooltip('0,5 azalt'));
     expect(yazilan, [1.5, 0.5]);
 
     yazilan.clear();
