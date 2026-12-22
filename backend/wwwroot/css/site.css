@@ -1985,6 +1985,14 @@ textarea.form-control {
   grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
 }
 
+/* A narrow screen shows the covers in the size of the phone app: three side by side, not two stretched ones. */
+@media (max-width: 575.98px) {
+  .kd-covers {
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, 100px);
+  }
+}
+
 .kd-book {
   display: flex;
   flex-direction: column;

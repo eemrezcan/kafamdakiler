@@ -20,15 +20,15 @@ class AliskanlikListeScreen extends StatelessWidget {
 
   final AliskanlikListeViewModel viewModel;
 
+  /// The words of the web; the button of the card itself takes the tick back, so the message carries no "Geri al".
   Future<void> _tik(BuildContext context, Aliskanlik a) async {
     final mesaj = ScaffoldMessenger.of(context);
     final onceki = await viewModel.tikDegistir(a);
     mesaj
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(onceki >= 1 ? '${a.ad}: işaret kaldırıldı' : '${a.ad}: yapıldı'),
-        action: SnackBarAction(label: 'Geri al', onPressed: () => viewModel.miktarYaz(a, onceki)),
-        persist: false,
+        content: Text(onceki >= 1 ? 'Geri alındı' : 'İşaretlendi'),
+        duration: const Duration(milliseconds: 2200),
       ));
   }
 

@@ -149,19 +149,24 @@ void main() {
       expect(Aliskanlik.fromJson(jsonDecode(jsonEncode(eski)) as Map<String, dynamic>).sonGunler, isEmpty);
     });
 
-    testWidgets('a yes/no habit is ticked, and "Geri al" takes it back', (tester) async {
+    testWidgets('a yes/no habit is ticked, and its own button takes it back', (tester) async {
       ortam.api.aliskanliklar = [ornekAliskanlik(id: 'a', ad: 'Yoga', olcu: Olcu.evetHayir)];
       await goster(tester);
 
       await tester.tap(find.byTooltip('Yapıldı olarak işaretle'));
       await bekle(tester);
       expect((await kuyruk(tester)).single.tur, BekleyenTur.gunYaz);
-      expect(find.text('Yoga: yapıldı'), findsOneWidget);
+      expect(find.text('İşaretlendi'), findsOneWidget);
+      expect(find.text('Geri al'), findsNothing);
 
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Geri al'));
+      await tester.tap(find.text('Yapıldı · geri al'));
       await bekle(tester);
       expect((await kuyruk(tester)).map((s) => s.tur), [BekleyenTur.gunYaz, BekleyenTur.gunSil]);
+      // The first message leaves before the second one comes.
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Geri alındı'), findsOneWidget);
     });
 
     testWidgets('the name opens the habit\'s page', (tester) async {

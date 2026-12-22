@@ -88,7 +88,7 @@ class AliskanlikListeViewModel extends ChangeNotifier {
     }
   }
 
-  /// Toggles a yes/no habit. Returns the previous amount (for "Geri al").
+  /// Toggles a yes/no habit. Returns the previous amount.
   Future<double> tikDegistir(Aliskanlik a) async {
     final onceki = a.bugun?.miktar ?? 0;
     await miktarYaz(a, onceki >= 1 ? 0 : 1);
