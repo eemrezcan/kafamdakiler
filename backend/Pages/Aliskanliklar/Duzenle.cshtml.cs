@@ -56,10 +56,8 @@ public class DuzenleModel(AppDbContext db, DosyaDeposu depo) : PageModel
         if (id is null)
         {
             var a = new Aliskanlik();
-            AliskanlikIslemleri.AliskanlikUygula(a, Input);
-            a.Sira = await db.Aliskanliklar.AnyAsync(ct) ? await db.Aliskanliklar.MaxAsync(x => x.Sira, ct) + 1 : 0;
-            db.Aliskanliklar.Add(a);
-            await db.SaveChangesAsync(ct);
+            Input.Sira = null; // the form has no order field: a new habit goes to the end
+            await AliskanlikIslemleri.AliskanlikEkleAsync(db, a, Input, ct);
             Bildirim = "Alışkanlık eklendi";
 
             // A new shelf habit starts with an empty shelf: go and fill it.
@@ -77,7 +75,7 @@ public class DuzenleModel(AppDbContext db, DosyaDeposu depo) : PageModel
             return Page();
         }
 
-        Input.Sira = mevcut.Sira;
+        Input.Sira = null; // keeps its place
         Input.Arsivlendi = mevcut.Arsivlendi;
         AliskanlikIslemleri.AliskanlikUygula(mevcut, Input);
         await db.SaveChangesAsync(ct);

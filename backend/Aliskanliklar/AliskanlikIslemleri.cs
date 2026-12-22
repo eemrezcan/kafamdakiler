@@ -24,6 +24,29 @@ public static class AliskanlikIslemleri
 
     // Habits
 
+    // Adds a new habit. Without a sira it goes to the end of the list.
+    public static async Task AliskanlikEkleAsync(AppDbContext db, Aliskanlik a, AliskanlikYazDto dto, CancellationToken ct)
+    {
+        AliskanlikUygula(a, dto);
+        if (dto.Sira is null)
+            a.Sira = (await db.Aliskanliklar.MaxAsync(x => (int?)x.Sira, ct) ?? -1) + 1;
+        db.Aliskanliklar.Add(a);
+        await db.SaveChangesAsync(ct);
+    }
+
+    // Puts the habits that are not archived in the given order. The list must name each of them exactly once.
+    public static async Task<Sonuc> SiralaAsync(AppDbContext db, List<Guid> idler, CancellationToken ct)
+    {
+        var liste = await db.Aliskanliklar.Where(a => !a.Arsivlendi).ToDictionaryAsync(a => a.Id, ct);
+        if (idler.Count != liste.Count || idler.Distinct().Count() != idler.Count || !idler.All(liste.ContainsKey))
+            return Sonuc.Gecersiz("idler", "Arşivde olmayan bütün alışkanlıklar, her biri bir kez gönderilmeli.");
+
+        for (var i = 0; i < idler.Count; i++)
+            liste[idler[i]].Sira = i;
+        await db.SaveChangesAsync(ct);
+        return Sonuc.Tamam;
+    }
+
     public static void AliskanlikUygula(Aliskanlik a, AliskanlikYazDto dto)
     {
         a.Ad = dto.Ad.Trim();
@@ -41,7 +64,8 @@ public static class AliskanlikIslemleri
         a.Gunler = dto.Siklik == Siklik.BelirliGunler
             ? dto.Gunler!.Aggregate(Gunler.Yok, (toplam, gun) => toplam | gun)
             : null;
-        a.Sira = dto.Sira;
+        if (dto.Sira is { } sira)
+            a.Sira = sira;
         a.Arsivlendi = dto.Arsivlendi;
     }
 

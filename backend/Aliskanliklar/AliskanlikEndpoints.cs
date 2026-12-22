@@ -38,11 +38,15 @@ public static class AliskanlikEndpoints
             var a = new Aliskanlik();
             if (dto.Id is { } yeniId)
                 a.Id = yeniId;
-            AliskanlikUygula(a, dto);
-            db.Aliskanliklar.Add(a);
-            await db.SaveChangesAsync(ct);
+            await AliskanlikEkleAsync(db, a, dto, ct);
 
             return Results.Created($"/api/aliskanliklar/{a.Id}", (await DtoYapAsync(db, [a], ct))[0]);
+        });
+
+        yaz.MapPut("/sira", async (SiraYazDto dto, AppDbContext db, CancellationToken ct) =>
+        {
+            var sonuc = await SiralaAsync(db, dto.Idler!, ct);
+            return sonuc.Basarili ? Results.NoContent() : Yanit(sonuc);
         });
 
         yaz.MapPut("/{id:guid}", async (Guid id, AliskanlikYazDto dto, AppDbContext db, CancellationToken ct) =>
@@ -149,7 +153,13 @@ public static class AliskanlikEndpoints
     internal static async Task<List<GunDto>> GunleriHesaplaAsync(AppDbContext db, Aliskanlik a, DateOnly ilk, DateOnly son, CancellationToken ct)
     {
         var veri = await GunToplamlariAsync(db, a.Id, ct);
-        var bugun = Bugun();
+        return GunleriKur(a, veri, ilk, son, Bugun());
+    }
+
+    // The one place a day is turned into a GunDto, so /gunler and sonGunler cannot differ.
+    private static List<GunDto> GunleriKur(
+        Aliskanlik a, Dictionary<DateOnly, GunToplami> veri, DateOnly ilk, DateOnly son, DateOnly bugun)
+    {
         var miktarlar = veri.ToDictionary(x => x.Key, x => x.Value.Miktar);
         var gucler = AliskanlikHesap.GucSerisi(a, miktarlar, AliskanlikHesap.AliskanlikGunu(a.CreatedAt), son, bugun)
             .ToDictionary(x => x.Gun, x => x.Guc);
@@ -202,7 +212,8 @@ public static class AliskanlikEndpoints
                 Yuvarla(AliskanlikHesap.Guc(a, miktarlar, baslangic, bugun)),
                 AliskanlikHesap.Seri(a, miktarlar, baslangic, bugun),
                 AliskanlikHesap.EnUzunSeri(a, miktarlar, baslangic, bugun),
-                devamEdenler);
+                devamEdenler,
+                GunleriKur(a, gunler, bugun.AddDays(-6), bugun, bugun));
         }).ToList();
     }
 
