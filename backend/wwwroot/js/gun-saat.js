@@ -1,6 +1,6 @@
 // Bugün and Takvim: the hour-by-hour view of the chosen day (FullCalendar timeGrid, wwwroot/lib). Drag a to-do's block and its hour changes, pull
 // its bottom edge and its estimate changes, drop an hourless to-do from the tray on the grid and it takes that hour. Each change is one call to the
-// page's own handler (handler=Saat); after it the page reloads so the list and the weight of the day follow. Events and reminders do not move.
+// page's own handler (handler=Saat); after it the list and the weight of the day follow without a reload (kdGunYenile, gun.js). Events and reminders do not move.
 (function () {
   var kutu = document.querySelector('[data-kd-saatsaat]');
   if (!kutu || typeof FullCalendar === 'undefined') return;
@@ -38,7 +38,7 @@
   }
 
   function tamamla(sonuc, geriAl) {
-    if (sonuc.tamam) { window.location.reload(); return; }
+    if (sonuc.tamam) { window.kdGunYenile(); return; }
     window.kdBildir(sonuc.mesaj || 'Kaydedilemedi.', true);
     if (geriAl) geriAl();
   }
@@ -139,6 +139,31 @@
       }
     });
   }
+
+  // The page was read again: the blocks and the tray take what it says. A block that is already right is not drawn again.
+  document.addEventListener('kd:gun-yenilendi', function (e) {
+    var yeniKutu = e.detail.querySelector('[data-kd-saatsaat]');
+    if (!yeniKutu) return;
+    var yeniOlaylar = JSON.parse(yeniKutu.querySelector('[data-kd-fc-veri]').getAttribute('data-kd-fc-veri')).olaylar;
+    takvim.batchRendering(function () {
+      takvim.getEvents().forEach(function (olay) {
+        if (!yeniOlaylar.some(function (o) { return o.id === olay.id; })) olay.remove();
+      });
+      yeniOlaylar.forEach(function (o) {
+        var olay = takvim.getEventById(o.id);
+        if (!olay) { takvim.addEvent(o); return; }
+        if (o.allDay) return;
+        var b = new Date(o.start), s = new Date(o.end);
+        if (+olay.start !== +b || +olay.end !== +s) olay.setDates(b, s);
+        if (olay.classNames.join(' ') !== o.classNames.join(' ')) olay.setProp('classNames', o.classNames);
+      });
+    });
+    if (tepsi) {
+      var yeniTepsi = yeniKutu.querySelector('[data-kd-tepsi]');
+      tepsi.hidden = !yeniTepsi;
+      if (yeniTepsi) tepsi.replaceChildren.apply(tepsi, Array.prototype.map.call(yeniTepsi.childNodes, function (n) { return document.importNode(n, true); }));
+    }
+  });
 
   // Drawn while hidden ("Liste" on a narrow screen) the grid has no size: measure again when it shows.
   document.addEventListener('kd:gorunum', function () { takvim.updateSize(); });

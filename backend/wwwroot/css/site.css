@@ -4825,6 +4825,8 @@ button.kd-yaptim:focus-visible {
   margin-bottom: 0.6rem;
 }
 
+.kd-saatsaat-tepsi[hidden] { display: none; }
+
 .kd-saatsaat-tepsi > .kd-muted { flex: 1 1 100%; }
 
 .kd-saatsaat-cip {
