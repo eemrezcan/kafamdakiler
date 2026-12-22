@@ -29,6 +29,7 @@ DundenKalan _$DundenKalanFromJson(Map<String, dynamic> json) => DundenKalan(
   baslik: json['baslik'] as String,
   tahminDk: (json['tahminDk'] as num?)?.toInt(),
   proje: json['proje'] as String?,
+  projeAdi: json['projeAdi'] as String?,
   gun: const NullableTarihDonusturucu().fromJson(json['gun'] as String?),
 );
 
@@ -38,6 +39,7 @@ Map<String, dynamic> _$DundenKalanToJson(DundenKalan instance) =>
       'baslik': instance.baslik,
       'tahminDk': instance.tahminDk,
       'proje': instance.proje,
+      'projeAdi': instance.projeAdi,
       'gun': const NullableTarihDonusturucu().toJson(instance.gun),
     };
 
@@ -95,6 +97,7 @@ Yapilacak _$YapilacakFromJson(Map<String, dynamic> json) => Yapilacak(
   sureDk: (json['sureDk'] as num?)?.toInt(),
   durum: json['durum'] as String? ?? 'acik',
   proje: json['proje'] as String?,
+  projeAdi: json['projeAdi'] as String?,
   gecikmeGun: (json['gecikmeGun'] as num?)?.toInt(),
   hatirlatici: json['hatirlatici'] == null
       ? null
@@ -120,6 +123,7 @@ Map<String, dynamic> _$YapilacakToJson(Yapilacak instance) => <String, dynamic>{
   'sureDk': instance.sureDk,
   'durum': instance.durum,
   'proje': instance.proje,
+  'projeAdi': instance.projeAdi,
   'gecikmeGun': instance.gecikmeGun,
   'hatirlatici': instance.hatirlatici?.toJson(),
   'maddeId': instance.maddeId,
@@ -284,6 +288,7 @@ YeniOgeYaz _$YeniOgeYazFromJson(Map<String, dynamic> json) => YeniOgeYaz(
   hatirlatici: json['hatirlatici'] == null
       ? null
       : HatirlaticiGovde.fromJson(json['hatirlatici'] as Map<String, dynamic>),
+  projeAdi: json['projeAdi'] as String?,
 );
 
 Map<String, dynamic> _$YeniOgeYazToJson(YeniOgeYaz instance) =>
@@ -295,6 +300,7 @@ Map<String, dynamic> _$YeniOgeYazToJson(YeniOgeYaz instance) =>
       'oncelik': ?instance.oncelik,
       'gorevKimligi': ?instance.gorevKimligi,
       'hatirlatici': ?instance.hatirlatici?.toJson(),
+      'projeAdi': ?instance.projeAdi,
     };
 
 OgeDuzenle _$OgeDuzenleFromJson(Map<String, dynamic> json) => OgeDuzenle(

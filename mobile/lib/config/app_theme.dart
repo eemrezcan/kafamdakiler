@@ -123,6 +123,10 @@ class AppTheme {
         backgroundColor: scheme.surface,
         indicatorColor: morSecili,
         indicatorShape: kontrolSekli,
+        // Without this the selected icon takes `onSecondaryContainer`, which this scheme leaves at `onSecondary`: dark on the dark bar.
+        iconTheme: WidgetStateProperty.resolveWith(
+          (s) => IconThemeData(size: 24, color: s.contains(WidgetState.selected) ? mor : scheme.onSurfaceVariant),
+        ),
       ),
       cardTheme: CardThemeData(
         color: scheme.surface,

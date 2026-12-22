@@ -160,9 +160,9 @@ void main() {
   });
 
   group('the month grid', () {
-    testWidgets('six weeks, the days of the neighbouring months faded; a tap chooses the day', (tester) async {
-      ortam.api.gunGorunumleri['2026-11-05'] = ornekGun(
-        tarih: DateTime.utc(2026, 11, 5),
+    testWidgets('only the weeks the month needs, neighbouring days faded; a tap chooses the day', (tester) async {
+      ortam.api.gunGorunumleri['2026-11-01'] = ornekGun(
+        tarih: DateTime.utc(2026, 11, 1),
         bugun: false,
         ogeler: [ornekYapilacak(kimlik: 'm:cc22dd', baslik: 'Kasım işi')],
       );
@@ -172,9 +172,11 @@ void main() {
       await bekle(tester);
       expect(ortam.api.takvimIstekleri.last, '2026-09-28/2026-11-08', reason: 'October\'s grid: six weeks from the Monday on or before the 1st');
       expect(find.text('Cmt'), findsOneWidget);
+      expect(find.byKey(const ValueKey('takvim-gun-1-11')), findsOneWidget, reason: 'the last week of October ends on 1 November');
+      expect(find.byKey(const ValueKey('takvim-gun-2-11')), findsNothing, reason: 'five weeks are enough: no sixth row');
 
       // A day of the next month in the grid: the choice moves the month with it, and the grid is read again.
-      await gunSec(tester, 5, 11);
+      await gunSec(tester, 1, 11);
       expect(find.text('Kasım işi'), findsOneWidget);
       expect(find.text('KASIM 2026'), findsNWidgets(2), reason: 'the app bar and the month label');
       expect(ortam.api.takvimIstekleri.last, '2026-10-26/2026-12-06');
@@ -252,7 +254,7 @@ void main() {
       expect(await kuyruk(tester), isEmpty);
     });
 
-    testWidgets('a plain row: title, estimate and project are queued for the chosen day', (tester) async {
+    testWidgets('a plain row: title and estimate are queued for the chosen day', (tester) async {
       ortam.api.projeler = const [ProjeOzetOrnegi.okul];
       await goster(tester);
       await gunSec(tester, 28, 10);

@@ -458,6 +458,22 @@ class SahteApi extends ApiService {
     }
   }
 
+  /// What `GET /api/gorevler/acik` answers; [acikGorevHatasi] makes only that call fail with the status (404: an older server).
+  List<AcikGorev> acikGorevListesi = [];
+  int? acikGorevHatasi;
+  bool acikGorevCevrimdisi = false;
+
+  @override
+  Future<List<AcikGorev>> acikGorevler() async {
+    _kontrol('acikGorevler');
+    if (acikGorevCevrimdisi) throw DioException.connectionError(requestOptions: RequestOptions(path: 'acikGorevler'), reason: 'offline');
+    if (acikGorevHatasi != null) {
+      final istek = RequestOptions(path: 'acikGorevler');
+      throw DioException.badResponse(statusCode: acikGorevHatasi!, requestOptions: istek, response: Response(requestOptions: istek, statusCode: acikGorevHatasi));
+    }
+    return acikGorevListesi;
+  }
+
   @override
   Future<GunGorunum> gunGorunumu(String tarih) async {
     _kontrol('gunGorunumu:$tarih');

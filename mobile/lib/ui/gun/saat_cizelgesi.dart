@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/models/gun_gorunum.dart';
+import '../../utils/aliskanlik_gunu.dart';
 import '../core/renkler.dart';
 
 /// One block of the schedule: a row with an hour, from [bas] to [bit] (minutes since midnight).
@@ -36,6 +39,14 @@ List<SaatBlogu> saatBloklari(Iterable<Yapilacak> ogeler) {
 
 /// The to-dos that wait for an hour: open, without one, and the kind that can be given one.
 List<Yapilacak> saatsizYapilacaklar(Iterable<Yapilacak> ogeler) => [for (final o in ogeler) if (o.siralanabilir) o];
+
+/// The colour of a block: a to-do or task by its priority (red, purple, grey; none counts as normal), an event turquoise, a
+/// reminder amber.
+Color blokRengi(BuildContext context, Yapilacak o) => switch (o.tur) {
+      YapilacakTuru.etkinlik => aliskanlikRengi(context, 'teal'),
+      YapilacakTuru.hatirlatici => aliskanlikRengi(context, 'amber'),
+      _ => oncelikRengi(context, o.oncelik) ?? Theme.of(context).colorScheme.primary,
+    };
 
 /// Where a block sits next to the ones it overlaps: lane [serit] of [seritSayisi].
 class _Yerlesim {
@@ -92,7 +103,8 @@ class SaatCizelgesi extends StatefulWidget {
     this.onSaat,
     this.onSure,
     this.saatYuksekligi = 56,
-    this.adim = 5,
+    this.adim = 15,
+    this.simdi,
   });
 
   final List<Yapilacak> ogeler;
@@ -110,9 +122,12 @@ class SaatCizelgesi extends StatefulWidget {
   /// The minutes a drag snaps to.
   final int adim;
 
+  /// The clock behind the "şu an" line; null (any day but today) draws none.
+  final DateTime Function()? simdi;
+
   /// The drawn hours: from [baslangicSaat] to [bitisSaat], wider when a row falls outside them.
-  static const baslangicSaat = 6;
-  static const bitisSaat = 23;
+  static const baslangicSaat = 7;
+  static const bitisSaat = 22;
 
   @override
   State<SaatCizelgesi> createState() => _SaatCizelgesiState();
@@ -131,6 +146,44 @@ class _SaatCizelgesiState extends State<SaatCizelgesi> {
 
   /// The place an incoming to-do would take, while it is over the hours (minutes since midnight).
   int? _birakmaDk;
+
+  /// Moves the "şu an" line as the minutes pass.
+  Timer? _saatTiki;
+
+  @override
+  void initState() {
+    super.initState();
+    _tikiAyarla();
+  }
+
+  @override
+  void didUpdateWidget(SaatCizelgesi eski) {
+    super.didUpdateWidget(eski);
+    _tikiAyarla();
+  }
+
+  void _tikiAyarla() {
+    if (widget.simdi == null) {
+      _saatTiki?.cancel();
+      _saatTiki = null;
+    } else {
+      _saatTiki ??= Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    _saatTiki?.cancel();
+    super.dispose();
+  }
+
+  /// Minutes since midnight on the wall clock in Istanbul (K-0014).
+  int? get _simdiDk {
+    final an = widget.simdi?.call();
+    if (an == null) return null;
+    final yerel = an.toUtc().add(istanbulFarki);
+    return yerel.hour * 60 + yerel.minute;
+  }
 
   bool get _tasinabilir => widget.onSaat != null;
   double get _dakikaBasinaDp => widget.saatYuksekligi / 60;
@@ -209,7 +262,8 @@ class _SaatCizelgesiState extends State<SaatCizelgesi> {
     final sonDk = _son(bloklar);
     final yukseklik = (sonDk - ilkDk) * _dakikaBasinaDp;
     final yerlesim = _yerlestir(bloklar);
-    const sol = 48.0;
+    final sol = MediaQuery.textScalerOf(context).scale(48);
+    final simdiDk = _simdiDk;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,7 +273,7 @@ class _SaatCizelgesiState extends State<SaatCizelgesi> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Card(
               margin: EdgeInsets.zero,
-              color: tema.colorScheme.onSurface.withValues(alpha: 0.10),
+              color: aliskanlikRengi(context, 'teal').withValues(alpha: 0.16),
               child: ListTile(dense: true, leading: const Icon(LucideIcons.calendar, size: 18), title: Text(o.baslik), onTap: () => widget.onAc(o)),
             ),
           ),
@@ -305,6 +359,25 @@ class _SaatCizelgesiState extends State<SaatCizelgesi> {
                         ),
                       ),
                     for (final y in yerlesim) _blok(context, y, ilkDk, sonDk, genislik, sol),
+                    if (simdiDk != null && simdiDk >= ilkDk && simdiDk < sonDk)
+                      Positioned(
+                        key: const ValueKey('cizelge-simdi'),
+                        left: sol - 4,
+                        right: 0,
+                        top: (simdiDk - ilkDk) * _dakikaBasinaDp - 4,
+                        height: 8,
+                        child: IgnorePointer(
+                          child: Semantics(
+                            label: 'Şu an ${dakikaSaat(simdiDk)}',
+                            child: Row(
+                              children: [
+                                Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: tema.colorScheme.error)),
+                                Expanded(child: Container(height: 2, color: tema.colorScheme.error)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 );
               },
@@ -325,12 +398,17 @@ class _SaatCizelgesiState extends State<SaatCizelgesi> {
     final etkinlik = o.tur == YapilacakTuru.etkinlik;
     final hareketli = _tasinabilir && o.yapilacakMi && !o.yerel && !o.yapildi;
     final seritGenislik = genislik / y.seritSayisi;
-    final renk = etkinlik
-        ? tema.colorScheme.onSurface.withValues(alpha: 0.10)
-        : (oncelikRengi(context, o.oncelik) ?? tema.colorScheme.tertiary).withValues(alpha: o.yapildi ? 0.12 : 0.22);
-    final serit = etkinlik ? tema.colorScheme.outline : (oncelikRengi(context, o.oncelik) ?? tema.colorScheme.tertiary);
+    final serit = blokRengi(context, o);
+    final renk = serit.withValues(alpha: o.yapildi ? 0.10 : 0.18);
     final yukseklik = uzun * _dakikaBasinaDp;
-    final metin = o.baslik;
+    final saatMetni = '${dakikaSaat(bas)}–${dakikaSaat(bas + uzun)}${suruklenen ? ' · ${sureMetni(uzun)}' : ''}';
+    final saatStili = tema.textTheme.labelSmall?.copyWith(color: tema.colorScheme.onSurface.withValues(alpha: 0.85));
+    final baslikStili = tema.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, decoration: o.yapildi ? TextDecoration.lineThrough : null);
+    final olcek = MediaQuery.textScalerOf(context);
+    // Two lines when both fit; a short block says both on one.
+    final ikiSatir = yukseklik >= olcek.scale((baslikStili?.fontSize ?? 12) + (saatStili?.fontSize ?? 11)) * 1.4 + 3;
+    final saatYazisi = Text(saatMetni, key: suruklenen ? const ValueKey('blok-bilgi') : null, maxLines: 1, softWrap: false, style: saatStili);
+    Widget baslikYazisi() => Text(o.baslik, maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili);
     return Positioned(
       key: ValueKey('blok-${o.kimlik}'),
       left: sol + y.serit * seritGenislik,
@@ -356,24 +434,24 @@ class _SaatCizelgesiState extends State<SaatCizelgesi> {
                   children: [
                     Container(width: 4, color: serit),
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(6, 3, 4, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              metin,
-                              maxLines: yukseklik > 44 ? 2 : 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: tema.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, decoration: o.yapildi ? TextDecoration.lineThrough : null),
-                            ),
-                            if (yukseklik > 32)
-                              Text(
-                                '${dakikaSaat(bas)}–${dakikaSaat(bas + uzun)}${suruklenen ? ' · ${sureMetni(uzun)}' : ''}',
-                                key: suruklenen ? const ValueKey('blok-bilgi') : null,
-                                style: tema.textTheme.labelSmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-                              ),
-                          ],
+                      // A block shorter than its text is clipped, never an overflow.
+                      child: ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.topLeft,
+                          minHeight: 0,
+                          maxHeight: double.infinity,
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(6, ikiSatir ? 3 : 0, 4, 0),
+                            child: ikiSatir
+                                ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [baslikYazisi(), saatYazisi])
+                                : Row(
+                                    children: [
+                                      Flexible(flex: 2, child: baslikYazisi()),
+                                      const SizedBox(width: 4),
+                                      Flexible(child: ClipRect(child: saatYazisi)),
+                                    ],
+                                  ),
+                          ),
                         ),
                       ),
                     ),
@@ -399,7 +477,8 @@ class _SaatCizelgesiState extends State<SaatCizelgesi> {
                     _toplamDy = 0;
                     _boyutBitir(b);
                   },
-                  child: Align(
+                  // No bar on a one-line block: it would cross the text (the drag still works).
+                  child: !ikiSatir ? null : Align(
                     alignment: Alignment.bottomCenter,
                     child: Container(width: 28, height: 4, margin: const EdgeInsets.only(bottom: 3), decoration: BoxDecoration(color: serit, borderRadius: BorderRadius.circular(2))),
                   ),
@@ -445,7 +524,8 @@ class _SaatsizCip extends StatelessWidget {
                       oge.tahminDk == null ? oge.baslik : '${oge.baslik} · ${sureMetni(oge.tahminDk!)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.bodySmall,
+                      // The theme leaves `primaryContainer` at `primary`: the text on it is `onPrimary`.
+                      style: vurgulu ? tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onPrimary) : tema.textTheme.bodySmall,
                     ),
                   ),
                 ),

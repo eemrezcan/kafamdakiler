@@ -46,6 +46,9 @@ class GunViewModel extends ChangeNotifier {
   DateTime _tarih;
   DateTime get tarih => _tarih;
 
+  /// The clock, for the "now" line of the schedule.
+  DateTime get simdi => _repo.simdi;
+
   /// Today by the shared rule (the day turns at 05:00).
   DateTime get bugun => _repo.bugun;
 
@@ -174,13 +177,13 @@ class GunViewModel extends ChangeNotifier {
   }
 
   /// The block of [oge] was dropped at [dakika] past midnight (the schedule): its hour becomes that, rounded to [adim] minutes.
-  Future<void> saatDegistir(Yapilacak oge, int dakika, {int adim = 5}) {
+  Future<void> saatDegistir(Yapilacak oge, int dakika, {int adim = 15}) {
     final yuvarlak = ((dakika / adim).round() * adim).clamp(0, 24 * 60 - adim);
     return ogeDuzenle(oge, _duzenle(oge, saat: dakikaSaat(yuvarlak)));
   }
 
   /// The end of the block of [oge] was dragged: its estimate becomes [dakika] (kept inside what the API takes).
-  Future<void> sureDegistir(Yapilacak oge, int dakika, {int adim = 5}) {
+  Future<void> sureDegistir(Yapilacak oge, int dakika, {int adim = 15}) {
     final yuvarlak = ((dakika / adim).round() * adim).clamp(adim, 720);
     return ogeDuzenle(oge, _duzenle(oge, tahminDk: yuvarlak));
   }

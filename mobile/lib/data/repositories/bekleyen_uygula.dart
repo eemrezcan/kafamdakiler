@@ -296,6 +296,7 @@ GunGorunum gunGorunumuneBekleyenleriUygula(GunGorunum gun, List<BekleyenIslemler
           tahminDk: y.tahminDk,
           tahminKimden: y.tahminDk == null ? null : 'kisi',
           proje: y.proje,
+          projeAdi: y.projeAdi,
           oncelik: y.oncelik ?? 'normal',
           gorevKimligi: y.gorevKimligi,
           hatirlatici: y.hatirlatici == null ? null : ozet('yerel', y.hatirlatici!.toJson()),
@@ -363,6 +364,7 @@ GunGorunum gunGorunumuneBekleyenleriUygula(GunGorunum gun, List<BekleyenIslemler
           baslik: govde['baslik'] as String,
           tahminDk: govde['tahminDk'] as int?,
           proje: govde['proje'] as String?,
+          projeAdi: govde['projeAdi'] as String?,
           oncelik: 'normal',
         ));
         degisti = true;

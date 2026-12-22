@@ -30,6 +30,7 @@ class AliskanlikListeScreen extends StatelessWidget {
       ..showSnackBar(SnackBar(
         content: Text(onceki >= 1 ? '${a.ad}: işaret kaldırıldı' : '${a.ad}: yapıldı'),
         action: SnackBarAction(label: 'Geri al', onPressed: () => viewModel.miktarYaz(a, onceki)),
+        persist: false,
       ));
   }
 
