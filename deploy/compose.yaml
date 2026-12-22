@@ -30,6 +30,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+      # Fetch the newest .NET base images: a cached one would keep an old runtime with its known vulnerabilities.
+      pull: true
     image: kafamdakiler-api
     restart: unless-stopped
     depends_on:
