@@ -734,6 +734,25 @@ void main() {
     expect(find.byTooltip('Profil'), findsOneWidget);
   });
 
+  testWidgets('the + of Alışkanlıklar opens the new habit form as a bottom sheet; the old shelf address opens the habit', (tester) async {
+    await uygulamayiAc(tester);
+    await sekme(tester, 'Alışkanlıklar');
+
+    await tester.tap(find.byTooltip('Yeni alışkanlık'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yeni alışkanlık'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.tap(find.byTooltip('Kapat'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+
+    router.push('/aliskanlik/a1/raf');
+    await bekle(tester);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Diğer işlemler'), findsOneWidget);
+    expect(router.state.uri.path, '/aliskanlik/a1');
+  });
+
   testWidgets('a note path with slashes and spaces survives the route', (tester) async {
     ortam.api.notlar = {
       'projects/a b/ç.md': const BeyinNotu(yol: 'projects/a b/ç.md', baslik: 'Boşluklu', govde: 'içerik'),

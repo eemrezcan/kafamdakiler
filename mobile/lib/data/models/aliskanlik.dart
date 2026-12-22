@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import 'enums.dart';
+import 'gun.dart';
 import 'oge.dart';
 import 'tarih_donusturucu.dart';
 
@@ -54,6 +55,7 @@ class Aliskanlik {
     this.seri = 0,
     this.enUzunSeri = 0,
     this.devamEdenler = const [],
+    this.sonGunler = const [],
   });
 
   final String id;
@@ -78,6 +80,9 @@ class Aliskanlik {
   final int seri;
   final int enUzunSeri;
   final List<OgeOzet> devamEdenler;
+
+  /// The last seven days including today, oldest first; empty in a cache written before the server sent it.
+  final List<Gun> sonGunler;
 
   /// A habit counts as planned today unless the server said otherwise.
   bool get bugunPlanli => bugun?.planli ?? true;
@@ -104,11 +109,10 @@ class Aliskanlik {
         siklik: siklik,
         haftalikSayi: haftalikSayi,
         gunler: gunler,
-        sira: sira,
         arsivlendi: arsivlendi ?? this.arsivlendi,
       );
 
-  Aliskanlik copyWith({BugunDurumu? bugun, List<OgeOzet>? devamEdenler}) => Aliskanlik(
+  Aliskanlik copyWith({BugunDurumu? bugun, List<OgeOzet>? devamEdenler, List<Gun>? sonGunler, int? sira}) => Aliskanlik(
         id: id,
         ad: ad,
         tur: tur,
@@ -123,7 +127,7 @@ class Aliskanlik {
         siklik: siklik,
         haftalikSayi: haftalikSayi,
         gunler: gunler,
-        sira: sira,
+        sira: sira ?? this.sira,
         arsivlendi: arsivlendi,
         olusturulma: olusturulma,
         bugun: bugun ?? this.bugun,
@@ -131,6 +135,7 @@ class Aliskanlik {
         seri: seri,
         enUzunSeri: enUzunSeri,
         devamEdenler: devamEdenler ?? this.devamEdenler,
+        sonGunler: sonGunler ?? this.sonGunler,
       );
 
   factory Aliskanlik.fromJson(Map<String, dynamic> json) => _$AliskanlikFromJson(json);
@@ -155,7 +160,6 @@ class AliskanlikYaz {
     required this.siklik,
     this.haftalikSayi,
     this.gunler,
-    this.sira = 0,
     this.arsivlendi = false,
   });
 
@@ -173,7 +177,6 @@ class AliskanlikYaz {
   final Siklik siklik;
   final int? haftalikSayi;
   final List<HaftaGunu>? gunler;
-  final int sira;
   final bool arsivlendi;
 
   factory AliskanlikYaz.fromJson(Map<String, dynamic> json) => _$AliskanlikYazFromJson(json);

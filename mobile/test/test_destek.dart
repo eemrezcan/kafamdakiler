@@ -136,6 +136,29 @@ class SahteApi extends ApiService {
     return aliskanliklar.firstWhere((a) => a.id == id);
   }
 
+  /// Every new order sent to the server; [siraHatasi] refuses it with that status (400: the list changed).
+  final List<List<String>> siralar = [];
+  int? siraHatasi;
+
+  @override
+  Future<void> aliskanlikSirala(List<String> idler) async {
+    _kontrol('aliskanlikSirala');
+    siralar.add(idler);
+    if (siraHatasi != null) {
+      final istek = RequestOptions(path: 'sira');
+      throw DioException.badResponse(statusCode: siraHatasi!, requestOptions: istek, response: Response(requestOptions: istek, statusCode: siraHatasi));
+    }
+  }
+
+  /// What `GET /api/aliskanliklar/{id}/oturumlar` answers, newest first.
+  List<Oturum> sonOturumlar = [];
+
+  @override
+  Future<List<Oturum>> sonOturumlariGetir(String aliskanlikId, {int adet = 5}) async {
+    _kontrol('sonOturumlariGetir');
+    return sonOturumlar;
+  }
+
   @override
   Future<void> aliskanlikSil(String id) async {
     _kontrol('aliskanlikSil');

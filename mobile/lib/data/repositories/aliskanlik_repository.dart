@@ -57,6 +57,27 @@ class AliskanlikRepository extends ChangeNotifier {
   /// Cache plus queued writes; no network. Used right after a local write.
   Future<List<Aliskanlik>> yerelListe() async => _bekleyenlerleBirlestir(await onbellektenOku());
 
+  /// [liste] (a server answer the caller holds, like the archive) with the queued writes laid over it.
+  Future<List<Aliskanlik>> birlestir(List<Aliskanlik> liste) => _bekleyenlerleBirlestir(liste);
+
+  /// The habits as the server gives them, without the queue; the archive is not cached.
+  Future<List<Aliskanlik>> arsivListesi() => _api.aliskanliklariGetir(arsiv: true);
+
+  /// Sends the new order of every habit outside the archive. The cache takes it first, so a quick write during the request
+  /// keeps the new order; a refused or unsent order puts the cache back.
+  Future<void> sirala(List<Aliskanlik> liste) async {
+    final onceki = await onbellektenOku();
+    final yeni = {for (var i = 0; i < liste.length; i++) liste[i].id: i};
+    await _onbellegeYaz([for (final a in onceki) a.copyWith(sira: yeni[a.id])]);
+    try {
+      await _api.aliskanlikSirala([for (final a in liste) a.id]);
+    } on DioException {
+      await _onbellegeYaz(onceki);
+      rethrow;
+    }
+    notifyListeners();
+  }
+
   Future<List<Aliskanlik>> _bekleyenlerleBirlestir(List<Aliskanlik> liste) async =>
       bekleyenleriUygula(liste, await _esitleyici.bekleyenler(), bugun);
 
@@ -182,6 +203,8 @@ class AliskanlikRepository extends ChangeNotifier {
   // ---- Sessions ----
 
   Future<List<Oturum>> oturumlar(String ogeId) => _api.oturumlariGetir(ogeId);
+
+  Future<List<Oturum>> sonOturumlar(String aliskanlikId, {int adet = 5}) => _api.sonOturumlariGetir(aliskanlikId, adet: adet);
 
   Future<void> oturumGuncelle(String id, OturumGuncelle g) async {
     await _api.oturumGuncelle(id, g);

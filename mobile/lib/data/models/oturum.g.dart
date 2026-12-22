@@ -16,6 +16,7 @@ Oturum _$OturumFromJson(Map<String, dynamic> json) => Oturum(
   dakika: (json['dakika'] as num?)?.toInt(),
   olusturulma: DateTime.parse(json['olusturulma'] as String),
   son: json['son'] as bool,
+  ogeAd: json['ogeAd'] as String?,
 );
 
 Map<String, dynamic> _$OturumToJson(Oturum instance) => <String, dynamic>{
@@ -28,6 +29,7 @@ Map<String, dynamic> _$OturumToJson(Oturum instance) => <String, dynamic>{
   'dakika': instance.dakika,
   'olusturulma': instance.olusturulma.toIso8601String(),
   'son': instance.son,
+  'ogeAd': instance.ogeAd,
 };
 
 OturumEkle _$OturumEkleFromJson(Map<String, dynamic> json) => OturumEkle(

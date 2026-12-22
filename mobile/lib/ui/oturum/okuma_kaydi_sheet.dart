@@ -14,7 +14,7 @@ import 'okuma_kaydi_view_model.dart';
 
 /// "Okuma kaydı" (K-0024): opened from the shelf ring on Bugün and from the shelf card on Alışkanlıklar. Which book (the ones in
 /// progress, or "Raftan seç"), how far, how long, "Kitabı bitirdim", and the stopwatch as another way in.
-Future<void> okumaKaydiAc(BuildContext context, {required Aliskanlik aliskanlik, String? ogeId}) {
+Future<void> okumaKaydiAc(BuildContext context, {required Aliskanlik aliskanlik, String? ogeId, bool raftaAcik = false}) {
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -28,13 +28,16 @@ Future<void> okumaKaydiAc(BuildContext context, {required Aliskanlik aliskanlik,
         aliskanlik: aliskanlik,
         ogeId: ogeId,
       ),
-      child: Builder(builder: (c) => OkumaKaydiSayfasi(viewModel: c.read<OkumaKaydiViewModel>(), kok: context)),
+      child: Builder(builder: (c) => OkumaKaydiSayfasi(viewModel: c.read<OkumaKaydiViewModel>(), kok: context, raftaAcik: raftaAcik)),
     ),
   );
 }
 
 class OkumaKaydiSayfasi extends StatefulWidget {
-  const OkumaKaydiSayfasi({super.key, required this.viewModel, required this.kok});
+  const OkumaKaydiSayfasi({super.key, required this.viewModel, required this.kok, this.raftaAcik = false});
+
+  /// Opened from the habit's page, where the shelf already is: "Raftan seç" only closes the sheet.
+  final bool raftaAcik;
 
   final OkumaKaydiViewModel viewModel;
 
@@ -122,12 +125,13 @@ class _OkumaKaydiSayfasiState extends State<OkumaKaydiSayfasi> {
                 Text('Hangi ${(_a.ogeEtiketi ?? 'öğe').toLowerCase()}?', style: tema.textTheme.labelLarge),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 116,
+                  // The cover is fixed; the two lines under it grow with the text size.
+                  height: 84 + MediaQuery.textScalerOf(context).scale(32),
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [
                       for (final k in _vm.kitaplar) _Kitap(oge: k, secili: k.id == secili?.id, birim: birim, ikon: lucideIkonu(_a.ikon), onTap: () => _sec(k.id)),
-                      _RaftanSec(onTap: () => _git('/aliskanlik/${_a.id}/raf')),
+                      _RaftanSec(onTap: () => widget.raftaAcik ? Navigator.pop(context) : _git('/aliskanlik/${_a.id}')),
                     ],
                   ),
                 ),

@@ -54,6 +54,11 @@ Aliskanlik _$AliskanlikFromJson(Map<String, dynamic> json) => Aliskanlik(
           ?.map((e) => OgeOzet.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
+  sonGunler:
+      (json['sonGunler'] as List<dynamic>?)
+          ?.map((e) => Gun.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$AliskanlikToJson(Aliskanlik instance) =>
@@ -80,6 +85,7 @@ Map<String, dynamic> _$AliskanlikToJson(Aliskanlik instance) =>
       'seri': instance.seri,
       'enUzunSeri': instance.enUzunSeri,
       'devamEdenler': instance.devamEdenler.map((e) => e.toJson()).toList(),
+      'sonGunler': instance.sonGunler.map((e) => e.toJson()).toList(),
     };
 
 const _$AliskanlikTuruEnumMap = {
@@ -125,7 +131,6 @@ AliskanlikYaz _$AliskanlikYazFromJson(Map<String, dynamic> json) =>
       gunler: (json['gunler'] as List<dynamic>?)
           ?.map((e) => $enumDecode(_$HaftaGunuEnumMap, e))
           .toList(),
-      sira: (json['sira'] as num?)?.toInt() ?? 0,
       arsivlendi: json['arsivlendi'] as bool? ?? false,
     );
 
@@ -145,6 +150,5 @@ Map<String, dynamic> _$AliskanlikYazToJson(AliskanlikYaz instance) =>
       'siklik': _$SiklikEnumMap[instance.siklik]!,
       'haftalikSayi': ?instance.haftalikSayi,
       'gunler': ?instance.gunler?.map((e) => _$HaftaGunuEnumMap[e]!).toList(),
-      'sira': instance.sira,
       'arsivlendi': instance.arsivlendi,
     };

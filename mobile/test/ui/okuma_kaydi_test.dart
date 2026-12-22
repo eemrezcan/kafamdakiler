@@ -67,7 +67,7 @@ void main() {
         ),
       ),
       GoRoute(path: '/oge/:id/oturum', builder: (c, s) => Scaffold(body: Text('kronometre ${s.pathParameters['id']}'))),
-      GoRoute(path: '/aliskanlik/:id/raf', builder: (c, s) => Scaffold(body: Text('raf ${s.pathParameters['id']}'))),
+      GoRoute(path: '/aliskanlik/:id', builder: (c, s) => Scaffold(body: Text('raf ${s.pathParameters['id']}'))),
     ]);
     addTearDown(router.dispose);
     if (cevrimdisi) ortam.api.cevrimdisi = true;
