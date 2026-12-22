@@ -467,10 +467,11 @@ public sealed class SesApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygu
         BeyniKur();
         var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, Acik);
         var baslik = Benzersiz("Ali'yi ara");
+        var planBasligi = Benzersiz("Raporu bitir");
 
         var yanit = await UygulaAsync(sahip, Acik,
             Hatirlatici(baslik, "2026-11-07", "09:30", "haftalik"),
-            Plan("Raporu bitir", "2026-11-09", 45, "Kendim"),
+            Plan(planBasligi, "2026-11-09", 45, "Kendim"),
             Gorev("Siteyi yayına al", "kitap-kulubu", bitis: "2026-12-01"),
             Gorev("Kitap oku", proje: null, alan: "ogrenme"));
 
@@ -489,8 +490,8 @@ public sealed class SesApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygu
         Assert.Equal(2, ekler.Count);
         using (var yapilacakDb = uygulama.YeniDb())
         {
-            var yapilacak = await yapilacakDb.Yapilacaklar.AsNoTracking().SingleAsync(Ct);
-            Assert.Equal(("Raporu bitir", new DateOnly(2026, 11, 9), 45), (yapilacak.Baslik, yapilacak.Gun, yapilacak.TahminDk));
+            var yapilacak = await yapilacakDb.Yapilacaklar.AsNoTracking().SingleAsync(y => y.Baslik == planBasligi, Ct);
+            Assert.Equal((planBasligi, new DateOnly(2026, 11, 9), 45), (yapilacak.Baslik, yapilacak.Gun, yapilacak.TahminDk));
         }
 
         var gorevler = ekler.Where(a => a[0] == "gorev").ToList();
