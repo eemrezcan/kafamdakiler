@@ -4572,11 +4572,15 @@ button.kd-yaptim:focus-visible {
 }
 
 .kd-eylemler {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
   gap: 0.25rem;
   margin: 0.75rem 0;
 }
+
+/* Four of them stand two by two, so none is left alone. */
+.kd-eylemler:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .kd-eylemler form { margin: 0; }
 
