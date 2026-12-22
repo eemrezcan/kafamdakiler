@@ -1174,7 +1174,7 @@ body {
 
 /* Room under the last row, so the + button never covers it. */
 /* Without its own stacking layer the page cannot put the footer over the button on a short list. */
-main:has(> .kd-fab) { z-index: auto; padding-bottom: 5rem; }
+main:has(.kd-fab) { z-index: auto; padding-bottom: 5rem; }
 
 .kd-page-head--satir { flex-wrap: nowrap; align-items: flex-start; }
 .kd-page-head--satir > :first-child { min-width: 0; }
@@ -3969,6 +3969,22 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   .kd-asistan-baglanti a,
   .kd-habit-name a {
     min-width: 44px;
+  }
+
+  /* On a habit card the name stays as tight over "Her gün" as on a wide screen; an invisible layer keeps its 44px touch area. */
+  .kd-habit .kd-habit-name a {
+    position: relative;
+    min-height: 0;
+  }
+
+  .kd-habit .kd-habit-name a::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: max(100%, 44px);
+    transform: translateY(-50%);
   }
 }
 
