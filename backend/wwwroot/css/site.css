@@ -4285,14 +4285,24 @@ button.kd-yaptim:focus-visible {
 }
 
 .kd-dunden > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.3em;
   flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.kd-dunden-baslik {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   min-width: 0;
-  margin: 0;
   overflow: hidden;
 }
+
+.kd-dunden-sure { white-space: nowrap; }
 
 .kd-dunden form { margin: 0; }
 .kd-dunden .btn { min-height: 2.75rem; }
@@ -4599,7 +4609,7 @@ button.kd-yaptim:focus-visible {
 
 .kd-pencere-bolum[hidden] { display: none; }
 
-.kd-anahtar { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; margin: 0; }
+.kd-anahtar { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; margin: 0; padding: 0; }
 .kd-anahtar .form-check-input { float: none; margin: 0; }
 .kd-anahtar + .kd-yeni-hat { margin: 0; }
 [data-kd-hat-kaydet][hidden] { display: none; }

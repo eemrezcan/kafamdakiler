@@ -118,7 +118,10 @@ public abstract class GunSayfasi(
 
         try
         {
-            AcikGorevler = (await BeyinOkuma.AcikGorevlerAl(Istemci, Gunluk, ct)).Veri ?? [];
+            var gorevler = (await BeyinOkuma.AcikGorevlerAl(Istemci, Gunluk, ct)).Veri ?? [];
+            // The list shows the project's title, not its id.
+            var adlar = await YapilacakYardimcisi.ProjeAdlariAsync(Istemci, Gunluk, gorevler.Select(g => g.Proje), ct);
+            AcikGorevler = gorevler.Select(g => g.Proje is not null && adlar.TryGetValue(g.Proje, out var ad) ? g with { Proje = ad } : g).ToList();
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

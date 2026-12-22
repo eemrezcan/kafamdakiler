@@ -78,6 +78,8 @@ public sealed partial class GunSayfalariTests
         Assert.Contains("name=\"yeni.Oncelik\"", ham);
         Assert.Contains("name=\"yeni.GorevKimligi\"", ham);
         Assert.Contains("value=\"uye-girisi\"", ham);
+        // A task to tie to is named with its project's title, not its id.
+        Assert.Contains("Üye girişi · Kitap Kulübü", metin);
         Assert.Contains("name=\"h.Var\"", ham);
         // The drag libraries are the vendored ones, not a CDN.
         Assert.Contains("/lib/fullcalendar-6.1.22/index.global.min.js", ham);

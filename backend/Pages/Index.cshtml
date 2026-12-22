@@ -75,7 +75,13 @@ else
             @foreach (var madde in gorunum.DundenKalanlar)
             {
                 <div class="kd-dunden">
-                    <p>Dünden kaldı: <strong>@madde.Baslik</strong>@(madde.TahminDk is { } dk ? $" · {Kafamdakiler.Beyin.BeyinGorunum.Dakika(dk)}" : "")</p>
+                    <p>
+                        <span class="kd-dunden-baslik">Dünden kaldı: <strong>@madde.Baslik</strong></span>
+                        @if (madde.TahminDk is { } dk)
+                        {
+                            <span class="kd-dunden-sure"> · @Kafamdakiler.Beyin.BeyinGorunum.Dakika(dk)</span>
+                        }
+                    </p>
                     <form method="post" asp-page-handler="DundenBirak" asp-route-tarih="@t">
                         <input type="hidden" name="madde" value="@madde.MaddeId" />
                         <button type="submit" class="btn btn-link btn-sm">Bırak</button>
