@@ -130,7 +130,7 @@ void main() {
       expect(find.textContaining('6 / 8'), findsWidgets);
     });
 
-    testWidgets('offline, today\'s dot and the section count follow the queued write', (tester) async {
+    testWidgets('offline, the dot of today and the section count follow the queued write', (tester) async {
       Gun gun(int once) => Gun(tarih: sabitBugun.subtract(Duration(days: once)), miktar: 0, deger: 0, planli: true, guc: 0);
       ortam.api.aliskanliklar = [ornekAliskanlik(id: 'b', ad: 'Su', miktar: 7).copyWith(sonGunler: [for (var i = 6; i >= 0; i--) gun(i)])];
       await goster(tester);

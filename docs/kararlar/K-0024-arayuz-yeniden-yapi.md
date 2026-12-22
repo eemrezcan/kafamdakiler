@@ -191,7 +191,7 @@ ilgili: m06
 test: backend.Tests/GunSayfalariTests.cs::ShelfHabit_ShowsItsShelfOnItsOwnPage_AndTheOldShelfAddressRedirectsThere
 test: backend.Tests/GunSayfalariTests.cs::ReadingLog_FromTheModal_AddsASession_AndComesBackToTheShelf
 test: mobile/test/ui/okuma_kaydi_test.dart::saving queues the session with the start position and the minutes, closes the sheet and says so
-kısmen: sınanmayan kısım mobilde raflı alışkanlığın detay sayfasının rafı içermesi
+test: mobile/test/ui/aliskanlik_liste_test.dart::a shelf habit: stats, the shelf with its items and year, the days and the latest sessions, in order
 
 ## k08 - Projelerin Beyin sekmesinde listelenmesi test edilir
 ```yaml
