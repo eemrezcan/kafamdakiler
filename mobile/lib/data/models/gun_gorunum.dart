@@ -80,12 +80,15 @@ class GunYuku {
 /// `DundenKalanDto`: an item yesterday's plan left open.
 @JsonSerializable()
 class DundenKalan {
-  const DundenKalan({required this.maddeId, required this.baslik, this.tahminDk, this.proje, this.gun});
+  const DundenKalan({required this.maddeId, required this.baslik, this.tahminDk, this.proje, this.projeAdi, this.gun});
 
   final String maddeId;
   final String baslik;
   final int? tahminDk;
   final String? proje;
+
+  /// The project's name; null from an older server.
+  final String? projeAdi;
 
   /// The day it was on.
   @NullableTarihDonusturucu()
@@ -149,6 +152,7 @@ class Yapilacak {
     this.sureDk,
     this.durum = 'acik',
     this.proje,
+    this.projeAdi,
     this.gecikmeGun,
     this.hatirlatici,
     this.maddeId,
@@ -175,6 +179,9 @@ class Yapilacak {
   /// "acik" or "yapildi".
   final String durum;
   final String? proje;
+
+  /// The project's name; [proje] is its id. Null from an older server.
+  final String? projeAdi;
   final int? gecikmeGun;
   final HatirlaticiOzet? hatirlatici;
   final String? maddeId;
@@ -192,6 +199,9 @@ class Yapilacak {
 
   /// "yuksek", "normal" or "dusuk": a plan item's own priority, a task's from the brain (null for a reminder and an event).
   final String? oncelik;
+
+  /// What the screens show for the project.
+  String? get projeGorunen => projeAdi ?? proje;
 
   bool get yapildi => durum == 'yapildi';
 
@@ -240,6 +250,8 @@ class Yapilacak {
         sureDk: sureTemizle ? null : (sureDk ?? this.sureDk),
         durum: durum ?? this.durum,
         proje: projeTemizle ? null : (proje ?? this.proje),
+        // A changed project id makes the old name wrong.
+        projeAdi: projeTemizle || (proje != null && proje != this.proje) ? null : projeAdi,
         gecikmeGun: gecikmeGun,
         hatirlatici: hatirlaticiTemizle ? null : (hatirlatici ?? this.hatirlatici),
         maddeId: maddeId,
@@ -456,6 +468,7 @@ class YeniOgeYaz {
     this.oncelik,
     this.gorevKimligi,
     this.hatirlatici,
+    this.projeAdi,
   });
 
   final String baslik;
@@ -466,8 +479,14 @@ class YeniOgeYaz {
   final String? gorevKimligi;
   final HatirlaticiGovde? hatirlatici;
 
+  /// Only for the phone's own copy of the row until the write is sent (the server reads the name itself).
+  final String? projeAdi;
+
   factory YeniOgeYaz.fromJson(Map<String, dynamic> json) => _$YeniOgeYazFromJson(json);
   Map<String, dynamic> toJson() => _$YeniOgeYazToJson(this);
+
+  /// What goes over the wire.
+  Map<String, dynamic> govde() => toJson()..remove('projeAdi');
 }
 
 /// Body of `PUT /api/gun/{tarih}/ogeler/{kimlik}`: the fields are replaced as given, so a null clears the hour, the estimate, the

@@ -109,15 +109,15 @@ void main() {
       expect(olaylar, ['saat m:aa11bb 14:00']);
     });
 
-    testWidgets('the hour snaps to 5 minutes and the block cannot leave the hours', (tester) async {
+    testWidgets('the hour snaps to 15 minutes and the block cannot leave the hours', (tester) async {
       await goster(tester, [ders, is1]);
 
       await uzunBasSurukle(tester, find.byKey(const ValueKey('blok-m:aa11bb')), const Offset(0, 20));
-      expect(olaylar, ['saat m:aa11bb 13:20'], reason: '20 dp is 21.4 minutes: the nearest 5 is 20');
+      expect(olaylar, ['saat m:aa11bb 13:15'], reason: '20 dp is 21.4 minutes: the nearest 15 is 15');
 
       olaylar.clear();
       await uzunBasSurukle(tester, find.byKey(const ValueKey('blok-m:aa11bb')), const Offset(0, -2000));
-      expect(olaylar, ['saat m:aa11bb 06:00'], reason: 'stops at the first hour drawn');
+      expect(olaylar, ['saat m:aa11bb 07:00'], reason: 'stops at the first hour drawn');
     });
 
     testWidgets('a block that is moved shows the hour it will take while it is held', (tester) async {

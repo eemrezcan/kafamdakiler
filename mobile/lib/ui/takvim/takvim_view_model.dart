@@ -24,6 +24,13 @@ DateTime haftaBasi(DateTime gun) => DateTime.utc(gun.year, gun.month, gun.day - 
   return (baslangic: b, bitis: DateTime.utc(b.year, b.month, b.day + 41));
 }
 
+/// How many week rows the month grid of [secili] needs: from the Monday on or before the 1st to the week of the last day.
+int ayHaftaSayisi(DateTime secili) {
+  final ilk = DateTime.utc(secili.year, secili.month, 1);
+  final gunSayisi = DateTime.utc(secili.year, secili.month + 1, 0).day;
+  return (ilk.weekday - 1 + gunSayisi + 6) ~/ 7;
+}
+
 /// The Takvim tab (K-0024): a week strip or a month grid with a dot per kind of thing on each day, the list of the chosen
 /// day (the same day view as Bugün, [gun]) and what comes up in the next days.
 class TakvimViewModel extends ChangeNotifier {

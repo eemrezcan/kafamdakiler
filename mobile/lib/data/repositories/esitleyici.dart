@@ -334,12 +334,12 @@ class Esitleyici extends ChangeNotifier {
   }
 
   /// Queues "yesterday's to-do [maddeId] comes to [tarih]" (today). [baslik] and [tahminDk] keep the row for the list until it is sent.
-  Future<String> gunDundenAlKuyrugaAl(DateTime tarih, String maddeId, {required String baslik, int? tahminDk, String? proje}) => _kuyrugaAl(
+  Future<String> gunDundenAlKuyrugaAl(DateTime tarih, String maddeId, {required String baslik, int? tahminDk, String? proje, String? projeAdi}) => _kuyrugaAl(
         id: _uuid.v7(),
         tur: BekleyenTur.gunDundenAl,
         hedefId: maddeId,
         tarih: tarihMetni(tarih),
-        govde: {'baslik': baslik, 'tahminDk': ?tahminDk, 'proje': ?proje},
+        govde: {'baslik': baslik, 'tahminDk': ?tahminDk, 'proje': ?proje, 'projeAdi': ?projeAdi},
       );
 
   /// Queues the order of the to-dos of [tarih] that have no hour, first to last (`m:<guid>`). A queued order of the same day that

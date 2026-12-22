@@ -69,5 +69,8 @@ class BeyinRepository {
 
   Future<List<AramaSonucu>> ara(String q, {String? proje}) => _api.beyinAra(q, proje: proje);
 
+  /// The open tasks a to-do can be tied to. Needs the network, errors are thrown.
+  Future<List<AcikGorev>> acikGorevler() => _api.acikGorevler();
+
   Future<BeyinNotu> notuOku(String yol) => _api.beyinNot(yol);
 }

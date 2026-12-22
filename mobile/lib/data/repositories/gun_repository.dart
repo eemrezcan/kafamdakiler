@@ -36,6 +36,8 @@ class GunRepository extends ChangeNotifier {
   static const _saklamaSuresi = Duration(days: 14);
   static const _ayarAnahtari = 'gun.kapasite';
 
+  DateTime get simdi => _simdi();
+
   /// Today by the rule shared with the brain (the day turns at 05:00).
   DateTime get bugun => aliskanlikGunu(_simdi());
 
@@ -159,7 +161,7 @@ class GunRepository extends ChangeNotifier {
 
   /// "Bugüne al": yesterday's open to-do comes to [bugun].
   Future<void> bugunAl(DateTime bugun, DundenKalan d) async {
-    await _esitleyici.gunDundenAlKuyrugaAl(bugun, d.maddeId, baslik: d.baslik, tahminDk: d.tahminDk, proje: d.proje);
+    await _esitleyici.gunDundenAlKuyrugaAl(bugun, d.maddeId, baslik: d.baslik, tahminDk: d.tahminDk, proje: d.proje, projeAdi: d.projeAdi);
     notifyListeners();
   }
 

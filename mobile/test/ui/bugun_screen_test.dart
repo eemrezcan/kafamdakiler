@@ -96,10 +96,9 @@ void main() {
 
       expect(find.text('BLM4581 dersi'), findsOneWidget);
       expect(find.text('14:00'), findsWidgets);
-      expect(find.text('15 dk'), findsOneWidget);
-      expect(find.text('2 sa'), findsOneWidget);
-      expect(find.text('Okul'), findsOneWidget);
-      expect(find.text('Kafamdakiler'), findsOneWidget);
+      expect(find.text('15 dk'), findsOneWidget, reason: 'the estimate is in the detail line');
+      expect(find.text('Okul · 2 sa'), findsOneWidget);
+      expect(find.text('Kafamdakiler · 1 sa 30 dk'), findsOneWidget);
       expect(find.byIcon(Icons.check), findsNothing);
       expect(find.byKey(const ValueKey('yaptim-e:1')), findsNothing, reason: 'an event cannot be ticked');
       expect(find.byKey(const ValueKey('yaptim-m:aa11bb')), findsOneWidget);
@@ -249,7 +248,7 @@ void main() {
   group('left over from yesterday', () {
     final market = [const DundenKalan(maddeId: 'ab12cd', baslik: 'Market', tahminDk: 45)];
 
-    testWidgets('the strip is one compact line: the title on the left, a small "Bırak" and a tonal "Bugüne al" on the right', (tester) async {
+    testWidgets('the strip is one compact band: the title on the left, a small "Bırak" and a tonal "Bugüne al" on the right', (tester) async {
       await goster(tester, gun: ornekGun(dunden: market));
 
       final bant = find.ancestor(of: find.textContaining('Dünden kaldı: '), matching: find.byType(Card));
@@ -501,7 +500,7 @@ void main() {
     testWidgets('"Bugüne çek" on a late task queues the pull with the task\'s priority and the row becomes a to-do', (tester) async {
       await goster(tester, gun: ornekGun(ogeler: [ornekYapilacak(kimlik: 'g:rapor', baslik: 'Raporu yaz', tahminDk: 60, gecikmeGun: 3, oncelik: 'yuksek')]));
 
-      expect(find.text('3 gün gecikti'), findsOneWidget);
+      expect(find.textContaining('3 gün gecikti'), findsOneWidget);
       await satirAc(tester, 'Raporu yaz');
       await tester.tap(find.byKey(const ValueKey('oge-bugune-cek')));
       await tester.pumpAndSettle();
@@ -511,7 +510,7 @@ void main() {
       expect(satir.tur, BekleyenTur.gunBugunCek);
       expect(satir.govde, contains('"gorevKimligi":"rapor"'));
       expect(satir.govde, contains('"oncelik":"yuksek"'));
-      expect(find.text('3 gün gecikti'), findsNothing, reason: 'the task row is replaced by the to-do tied to it');
+      expect(find.textContaining('3 gün gecikti'), findsNothing, reason: 'the task row is replaced by the to-do tied to it');
       expect(find.text('Raporu yaz'), findsOneWidget);
     });
 
@@ -548,7 +547,7 @@ void main() {
       expect(satir.govde, contains('"sureDk":95'));
       expect(satir.govde, contains('"tahminDk":120'));
       expect(satir.govde, contains('"baslik":"Vize slaytlarını oku"'));
-      expect(find.text('Okul · gerçek 1 sa 35 dk'), findsOneWidget);
+      expect(find.text('Okul · 2 sa'), findsOneWidget, reason: 'the real time shows on the row once the item is done');
     });
 
     testWidgets('an event is only looked at; a reminder-only row goes to the reminder form', (tester) async {

@@ -196,7 +196,7 @@ void main() {
       );
 
       expect(find.byWidgetPredicate((w) => w is Icon && w.semanticLabel == 'Claude tahmini'), findsOneWidget);
-      expect(find.text('30 dk'), findsOneWidget);
+      expect(find.textContaining('30 dk', findRichText: true), findsOneWidget);
       expect(find.text('45 dk'), findsOneWidget);
     });
   });

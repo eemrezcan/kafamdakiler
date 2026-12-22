@@ -8,6 +8,7 @@ import '../../data/models/beyin.dart';
 import '../../data/models/gun_gorunum.dart';
 import '../../data/models/hatirlatici.dart';
 import '../../data/repositories/beyin_repository.dart';
+import 'gorev_secici.dart';
 import 'gun_view_model.dart';
 import 'hatirlatici_alanlari.dart';
 
@@ -79,14 +80,13 @@ class _YapilacakFormuState extends State<YapilacakFormu> {
   late TimeOfDay? _saat = _saatCoz(widget.duzenle?.saat);
   late String _oncelik = widget.duzenle?.oncelik ?? 'normal';
   var _oncelikElle = false;
-  late String? _proje = widget.duzenle?.proje;
-  String? _gorev;
+  AcikGorev? _gorev;
   var _hatirlatici = false;
   var _taslak = const HatirlaticiTaslagi();
-  List<ProjeOzet> _projeler = const [];
-  List<ProjeGorev> _gorevler = const [];
-  var _gorevlerYukleniyor = false;
-  String? _gorevHatasi;
+
+  /// Null while they are being read, or when they could not be ([_gorevHatasi]).
+  List<AcikGorev>? _gorevler;
+  var _gorevHatasi = false;
 
   bool get _duzenleme => widget.duzenle != null;
 
@@ -98,10 +98,18 @@ class _YapilacakFormuState extends State<YapilacakFormu> {
   @override
   void initState() {
     super.initState();
-    // The projects the phone knows (the capture picker's list); offline too.
-    context.read<BeyinRepository>().yerelProjeler().then((p) {
-      if (mounted) setState(() => _projeler = p);
-    });
+    if (!_duzenleme) _gorevleriOku();
+  }
+
+  /// The open tasks "Göreve bağla" offers. Without them (offline, an older server, no brain) the form still works.
+  Future<void> _gorevleriOku() async {
+    setState(() => _gorevHatasi = false);
+    try {
+      final liste = await context.read<BeyinRepository>().acikGorevler();
+      if (mounted) setState(() => _gorevler = liste);
+    } on DioException {
+      if (mounted) setState(() => _gorevHatasi = true);
+    }
   }
 
   @override
@@ -131,42 +139,27 @@ class _YapilacakFormuState extends State<YapilacakFormu> {
     if (secilen != null) setState(() => _saat = secilen);
   }
 
-  /// The open tasks of the project, to tie the to-do to one (the project page's list; needs the network).
-  Future<void> _projeSecildi(String? proje) async {
-    setState(() {
-      _proje = proje;
-      _gorev = null;
-      _gorevler = const [];
-      _gorevHatasi = null;
-      _gorevlerYukleniyor = proje != null;
-    });
-    if (proje == null) return;
-    try {
-      final detay = await context.read<BeyinRepository>().proje(proje);
-      if (!mounted || _proje != proje) return;
-      setState(() {
-        _gorevler = detay.acikGorevler;
-        _gorevlerYukleniyor = false;
-      });
-    } on DioException {
-      if (!mounted || _proje != proje) return;
-      setState(() {
-        _gorevlerYukleniyor = false;
-        _gorevHatasi = 'Görevler alınamadı (bağlantı gerek).';
-      });
+  Future<void> _gorevSec() async {
+    final gorevler = _gorevler;
+    if (gorevler == null) {
+      if (_gorevHatasi) await _gorevleriOku();
+      return;
     }
+    final secilen = await gorevSeciciAc(context, gorevler);
+    if (secilen == null || !mounted) return;
+    setState(() {
+      _gorev = secilen;
+      if (_baslik.text.trim().isEmpty) _baslik.text = secilen.baslik;
+      // The task's own priority is the start, until the person picks one.
+      if (!_oncelikElle) _oncelik = switch (secilen.oncelik) { 'yuksek' => 'yuksek', 'dusuk' => 'dusuk', _ => 'normal' };
+    });
   }
 
-  void _gorevSecildi(String? kimlik) {
-    setState(() {
-      _gorev = kimlik;
-      final g = _gorevler.where((x) => x.kimlik == kimlik).firstOrNull;
-      if (g == null) return;
-      if (_baslik.text.trim().isEmpty) _baslik.text = g.baslik;
-      // The task's own priority is the start, until the person picks one.
-      if (!_oncelikElle) _oncelik = switch (g.oncelik) { 'yuksek' => 'yuksek', 'dusuk' => 'dusuk', _ => 'normal' };
-    });
-  }
+  /// The task is let go: its priority goes with it.
+  void _gorevBirak() => setState(() {
+        _gorev = null;
+        if (!_oncelikElle) _oncelik = 'normal';
+      });
 
   Future<void> _kaydet() async {
     if (!_form.currentState!.validate()) return;
@@ -177,7 +170,8 @@ class _YapilacakFormuState extends State<YapilacakFormu> {
     if (eski != null) {
       await widget.viewModel.ogeDuzenle(
         eski,
-        OgeDuzenle(baslik: baslik, saat: saat, tahminDk: _tahmin, sureDk: eski.sureDk, proje: _proje, oncelik: _oncelik),
+        // The form has no project field: the value the row has is kept.
+        OgeDuzenle(baslik: baslik, saat: saat, tahminDk: _tahmin, sureDk: eski.sureDk, proje: eski.proje, oncelik: _oncelik),
       );
     } else {
       await widget.viewModel.ogeEkle(
@@ -185,9 +179,10 @@ class _YapilacakFormuState extends State<YapilacakFormu> {
           baslik: baslik,
           saat: saat,
           tahminDk: _tahmin,
-          proje: _proje,
+          proje: _gorev?.proje,
+          projeAdi: _gorev?.projeAdi,
           oncelik: _oncelikElle || _gorev == null ? _oncelik : null,
-          gorevKimligi: _gorev,
+          gorevKimligi: _gorev?.kimlik,
           hatirlatici: _hatirlatici ? _taslak.govde() : null,
         ),
         tarih: _gun,
@@ -210,25 +205,6 @@ class _YapilacakFormuState extends State<YapilacakFormu> {
             children: [
               Text(_duzenleme ? 'Yapılacağı düzenle' : 'Yeni yapılacak', style: tema.textTheme.titleLarge),
               const SizedBox(height: 12),
-              if (!_duzenleme) ...[
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: tema.colorScheme.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
-                  child: Row(
-                    children: [
-                      Icon(LucideIcons.sparkles, size: 16, color: tema.colorScheme.primary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'İstersen Asistan\'a söyle: "cuma 10\'da diş randevusu, bir gün önce hatırlat"',
-                          style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.primary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
               TextFormField(
                 key: const ValueKey('yeni-baslik'),
                 controller: _baslik,
@@ -320,48 +296,13 @@ class _YapilacakFormuState extends State<YapilacakFormu> {
                   subtitle: Text(widget.duzenle!.gorevKimligi!),
                 )
               else if (!_duzenleme)
-                DropdownButtonFormField<String?>(
-                  key: const ValueKey('yeni-proje'),
-                  initialValue: _proje,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Proje'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Yok')),
-                    for (final p in _projeler) DropdownMenuItem(value: p.kimlik, child: Text(p.baslik, overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: _projeSecildi,
-                )
-              else
-                DropdownButtonFormField<String?>(
-                  key: const ValueKey('yeni-proje'),
-                  initialValue: _projeler.any((p) => p.kimlik == _proje) ? _proje : null,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Proje'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Yok')),
-                    for (final p in _projeler) DropdownMenuItem(value: p.kimlik, child: Text(p.baslik, overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: (v) => setState(() => _proje = v),
+                _GorevAlani(
+                  yukleniyor: _gorevler == null && !_gorevHatasi,
+                  hata: _gorevHatasi,
+                  secili: _gorev,
+                  onTap: _gorevSec,
+                  onBirak: _gorevBirak,
                 ),
-              if (!_duzenleme && _proje != null) ...[
-                const SizedBox(height: 8),
-                if (_gorevlerYukleniyor)
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: LinearProgressIndicator())
-                else if (_gorevHatasi != null)
-                  Text(_gorevHatasi!, key: const ValueKey('yeni-gorev-hata'), style: TextStyle(color: tema.colorScheme.error))
-                else
-                  DropdownButtonFormField<String?>(
-                    key: const ValueKey('yeni-gorev'),
-                    initialValue: _gorev,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Göreve bağla', helperText: 'Yapılınca görev de biter'),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('Bağlama')),
-                      for (final g in _gorevler) DropdownMenuItem(value: g.kimlik, child: Text(g.baslik, overflow: TextOverflow.ellipsis)),
-                    ],
-                    onChanged: _gorevSecildi,
-                  ),
-              ],
               if (!_duzenleme) ...[
                 SwitchListTile(
                   key: const ValueKey('yeni-hatirlatici'),
@@ -378,6 +319,45 @@ class _YapilacakFormuState extends State<YapilacakFormu> {
               FilledButton(key: const ValueKey('yeni-ekle'), onPressed: _kaydet, child: Text(_duzenleme ? 'Kaydet' : 'Ekle')),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Göreve bağla": opens the searchable list of open tasks; says so when they cannot be read.
+class _GorevAlani extends StatelessWidget {
+  const _GorevAlani({required this.yukleniyor, required this.hata, required this.secili, required this.onTap, required this.onBirak});
+
+  final bool yukleniyor;
+  final bool hata;
+  final AcikGorev? secili;
+  final VoidCallback onTap;
+  final VoidCallback onBirak;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final g = secili;
+    final metin = hata ? 'Görevler şu an okunamadı' : (yukleniyor ? 'Görevler okunuyor…' : g?.baslik ?? 'Görev seç');
+    return InkWell(
+      key: const ValueKey('yeni-gorev'),
+      borderRadius: BorderRadius.circular(6),
+      onTap: yukleniyor ? null : onTap,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: 'Göreve bağla',
+          helperText: g == null ? null : 'Yapılınca görev de biter',
+          suffixIcon: g == null
+              ? Icon(hata ? LucideIcons.refreshCw : LucideIcons.chevronDown, size: 18)
+              : IconButton(tooltip: 'Bağı kaldır', icon: const Icon(LucideIcons.x, size: 18), onPressed: onBirak),
+        ),
+        child: Text(
+          metin,
+          key: hata ? const ValueKey('yeni-gorev-hata') : null,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: g == null || hata ? tema.textTheme.bodyLarge?.copyWith(color: tema.colorScheme.onSurfaceVariant) : tema.textTheme.bodyLarge,
         ),
       ),
     );

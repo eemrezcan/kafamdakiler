@@ -6,11 +6,15 @@ import '../../utils/dogrulama.dart';
 import '../core/ikonlar.dart';
 import '../core/renkler.dart';
 
-/// "5 / 8 bardak", "tamam", for the label under a habit's ring on the strip.
+/// "5 / 8", "tamam", for the label under a habit's ring on the strip.
 String seritEtiketi(Aliskanlik a) {
   final b = a.bugun;
-  if (a.tur == AliskanlikTuru.raf) return a.devamEdenler.isEmpty ? 'Oku' : '${sayiMetni((a.devamEdenler.first.ilerleme ?? 0) * 100)}%';
-  if (a.olcu == Olcu.evetHayir) return (b?.deger ?? 0) >= 1 ? 'tamam' : 'bekliyor';
+  if (a.tur == AliskanlikTuru.raf) {
+    // A shelf habit with a daily goal counts today's reading like a counter; without one it shows how far the book is.
+    if (a.gunlukHedef == null) return a.devamEdenler.isEmpty ? 'Oku' : '${sayiMetni((a.devamEdenler.first.ilerleme ?? 0) * 100)}%';
+  } else if (a.olcu == Olcu.evetHayir) {
+    return (b?.deger ?? 0) >= 1 ? 'tamam' : 'bekliyor';
+  }
   final miktar = sayiMetni(b?.miktar ?? 0);
   return a.gunlukHedef == null ? miktar : '$miktar / ${sayiMetni(a.gunlukHedef!)}';
 }
@@ -55,7 +59,8 @@ class AliskanlikSeridi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 120,
+      // The ring is fixed; the two lines of the name and the value grow with the text size.
+      height: 68 + MediaQuery.textScalerOf(context).scale(52),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 2),

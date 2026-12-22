@@ -17,7 +17,7 @@ class DundenBandi extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final zemin = Color.lerp(tema.colorScheme.surface, tema.colorScheme.secondary, tema.brightness == Brightness.dark ? 0.16 : 0.1)!;
-    // One compact line: the title on the left, the two small buttons on the right.
+    // One compact band: the title on the left (two lines at most), the two small buttons on the right.
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Card(
@@ -36,7 +36,7 @@ class DundenBandi extends StatelessWidget {
                     TextSpan(text: dunden.baslik, style: const TextStyle(fontWeight: FontWeight.w600)),
                     if (dunden.tahminDk != null) TextSpan(text: ' · ${sureMetni(dunden.tahminDk!)}'),
                   ]),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: tema.textTheme.bodyMedium,
                 ),

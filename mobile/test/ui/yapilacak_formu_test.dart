@@ -138,40 +138,29 @@ void main() {
 
   group('tying it to a task of the brain', () {
     setUp(() {
-      ortam.api.projeler = const [ProjeOzetOrnegi.okul];
-      ortam.api.projeDetaylari = {
-        'okul': const ProjeDetay(kimlik: 'okul', baslik: 'Okul', acikGorevler: [
-          ProjeGorev(kimlik: 'rapor-yaz', baslik: 'Raporu yaz', oncelik: 'yuksek'),
-          ProjeGorev(kimlik: 'ders-calis', baslik: 'Ders çalış', oncelik: 'orta'),
-        ]),
-      };
+      ortam.api.acikGorevListesi = const [
+        AcikGorev(kimlik: 'rapor-yaz', baslik: 'Raporu yaz', proje: 'okul', projeAdi: 'Okul', oncelik: 'yuksek'),
+        AcikGorev(kimlik: 'odev-oku', baslik: 'Ödev oku', proje: 'okul', projeAdi: 'Okul', oncelik: 'orta'),
+      ];
     });
 
-    Future<void> projeSec(WidgetTester tester) async {
-      await tester.runAsync(() => ortam.beyin.projeleriYenile());
-      await tester.tap(find.byKey(const ValueKey('ac')), warnIfMissed: false);
-      await tester.pump();
-      await tester.ensureVisible(find.byKey(const ValueKey('yeni-proje')));
-      await tester.tap(find.byKey(const ValueKey('yeni-proje')));
+    Future<void> gorevSec(WidgetTester tester, String kimlik) async {
+      await dokun(tester, 'yeni-gorev');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Okul').last);
-      await bekle(tester);
+      await tester.tap(find.byKey(ValueKey('gorev-$kimlik')));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the project\'s open tasks are offered; a task fills the title and the priority and goes in the write with its id', (tester) async {
-      await tester.runAsync(() => ortam.beyin.projeleriYenile());
+    testWidgets('a chosen task fills the title and shows its priority; its id and project go, the priority does not', (tester) async {
       await goster(tester);
-      await projeSec(tester);
+      await bekle(tester);
+      expect(find.byKey(const ValueKey('yeni-proje')), findsNothing, reason: 'no project field');
+      expect(find.textContaining('Asistan'), findsNothing);
 
-      await tester.ensureVisible(find.byKey(const ValueKey('yeni-gorev')));
-      await tester.tap(find.byKey(const ValueKey('yeni-gorev')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Raporu yaz').last);
-      await tester.pumpAndSettle();
+      await gorevSec(tester, 'rapor-yaz');
 
       expect(tester.widget<TextFormField>(find.byKey(const ValueKey('yeni-baslik'))).controller!.text, 'Raporu yaz');
-      expect(tester.widget<SegmentedButton<String>>(find.byKey(const ValueKey('yeni-oncelik'))).selected, {'yuksek'}, reason: 'the task\'s own priority is the start');
+      expect(tester.widget<SegmentedButton<String>>(find.byKey(const ValueKey('yeni-oncelik'))).selected, {'yuksek'});
       await dokun(tester, 'yeni-ekle');
       await tester.pumpAndSettle();
       await bekle(tester);
@@ -179,21 +168,32 @@ void main() {
       final govde = (await kuyruk(tester)).single.govde;
       expect(govde, contains('"gorevKimligi":"rapor-yaz"'));
       expect(govde, contains('"proje":"okul"'));
-      expect(govde, isNot(contains('oncelik')), reason: 'left out: the server starts from the task\'s priority');
+      expect(govde, contains('"projeAdi":"Okul"'), reason: "the phone's own copy of the row shows the name");
+      expect(govde, isNot(contains('oncelik')), reason: "left out: the task's priority counts");
     });
 
-    testWidgets('a priority chosen by hand is not overwritten by the task\'s, and goes in the write', (tester) async {
-      await tester.runAsync(() => ortam.beyin.projeleriYenile());
+    testWidgets('the list is searched by title and project, without minding the Turkish letters', (tester) async {
       await goster(tester);
-      await projeSec(tester);
+      await bekle(tester);
+      await dokun(tester, 'yeni-gorev');
+      await tester.pumpAndSettle();
 
+      await tester.enterText(find.byKey(const ValueKey('gorev-ara')), 'ODEV');
+      await tester.pump();
+      expect(find.text('Ödev oku'), findsOneWidget);
+      expect(find.text('Raporu yaz'), findsNothing);
+
+      await tester.enterText(find.byKey(const ValueKey('gorev-ara')), 'yok böyle');
+      await tester.pump();
+      expect(find.text('Eşleşen görev yok.'), findsOneWidget);
+    });
+
+    testWidgets("a priority chosen by hand is not overwritten by the task's, and goes in the write", (tester) async {
+      await goster(tester);
+      await bekle(tester);
       await tester.tap(find.text('Düşük'));
       await tester.pump();
-      await tester.ensureVisible(find.byKey(const ValueKey('yeni-gorev')));
-      await tester.tap(find.byKey(const ValueKey('yeni-gorev')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Raporu yaz').last);
-      await tester.pumpAndSettle();
+      await gorevSec(tester, 'rapor-yaz');
       await dokun(tester, 'yeni-ekle');
       await tester.pumpAndSettle();
       await bekle(tester);
@@ -201,25 +201,42 @@ void main() {
       expect((await kuyruk(tester)).single.govde, contains('"oncelik":"dusuk"'));
     });
 
-    testWidgets('offline the tasks cannot be read: the form says so and still saves without a task', (tester) async {
-      await tester.runAsync(() => ortam.beyin.projeleriYenile());
-      await goster(tester);
-      ortam.api.cevrimdisi = true;
-      await projeSec(tester);
+    for (final (ad, ayarla) in <(String, void Function(SahteApi))>[
+      ('an older server (404)', (api) => api.acikGorevHatasi = 404),
+      ('no brain (503)', (api) => api.acikGorevHatasi = 503),
+      ('offline', (api) => api.acikGorevCevrimdisi = true),
+    ]) {
+      testWidgets('$ad: said in the field; the new to-do has no task', (tester) async {
+        ayarla(ortam.api);
+        await goster(tester);
+        await bekle(tester);
 
-      expect(find.byKey(const ValueKey('yeni-gorev-hata')), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('yeni-baslik')), 'Görevsiz');
+        expect(find.text('Görevler şu an okunamadı'), findsOneWidget);
+        await tester.enterText(find.byKey(const ValueKey('yeni-baslik')), 'Görevsiz');
+        await dokun(tester, 'yeni-ekle');
+        await tester.pumpAndSettle();
+        await bekle(tester);
+
+        final govde = (await kuyruk(tester)).single.govde;
+        expect(govde, contains('"baslik":"Görevsiz"'));
+        expect(govde, isNot(contains('gorevKimligi')));
+      });
+    }
+  });
+
+  group('changing a to-do', () {
+    testWidgets('a project the row already has is kept, and the tasks are not asked for', (tester) async {
+      await goster(tester, duzenle: ornekYapilacak(kimlik: 'm:cc22dd', baslik: 'x', proje: 'okul'));
+
+      expect(find.byKey(const ValueKey('yeni-gorev')), findsNothing);
       await dokun(tester, 'yeni-ekle');
       await tester.pumpAndSettle();
       await bekle(tester);
 
-      final govde = (await kuyruk(tester)).single.govde;
-      expect(govde, contains('"baslik":"Görevsiz"'));
-      expect(govde, isNot(contains('gorevKimligi')));
+      expect((await kuyruk(tester)).single.govde, contains('"proje":"okul"'));
+      expect(ortam.api.cagrilar, isNot(contains('acikGorevler')));
     });
-  });
 
-  group('changing a to-do', () {
     final eski = ornekYapilacak(kimlik: 'm:cc22dd', baslik: 'Vize slaytlarını oku', saat: '10:00', tahminDk: 120, proje: 'okul', oncelik: 'yuksek', sureDk: 95);
 
     testWidgets('the fields start from the to-do; the day, the reminder and the task link are not in this form', (tester) async {
