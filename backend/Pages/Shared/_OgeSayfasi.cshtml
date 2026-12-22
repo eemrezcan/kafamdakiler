@@ -1,0 +1,131 @@
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Yapilacaklar
+@model GunSatiriModeli
+@* The sheet of one row (K-0024, K-0040): what it is, what can be done with it (reminder, to tomorrow, pull to the day, edit, real time,
+   delete) and its reminder. The forms post to the page that shows the row and come back to `donus`; gun.js only shows and hides the parts.
+   The same as the phone's sheet (mobile/lib/ui/gun/oge_sheet.dart). *@
+@{
+    var oge = Model.Oge;
+    var t = Model.Gun.ToString("yyyy-MM-dd");
+    var kimlik = GunSatiriModeli.PencereKimligi(oge.Kimlik);
+    var yapildi = oge.Durum == YapilacakDurumu.Yapildi;
+    var plan = oge.Tur == YapilacakTuru.Plan;
+    var gorev = oge.Tur == YapilacakTuru.Gorev;
+    var yaz = Model.Yazilabilir;
+    var hatirlaticiKurulabilir = yaz && (plan || gorev) && !yapildi;
+    var devretVar = yaz && !yapildi && oge.Tur != YapilacakTuru.Etkinlik;
+    var duzenlenebilir = yaz && plan;
+    var bugunCekVar = yaz && gorev && !yapildi && oge.GorevKimligi is not null;
+    var alt = GunMetinleri.SatirAyrintisi(oge).Where(p => p.Metin != (oge.ProjeAdi ?? oge.Proje) && !(oge.TahminDk is { } d && p.Metin == Kafamdakiler.Beyin.BeyinGorunum.Dakika(d))).ToList();
+}
+<div class="modal fade kd-modal kd-pencere" id="@kimlik" tabindex="-1" aria-labelledby="@kimlik-baslik" aria-hidden="true" data-kd-sayfa="@oge.Kimlik">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="@kimlik-baslik">@oge.Baslik</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="kd-muted mb-1">@GunMetinleri.SayfaSatiri(oge, Model.Gun)</p>
+                @if (alt.Count > 0)
+                {
+                    <p class="kd-muted mb-1">@string.Join(" · ", alt.Select(p => p.Metin))</p>
+                }
+                @if (oge.Tur == YapilacakTuru.Etkinlik)
+                {
+                    <p class="kd-muted">Takvim etkinliği: buradan yalnız görülür.</p>
+                }
+
+                <div class="kd-eylemler">
+                    @if (hatirlaticiKurulabilir)
+                    {
+                        <button type="button" class="kd-is-eylem" data-kd-ac="hatirlatici">
+                            <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-bell"></use></svg></span>Hatırlatıcı
+                        </button>
+                    }
+                    @if (devretVar)
+                    {
+                        <form method="post" asp-page-handler="Devret" asp-route-tarih="@t">
+                            <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                            <input type="hidden" name="donus" value="@Model.Donus" />
+                            <button type="submit" class="kd-is-eylem">
+                                <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#arrow-right"></use></svg></span>Yarına devret
+                            </button>
+                        </form>
+                    }
+                    @if (bugunCekVar)
+                    {
+                        <form method="post" asp-page-handler="BugunCek" asp-route-tarih="@t">
+                            <input type="hidden" name="gorev" value="@oge.GorevKimligi" />
+                            <input type="hidden" name="donus" value="@Model.Donus" />
+                            <button type="submit" class="kd-is-eylem">
+                                <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar-plus"></use></svg></span>Bugüne çek
+                            </button>
+                        </form>
+                    }
+                    @if (duzenlenebilir)
+                    {
+                        <button type="button" class="kd-is-eylem" data-kd-ac="duzenle" aria-expanded="false">
+                            <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-pencil"></use></svg></span>Düzenle
+                        </button>
+                        <button type="button" class="kd-is-eylem" data-kd-ac="sure" aria-expanded="false">
+                            <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-timer"></use></svg></span>Gerçek süre
+                        </button>
+                        <form method="post" asp-page-handler="Sil" asp-route-tarih="@t" data-kd-onay="Bu yapılacak silinsin mi? Bağlı hatırlatıcısı da gider.">
+                            <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                            <input type="hidden" name="donus" value="@Model.Donus" />
+                            <button type="submit" class="kd-is-eylem is-tehlike">
+                                <span class="kd-is-eylem-simge"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-trash-2"></use></svg></span>Sil
+                            </button>
+                        </form>
+                    }
+                </div>
+
+                @if (yaz && oge.Tur == YapilacakTuru.Hatirlatici && oge.HatirlaticiId is { } hid)
+                {
+                    <a class="btn btn-outline-primary btn-sm" asp-page="/Hatirlaticilar/Duzenle" asp-route-id="@hid">Hatırlatıcıyı düzenle</a>
+                }
+
+                @if (duzenlenebilir)
+                {
+                    <div class="kd-pencere-bolum" data-kd-bolum="duzenle" hidden>
+                        <partial name="_YapilacakFormu" model="new YapilacakFormuModeli(Model.Gun, Model.Donus, Oge: oge, Kimlik: kimlik)" />
+                    </div>
+                    <form method="post" asp-page-handler="Duzenle" asp-route-tarih="@t" class="kd-pencere-bolum" data-kd-bolum="sure" data-kd-form hidden>
+                        <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                        <input type="hidden" name="donus" value="@Model.Donus" />
+                        <input type="hidden" name="d.Baslik" value="@oge.Baslik" />
+                        <input type="hidden" name="d.Saat" value="@oge.Saat" />
+                        <input type="hidden" name="d.TahminDk" value="@oge.TahminDk" />
+                        <input type="hidden" name="d.Oncelik" value="@oge.Oncelik" />
+                        <input type="hidden" name="d.Proje" value="@oge.Proje" />
+                        <label class="kd-hat-alan">
+                            <span>Gerçek süre (dk)</span>
+                            <input class="form-control" type="number" name="d.SureDk" value="@(oge.SureDk ?? oge.TahminDk)" min="1" max="1440" inputmode="numeric" />
+                        </label>
+                        <p class="kd-form-hata" data-kd-hata role="alert" hidden></p>
+                        <button type="submit" class="btn btn-primary btn-sm">Süreyi kaydet</button>
+                    </form>
+                }
+
+                @if (hatirlaticiKurulabilir)
+                {
+                    var var_ = oge.Hatirlatici is not null;
+                    <form method="post" asp-page-handler="@(var_ ? "HatirlaticiDegistir" : "HatirlaticiKur")" asp-route-tarih="@t" class="kd-pencere-bolum" data-kd-hat-form
+                          data-kd-kaldir="@(var_ ? Url.Page(null, "HatirlaticiKaldir", new { tarih = t }) : null)">
+                        <input type="hidden" name="kimlik" value="@oge.Kimlik" />
+                        <input type="hidden" name="donus" value="@Model.Donus" />
+                        <label class="form-check form-switch kd-anahtar">
+                            <input class="form-check-input" type="checkbox" role="switch" data-kd-hat-ac checked="@var_" />
+                            <span class="form-check-label">Hatırlatıcı</span>
+                        </label>
+                        <div class="kd-yeni-hat" data-kd-hat-kutu>
+                            <partial name="_HatirlaticiAlanlari" model="new Kafamdakiler.Pages.HatirlaticiAlanlari(oge.Hatirlatici)" />
+                        </div>
+                        <button type="submit" class="btn btn-primary" data-kd-hat-kaydet>Kaydet</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

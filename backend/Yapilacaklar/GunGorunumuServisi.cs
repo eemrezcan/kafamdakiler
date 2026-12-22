@@ -90,6 +90,25 @@ public static class YapilacakYardimcisi
         return anlar;
     }
 
+    // The one count of a day (the section heading and the summary sentence say the same number): what is still open, calendar events apart.
+    public static int AcikSayisi(IEnumerable<YapilacakDto> ogeler) =>
+        ogeler.Count(o => o.Durum == YapilacakDurumu.Acik && o.Tur != YapilacakTuru.Etkinlik);
+
+    // The titles of the brain's projects, by id. Empty without a brain or when it cannot be read: a row then has no project name, nothing else.
+    public static async Task<Dictionary<string, string>> ProjeAdlariAsync(BeyinIstemcisi beyin, ILogger log, IEnumerable<string?> projeler, CancellationToken ct)
+    {
+        if (!beyin.Bagli || projeler.All(p => p is null))
+            return [];
+
+        var yanit = await BeyinOkuma.ProjelerAl(beyin, log, ct);
+        if (!yanit.Basarili)
+            log.LogWarning("The project names could not be read ({Durum})", yanit.Durum);
+        return yanit.Veri?.DistinctBy(p => p.Kimlik).ToDictionary(p => p.Kimlik, p => p.Baslik) ?? [];
+    }
+
+    public static YapilacakDto Adli(YapilacakDto o, IReadOnlyDictionary<string, string> adlar) =>
+        o.Proje is not null && adlar.TryGetValue(o.Proje, out var ad) ? o with { ProjeAdi = ad } : o;
+
     // The day's weight (§1 `yuk`): open to-dos and tasks count with their estimate, an item without one counts as zero and is counted apart.
     public static GunYukuDto Yuk(IEnumerable<YapilacakDto> ogeler, int etkinlikDk, int kapasiteDk)
     {
@@ -225,6 +244,10 @@ public class GunGorunumuServisi(
         var yuk = YapilacakYardimcisi.Yuk(sirali, etkinlikDk, kapasiteDk);
         var dundenKalanlar = bugun ? await DundenKalanlarAsync(tarih, kullaniciId, ct) : [];
 
+        var adlar = await YapilacakYardimcisi.ProjeAdlariAsync(beyin, log, sirali.Select(o => o.Proje).Concat(dundenKalanlar.Select(d => d.Proje)), ct);
+        sirali = sirali.Select(o => YapilacakYardimcisi.Adli(o, adlar)).ToList();
+        dundenKalanlar = dundenKalanlar.Select(d => d.Proje is not null && adlar.TryGetValue(d.Proje, out var ad) ? d with { ProjeAdi = ad } : d).ToList();
+
         return new GunGorunumuDto(
             tarih, bugun, false, bugun ? await OzetAsync(tarih, sirali, yuk, ct) : null, yuk, dundenKalanlar, sirali,
             new GunKaynaklariDto(gorevDurumu, await cizelge.GoogleDurumuAsync(ct), await db.TakvimEsitlemeleri.AsNoTracking().MaxAsync(e => e.SonEsitleme, ct)));
@@ -287,7 +310,7 @@ public class GunGorunumuServisi(
         if (kayit is not null && BrifingHazirlayici.KartlariOku(kayit).FirstOrDefault() is { } kart && !string.IsNullOrWhiteSpace(kart.Metin))
             return kart.Metin.Length <= OzetEnUzun ? kart.Metin : kart.Metin[..OzetEnUzun].TrimEnd();
 
-        var acik = ogeler.Count(o => o is { Durum: YapilacakDurumu.Acik, Tur: YapilacakTuru.Plan or YapilacakTuru.Gorev });
+        var acik = YapilacakYardimcisi.AcikSayisi(ogeler);
         if (acik == 0)
             return null;
 

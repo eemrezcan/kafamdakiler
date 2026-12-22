@@ -1,0 +1,90 @@
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Yapilacaklar
+@model YapilacakFormuModeli
+@* The form of a to-do (K-0024, §4), new (handler "Ekle") or edited ("Duzenle"), in the order of the contract: title, day, hour, estimate,
+   priority, the brain task it is tied to (new only) and the reminder (new only). The browser's own checks (required, min, max) hold without
+   JavaScript; gun.js says the same things in Turkish next to the field and the server checks them again. *@
+@{
+    var oge = Model.Oge;
+    var yeni = oge is null;
+    var t = Model.Gun.ToString("yyyy-MM-dd");
+    var k = Model.Kimlik;
+    var alan = yeni ? "yeni" : "d";
+    var oncelik = oge?.Oncelik ?? "normal";
+    var bitti = oge?.Durum == YapilacakDurumu.Yapildi;
+}
+<form method="post" asp-page-handler="@(yeni ? "Ekle" : "Duzenle")" asp-route-tarih="@t" class="kd-yeni-oge" data-kd-yapilacak data-kd-form>
+    <input type="hidden" name="donus" value="@Model.Donus" />
+    @if (!yeni)
+    {
+        <input type="hidden" name="kimlik" value="@oge!.Kimlik" />
+        <input type="hidden" name="d.Proje" value="@oge.Proje" />
+        <input type="hidden" name="d.SureDk" value="@oge.SureDk" />
+    }
+    <label class="kd-hat-alan" for="@k-ad">
+        <span>Ne yapılacak?</span>
+        <input class="form-control" id="@k-ad" name="@(alan).Baslik" value="@oge?.Baslik" maxlength="200" placeholder="örn. E-kampüsü kontrol et" required data-kd-baslik />
+    </label>
+    <div class="kd-alan-izgara">
+        @if (!bitti)
+        {
+            <label class="kd-hat-alan" for="@k-gun">
+                <span>Gün</span>
+                <input class="form-control" id="@k-gun" type="date" name="@(alan).Gun" value="@t" />
+            </label>
+        }
+        <label class="kd-hat-alan" for="@k-saat">
+            <span>Saat (isteğe bağlı)</span>
+            <input class="form-control" id="@k-saat" type="time" name="@(alan).Saat" value="@oge?.Saat" />
+        </label>
+    </div>
+    <div class="kd-hat-alan">
+        <label for="@k-tahmin"><span>Süre tahmini</span></label>
+        <div class="kd-sure-dugmeleri" role="group" aria-label="Hazır süreler">
+            <button type="button" class="kd-filter-chip" data-kd-sure="15">15 dk</button>
+            <button type="button" class="kd-filter-chip" data-kd-sure="30">30 dk</button>
+            <button type="button" class="kd-filter-chip" data-kd-sure="60">1 sa</button>
+            <button type="button" class="kd-filter-chip" data-kd-sure="120">2 sa</button>
+        </div>
+        <input class="form-control" id="@k-tahmin" type="number" name="@(alan).TahminDk" value="@oge?.TahminDk" min="1" max="720" inputmode="numeric" placeholder="ya da elle (dakika)" data-kd-tahmin />
+    </div>
+    <fieldset class="kd-hat-alan">
+        <legend>Öncelik</legend>
+        <div class="kd-secici" data-kd-oncelik>
+            @foreach (var (deger, ad) in new[] { ("yuksek", "Yüksek"), ("normal", "Normal"), ("dusuk", "Düşük") })
+            {
+                <label><input type="radio" name="@(alan).Oncelik" value="@deger" checked="@(oncelik == deger)" /><span>@ad</span></label>
+            }
+        </div>
+    </fieldset>
+    @if (yeni && Model.GorevOkunamadi)
+    {
+        <p class="kd-muted mb-0">Görevler şu an okunamadı.</p>
+    }
+    else if (yeni && Model.Gorevler is { Count: > 0 } gorevler)
+    {
+        <div class="kd-hat-alan">
+            <label for="@k-gorev"><span>Göreve bağla</span></label>
+            <input class="form-control" type="search" placeholder="Görev ara" aria-label="Görev ara" data-kd-gorev-ara />
+            <select class="form-select" id="@k-gorev" name="yeni.GorevKimligi" data-kd-gorev>
+                <option value="">Bağlama</option>
+                @foreach (var g in gorevler)
+                {
+                    <option value="@g.Kimlik" data-oncelik="@(g.Oncelik is null ? "normal" : OncelikYardimcisi.Metin(OncelikYardimcisi.Beyinden(g.Oncelik)))">@g.Baslik@(g.Proje is not null ? $" · {g.Proje}" : "")</option>
+                }
+            </select>
+        </div>
+    }
+    @if (yeni)
+    {
+        <label class="form-check form-switch kd-anahtar">
+            <input class="form-check-input" type="checkbox" role="switch" name="h.Var" value="true" data-kd-hat-ac />
+            <span class="form-check-label">Hatırlatıcı ekle</span>
+        </label>
+        <div class="kd-yeni-hat" data-kd-hat-kutu>
+            <partial name="_HatirlaticiAlanlari" model="new Kafamdakiler.Pages.HatirlaticiAlanlari(null)" />
+        </div>
+    }
+    <p class="kd-form-hata" data-kd-hata role="alert" hidden></p>
+    <button type="submit" class="btn btn-primary">@(yeni ? "Ekle" : "Kaydet")</button>
+</form>

@@ -7,20 +7,58 @@ import '../../data/models/hatirlatici.dart';
 import '../core/renkler.dart';
 import 'hatirlatici_alanlari.dart';
 
-/// The grey line under a row's title: place, project, "2 günden 1.", "3 gün gecikti", how often it repeats.
-String yapilacakAltMetni(Yapilacak o) {
-  final parcalar = <String>[
-    if (o.yer != null && o.yer!.isNotEmpty) o.yer!,
-    if (o.proje != null && o.proje!.isNotEmpty) o.proje!,
-    if (o.gecikmeGun != null && o.gecikmeGun! > 0) '${o.gecikmeGun} gün gecikti',
-    if (o.hatirlatici != null && o.hatirlatici!.tekrar != Tekrar.yok) tekrarMetni(o.hatirlatici!),
-    if (o.sureDk != null && o.tur == YapilacakTuru.plan) 'gerçek ${sureMetni(o.sureDk!)}',
-    if (o.yerel) 'gönderilecek',
+/// One part of the line under a row's title; [gecikme] is drawn red.
+typedef AyrintiParcasi = ({String metin, bool gecikme, bool tahmin});
+
+/// The parts of the line under a row's title, in the shared order: an event's hours, place, project, "16 gün gecikti", how often it
+/// repeats, the estimate, and the real time of a finished to-do. [ozet] false leaves out the project and the times (the row's
+/// sheet says those in its own line).
+List<AyrintiParcasi> yapilacakAyrintilari(Yapilacak o, {bool ozet = true}) {
+  AyrintiParcasi p(String metin, {bool gecikme = false, bool tahmin = false}) => (metin: metin, gecikme: gecikme, tahmin: tahmin);
+  final saatAraligi = o.tur == YapilacakTuru.etkinlik && !o.tumGun && o.saat != null && o.bitisSaati != null;
+  return [
+    if (saatAraligi) p('${o.saat}–${o.bitisSaati}'),
+    if (o.yer != null && o.yer!.isNotEmpty) p(o.yer!),
+    if (ozet && o.projeGorunen != null && o.projeGorunen!.isNotEmpty) p(o.projeGorunen!),
+    if (o.gecikmeGun != null && o.gecikmeGun! > 0) p('${o.gecikmeGun} gün gecikti', gecikme: true),
+    if (o.hatirlatici != null && o.hatirlatici!.tekrar != Tekrar.yok) p(tekrarMetni(o.hatirlatici!)),
+    if (ozet && o.tahminDk != null) p(sureMetni(o.tahminDk!), tahmin: true),
+    if (ozet && o.sureDk != null && o.yapildi && o.tur == YapilacakTuru.plan) p('gerçek ${sureMetni(o.sureDk!)}'),
+    if (o.yerel) p('gönderilecek'),
   ];
-  return parcalar.join(' · ');
 }
 
-/// One row of the one list (plan item, task, reminder, event): the hour, the title, the estimate, the bell or repeat sign
+/// The line under a row's title: the parts joined with " · ", lateness in red, a mark before an estimate Claude gave (the
+/// person's own is plain).
+class _AyrintiSatiri extends StatelessWidget {
+  const _AyrintiSatiri({required this.oge, required this.parcalar});
+
+  final Yapilacak oge;
+  final List<AyrintiParcasi> parcalar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final soluk = tema.colorScheme.onSurfaceVariant;
+    return Text.rich(
+      TextSpan(children: [
+        for (final (i, p) in parcalar.indexed) ...[
+          if (i > 0) const TextSpan(text: ' · '),
+          if (p.tahmin && oge.tahminKimden == 'claude')
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(padding: const EdgeInsets.only(right: 3), child: Icon(LucideIcons.sparkles, size: 12, color: soluk, semanticLabel: 'Claude tahmini')),
+            ),
+          TextSpan(text: p.metin, style: p.gecikme ? TextStyle(color: tema.colorScheme.error) : null),
+        ],
+      ]),
+      key: ValueKey('ayrinti-${oge.kimlik}'),
+      style: tema.textTheme.bodySmall?.copyWith(color: soluk),
+    );
+  }
+}
+
+/// One row of the one list (plan item, task, reminder, event): the hour, the title over its detail line, the bell or repeat sign
 /// and the "yaptım" box. Tapping the row opens the row's sheet; the box is its own tap target (48 dp).
 class YapilacakSatiri extends StatelessWidget {
   const YapilacakSatiri({super.key, required this.oge, required this.onAc, this.onYaptim, this.gunGoster = false});
@@ -38,7 +76,7 @@ class YapilacakSatiri extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final soluk = tema.colorScheme.onSurfaceVariant;
-    final alt = yapilacakAltMetni(oge);
+    final alt = yapilacakAyrintilari(oge);
     final h = oge.hatirlatici;
     final serit = oge.yapildi ? null : oncelikRengi(context, oge.tur == YapilacakTuru.etkinlik ? null : oge.oncelik);
     return InkWell(
@@ -62,7 +100,8 @@ class YapilacakSatiri extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               SizedBox(
-                width: gunGoster ? 62 : 46,
+                // Grows with the text, so "14:00" stays on one line at a larger text size.
+                width: MediaQuery.textScalerOf(context).scale(gunGoster ? 62 : 46),
                 child: Text(
                   gunGoster && oge.tarih != null ? DateFormat('d MMM', 'tr').format(oge.tarih!) : (oge.saat ?? ''),
                   style: tema.textTheme.labelLarge?.copyWith(color: tema.colorScheme.primary, fontWeight: FontWeight.w600),
@@ -81,23 +120,11 @@ class YapilacakSatiri extends StatelessWidget {
                           color: oge.yapildi ? soluk : null,
                         ),
                       ),
-                      if (alt.isNotEmpty) Text(alt, style: tema.textTheme.bodySmall?.copyWith(color: soluk)),
+                      if (alt.isNotEmpty) _AyrintiSatiri(oge: oge, parcalar: alt),
                     ],
                   ),
                 ),
               ),
-              if (oge.tahminDk != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // A mark for an estimate Claude gave (the person's own is plain).
-                      if (oge.tahminKimden == 'claude') Padding(padding: const EdgeInsets.only(right: 3), child: Icon(LucideIcons.sparkles, size: 12, color: soluk, semanticLabel: 'Claude tahmini')),
-                      Text(sureMetni(oge.tahminDk!), key: ValueKey('tahmin-${oge.kimlik}'), style: tema.textTheme.bodySmall?.copyWith(color: soluk)),
-                    ],
-                  ),
-                ),
               if (oge.tur == YapilacakTuru.etkinlik)
                 Padding(padding: const EdgeInsets.only(left: 8), child: Icon(LucideIcons.calendar, size: 16, color: soluk))
               else if (h != null)
@@ -158,6 +185,26 @@ class YapilacakListesi extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The one quiet sentence under the day's list.
+class ListeYardimi extends StatelessWidget {
+  const ListeYardimi({super.key, required this.yazabilir});
+
+  final bool yazabilir;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text(
+        yazabilir ? 'Bir işe dokun: düzenle, devret, hatırlatıcı. Saatsiz bir işi basılı tutup sürükleyerek sırala.' : 'Bir işe dokun.',
+        textAlign: TextAlign.center,
+        style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
       ),
     );
   }

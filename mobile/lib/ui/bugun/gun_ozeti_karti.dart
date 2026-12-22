@@ -97,16 +97,20 @@ class _Yuk extends StatelessWidget {
           children: [
             Expanded(child: Text(mesaj, key: const ValueKey('gun-yuk-mesaj'), style: tema.textTheme.bodyMedium?.copyWith(color: renk))),
             if (eylem != null && eylem.$2 != null)
-              TextButton(
-                key: const ValueKey('gun-yuk-eylem'),
-                onPressed: eylem.$2,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 40),
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  foregroundColor: renk,
+              // At most half the line (its words wrap) when the text is large.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width / 2),
+                child: TextButton(
+                  key: const ValueKey('gun-yuk-eylem'),
+                  onPressed: eylem.$2,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 40),
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    foregroundColor: renk,
+                  ),
+                  child: Text(eylem.$1, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 ),
-                child: Text(eylem.$1, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
               ),
           ],
         ),

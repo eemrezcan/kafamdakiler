@@ -49,6 +49,7 @@ class BugunScreen extends StatelessWidget {
       ..showSnackBar(SnackBar(
         content: Text(onceki >= 1 ? '${a.ad}: işaret kaldırıldı' : '${a.ad}: yapıldı'),
         action: SnackBarAction(label: 'Geri al', onPressed: () => viewModel.miktarYaz(a, onceki)),
+        persist: false,
       ));
   }
 
@@ -70,6 +71,8 @@ class BugunScreen extends StatelessWidget {
         action: yapiliyordu || !geriAlinabilir
             ? null
             : SnackBarAction(label: 'Geri al', onPressed: () => gun.yaptim(oge.copyWith(durum: 'yapildi'))),
+        // With an action Flutter keeps the message until it is dismissed, over the + button.
+        persist: false,
       ));
   }
 
@@ -177,6 +180,7 @@ class BugunScreen extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: SaatCizelgesi(
                 ogeler: g.ogeler,
+                simdi: gun.bugunMu ? () => gun.simdi : null,
                 onAc: (o) => ogeAc(context, viewModel: gun, oge: o, yazabilir: yazabilir),
                 onSaat: yazabilir ? gun.saatDegistir : null,
                 onSure: yazabilir ? gun.sureDegistir : null,
@@ -194,15 +198,11 @@ class BugunScreen extends StatelessWidget {
             ),
           ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
           sliver: SliverToBoxAdapter(
             child: g.ogeler.isEmpty || gun.saatSaat
                 ? null
-                : Text(
-                    yazabilir ? 'Bir işe dokun: düzenle, devret, hatırlatıcı. Saatsiz bir işi basılı tutup sürükleyerek sırala.' : 'Bir işe dokun.',
-                    textAlign: TextAlign.center,
-                    style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-                  ),
+                : ListeYardimi(yazabilir: yazabilir),
           ),
         ),
       ],
@@ -225,9 +225,11 @@ class _Baslik extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            trBuyuk(metin),
-            style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.onSurfaceVariant, letterSpacing: 0.8, fontWeight: FontWeight.w600),
+          Expanded(
+            child: Text(
+              trBuyuk(metin),
+              style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.onSurfaceVariant, letterSpacing: 0.8, fontWeight: FontWeight.w600),
+            ),
           ),
           if (eylem != null) TextButton(onPressed: onEylem, style: TextButton.styleFrom(minimumSize: const Size(48, 48)), child: Text(eylem!)),
         ],

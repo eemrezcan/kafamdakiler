@@ -17,6 +17,10 @@ public record ProjeGorevDto(string Kimlik, string Baslik, string? Durum, DateOnl
 // An open task the screens may offer (not hidden, not from a closed folder): for the pick lists of the day page.
 public record AcikGorevDto(string Kimlik, string Baslik, string? Proje, string? Alan, DateOnly? Bitis, string? SonrakiAdim = null, string? Oncelik = null);
 
+// One row of GET /api/gorevler/acik: an open task to tie a to-do to. `Proje` is the project id, `ProjeAdi` its title (null when the
+// brain cannot name it), `Oncelik` the app's words (yuksek, normal, dusuk) or null.
+public record GorevSecenegiDto(string Kimlik, string Baslik, string? Proje, string? ProjeAdi, DateOnly? Bitis, string? Oncelik);
+
 public record GunlukSatiriDto(string? Zaman, string? Baslik, string? Metin);
 
 public record AramaSonucuDto(string Yol, string Baslik, string? Proje, string? Alan, string? Alinti);

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/models/gun_gorunum.dart';
 import '../../utils/metin.dart';
+import '../core/renkler.dart';
 import '../core/widgets.dart';
 import '../gun/oge_sheet.dart';
 import '../gun/saat_cizelgesi.dart';
@@ -114,6 +115,7 @@ class TakvimScreen extends StatelessWidget {
             ? _HaftaSeridi(viewModel: viewModel, aralik: aralik)
             : _AyIzgarasi(viewModel: viewModel, aralik: aralik),
       ),
+      if (viewModel.gorunum == TakvimGorunumu.ay) const _Girinti(child: _Aciklama()),
       if (viewModel.hata != null && aralik == null)
         _Girinti(
           child: Padding(
@@ -169,6 +171,7 @@ class TakvimScreen extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: SaatCizelgesi(
                 ogeler: gun.ogeler,
+                simdi: vm.bugunMu ? () => vm.simdi : null,
                 onAc: (o) => ogeAc(context, viewModel: vm, oge: o, yazabilir: yazabilir),
                 onSaat: yazabilir ? vm.saatDegistir : null,
                 onSure: yazabilir ? vm.sureDegistir : null,
@@ -185,6 +188,8 @@ class TakvimScreen extends StatelessWidget {
               onYerDegistir: yazabilir ? vm.yerDegistir : null,
             ),
           ),
+        if (gun != null && gun.ogeler.isNotEmpty && !vm.saatSaat)
+          SliverToBoxAdapter(child: _Girinti(child: ListeYardimi(yazabilir: yazabilir))),
         SliverPadding(padding: const EdgeInsets.only(bottom: 96), sliver: SliverList(delegate: SliverChildListDelegate(alt))),
       ],
     );
@@ -271,7 +276,8 @@ class _Gezgin extends StatelessWidget {
     final r = viewModel.gorunenAralik;
     if (viewModel.gorunum == TakvimGorunumu.ay) return trBuyuk(DateFormat('MMMM y', 'tr').format(viewModel.secili));
     final g = DateFormat('d MMMM', 'tr');
-    return '${DateFormat('d', 'tr').format(r.baslangic)} – ${g.format(r.bitis)}';
+    final ilk = r.baslangic.month == r.bitis.month ? DateFormat('d', 'tr').format(r.baslangic) : g.format(r.baslangic);
+    return '$ilk – ${g.format(r.bitis)}';
   }
 
   @override
@@ -303,7 +309,25 @@ class _Gezgin extends StatelessWidget {
 
 const _kisaGunler = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
-/// Up to three dots under a day: plan and tasks, reminders and events, and a red one when the day is over capacity.
+/// The kinds a day's dot can stand for, with the colour both clients use: to-do purple, task blue, reminder amber, event
+/// turquoise, and red for a day that does not fit.
+List<({String ad, Color renk, bool Function(TakvimGunu) var_})> _noktaTurleri(BuildContext context) => [
+      (ad: 'Yapılacak', renk: Theme.of(context).colorScheme.primary, var_: (g) => g.sayilar.plan > 0),
+      (ad: 'Görev', renk: aliskanlikRengi(context, 'blue'), var_: (g) => g.sayilar.gorev > 0),
+      (ad: 'Hatırlatıcı', renk: aliskanlikRengi(context, 'amber'), var_: (g) => g.sayilar.hatirlatici > 0),
+      (ad: 'Etkinlik', renk: aliskanlikRengi(context, 'teal'), var_: (g) => g.sayilar.etkinlik > 0),
+      (ad: 'Sığmıyor', renk: Theme.of(context).colorScheme.error, var_: (g) => g.yukAsimi),
+    ];
+
+Widget _nokta(Color renk, {Key? key}) => Container(
+      key: key,
+      width: 5,
+      height: 5,
+      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: renk),
+    );
+
+/// The dots under a day. On the chosen (filled) cell they sit on a light strip, so every colour stays readable.
 class _Noktalar extends StatelessWidget {
   const _Noktalar({required this.gun, required this.secili});
 
@@ -312,21 +336,49 @@ class _Noktalar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     final g = gun;
-    Widget nokta(Color renk) => Container(width: 5, height: 5, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(shape: BoxShape.circle, color: renk));
+    final turler = g == null ? const <({String ad, Color renk, bool Function(TakvimGunu) var_})>[] : [for (final t in _noktaTurleri(context)) if (t.var_(g)) t];
     return SizedBox(
-      height: 6,
-      child: g == null
+      height: 9,
+      child: turler.isEmpty
           ? null
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (g.sayilar.plan + g.sayilar.gorev > 0) nokta(secili ? tema.colorScheme.onPrimary : tema.colorScheme.primary),
-                if (g.sayilar.hatirlatici + g.sayilar.etkinlik > 0) nokta(secili ? tema.colorScheme.onPrimary : tema.colorScheme.secondary),
-                if (g.yukAsimi) nokta(tema.colorScheme.error),
-              ],
+          : Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 2),
+                decoration: secili ? BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(5)) : null,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [for (final t in turler) _nokta(t.renk, key: ValueKey('nokta-${t.ad}'))],
+                ),
+              ),
             ),
+    );
+  }
+}
+
+/// What the dots mean, one line under the month grid (it wraps only when the text is very large).
+class _Aciklama extends StatelessWidget {
+  const _Aciklama();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final stil = tema.textTheme.labelSmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        key: const ValueKey('takvim-aciklama'),
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 2,
+        children: [
+          for (final t in _noktaTurleri(context))
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [_nokta(t.renk), const SizedBox(width: 2), Text(t.ad, style: stil)],
+            ),
+        ],
+      ),
     );
   }
 }
@@ -408,7 +460,7 @@ class _AyIzgarasi extends StatelessWidget {
               Expanded(child: Center(child: Text(g, style: tema.textTheme.labelSmall?.copyWith(color: tema.colorScheme.onSurfaceVariant)))),
           ],
         ),
-        for (var hafta = 0; hafta < 6; hafta++)
+        for (var hafta = 0; hafta < ayHaftaSayisi(viewModel.secili); hafta++)
           Row(
             children: [
               for (var i = 0; i < 7; i++)
@@ -428,13 +480,16 @@ class _AyIzgarasi extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                         onTap: () => viewModel.sec(gun),
                         child: Container(
-                          height: 48,
+                          constraints: const BoxConstraints(minHeight: 48),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           decoration: BoxDecoration(
                             color: secili ? tema.colorScheme.primary : null,
                             borderRadius: BorderRadius.circular(8),
                             border: bugun && !secili ? Border.all(color: tema.colorScheme.primary) : null,
                           ),
                           child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(

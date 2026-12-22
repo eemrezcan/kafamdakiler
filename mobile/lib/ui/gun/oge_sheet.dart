@@ -137,8 +137,10 @@ class _OgeSayfasiState extends State<_OgeSayfasi> {
       if (_oge.tahminDk != null) 'tahmin ${sureMetni(_oge.tahminDk!)}',
       if (_oge.sureDk != null && _oge.yapilacakMi) 'gerçek ${sureMetni(_oge.sureDk!)}',
       if (_oge.oncelik != null && _oge.yapilacakMi) 'öncelik ${oncelikAdi(_oge.oncelik).toLowerCase()}',
-      if (_oge.proje != null) _oge.proje!,
+      if (_oge.projeGorunen != null) _oge.projeGorunen!,
     ].join(' · ');
+    // What the line above does not say: the event's hours, the place, lateness, the repeat.
+    final ek = yapilacakAyrintilari(_oge, ozet: false);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -149,7 +151,7 @@ class _OgeSayfasiState extends State<_OgeSayfasi> {
             Text(_oge.baslik, style: tema.textTheme.titleLarge),
             const SizedBox(height: 2),
             Text(alt, style: tema.textTheme.bodyMedium?.copyWith(color: soluk)),
-            if (yapilacakAltMetni(_oge).isNotEmpty) Text(yapilacakAltMetni(_oge), style: tema.textTheme.bodySmall?.copyWith(color: soluk)),
+            if (ek.isNotEmpty) Text(ek.map((p) => p.metin).join(' · '), style: tema.textTheme.bodySmall?.copyWith(color: soluk)),
             if (_oge.tur == YapilacakTuru.etkinlik)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -161,9 +163,8 @@ class _OgeSayfasiState extends State<_OgeSayfasi> {
                 child: Text('Henüz gönderilmedi; bağlantı gelince gönderilecek.', style: tema.textTheme.bodyMedium?.copyWith(color: soluk)),
               ),
             const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.start,
-              children: [
+            _EylemIzgarasi(
+              eylemler: [
                 if (_hatirlaticiKurulabilir) _Eylem(anahtar: 'oge-hatirlatici', ikon: LucideIcons.bell, ad: 'Hatırlatıcı', onTap: _hatirlaticiBolumuneGit),
                 if (_devredilebilir) _Eylem(anahtar: 'oge-devret', ikon: LucideIcons.arrowRight, ad: 'Yarına devret', onTap: _devret),
                 if (_cekilebilir) _Eylem(anahtar: 'oge-bugune-cek', ikon: LucideIcons.calendarPlus, ad: 'Bugüne çek', onTap: _bugunCek),
@@ -200,6 +201,23 @@ class _OgeSayfasiState extends State<_OgeSayfasi> {
   }
 }
 
+/// The actions in even columns: three across (four of them as two by two), so none is left alone on a line at phone widths.
+class _EylemIzgarasi extends StatelessWidget {
+  const _EylemIzgarasi({required this.eylemler});
+
+  final List<Widget> eylemler;
+
+  @override
+  Widget build(BuildContext context) {
+    final sutun = eylemler.length == 4 ? 2 : 3;
+    return LayoutBuilder(
+      builder: (context, kisit) => Wrap(
+        children: [for (final e in eylemler) SizedBox(width: (kisit.maxWidth / sutun).floorToDouble(), child: e)],
+      ),
+    );
+  }
+}
+
 class _Eylem extends StatelessWidget {
   const _Eylem({required this.anahtar, required this.ikon, required this.ad, required this.onTap});
 
@@ -216,7 +234,7 @@ class _Eylem extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 72, minWidth: 84, maxWidth: 84),
+        constraints: const BoxConstraints(minHeight: 72),
         child: Padding(
           padding: const EdgeInsets.all(6),
           child: Column(

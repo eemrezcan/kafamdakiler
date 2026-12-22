@@ -1,0 +1,18 @@
+@model Kafamdakiler.Pages.YapilacakFormuModeli
+@* The + button at the lower right and the window it opens with the new-item form: from the bottom on a narrow screen, in the middle on a wide one. *@
+<button type="button" class="kd-fab" data-bs-toggle="modal" data-bs-target="#yeni-pencere" aria-label="Yeni yapılacak" title="Yeni yapılacak">
+    <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-plus"></use></svg>
+</button>
+<div class="modal fade kd-modal kd-pencere" id="yeni-pencere" tabindex="-1" aria-labelledby="yeni-pencere-baslik" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="yeni-pencere-baslik">Yeni yapılacak</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <partial name="_YapilacakFormu" model="Model" />
+            </div>
+        </div>
+    </div>
+</div>

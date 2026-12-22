@@ -79,7 +79,9 @@ public class TakvimAraligiServisi(
                 planAcikDk + etkinlikDk > Kapasite(gun)));
         }
 
-        return new TakvimAraligiDto(sonuc, await YaklasanAsync(bugun, yaklasanSonu, hatirlaticilar, gorevler, ct));
+        var yaklasan = await YaklasanAsync(bugun, yaklasanSonu, hatirlaticilar, gorevler, ct);
+        var adlar = await YapilacakYardimcisi.ProjeAdlariAsync(beyin, log, yaklasan.Select(o => o.Proje), ct);
+        return new TakvimAraligiDto(sonuc, yaklasan.Select(o => YapilacakYardimcisi.Adli(o, adlar)).ToList());
     }
 
     // What is coming in the next 30 days (after today): open to-dos, reminders, tasks with a due date and all-day events, soonest first, at most 20.

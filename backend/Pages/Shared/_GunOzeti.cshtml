@@ -1,65 +1,81 @@
 @using Kafamdakiler.Beyin
 @using Kafamdakiler.Pages
+@using Kafamdakiler.Yapilacaklar
 @model GunOzetiModeli
-@* "Günün özeti": the assistant's one-line summary (when there is one) and the weight of the day: the bar against the capacity, one word for it
-   (Sığıyor / X fazla / Az iş var), what is not counted, and what to do about an overfull day (carry some over, look at tomorrow). *@
+@* "Günün özeti": the one-line summary and the weight of the day: the bar against the capacity, one sentence for it with its one action
+   (carry some over / look at tomorrow) and how many items have no estimate. *@
 @{
     var g = Model.Gorunum;
     var yuk = g.Yuk;
-    var (etiket, sinif) = GunMetinleri.YukDurumu(yuk);
+    var (mesaj, sinif) = GunMetinleri.YukMesaji(yuk, Model.BugunSayfasi);
+    var (dolu, kapasite) = GunMetinleri.Cubuk(yuk);
     var toplamDk = yuk.AcikTahminDk + yuk.EtkinlikDk;
     var t = Model.Gun.ToString("yyyy-MM-dd");
+    var yarin = Model.Gun.AddDays(1);
     var adaylar = !g.Kapandi && yuk.AsimDk > 0 ? GunMetinleri.DevretAdaylari(g.Ogeler) : [];
+    var acik = YapilacakYardimcisi.AcikSayisi(g.Ogeler);
+    var ozet = g.Ozet ?? (acik == 0 ? $"{(Model.BugunSayfasi ? "Bugün" : "Bu gün")} açık iş yok." : $"{(Model.BugunSayfasi ? "Bugün" : "Bu gün")} {acik} iş var.");
 }
-<section class="kd-blok kd-bugun-ozet" aria-labelledby="ozet-baslik">
-    <h2 class="kd-eyebrow kd-section-title" id="ozet-baslik">Günün özeti</h2>
-    @if (g.Ozet is { } ozet)
+<section class="kd-ozet" aria-labelledby="ozet-baslik">
+    <h2 class="kd-ozet-baslik" id="ozet-baslik">
+        <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-sparkles"></use></svg>Günün özeti
+    </h2>
+    <p class="kd-ozet-metin">@ozet</p>
+    @if (yuk.KapasiteDk > 0)
     {
-        <p class="kd-ozet-metin">@ozet</p>
-    }
-
-    <div class="kd-yuk" role="group" aria-label="Gün yükü">
+        <hr />
         <div class="kd-yuk-ust">
-            <span>@BeyinGorunum.Dakika(toplamDk) <span class="kd-muted">/ @BeyinGorunum.Dakika(yuk.KapasiteDk)</span></span>
-            <strong class="kd-yuk-durum @sinif">@etiket</strong>
+            <span>Gün yükü</span>
+            <strong>@BeyinGorunum.Dakika(toplamDk) / @BeyinGorunum.Dakika(yuk.KapasiteDk)</strong>
         </div>
-        <div class="kd-yuk-cubuk @(yuk.AsimDk > 0 ? "is-asim" : "")" role="img"
-             aria-label="Açık işler ve etkinlikler günün kapasitesinin yüzde @GunMetinleri.Doluluk(yuk) kadarı">
-            <span style="width:@GunMetinleri.Doluluk(yuk)%"></span>
+        <div class="kd-yuk-cubuk" role="img" aria-label="Gün yükü @BeyinGorunum.Dakika(toplamDk), kapasite @BeyinGorunum.Dakika(yuk.KapasiteDk)">
+            <span class="kd-yuk-dolu" style="width:@dolu%"></span>
+            @if (yuk.AsimDk > 0)
+            {
+                <span class="kd-yuk-asim" style="left:@kapasite%"></span>
+            }
+            <span class="kd-yuk-isaret" style="left:@kapasite%"></span>
         </div>
-        @if (yuk.EtkinlikDk > 0)
-        {
-            <p class="kd-yuk-not kd-muted">Etkinlikler @BeyinGorunum.Dakika(yuk.EtkinlikDk), açık işler @BeyinGorunum.Dakika(yuk.AcikTahminDk).</p>
-        }
+        <div class="kd-yuk-alt">
+            <p class="kd-yuk-mesaj @sinif">@mesaj</p>
+            @if (!g.Kapandi && adaylar.Count > 0)
+            {
+                <button type="button" class="kd-yuk-eylem" data-bs-toggle="modal" data-bs-target="#devret-pencere">Bir kısmını devret</button>
+            }
+            else if (!g.Kapandi && sinif == "is-az")
+            {
+                <a class="kd-yuk-eylem" asp-page="/Takvim/Index" asp-route-ay="@yarin.ToString("yyyy-MM")" asp-route-gun="@yarin.ToString("yyyy-MM-dd")">Yarına bak</a>
+            }
+        </div>
         @if (yuk.TahminsizSayi > 0)
         {
-            <p class="kd-yuk-not kd-muted">@yuk.TahminsizSayi işin süre tahmini yok; yük bunları saymaz.</p>
+            <p class="kd-muted mb-0">@yuk.TahminsizSayi işin süre tahmini yok.</p>
         }
-
-        @if (!g.Kapandi && (adaylar.Count > 0 || (Model.SonrakiGunAdresi is not null && sinif != "is-sigiyor")))
-        {
-            <div class="kd-yuk-eylem">
-                @if (adaylar.Count > 0)
-                {
-                    <details class="kd-devret-panel">
-                        <summary class="btn btn-outline-primary btn-sm">Bir kısmını devret</summary>
-                        <p class="kd-muted">Önce en az önemli ve en uzun işler. Devret, işi yarının listesine geçirir.</p>
-                        @foreach (var aday in adaylar)
-                        {
-                            <form method="post" asp-page-handler="Devret" asp-route-tarih="@t" class="kd-devret-satir">
-                                <input type="hidden" name="kimlik" value="@aday.Kimlik" />
-                                <input type="hidden" name="donus" value="@Model.Donus" />
-                                <span>@aday.Baslik @if (aday.TahminDk is { } dk) { <small class="kd-muted">· @BeyinGorunum.Dakika(dk)</small> }</span>
-                                <button type="submit" class="btn btn-outline-primary btn-sm" aria-label="Devret: @aday.Baslik">Devret</button>
-                            </form>
-                        }
-                    </details>
-                }
-                @if (Model.SonrakiGunAdresi is { } sonraki && sinif != "is-sigiyor")
-                {
-                    <a class="btn btn-outline-secondary btn-sm" href="@sonraki">Yarına bak</a>
-                }
-            </div>
-        }
-    </div>
+    }
 </section>
+
+@if (adaylar.Count > 0)
+{
+    <div class="modal fade kd-modal kd-pencere" id="devret-pencere" tabindex="-1" aria-labelledby="devret-baslik" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="devret-baslik">Bir kısmını devret</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="kd-muted">Önce en az önemli ve en uzun işler. Devret, işi yarının listesine geçirir.</p>
+                    @foreach (var aday in adaylar)
+                    {
+                        <form method="post" asp-page-handler="Devret" asp-route-tarih="@t" class="kd-devret-satir">
+                            <input type="hidden" name="kimlik" value="@aday.Kimlik" />
+                            <input type="hidden" name="donus" value="@Model.Donus" />
+                            <span>@aday.Baslik @if (aday.TahminDk is { } dk) { <small class="kd-muted">· @BeyinGorunum.Dakika(dk)</small> }</span>
+                            <button type="submit" class="btn btn-outline-primary btn-sm" aria-label="Devret: @aday.Baslik">Devret</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}

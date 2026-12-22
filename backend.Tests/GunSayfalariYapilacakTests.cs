@@ -62,14 +62,24 @@ public sealed partial class GunSayfalariTests
         Assert.DoesNotContain("plan okunamadı", metin);
         Assert.Contains("Rapor yaz", metin);
         // 45 dk of 360 dk: little work, said in one word, and the way to tomorrow is offered.
-        Assert.Contains("Az iş var", metin);
+        Assert.Contains("Bugün az iş var, 5 sa 15 dk boşluk.", metin);
         Assert.Contains("Yarına bak", metin);
+        Assert.Contains("45 dk / 6 sa", metin);
+        Assert.Contains("Yapılacaklar · 1", metin);
+        Assert.Contains("gun=2026-11-10", ham);
+        // Today has no day navigator: another day is reached from Takvim.
+        Assert.DoesNotContain("aria-label=\"Gün gezinmesi\"", ham);
+        Assert.Contains("aria-label=\"Gün gezinmesi\"", await HamAsync(tarayici, "/2026-11-12"));
         // The form: the four quick durations, the priority, the brain's open tasks to tie to, the reminder.
         foreach (var sure in new[] { "15 dk", "30 dk", "1 sa", "2 sa" })
             Assert.Contains(sure, metin);
+        Assert.Contains("aria-label=\"Yeni yapılacak\"", ham);
+        Assert.Contains("name=\"yeni.Gun\"", ham);
         Assert.Contains("name=\"yeni.Oncelik\"", ham);
         Assert.Contains("name=\"yeni.GorevKimligi\"", ham);
         Assert.Contains("value=\"uye-girisi\"", ham);
+        // A task to tie to is named with its project's title, not its id.
+        Assert.Contains("Üye girişi · Kitap Kulübü", metin);
         Assert.Contains("name=\"h.Var\"", ham);
         // The drag libraries are the vendored ones, not a CDN.
         Assert.Contains("/lib/fullcalendar-6.1.22/index.global.min.js", ham);
@@ -87,14 +97,17 @@ public sealed partial class GunSayfalariTests
         var metin = Duz(await HamAsync(tarayici, "/"));
 
         // 150 dk against 120 dk: 30 fazla.
-        Assert.Contains("30 dk fazla", metin);
+        Assert.Contains("30 dk fazla.", metin);
         Assert.Contains("Bir kısmını devret", metin);
-        Assert.Contains("Yarına bak", metin);
+        // One action: an overfull day offers only to carry some over.
+        Assert.DoesNotContain("Yarına bak", metin);
 
         await using (var db = YeniDb())
             await db.Yapilacaklar.ExecuteDeleteAsync(Ct);
         await YapilacakEkleAsync("Tek iş", tahmin: 100);
-        Assert.Contains("Sığıyor", Duz(await HamAsync(tarayici, "/")));
+        var sigan = Duz(await HamAsync(tarayici, "/"));
+        Assert.Contains("Sığıyor. 20 dk boşluk kaldı.", sigan);
+        Assert.DoesNotContain("Yarına bak", sigan);
     }
 
     [Fact]
@@ -238,6 +251,66 @@ public sealed partial class GunSayfalariTests
     }
 
     [Fact]
+    public async Task Bugun_TheForms_CanChooseTheDay_NewAndEdited()
+    {
+        var (_, tarayici) = await HazirlaAsync();
+
+        await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "Ekle", new() { ["yeni.Baslik"] = "Perşembeye", ["yeni.Gun"] = "2026-11-12" }));
+        await using var db = YeniDb();
+        var y = await db.Yapilacaklar.SingleAsync(Ct);
+        Assert.Equal(new DateOnly(2026, 11, 12), y.Gun);
+
+        var tasi = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/?tarih=2026-11-12", "Duzenle", new()
+        {
+            ["kimlik"] = $"m:{y.Id}", ["d.Baslik"] = "Cumaya", ["d.Gun"] = "2026-11-13",
+        }));
+        Assert.Contains("Kaydedildi", tasi);
+        var tasinan = await YapilacakOkuAsync(y.Id);
+        Assert.Equal(new DateOnly(2026, 11, 13), tasinan.Gun);
+        Assert.Equal("Cumaya", tasinan.Baslik);
+
+        // A day that is none leaves the to-do as it was.
+        var bozuk = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/?tarih=2026-11-13", "Duzenle", new()
+        {
+            ["kimlik"] = $"m:{y.Id}", ["d.Baslik"] = "Bozuk", ["d.Gun"] = "yarın",
+        }));
+        Assert.Contains("yyyy-MM-dd", bozuk);
+        Assert.Equal("Cumaya", (await YapilacakOkuAsync(y.Id)).Baslik);
+    }
+
+    [Fact]
+    public async Task Bugun_EveryRowOpensItsSheet_WithTheActionsItsKindHas()
+    {
+        var (_, tarayici) = await HazirlaAsync();
+        var y = await YapilacakEkleAsync("Rapor yaz", tahmin: 60);
+        var etkinlik = await EtkinlikEkleAsync("Dişçi", IstAn(2026, 11, 9, 13), IstAn(2026, 11, 9, 14));
+
+        var ham = await HamAsync(tarayici, "/");
+
+        var plan = Pencere(ham, $"m:{y.Id}");
+        foreach (var eylem in new[] { "Hatırlatıcı", "Yarına devret", "Düzenle", "Gerçek süre", "Sil" })
+            Assert.Contains(eylem, Duz(plan));
+        Assert.DoesNotContain("Bugüne çek", Duz(plan));
+        Assert.Contains("9 Kasım · tahmin 1 sa · öncelik normal", Duz(plan));
+        Assert.Contains("handler=HatirlaticiKur", plan);
+        Assert.Contains($"data-bs-target=\"#oge-m-{y.Id}\"", Satir(ham, $"m:{y.Id}"));
+        var salt = Pencere(ham, $"e:{etkinlik.Id}");
+        Assert.Contains("buradan yalnız görülür", Duz(salt));
+        Assert.DoesNotContain("<form", salt);
+        Assert.Contains("13:00–14:00", Metin(Satir(ham, $"e:{etkinlik.Id}")));
+    }
+
+    // The sheet of one row: from its own start to the next sheet, or to the + button.
+    private static string Pencere(string ham, string kimlik)
+    {
+        var bas = ham.IndexOf($"data-kd-sayfa=\"{kimlik}\"", StringComparison.Ordinal);
+        Assert.True(bas >= 0, $"the sheet of {kimlik} is not on the page");
+        var sonraki = ham.IndexOf("data-kd-sayfa=\"", bas + 10, StringComparison.Ordinal);
+        var son = sonraki >= 0 ? sonraki : ham.IndexOf("class=\"kd-fab\"", bas, StringComparison.Ordinal);
+        return ham[bas..son];
+    }
+
+    [Fact]
     public async Task Bugun_BugunCek_TurnsALateTaskIntoAToDoOfTheDay_AndTheRowChangesKind()
     {
         var (_, tarayici) = await HazirlaAsync();
@@ -246,7 +319,7 @@ public sealed partial class GunSayfalariTests
         var once = await HamAsync(tarayici, "/");
         Assert.Contains("data-kd-oge=\"g:uye-girisi\"", once);
         Assert.Contains("2 gün gecikti", Metin(once));
-        Assert.Contains("Bu güne çek", Metin(once));
+        Assert.Contains("Bugüne çek", Metin(once));
         Assert.Equal(0, YapilacakSayisi());
 
         await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "BugunCek", new() { ["gorev"] = "uye-girisi" }));
@@ -269,7 +342,7 @@ public sealed partial class GunSayfalariTests
         var birak = await YapilacakEkleAsync("Dünden bırak", DunGunu, tahmin: 10);
 
         var ham = await HamAsync(tarayici, "/");
-        Assert.Contains("Dünden kalanlar", Duz(ham));
+        Assert.Contains("Dünden kaldı: Dünden al · 20 dk", Duz(ham));
         Assert.Contains("Bugüne al", Duz(ham));
 
         await SonrakiAsync(tarayici, await PostAsync(tarayici, "/", "DundenAl", new() { ["madde"] = al.Id.ToString() }));
@@ -278,7 +351,7 @@ public sealed partial class GunSayfalariTests
         Assert.Equal(BugunGunu, (await YapilacakOkuAsync(al.Id)).Gun);
         Assert.Equal(DunGunu, (await YapilacakOkuAsync(birak.Id)).Gun);
         var sonra = Duz(await HamAsync(tarayici, "/"));
-        Assert.DoesNotContain("Dünden kalanlar", sonra);
+        Assert.DoesNotContain("Dünden kaldı", sonra);
         Assert.Contains("Dünden al", sonra);
     }
 
@@ -298,9 +371,9 @@ public sealed partial class GunSayfalariTests
         Assert.True(Yeri(ham, "Normal iş") < Yeri(ham, "Düşük iş"));
         Assert.Contains("kd-oncelik-yuksek", SatirEtiketi(ham, $"m:{yuksek.Id}"));
         Assert.Contains("kd-oncelik-dusuk", SatirEtiketi(ham, $"m:{dusuk.Id}"));
-        Assert.DoesNotContain("kd-oncelik-", SatirEtiketi(ham, $"m:{normal.Id}"));
-        // The colour is not the only sign: the word is on the row too.
-        Assert.Contains("Yüksek öncelik", Metin(Satir(ham, $"m:{yuksek.Id}")));
+        Assert.Contains("kd-oncelik-normal", SatirEtiketi(ham, $"m:{normal.Id}"));
+        // The colour is not the only sign: the row says it to a screen reader.
+        Assert.Contains("Öncelik: yüksek", Metin(Satir(ham, $"m:{yuksek.Id}")));
     }
 
     [Fact]
@@ -441,19 +514,22 @@ public sealed partial class GunSayfalariTests
         // Week: seven days, the week's own range in the heading, the days with what they hold and the one that does not fit.
         Assert.Equal(7, Regex.Matches(hafta, "class=\"kd-ay-gun[ \"]").Count);
         Assert.Contains("kd-hafta", hafta);
-        Assert.Contains("9 Kas – 15 Kas 2026", Metin(hafta));
-        Assert.Contains("1 yapılacak", Duz(hafta));
-        Assert.Contains("gün sığmıyor", hafta);
+        Assert.Contains("9 – 15 Kasım", Metin(hafta));
+        Assert.Contains("1 yapılacak", Metin(hafta));
+        Assert.Contains("gün sığmıyor", Metin(hafta));
         // Month: whole weeks of November, the switch in the head, and the same day list, summary and hour-by-hour view under it.
         Assert.True(Regex.Matches(ay, "class=\"kd-ay-gun[ \"]").Count % 7 == 0);
         Assert.DoesNotContain("kd-ay kd-hafta", ay);
         foreach (var sayfa in new[] { hafta, ay })
         {
             Assert.Contains("Hafta", Duz(sayfa));
-            Assert.Contains("Günün özeti", Duz(sayfa));
+            // No summary card and no form in the page: the day's load sits by its heading, the + button adds.
+            Assert.DoesNotContain("Günün özeti", Duz(sayfa));
+            Assert.Contains("Pazartesi 9 Kasım", Duz(sayfa));
+            Assert.Contains("30 dk / 2 sa", Duz(sayfa));
             Assert.Contains("data-kd-saatsaat", sayfa);
             Assert.Contains("Bugünkü iş", Duz(sayfa));
-            Assert.Contains("+ Yeni yapılacak", Duz(sayfa));
+            Assert.Contains("aria-label=\"Yeni yapılacak\"", sayfa);
             Assert.Contains("Yaklaşan", Duz(sayfa));
         }
 

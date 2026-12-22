@@ -366,7 +366,7 @@ public sealed partial class KatIkiWebSayfalariTests(UygulamaFabrikasi uygulama) 
 
         // The timeline card is gone; its rows are in "Yapılacaklar". The briefing above names the same events, so the list is what is read.
         Assert.DoesNotContain("Zaman çizelgesi", sayfa);
-        var liste = sayfa[sayfa.IndexOf("id=\"liste-baslik\"", StringComparison.Ordinal)..];
+        var liste = sayfa[sayfa.IndexOf("class=\"kd-gun-liste\"", StringComparison.Ordinal)..];
         Assert.Contains("10:00–11:00", liste);
         Assert.Contains("Kadıköy", liste);
         Assert.True(liste.IndexOf("Sabah toplantısı", StringComparison.Ordinal) < liste.IndexOf("Dişçi randevusu", StringComparison.Ordinal));

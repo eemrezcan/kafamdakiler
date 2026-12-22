@@ -449,6 +449,12 @@ class ApiService {
     return BeyinYazmaSonucu.durumKodundan(yanit.statusCode, yanit.data);
   }
 
+  /// `GET /api/gorevler/acik`: the open tasks of the brain a new to-do can be tied to.
+  Future<List<AcikGorev>> acikGorevler() async {
+    final yanit = await _dio.get<List<dynamic>>('/api/gorevler/acik');
+    return _liste(yanit, AcikGorev.fromJson);
+  }
+
   Future<BeyinNotu> beyinNot(String yol) async {
     final yanit = await _dio.get<Map<String, dynamic>>('/api/beyin/not', queryParameters: {'yol': yol});
     return BeyinNotu.fromJson(yanit.data!);
@@ -621,7 +627,7 @@ class ApiService {
   Future<Yapilacak> gunOgeEkle(String tarih, YeniOgeYaz yaz, {required String anahtar}) async {
     final yanit = await _dio.post<Map<String, dynamic>>(
       '/api/gun/$tarih/ogeler',
-      data: yaz.toJson(),
+      data: yaz.govde(),
       options: Options(headers: {'Idempotency-Key': anahtar}),
     );
     return Yapilacak.fromJson(yanit.data!);

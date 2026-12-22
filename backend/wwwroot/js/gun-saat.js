@@ -48,7 +48,29 @@
     if (geriAl) geriAl();
   }
 
-  var dar = window.matchMedia('(max-width: 575.98px)').matches;
+  // A block: the title and, under it, "10:00–11:00".
+  function saatMetni(an) { return ikili(an.getHours()) + ':' + ikili(an.getMinutes()); }
+  function blok(bilgi) {
+    var olay = bilgi.event;
+    var baslik = document.createElement('div');
+    baslik.className = 'kd-fc-baslik';
+    baslik.textContent = olay.title;
+    var dugumler = [baslik];
+    if (!olay.allDay && olay.end) {
+      var saat = document.createElement('div');
+      saat.className = 'kd-fc-saat';
+      saat.textContent = saatMetni(olay.start) + '–' + saatMetni(olay.end);
+      dugumler.push(saat);
+    }
+    return { domNodes: dugumler };
+  }
+
+  // A tap on a block opens the sheet of its row, the same as in the list.
+  function ac(kimlik) {
+    var pencere = document.querySelector('[data-kd-sayfa="' + CSS.escape(kimlik) + '"]');
+    if (pencere && typeof bootstrap !== 'undefined') bootstrap.Modal.getOrCreateInstance(pencere).show();
+  }
+
   var takvim = new FullCalendar.Calendar(el, {
     locale: 'tr',
     initialView: 'timeGridDay',
@@ -62,10 +84,20 @@
     eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     slotMinTime: ikili(ilk) + ':00:00',
     slotMaxTime: ikili(Math.min(son, 24)) + ':00:00',
-    scrollTime: ikili(Math.max(ilk, 7)) + ':00:00',
     nowIndicator: true,
-    height: dar ? 420 : 540,
-    expandRows: true,
+    // As tall as its hours: the page scrolls, the grid has no scroll bar of its own.
+    height: 'auto',
+    eventContent: blok,
+    eventClick: function (bilgi) { ac(bilgi.event.id); },
+    eventDidMount: function (bilgi) {
+      bilgi.el.tabIndex = 0;
+      bilgi.el.setAttribute('role', 'button');
+      bilgi.el.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        ac(bilgi.event.id);
+      });
+    },
     editable: yazilabilir,
     droppable: yazilabilir,
     eventDurationEditable: yazilabilir,
@@ -103,13 +135,12 @@
       itemSelector: '[data-kd-cip]',
       longPressDelay: 350,
       eventData: function (cip) {
-        return { id: cip.dataset.kdCip, title: cip.dataset.baslik, duration: { minutes: Number(cip.dataset.sure) || 30 }, classNames: ['kd-fc-plan'] };
+        return { id: cip.dataset.kdCip, title: cip.dataset.baslik, duration: { minutes: Number(cip.dataset.sure) || 30 }, classNames: ['kd-fc-normal'] };
       }
     });
   }
 
-  // Drawn inside a folded block the grid has no size: measure again when it opens.
-  var kapsayici = kutu.querySelector('details');
-  if (kapsayici) kapsayici.addEventListener('toggle', function () { if (kapsayici.open) takvim.updateSize(); });
+  // Drawn while hidden ("Liste" on a narrow screen) the grid has no size: measure again when it shows.
+  document.addEventListener('kd:gorunum', function () { takvim.updateSize(); });
   window.kdSaatSaat = takvim;
 })();

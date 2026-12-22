@@ -22,17 +22,19 @@ public record HatirlaticiOzetDto(Guid Id, string? Saat, Tekrar Tekrar, List<Gunl
 // "e:<etkinlikGuid>". `SureDk` is the real time of a to-do that is done (the length of an event for an event). `TahminKimden` is "kisi" or
 // "claude" for a to-do that has an estimate. `Oncelik` is "yuksek", "normal" or "dusuk" (a to-do's own; a task row has the brain's task priority). `Bolum` and `Bolunmus` are not filled any more (the brain's plan sections and the split of a
 // task over days are gone); the fields stay so the phone's model reads the same body.
+// `ProjeAdi` is the project's title as the brain names it (null when there is no project, or the brain cannot name it).
 // `Tarih` is the day of the item (E1): the day of the list for a plan item and an event, the moment's day for a reminder, the due day
 // for a task (a late one keeps its old day: `GecikmeGun` says how late), and the day it is coming on for a row of `yaklasan`.
 public record YapilacakDto(
     string Kimlik, YapilacakTuru Tur, string Baslik, string? Saat, string? BitisSaati, bool TumGun, int? TahminDk, int? SureDk,
     YapilacakDurumu Durum, string? Proje, string? Bolum, int? GecikmeGun, BolunmusDto? Bolunmus, HatirlaticiOzetDto? Hatirlatici,
-    string? MaddeId, string? GorevKimligi, Guid? HatirlaticiId, Guid? EtkinlikId, string? Yer, DateOnly Tarih, string? TahminKimden = null, string? Oncelik = null);
+    string? MaddeId, string? GorevKimligi, Guid? HatirlaticiId, Guid? EtkinlikId, string? Yer, DateOnly Tarih, string? TahminKimden = null, string? Oncelik = null,
+    string? ProjeAdi = null);
 
 public record GunYukuDto(int AcikTahminDk, int EtkinlikDk, int KapasiteDk, int AsimDk, int BosDk, int TahminsizSayi);
 
 // What an earlier day left open (the last week's open to-dos): `MaddeId` is the to-do's Guid, `Gun` the day it was on.
-public record DundenKalanDto(string MaddeId, string Baslik, int? TahminDk, string? Proje, DateOnly? Gun = null);
+public record DundenKalanDto(string MaddeId, string Baslik, int? TahminDk, string? Proje, DateOnly? Gun = null, string? ProjeAdi = null);
 
 // `Plan` now says how the brain's tasks were read for the day (the plan itself is the app's, K-0040/m05): yok (no brain here), tamam or
 // okunamadi (the tasks could not be read: the to-dos are still all there). `Google`: kapali, bagliDegil, bagli or yenidenBaglan.

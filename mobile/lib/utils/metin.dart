@@ -2,6 +2,13 @@
 /// "I" ("BITTI"); Turkish needs "İ" ("BİTTİ"), and "ı" stays "I".
 String trBuyuk(String metin) => metin.replaceAll('i', 'İ').toUpperCase();
 
+/// The text a search compares: lower case with Turkish rules and the Turkish letters turned plain, so "odev" finds "Ödev".
+String aramaMetni(String metin) {
+  const harita = {'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u'};
+  final kucuk = metin.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
+  return kucuk.split('').map((h) => harita[h] ?? h).join();
+}
+
 /// A file name (without ".md") made from a title: lower case, Turkish letters turned to plain ones, everything else
 /// that is not a letter or digit becomes a single "-". Empty when the title has nothing to keep.
 String dosyaAdiUret(String baslik) {

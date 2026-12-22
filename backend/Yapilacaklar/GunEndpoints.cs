@@ -60,6 +60,20 @@ public static class GunEndpoints
             return Results.Ok(await servis.GetirAsync(ilk, son, ct));
         });
 
+        // The brain's open tasks a new to-do may be tied to, with the same permission, hidden-record locks and errors as the other brain reads.
+        app.MapGroup("/api/gorevler").WithTags("Gün").RequireAuthorization(BeyinPolicies.Oku)
+            .MapGet("/acik", async (BeyinIstemcisi beyin, ILogger<BeyinIstemcisi> log, CancellationToken ct) =>
+            {
+                var yanit = await BeyinOkuma.AcikGorevlerAl(beyin, log, ct);
+                if (!yanit.Basarili)
+                    return yanit.Sonuc();
+
+                var adlar = await YapilacakYardimcisi.ProjeAdlariAsync(beyin, log, yanit.Veri!.Select(g => g.Proje), ct);
+                return Results.Ok(yanit.Veri!.Select(g => new GorevSecenegiDto(
+                    g.Kimlik, g.Baslik, g.Proje, g.Proje is not null && adlar.TryGetValue(g.Proje, out var ad) ? ad : null, g.Bitis,
+                    g.Oncelik is null ? null : OncelikYardimcisi.Metin(OncelikYardimcisi.Beyinden(g.Oncelik)))).ToList());
+            });
+
         // Writes: signed in is the gate here, the permission is checked inside, by what the request touches.
         var girisli = app.MapGroup("/api/gun/{tarih}").WithTags("Gün")
             .RequireAuthorization(policy => policy.AddAuthenticationSchemes(IdentityConstants.BearerScheme).RequireAuthenticatedUser());

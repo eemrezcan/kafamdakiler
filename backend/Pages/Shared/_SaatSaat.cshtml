@@ -37,13 +37,18 @@
             _ => 15,
         };
         var bitis = o.Tur == YapilacakTuru.Etkinlik && o.BitisSaati is not null ? o.BitisSaati : Bitis(o.Saat, Math.Max(sure, 15));
-        var siniflar = new List<string> { o.Tur switch { YapilacakTuru.Plan => "kd-fc-plan", YapilacakTuru.Etkinlik => "kd-fc-etkinlik", YapilacakTuru.Hatirlatici => "kd-fc-hatirlatici", _ => "kd-fc-gorev" } };
-        if (plan && o.Oncelik is "yuksek" or "dusuk")
-            siniflar.Add("kd-fc-" + o.Oncelik);
+        // The colour: event teal, reminder amber, else the priority (high red, low grey, normal violet).
+        var siniflar = new List<string>
+        {
+            o.Tur switch
+            {
+                YapilacakTuru.Etkinlik => "kd-fc-etkinlik",
+                YapilacakTuru.Hatirlatici => "kd-fc-hatirlatici",
+                _ => "kd-fc-" + (o.Oncelik ?? "normal"),
+            },
+        };
         if (yapildi)
             siniflar.Add("kd-fc-yapildi");
-        if (plan && o.TahminDk is null)
-            siniflar.Add("kd-fc-tahminsiz");
         olaylar.Add(new
         {
             id = o.Kimlik, title = o.Baslik, start = $"{t}T{o.Saat}:00", end = bitis == "24:00" ? $"{Model.Gun.AddDays(1):yyyy-MM-dd}T00:00:00" : $"{t}T{bitis}:00",
@@ -54,32 +59,20 @@
     var tepsi = g.Ogeler.Where(o => o is { Tur: YapilacakTuru.Plan, Durum: YapilacakDurumu.Acik, Saat: null }).ToList();
     var veri = JsonSerializer.Serialize(new { gun = t, olaylar }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 }
-<section class="kd-blok kd-saatsaat" aria-labelledby="saatsaat-baslik-@Model.Gun.DayNumber" data-kd-saatsaat data-kd-gun="@t" data-kd-yazilabilir="@(yaz ? "true" : "false")"
-         data-kd-adres="@Model.SayfaAdresi">
-    <details class="kd-saatsaat-kutu" open>
-        <summary class="kd-eyebrow kd-section-title" id="saatsaat-baslik-@Model.Gun.DayNumber">Saat saat</summary>
-        @Html.AntiForgeryToken()
-        @if (tepsi.Count > 0 && yaz)
-        {
-            <div class="kd-saatsaat-tepsi" data-kd-tepsi aria-label="Saati olmayan yapılacaklar">
-                <span class="kd-muted">Saati olmayanlar: çizelgeye sürükle, bıraktığın saati alır.</span>
-                @foreach (var o in tepsi)
-                {
-                    <span class="kd-saatsaat-cip" data-kd-cip="@o.Kimlik" data-baslik="@o.Baslik" data-sure="@(o.TahminDk ?? 30)" tabindex="0">@o.Baslik@(o.TahminDk is { } dk ? $" · {dk} dk" : "")</span>
-                }
-            </div>
-        }
-        <div class="kd-fc" data-kd-fc></div>
-        <p class="kd-footnote">
-            @if (yaz)
+<div class="kd-saatsaat" data-kd-saatsaat data-kd-gun="@t" data-kd-yazilabilir="@(yaz ? "true" : "false")" data-kd-adres="@Model.SayfaAdresi">
+    <h3 class="kd-eyebrow kd-saatsaat-ad">Saat saat</h3>
+    @Html.AntiForgeryToken()
+    @if (tepsi.Count > 0 && yaz)
+    {
+        <div class="kd-saatsaat-tepsi" data-kd-tepsi aria-label="Saati olmayan yapılacaklar">
+            <span class="kd-muted">Saati yok: basılı tutup saate sürükle</span>
+            @foreach (var o in tepsi)
             {
-                <text>Yapılacağın bloğunu sürükleyince saati, alt ucundan çekince süre tahmini değişir (dokunmatikte biraz basılı tut). Etkinlikler ve hatırlatıcılar sabittir.</text>
+                <button type="button" class="kd-saatsaat-cip" data-kd-cip="@o.Kimlik" data-baslik="@o.Baslik" data-sure="@(o.TahminDk ?? 30)"
+                        data-bs-toggle="modal" data-bs-target="#@GunSatiriModeli.PencereKimligi(o.Kimlik)">@o.Baslik</button>
             }
-            else
-            {
-                <text>Bu gün kapandı; çizelge yalnız okunur.</text>
-            }
-        </p>
-        <div data-kd-fc-veri="@veri" hidden></div>
-    </details>
-</section>
+        </div>
+    }
+    <div class="kd-fc" data-kd-fc></div>
+    <div data-kd-fc-veri="@veri" hidden></div>
+</div>

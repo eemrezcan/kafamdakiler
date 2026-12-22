@@ -166,7 +166,7 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
         Assert.DoesNotContain("Beyin bağlı değil", metin);
         Assert.DoesNotContain("plan okunamadı", metin);
         Assert.Contains("Gün yükü", metin);
-        Assert.Contains("+ Yeni yapılacak", metin);
+        Assert.Contains("Yeni yapılacak", metin);
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
         Assert.DoesNotContain("Yaklaşan hatırlatıcılar", metin);
         Assert.Contains(hatirlatici, metin);
         Assert.Contains("gün gecikti", metin);
-        Assert.Contains("Bugünün alışkanlıkları", metin);
+        Assert.Contains(">Alışkanlıklar</h2>", ham);
         Assert.Contains(aliskanlik, metin);
         // The habit is a compact strip item here, usable with one tap: its form posts to the habits page and comes back to Bugün.
         // The big card is on the habits page only.
