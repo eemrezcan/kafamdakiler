@@ -100,19 +100,18 @@ public class BeyinIstemcisiTests
     [InlineData("--vault")]
     [InlineData("bir iki \"üç\" 'dört'; rm -rf / $(id) `id` && echo")]
     [InlineData("satır bir\nsatır iki ğüşiöç")]
-    public async Task GelenEkle_PassesTextExactly_AndRemovesItsTempFile(string metin)
+    public async Task NotEkle_PassesTheBodyExactly_AndRemovesItsTempFile(string metin)
     {
         using var beyin = new SahteBeyin("ok");
-        var an = new DateTimeOffset(2026, 11, 5, 13, 7, 0, TimeSpan.Zero);
 
-        var sonuc = await beyin.Istemci().GelenEkleAsync(metin, null, "projects/kitap-kulubu", an, TestContext.Current.CancellationToken);
+        var sonuc = await beyin.Istemci().NotEkleAsync("alan/not.md", "Başlık", "spor", "not", metin, TestContext.Current.CancellationToken);
 
         Assert.True(sonuc.Basarili);
         var cagri = beyin.Cagrilar().Single();
         Assert.Equal(metin, cagri.GetProperty("metin").GetString());
         var argumanlar = SahteBeyin.Argumanlar(cagri);
-        Assert.Contains("--hedef=projects/kitap-kulubu", argumanlar);
-        Assert.Contains($"--yakalandi={an.ToLocalTime():yyyy-MM-dd'T'HH:mm}", argumanlar);
+        Assert.Contains("--yol=alan/not.md", argumanlar);
+        Assert.Contains("--baslik=Başlık", argumanlar);
         var metinDosyasi = argumanlar.Single(a => a.StartsWith("--metin-dosya=")).Split('=', 2)[1];
         Assert.False(File.Exists(metinDosyasi));
     }

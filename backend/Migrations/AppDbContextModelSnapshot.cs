@@ -17,7 +17,7 @@ namespace Kafamdakiler.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -624,37 +624,6 @@ namespace Kafamdakiler.Migrations
                     b.ToTable("EylemIzinleri");
                 });
 
-            modelBuilder.Entity("Kafamdakiler.Gelen.GelenKartDurumu", b =>
-                {
-                    b.Property<string>("Kart")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<int>("DenemeSayisi")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("LaptopNotu")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
-                    b.Property<bool>("LaptoptaIslenecek")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTimeOffset?>("OneriAni")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset?>("SonDenemeAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("SonHata")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.HasKey("Kart");
-
-                    b.ToTable("GelenKartlari");
-                });
-
             modelBuilder.Entity("Kafamdakiler.Gmail.GmailMesaji", b =>
                 {
                     b.Property<Guid>("Id")
@@ -827,25 +796,6 @@ namespace Kafamdakiler.Migrations
                     b.HasKey("Hafta");
 
                     b.ToTable("HaftalikOzetler");
-                });
-
-            modelBuilder.Entity("Kafamdakiler.ProjeRepolari.ProjeRepo", b =>
-                {
-                    b.Property<string>("ProjeKimligi")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("Depo")
-                        .IsRequired()
-                        .HasMaxLength(140)
-                        .HasColumnType("character varying(140)");
-
-                    b.Property<DateTimeOffset>("GuncellendiAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("ProjeKimligi");
-
-                    b.ToTable("ProjeRepolari");
                 });
 
             modelBuilder.Entity("Kafamdakiler.Takvim.GoogleBaglantisi", b =>

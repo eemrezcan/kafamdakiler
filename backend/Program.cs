@@ -11,11 +11,8 @@ using Kafamdakiler.Claude;
 using Kafamdakiler.Data;
 using Kafamdakiler.Dosyalar;
 using Kafamdakiler.Eylemler;
-using Kafamdakiler.Gelen;
 using Kafamdakiler.Gmail;
 using Kafamdakiler.Hatirlaticilar;
-using Kafamdakiler.Isler;
-using Kafamdakiler.ProjeRepolari;
 using Kafamdakiler.Mobil;
 using Kafamdakiler.OpenApi;
 using Kafamdakiler.Ozet;
@@ -66,12 +63,8 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(BeyinPolicies.Oku, policy => IzinPolicy(policy, [BeyinPolicies.Oku], IdentityConstants.BearerScheme))
     .AddPolicy(BeyinPolicies.PlanYaz, policy => IzinPolicy(policy, [BeyinPolicies.PlanYaz], IdentityConstants.BearerScheme))
     .AddPolicy(BeyinPolicies.GorevYaz, policy => IzinPolicy(policy, [BeyinPolicies.GorevYaz], IdentityConstants.BearerScheme))
-    .AddPolicy(IsPolicies.Oku, policy => IzinPolicy(policy, [IsPolicies.Oku], IdentityConstants.BearerScheme))
-    .AddPolicy(IsPolicies.Yaz, policy => IzinPolicy(policy, [IsPolicies.Yaz], IdentityConstants.BearerScheme))
     .AddPolicy(EylemPolicies.Oku, policy => IzinPolicy(policy, [EylemPolicies.Oku], IdentityConstants.BearerScheme))
     .AddPolicy(EylemPolicies.Onayla, policy => IzinPolicy(policy, [EylemPolicies.Onayla], IdentityConstants.BearerScheme))
-    .AddPolicy(GelenPolicies.Oku, policy => IzinPolicy(policy, [GelenPolicies.Oku], IdentityConstants.BearerScheme))
-    .AddPolicy(GelenPolicies.Yaz, policy => IzinPolicy(policy, [GelenPolicies.Yaz], IdentityConstants.BearerScheme))
     // Voice and text (K2.4): the Claude calls need `asistan.kullan`; applying what a person chose needs one of the three write permissions
     // (each suggestion is then checked against the permission of its own kind).
     .AddPolicy(SesPolicies.AsistanKullan, policy => IzinPolicy(policy, [SesPolicies.AsistanKullan], IdentityConstants.BearerScheme))
@@ -109,8 +102,6 @@ builder.Services.AddBeyinYazma(builder.Configuration);
 builder.Services.AddSingleton(ClaudeAyari.Oku(builder.Configuration, builder.Environment.ContentRootPath));
 builder.Services.AddSingleton<ClaudeIstemcisi>();
 builder.Services.AddEylemler();
-// The inbox (K2.2): new cards get a suggestion from Claude, which waits in the approval queue.
-builder.Services.AddGelen(builder.Configuration);
 // Voice (K2.4): work out of dictated text, and rewriting it.
 builder.Services.AddSes();
 // The assistant's single entry and feed (K-0024): what a person says is worked out and applied at once; the feed holds all of it in one list.
@@ -122,7 +113,6 @@ builder.Services.AddHaftalikOzet(builder.Configuration);
 builder.Services.AddTakvim(builder.Configuration);
 // Gmail (read only): off until Gmail:Acik is set. New mail of the primary inbox is read by Claude; whatever it finds waits in the approval queue.
 builder.Services.AddGmail(builder.Configuration);
-builder.Services.AddProjeRepolari(builder.Configuration);
 builder.Services.AddSingleton(MobilAyari.Oku(builder.Configuration));
 builder.Services.AddSingleton(HatirlaticiAyari.Oku(builder.Configuration));
 builder.Services.AddScoped<HatirlaticiZinciriServisi>();
@@ -133,7 +123,6 @@ builder.Services.AddScoped<GunIslemleri>();
 builder.Services.AddSingleton(TimeProvider.System);
 // Server to phone push (FCM): off while Firebase:AnahtarDosyasi is empty.
 builder.Services.AddBildirimler(builder.Configuration);
-builder.Services.AddHostedService<YakalamaGondericisi>();
 
 // Production behind a TLS-ending proxy (K2.1). Both are off when their setting is empty.
 var veriKoruma = VeriKorumaAyari.Oku(builder.Configuration, builder.Environment.ContentRootPath);
@@ -250,9 +239,7 @@ app.MapDosyaEndpoints();
 app.MapYakalamaEndpoints();
 app.MapHatirlaticiEndpoints();
 app.MapBeyinEndpoints();
-app.MapIsEndpoints();
 app.MapEylemEndpoints();
-app.MapGelenEndpoints();
 app.MapSesEndpoints();
 app.MapAsistanEndpoints();
 app.MapBrifingEndpoints();

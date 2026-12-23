@@ -242,8 +242,8 @@ durum: guncel
 tarih: 2026-12-02
 ilgili: m06
 ```
-test: backend.Tests/AsistanSayfalariTests.cs::ThePage_IsClosedToVisitors_AndToTheAsistanEvenWithItsPermission
-test: backend.Tests/EylemSayfalariTests.cs::Pages_AreForTheSahipOnly
+test: backend.Tests/GunSayfalariTests.cs::TheNewPages_AreClosedToVisitorsAndToTheAsistan
+test: backend.Tests/BeyinSayfalariTests.cs::EveryPage_IsClosedToTheAsistan
 
 ## k08 - İzinlerin her istekte veritabanından okunması test edilir
 ```yaml

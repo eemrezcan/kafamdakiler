@@ -288,7 +288,7 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         Assert.Equal(1, ilk.Hatirlatilan);
         Assert.Equal(0, ikinci.Hatirlatilan);
         var b = Assert.Single(await BildirimlerAsync("gorev"));
-        Assert.Equal((Baslik, "/projeler/{id}", Proje), (b.Baslik, b.Rota, b.HedefKimligi));
+        Assert.Equal((Baslik, "/isler", Proje), (b.Baslik, b.Rota, b.HedefKimligi));
         Assert.Empty(Cagrilar("gorev", "bitir"));
         Assert.Empty(await EylemlerAsync());
     }
@@ -328,7 +328,7 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         Assert.NotNull(eylem.GeriAlmaBilgisi);
         var b = Assert.Single(await BildirimlerAsync("dogrulama"));
         Assert.StartsWith("Kapattım:", b.Baslik);
-        Assert.Equal(("/eylem/{id}", eylem.Id.ToString()), (b.Rota, b.HedefKimligi));
+        Assert.Equal(("/", eylem.Id.ToString()), (b.Rota, b.HedefKimligi));
 
         // Undo: the brain now lists the task as closed with our proof; the action opens it again.
         _beyin.Cikti("gorev liste", JsonSerializer.Serialize(new[]
@@ -428,7 +428,7 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         Assert.True(eylem.DisKaynak);
         var b = Assert.Single(await BildirimlerAsync("dogrulama"));
         Assert.Equal("Bitmiş görünüyor, kapatayım mı?", b.Baslik);
-        Assert.Equal(("/eylem/{id}", eylem.Id.ToString()), (b.Rota, b.HedefKimligi));
+        Assert.Equal(("/", eylem.Id.ToString()), (b.Rota, b.HedefKimligi));
     }
 
     [Fact]

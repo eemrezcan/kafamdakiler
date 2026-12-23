@@ -20,7 +20,7 @@ public class Eylem
     // One line a person reads before approving.
     public string Ozet { get; set; } = "";
 
-    // Where the suggestion came from: "kullanici", "ses", "gelen", "brifing", "mail"...
+    // Where the suggestion came from: "kullanici", "ses", "gmail", "brifing", "asistan"...
     public string Kaynak { get; set; } = "";
 
     // True when the suggestion was drawn from text someone else wrote (a mail, a web page). Such an action is never

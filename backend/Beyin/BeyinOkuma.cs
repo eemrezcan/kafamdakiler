@@ -83,8 +83,7 @@ public static partial class BeyinOkuma
     public static async Task<IResult> Durum(BeyinIstemcisi beyin, BeyinAyari ayar, AppDbContext db, CancellationToken ct)
     {
         var bekleyen = await db.Yakalamalar.CountAsync(y => y.Durum == YakalamaDurumu.Bekliyor, ct);
-        var hatali = await db.Yakalamalar.CountAsync(y => y.Durum == YakalamaDurumu.Bekliyor && y.SonHata != null, ct);
-        return Results.Ok(new BeyinDurumDto(beyin.Bagli, VaultAdi(beyin, ayar), bekleyen, hatali));
+        return Results.Ok(new BeyinDurumDto(beyin.Bagli, VaultAdi(beyin, ayar), bekleyen));
     }
 
     // The folder name only: the full path is the server's business.

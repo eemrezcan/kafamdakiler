@@ -1,5 +1,5 @@
 ### Approval queue scenario: list what waits, approve, correct and approve, reject, undo, and the mode settings.
-### There is no request that adds a suggestion: the inbox, voice and briefing modules make them inside the app
+### There is no request that adds a suggestion: the voice, Gmail and assistant modules make them inside the app
 ### (EylemServisi.OnerAsync). To get something to approve while trying this by hand, call OnerAsync from a test or a scratch endpoint.
 ### Run the requests top to bottom (VS Code REST Client or Rider HTTP Client).
 ### Fill the seed account values from user-secrets: Seed:SahipEmail / Seed:SahipPassword

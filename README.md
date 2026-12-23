@@ -65,15 +65,14 @@ Behind a reverse proxy that ends TLS (the app listens on plain HTTP), two settin
 HTTPS redirection runs only in development; HSTS runs in production.
 
 ## Brain
-Captures that wait in the app are sent to the second brain as inbox cards by calling its command, `beyin.py gelen ekle` (K-0023). The app does not write to the brain any other way. The `Beyin` settings:
+The app reads and writes the second brain only by calling its command, `beyin.py` (K-0023). Captures stay in the app's database; they are not sent to the brain (K-0042). The `Beyin` settings:
 
 | Key | Meaning |
 | --- | --- |
 | `Beyin:Komut` | Path of `beyin.py`. Not in the repository (it is a path on your machine): set it in user-secrets, see below. Empty = brain features off; the rest of the app and the tests still work |
 | `Beyin:Vault` | The vault folder passed as `--vault` to every command |
 | `Beyin:Sablon` | Development only: where `Beyin:Vault` is copied from when it does not exist yet |
-| `Beyin:GonderimGecikmesiDakika` | A capture goes to the brain this many minutes after its last edit (default 10) |
-| `Beyin:GonderimAraligiSaniye`, `Beyin:ZamanAsimiSaniye` | How often the sender looks (30), and how long one command may run (30) |
+| `Beyin:ZamanAsimiSaniye` | How long one command may run (30) |
 
 Tell the app where `beyin.py` is (once per machine; on a server use the environment variable `Beyin__Komut`):
 
@@ -90,11 +89,7 @@ rm -r .ornek-beyin-calisma
 dotnet run --project backend
 ```
 
-A capture is claimed before it is sent, so it never becomes two cards. If a send times out or its output cannot be read, the card may already exist: the capture stays marked (`SonHata` says so) and is not sent again by itself.
-
 The brain is also read through `/api/beyin` (tag "Beyin" in Scalar), for the `Sahip` role or the `beyin.oku` permission: `GET /durum`, `/projeler`, `/projeler/{kimlik}`, `/gunler/{yyyy-MM-dd}`, `/ara?q=&proje=&limit=`, `/not?yol=`. Hidden notes and projects (`gizli: true`) never come out of these. Without a configured brain they answer 503. A ready-made scenario is in `backend/Beyin/beyin.http`.
-
-PNG and WebP photos are converted to JPEG on the server (SkiaSharp) because `gelen ekle` only takes JPEG.
 
 ## App version check
 `GET /api/surum` (anonymous) returns `{ "enAzMobilSurumKodu": N }` from the setting `Mobil:EnAzSurumKodu` (default 1; on a server the environment variable `Mobil__EnAzSurumKodu`). The app compares its build number (the `+N` in `mobile/pubspec.yaml`) with it at start and when it returns to the foreground; a lower build shows a blocking "update needed" screen, and offline or on any error the app carries on. Raise the setting only after a breaking API change, together with a new app build whose `+N` is at least that value.

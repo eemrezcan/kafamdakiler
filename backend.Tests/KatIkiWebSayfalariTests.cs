@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Kafamdakiler.Hatirlaticilar;
-using Kafamdakiler.ProjeRepolari;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -9,13 +8,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kafamdakiler.Tests;
 
-// The web pages of the Kat 2 modules, in a browser's shoes (cookies, antiforgery tokens, no automatic redirects): the repository card
-// and its link form, the Google Calendar part of Yönetim, the briefing and the timeline. Fakes stand in for the brain, GitHub and Google.
+// The web pages of the Kat 2 modules, in a browser's shoes (cookies, antiforgery tokens, no automatic redirects): the weekly
+// summary and the Google Calendar part of Yönetim, and the timeline. Fakes stand in for the brain and Google.
 public sealed partial class KatIkiWebSayfalariTests(UygulamaFabrikasi uygulama) : TakvimTestTabani(uygulama), IClassFixture<UygulamaFabrikasi>, IDisposable
 {
-    private const string Proje = "kitap-kulubu";
-
-    private readonly SahteGitHub _github = new();
     private readonly List<SahteBeyin> _beyinler = [];
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
@@ -28,29 +24,17 @@ public sealed partial class KatIkiWebSayfalariTests(UygulamaFabrikasi uygulama) 
         base.Dispose();
     }
 
-    private const string ProjeListesi = """
-        [{"kimlik": "kitap-kulubu", "yol": "projects/kitap-kulubu/index.md", "baslik": "Kitap Kulübü Sitesi", "gizli": false}]
-        """;
-
-    private const string ProjeAyrintisi = """
-        {"kimlik": "kitap-kulubu", "baslik": "Kitap Kulübü Sitesi", "yol": "projects/kitap-kulubu/index.md",
-         "durum": "Okuma listesi sayfası bitti.", "siradaki_adim": "Buluşma takvimi sayfası.", "acik_gorevler": [], "son_gunluk": []}
-        """;
-
     private const string GunPlani = """
         {"tarih": "2026-11-07", "gun_adi": "7 Kasım 2026", "hafta_gunu": "Cumartesi", "bugun": true, "plan_var": true, "kapandi": false,
          "bolumler": [{"ad": "Yapılacaklar", "maddeler": [{"no": 1, "id": "a1", "baslik": "Benzersiz plan işi", "durum": "acik", "tahmin_dk": 30}]}]}
         """;
 
-    // The app with the fake brain (when given), the fake GitHub, and the Google settings (the base class's).
-    private WebApplicationFactory<Program> WebFabrika(SahteBeyin? beyin = null, string? githubToken = "gizli-token", bool google = true, DateTimeOffset? an = null) =>
+    // The app with the fake brain (when given) and the Google settings (the base class's).
+    private WebApplicationFactory<Program> WebFabrika(SahteBeyin? beyin = null, bool google = true, DateTimeOffset? an = null) =>
         Fabrika(an, google, ek: b =>
         {
             if (beyin is not null)
                 b.UseSetting("Beyin:Komut", beyin.Komut).UseSetting("Beyin:Vault", beyin.Vault);
-            if (githubToken is not null)
-                b.UseSetting("GitHub:Token", githubToken);
-            b.ConfigureTestServices(s => s.AddSingleton<Kafamdakiler.ProjeRepolari.IGitHubIstemcisi>(_github));
         });
 
     private SahteBeyin Beyin(Action<SahteBeyin> kur)
@@ -78,94 +62,6 @@ public sealed partial class KatIkiWebSayfalariTests(UygulamaFabrikasi uygulama) 
         var yanit = await tarayici.GetAsync(yol, Ct);
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
         return await WebOturumu.MetinAsync(yanit, Ct);
-    }
-
-    private async Task RepoTemizleAsync()
-    {
-        await using var db = YeniDb();
-        await db.ProjeRepolari.ExecuteDeleteAsync(Ct);
-    }
-
-    // The repository card (project page)
-
-    [Fact]
-    public async Task ProjectPage_ShowsTheRepoCard_WithTheLink_TheCommitsAndThePullRequests()
-    {
-        await RepoTemizleAsync();
-        await using (var db = YeniDb())
-        {
-            db.ProjeRepolari.Add(new ProjeRepo { ProjeKimligi = Proje, Depo = "emre/kitap" });
-            await db.SaveChangesAsync(Ct);
-        }
-
-        var beyin = Beyin(b => b.Cikti(ProjeAyrintisi));
-        var tarayici = await SahipAsync(WebFabrika(beyin));
-
-        var sayfa = await MetinAsync(tarayici, $"/Beyin/Proje/{Proje}");
-
-        Assert.Contains("href=\"https://github.com/emre/kitap\"", sayfa);
-        Assert.Contains("feat: add the repo card", sayfa);
-        Assert.DoesNotContain("A long body that the card does not show", sayfa);
-        Assert.Contains("0123456", sayfa);
-        Assert.Contains("Açık PR: 3", sayfa);
-        Assert.Equal("emre/kitap", Assert.Single(_github.Istekler).Depo);
-    }
-
-    [Fact]
-    public async Task ProjectPage_WithoutAToken_ShowsOnlyTheLink_AndWithoutALink_NoCard()
-    {
-        await RepoTemizleAsync();
-        var beyin = Beyin(b => b.Cikti(ProjeAyrintisi));
-        var tarayici = await SahipAsync(WebFabrika(beyin, githubToken: null));
-
-        var kartsiz = await MetinAsync(tarayici, $"/Beyin/Proje/{Proje}");
-        Assert.DoesNotContain("repo-baslik", kartsiz);
-
-        await using (var db = YeniDb())
-        {
-            db.ProjeRepolari.Add(new ProjeRepo { ProjeKimligi = Proje, Depo = "emre/kitap" });
-            await db.SaveChangesAsync(Ct);
-        }
-
-        var sayfa = await MetinAsync(tarayici, $"/Beyin/Proje/{Proje}");
-        Assert.Contains("href=\"https://github.com/emre/kitap\"", sayfa);
-        Assert.Contains("token'ı ayarlı değil", sayfa);
-        Assert.DoesNotContain("feat: add the repo card", sayfa);
-        Assert.Equal(0, _github.CagriSayisi);
-    }
-
-    // The link form (Yönetim)
-
-    [Fact]
-    public async Task Yonetim_LinksAProjectToARepo_RefusesABadOneAndAnUnknownProject_AndRemovesTheLink()
-    {
-        await RepoTemizleAsync();
-        var beyin = Beyin(b => b.Cikti("proje liste", ProjeListesi));
-        var tarayici = await SahipAsync(WebFabrika(beyin));
-
-        var form = await MetinAsync(tarayici, "/Yonetim");
-        Assert.Contains("<option value=\"kitap-kulubu\">Kitap Kulübü Sitesi</option>", form);
-
-        var kotu = await PostAsync(tarayici, "/Yonetim", "/Yonetim?handler=RepoAyarla", new() { ["proje"] = Proje, ["depo"] = "owner/repo/fazla" });
-        Assert.Equal(HttpStatusCode.Redirect, kotu.StatusCode);
-        Assert.Contains(DepoAdi.Mesaj, await MetinAsync(tarayici, "/Yonetim"));
-
-        var yok = await PostAsync(tarayici, "/Yonetim", "/Yonetim?handler=RepoAyarla", new() { ["proje"] = "olmayan-proje", ["depo"] = "emre/kitap" });
-        Assert.Equal(HttpStatusCode.Redirect, yok.StatusCode);
-        Assert.Contains("Böyle bir proje yok.", await MetinAsync(tarayici, "/Yonetim"));
-        await using (var db = YeniDb())
-            Assert.Empty(await db.ProjeRepolari.ToListAsync(Ct));
-
-        var iyi = await PostAsync(tarayici, "/Yonetim", "/Yonetim?handler=RepoAyarla", new() { ["proje"] = Proje, ["depo"] = " emre/kitap " });
-        Assert.Equal(HttpStatusCode.Redirect, iyi.StatusCode);
-        await using (var db = YeniDb())
-            Assert.Equal("emre/kitap", Assert.Single(await db.ProjeRepolari.ToListAsync(Ct)).Depo);
-        Assert.Contains("href=\"https://github.com/emre/kitap\"", await MetinAsync(tarayici, "/Yonetim"));
-
-        var sil = await PostAsync(tarayici, "/Yonetim", "/Yonetim?handler=RepoSil", new() { ["proje"] = Proje });
-        Assert.Equal(HttpStatusCode.Redirect, sil.StatusCode);
-        await using (var db = YeniDb())
-            Assert.Empty(await db.ProjeRepolari.ToListAsync(Ct));
     }
 
     // Weekly summary (Yönetim)
@@ -308,49 +204,6 @@ public sealed partial class KatIkiWebSayfalariTests(UygulamaFabrikasi uygulama) 
         Assert.DoesNotContain("<script>alert(1)", await WebOturumu.HamAsync(yanit, Ct));
     }
 
-    // The briefing (the Asistan stream; Bugün keeps only the assistant's summary)
-
-    [Fact]
-    public async Task Asistan_ShowsTodaysStoredBriefing_AVoteIsStored_AndItCanBeMadeAgain()
-    {
-        await TemizleAsync();
-        await using (var db = YeniDb())
-        {
-            db.Brifingler.Add(new Kafamdakiler.Brifing.GunlukBrifing
-            {
-                Gun = Bugun, UretimAni = Sabah.ToUniversalTime().AddMinutes(-1), Yontem = Kafamdakiler.Brifing.BrifingYontemi.Hesap,
-                Kartlar = System.Text.Json.JsonSerializer.Serialize(
-                    new[] { new Kafamdakiler.Brifing.BrifingKarti("plan", "Bugün", "Bugün sakin bir gün.", []) }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)),
-            });
-            await db.SaveChangesAsync(Ct);
-        }
-
-        var tarayici = await SahipAsync(WebFabrika());
-
-        var sayfa = await MetinAsync(tarayici, "/Asistan");
-        Assert.Contains("Bugünün brifingi", sayfa);
-        Assert.Contains("Bugün sakin bir gün", sayfa);
-        Assert.DoesNotContain("aria-pressed=\"true\"", sayfa);
-
-        var oy = await PostAsync(tarayici, "/Asistan", "/Asistan?handler=BrifingOy", new() { ["sira"] = "0", ["oy"] = "1" });
-        Assert.Equal(HttpStatusCode.Redirect, oy.StatusCode);
-        await using (var db = YeniDb())
-            Assert.Equal(1, Assert.Single(await db.BrifingOylari.ToListAsync(Ct)).Oy);
-        Assert.Contains("aria-pressed=\"true\"", await MetinAsync(tarayici, "/Asistan"));
-
-        // Pressing the same thumb again sends 0 and takes the vote back.
-        var geri = await PostAsync(tarayici, "/Asistan", "/Asistan?handler=BrifingOy", new() { ["sira"] = "0", ["oy"] = "0" });
-        Assert.Equal(HttpStatusCode.Redirect, geri.StatusCode);
-        await using (var db = YeniDb())
-            Assert.Empty(await db.BrifingOylari.ToListAsync(Ct));
-
-        var yenile = await PostAsync(tarayici, "/Asistan", "/Asistan?handler=BrifingYenile");
-        Assert.Equal(HttpStatusCode.Redirect, yenile.StatusCode);
-        await using (var db = YeniDb())
-            Assert.Equal(1, Assert.Single(await db.Brifingler.ToListAsync(Ct)).YenilemeSayisi);
-        Assert.Contains("Bugün 2 yenileme hakkı kaldı.", await MetinAsync(tarayici, "/Asistan"));
-    }
-
     // The day's list (home page and day page): events, reminders and the plan are rows of one list (K-0024)
 
     [Fact]
@@ -392,7 +245,7 @@ public sealed partial class KatIkiWebSayfalariTests(UygulamaFabrikasi uygulama) 
     {
         var fabrika = WebFabrika();
         var anonim = fabrika.CreateClient(new() { AllowAutoRedirect = false });
-        foreach (var yol in new[] { "/", "/Aliskanliklar", "/Yonetim", $"/Beyin/Proje/{Proje}" })
+        foreach (var yol in new[] { "/", "/Aliskanliklar", "/Yonetim" })
         {
             var yanit = await anonim.GetAsync(yol, Ct);
             Assert.Equal(HttpStatusCode.Redirect, yanit.StatusCode);

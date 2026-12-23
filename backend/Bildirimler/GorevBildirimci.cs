@@ -98,7 +98,7 @@ public class GorevBildirimci(
             foreach (var kullanici in okuyanlar)
             {
                 if (await bildirimler.BirKezOlusturVeGonderAsync(kullanici, Kisalt(g.Baslik), metin, "gorev",
-                        g.Proje is null ? null : "/projeler/{id}", g.Proje, anahtar, ct))
+                        g.Proje is null ? null : "/isler", g.Proje, anahtar, ct))
                     hatirlatilan++;
             }
         }
@@ -210,8 +210,8 @@ public class GorevBildirimci(
         }
 
         foreach (var kullanici in kararVerenler)
-            await bildirimler.BirKezOlusturVeGonderAsync(kullanici, Kisalt($"Kapattım: {g.Baslik}"), $"{kanit.Neden} Geri almak için dokun.",
-                "dogrulama", "/eylem/{id}", sonuc.Eylem!.Id.ToString(), anahtar, ct);
+            await bildirimler.BirKezOlusturVeGonderAsync(kullanici, Kisalt($"Kapattım: {g.Baslik}"), kanit.Neden,
+                "dogrulama", "/", sonuc.Eylem!.Id.ToString(), anahtar, ct);
 
         return true;
     }
@@ -233,7 +233,7 @@ public class GorevBildirimci(
 
         foreach (var kullanici in kararVerenler)
             await bildirimler.BirKezOlusturVeGonderAsync(kullanici, "Bitmiş görünüyor, kapatayım mı?", Kisalt($"{g.Baslik} · {kanit.Neden}", 2000),
-                "dogrulama", "/eylem/{id}", sonuc.Eylem!.Id.ToString(), anahtar, ct);
+                "dogrulama", "/", sonuc.Eylem!.Id.ToString(), anahtar, ct);
 
         return true;
     }

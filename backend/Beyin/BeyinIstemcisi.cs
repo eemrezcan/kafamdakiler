@@ -125,7 +125,7 @@ public class BeyinIstemcisi(BeyinAyari ayar)
 
     private static string Kisalt(string metin) => metin.Length <= 300 ? metin.Trim() : metin[..300].Trim() + "…";
 
-    // `not-ekle`: a new note. The body goes through a file, like `gelen ekle`. The brain never overwrites: a path that exists is
+    // `not-ekle`: a new note. The body goes through a file (a text such as "-" or "--x" would be read as an option on the command line). The brain never overwrites: a path that exists is
     // refused, which the caller may read as "already written".
     public async Task<BeyinSonucu> NotEkleAsync(string yol, string baslik, string etiketler, string tur, string govde, CancellationToken ct)
     {
@@ -139,35 +139,6 @@ public class BeyinIstemcisi(BeyinAyari ayar)
         finally
         {
             File.Delete(govdeDosyasi);
-        }
-    }
-
-    // `gelen ekle`: the text goes through a file (a text such as "-" or "--x" would be read as an option on the command line).
-    // `gorselYolu` must already be a JPEG.
-    public async Task<BeyinSonucu> GelenEkleAsync(string? metin, string? gorselYolu, string? hedef, DateTimeOffset yakalandi, CancellationToken ct)
-    {
-        string? metinDosyasi = null;
-        try
-        {
-            var argumanlar = new List<string> { "gelen", "ekle", $"--yakalandi={yakalandi.ToLocalTime().ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture)}" };
-            if (!string.IsNullOrWhiteSpace(metin))
-            {
-                metinDosyasi = Path.Combine(Path.GetTempPath(), "kd-metin-" + Guid.NewGuid().ToString("N") + ".txt");
-                await File.WriteAllTextAsync(metinDosyasi, metin, new UTF8Encoding(false), ct);
-                argumanlar.Add($"--metin-dosya={metinDosyasi}");
-            }
-
-            if (gorselYolu is not null)
-                argumanlar.Add($"--gorsel={gorselYolu}");
-            if (!string.IsNullOrWhiteSpace(hedef))
-                argumanlar.Add($"--hedef={hedef}");
-
-            return await CalistirAsync(argumanlar, ct);
-        }
-        finally
-        {
-            if (metinDosyasi is not null)
-                File.Delete(metinDosyasi);
         }
     }
 }

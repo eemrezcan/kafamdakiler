@@ -85,6 +85,25 @@ public class YakalamaFotografPaylasimTests : IAsyncLifetime
         Assert.True(await _vt.Db.Dosyalar.AnyAsync(d => d.Id == kapak, TestContext.Current.CancellationToken));
     }
 
+    // The phone's queue sends a 409 again only when its words say the request is being processed (esitleyici.dart).
+    [Fact]
+    public async Task UpdateAndDelete_OfACaptureChangedMeanwhile_AreAConflictThePhoneSendsAgain()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (_, y) = await YakalamaIslemleri.OlusturAsync(_vt.Db, Yaz(null), ct);
+        await using (var baska = _vt.YeniDb())
+            await baska.Yakalamalar.Where(x => x.Id == y!.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Metin, "başka yerden"), ct);
+
+        var guncelleme = await YakalamaIslemleri.GuncelleAsync(_vt.Db, _vt.Depo, y!, Yaz(null), ct);
+        var silme = await YakalamaIslemleri.SilAsync(_vt.Db, _vt.Depo, y!, ct);
+
+        foreach (var sonuc in new[] { guncelleme, silme })
+        {
+            Assert.True(sonuc.Cakisma);
+            Assert.Contains("İstek işleniyor", sonuc.Mesaj);
+        }
+    }
+
     [Fact]
     public async Task Update_KeepingOwnPhoto_Succeeds()
     {

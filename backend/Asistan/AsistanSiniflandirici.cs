@@ -6,8 +6,6 @@ using Kafamdakiler.Beyin;
 using Kafamdakiler.Claude;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
-using Kafamdakiler.Gelen;
-using Kafamdakiler.Isler;
 using Kafamdakiler.Ses;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yapilacaklar;
@@ -15,23 +13,23 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Asistan;
 
-// What Claude is asked for by the assistant's entry (K-0024, §7.1). The same suggestion as the voice preview's, plus `tip` (the kind of a
-// work card). The answer is only ever a suggestion: every field is checked here as if a stranger had typed it.
+// What Claude is asked for by the assistant's entry (K-0024, §7.1). The same suggestion as the voice preview's, plus the plan item's task
+// link. The answer is only ever a suggestion: every field is checked here as if a stranger had typed it.
 public record AsistanOnerisi(
     string Tur, string Baslik, string? Gun = null, string? Saat = null, string? Tekrar = null, string? Bolum = null, int? TahminDk = null,
     string? Proje = null, string? Alan = null, string? Bitis = null, string? KaynakParca = null, double? Guven = null, string? BitisSaati = null,
-    string? Yer = null, string? Tip = null, string? Gorev = null, bool? YeniGorev = null);
+    string? Yer = null, string? Gorev = null, bool? YeniGorev = null);
 
 // One question with at most three short options, in Claude's words, until it has been cleaned.
 public record AsistanSorusuOnerisi(string Metin, List<string> Secenekler);
 
 public record ClaudeAsistanCevabi(List<AsistanOnerisi> Oneriler, AsistanSorusuOnerisi? Soru = null);
 
-// A suggestion that passed the checks, in the terms of what applies it: a queue kind (`Kuyruk`), a capture (`Parca`: the part of the person's
-// own text that is the note), or a work card (`IsGirdisi`).
+// A suggestion that passed the checks, in the terms of what applies it: a queue kind (`Kuyruk`) or a capture (`Parca`: the part of the
+// person's own text that is the note).
 // `GorevAcar` is true for a plan item that opens a new task: applying it also needs the permission to write tasks.
 public record HazirOneri(
-    string Tur, string Baslik, double? Guven, string Ozet, IsCikarServisi.Cevrilmis? Kuyruk = null, string? Parca = null, IsAcGirdi? IsGirdisi = null,
+    string Tur, string Baslik, double? Guven, string Ozet, IsCikarServisi.Cevrilmis? Kuyruk = null, string? Parca = null,
     bool GorevAcar = false);
 
 // One line of a day's plan as the instruction shows it: the title, its state (acik, tamam, devredildi...) and the task it is linked to.
@@ -51,12 +49,11 @@ public record SiniflandirmaSonucu(
 
 // The assistant's classifier: the person's text goes to Claude as data (ClaudeIstemcisi's delimiter rule), and what comes back is checked by
 // the voice module's own rules (IsCikarServisi.Cevir: the kind, past dates, the 730-day limit, the project that must exist, the kind's
-// shape), plus the same kind of rules for the two new kinds. No photo ever goes in: only text.
+// shape), plus the same kind of rules for a note. No photo ever goes in: only text.
 public partial class AsistanSiniflandirici(
     ClaudeIstemcisi claude, BeyinIstemcisi beyin, IsCikarServisi isCikar, AppDbContext db, TimeProvider saat, ILogger<AsistanSiniflandirici> gunluk)
 {
     public const string Not = "not";
-    public const string Is = "is";
 
     // Below this a suggestion is not sure enough to apply without asking.
     public const double GuvenEsigi = 0.5;
@@ -73,17 +70,17 @@ public partial class AsistanSiniflandirici(
     // How many open tasks go into the instruction (the nearest deadlines first).
     public const int EnCokGorev = 60;
 
-    public static readonly string[] Turler = [.. IsCikarServisi.KuyrukTurleri, Not, Is];
+    public static readonly string[] Turler = [.. IsCikarServisi.KuyrukTurleri, Not];
 
     // `claudeMetni` is what Claude reads (the person's text, or the three parts of a second round); `orijinal` is the person's own text, the
-    // only thing a note or a card is ever made of. `soruSorabilir` is false in the second round: it must decide.
+    // only thing a note is ever made of. `soruSorabilir` is false in the second round: it must decide.
     public async Task<SiniflandirmaSonucu> SiniflandirAsync(
         string orijinal, string claudeMetni, DateOnly bugun, bool soruSorabilir, bool baglamli, string gerekceOnEki, CancellationToken ct)
     {
         if (!claude.Bagli)
             return Kullanilamiyor("Asistan şu an bağlı değil.");
 
-        // Only projects that exist and are not hidden may be named. Without a brain there are none (and tasks and cards fail later, in words).
+        // Only projects that exist and are not hidden may be named. Without a brain there are none (and tasks fail later, in words).
         var projeler = await BeyinOkuma.ProjelerAl(beyin, gunluk, ct);
         var liste = projeler.Basarili ? projeler.Veri! : [];
 
@@ -127,7 +124,7 @@ public partial class AsistanSiniflandirici(
         return new SiniflandirmaSonucu(SiniflandirmaDurumu.Tamam, oneriler, atlananlar);
     }
 
-    // The rules for one suggestion: the voice module's for its four kinds, the same sort for a note and a card. Nothing is written here.
+    // The rules for one suggestion: the voice module's for its four kinds, the same sort for a note. Nothing is written here.
     //
     // For "plan-ekle" the plan context adds its rules (PlanEkleKurallari): a default estimate, the task must be open, nothing twice in a day.
     // `kullanilan` is what the earlier suggestions of the same answer took (a task or a title, for a day); pass one set per answer.
@@ -140,7 +137,7 @@ public partial class AsistanSiniflandirici(
         if (o.Tur is null || !Turler.Contains(o.Tur))
             return (null, "Bilinmeyen öneri türü.");
 
-        if (o.Tur is not (Not or Is))
+        if (o.Tur != Not)
         {
             var (cevrilmis, neden) = isCikar.Cevir(
                 new IsOnerisi(o.Tur, o.Baslik, o.Gun, o.Saat, o.Tekrar, o.Bolum, o.TahminDk, o.Proje, o.Alan, o.Bitis, o.KaynakParca, o.Guven, o.BitisSaati, o.Yer),
@@ -159,25 +156,7 @@ public partial class AsistanSiniflandirici(
         // The part of the person's own words this is about, only when Claude quoted it as it was; otherwise the whole text.
         var parca = string.IsNullOrWhiteSpace(o.KaynakParca) || !orijinal.Contains(o.KaynakParca.Trim(), StringComparison.Ordinal) ? null : o.KaynakParca.Trim();
 
-        if (o.Tur == Not)
-            return (new HazirOneri(Not, baslik.Length > 0 ? baslik : "Not", o.Guven, "Not olarak kaydedilecek", Parca: parca), null);
-
-        if (baslik.Length == 0)
-            return (null, "Başlık boş.");
-        var tip = string.IsNullOrWhiteSpace(o.Tip) ? "kod" : o.Tip.Trim();
-        if (!IsKartlari.Tipler.Contains(tip))
-            return (null, "İş tipi kod, genel ya da yeni-proje olmalı.");
-        var proje = string.IsNullOrWhiteSpace(o.Proje) ? null : o.Proje.Trim();
-        var alan = string.IsNullOrWhiteSpace(o.Alan) ? null : o.Alan.Trim();
-        if ((proje is null) == (alan is null))
-            return (null, "Proje ya da alandan tam biri verilmeli.");
-        if (proje is not null && !projeler.Contains(proje))
-            return (null, $"Böyle bir proje yok: {proje}.");
-        if (alan is not null && !GelenYolu.AcikKokler.Contains(alan, StringComparer.Ordinal))
-            return (null, $"Alan {string.Join(", ", GelenYolu.AcikKokler)} arasından biri olmalı.");
-
-        var talep = parca ?? orijinal;
-        return (new HazirOneri(Is, baslik, o.Guven, $"İş kartı ({tip})", Parca: parca, IsGirdisi: new IsAcGirdi(baslik, talep, proje, alan, tip)), null);
+        return (new HazirOneri(Not, baslik.Length > 0 ? baslik : "Not", o.Guven, "Not olarak kaydedilecek", Parca: parca), null);
     }
 
     // The plan item's own rules, after the voice module's checks passed: an estimate always, a link to an open task (or a new task in an open place),
@@ -198,8 +177,8 @@ public partial class AsistanSiniflandirici(
                 return (null, "Proje ya da alandan tam biri verilmeli.");
             if (proje is not null && !projeler.Contains(proje))
                 return (null, $"Böyle bir proje yok: {proje}.");
-            if (alan is not null && !GelenYolu.AcikKokler.Contains(alan, StringComparer.Ordinal))
-                return (null, $"Alan {string.Join(", ", GelenYolu.AcikKokler)} arasından biri olmalı.");
+            if (alan is not null && !BeyinYazma.AcikAlanlar.Contains(alan, StringComparer.Ordinal))
+                return (null, $"Alan {string.Join(", ", BeyinYazma.AcikAlanlar)} arasından biri olmalı.");
         }
 
         if (gorev is not null && baglam?.AcikKimlikler is { } acik && !acik.Contains(gorev))
@@ -332,18 +311,16 @@ public partial class AsistanSiniflandirici(
             "bağlı görev varsa onun başlığını ve sonraki adımını kullan. Örnekler: \"Diş ödevi (SSUS1060): 5 yanlış bilgi, 2-4 sayfa rapor, en az 5 kaynak; son gün Cuma\"; " +
             "\"Yoga ödevi: duyuruyu oku, taslağı hazırla\".\n" +
             "  gorev: aşağıdaki açık görevler listesinden uyan görevin kimliği. Uyan açık görev yoksa gorev'i yazma; yeniGorev: true yaz ve proje (yukarıdaki listeden) ya da " +
-            $"alan ({string.Join(", ", GelenYolu.AcikKokler)}) alanlarından tam birini ver; sunucu görevi açar ve maddeye bağlar. Kapalı alanları (kisisel, finans) asla kullanma. gorev ile yeniGorev birlikte olmaz.\n" +
+            $"alan ({string.Join(", ", BeyinYazma.AcikAlanlar)}) alanlarından tam birini ver; sunucu görevi açar ve maddeye bağlar. Kapalı alanları (kisisel, finans) asla kullanma. gorev ile yeniGorev birlikte olmaz.\n" +
             "  Atla (öneri yazma): bugünün planında zaten olan işler (dünden devreden maddeler de), dün yapılmış işler ya da görevi açık listede olmayan (bitmiş) işler, " +
             "aynı metinde tekrarlanan işler (her iş için bir öneri).\n" +
             "  Birkaç satırlık ham bir yapılacaklar dökümü, her satır için bir plan-ekle demektir (gün söylenmediyse bugün); her biri için ayrı gorev-ekle yazma.\n" +
             "- gorev-ekle: günü belli olmayan ya da uzun süren, kalıcı görev. Bir projeye aitse proje, yalnız şu listeden:\n" +
             (projeSatirlari.Count > 0 ? string.Join('\n', projeSatirlari) : "    (hiç proje yok; proje alanını kullanma)") + "\n" +
-            $"  değilse alan ({string.Join(", ", GelenYolu.AcikKokler)}). proje ve alandan tam biri verilir. bitis isteğe bağlı (yyyy-MM-dd).\n" +
+            $"  değilse alan ({string.Join(", ", BeyinYazma.AcikAlanlar)}). proje ve alandan tam biri verilir. bitis isteğe bağlı (yyyy-MM-dd).\n" +
             "- takvim-ekle: belirli bir gün ve saatte olacak bir toplantı, randevu ya da etkinlik. gun zorunlu; saat (başlangıç) söylendiyse yaz, " +
             "söylenmediyse boş bırak (tüm gün etkinlik olur); bitisSaati ve yer isteğe bağlı. Yalnız unutulmaması istenen şeyler hatirlatici-kur'dur.\n" +
-            "- not: yapılacak iş ya da tarih içermeyen düşünce, fikir, bilgi, alıntı (saklanacak şey). baslik: kısa ad. kaynakParca: notun cümleleri, metinden olduğu gibi.\n" +
-            "- is: yapay zekânın birkaç adımda çalışacağı, planlanıp onaylanarak ilerleyecek büyük bir talep (bir özellik yazmak, bir şeyi araştırmak). " +
-            "baslik: kısa ad. tip: kod (yazılım işi), genel (kod olmayan iş) ya da yeni-proje. proje (yalnız yukarıdaki listeden) ya da alan; tam biri verilir.\n\n" +
+            "- not: yapılacak iş ya da tarih içermeyen düşünce, fikir, bilgi, alıntı (saklanacak şey). baslik: kısa ad. kaynakParca: notun cümleleri, metinden olduğu gibi.\n\n" +
             "Bir cümlede birden çok iş varsa ayrı öneriler yaz. Metinde olmayan iş uydurma. " + $"En çok {IsCikarServisi.EnCokOneri} öneri.\n" +
             "kaynakParca: önerinin dayandığı cümle ya da cümle parçası, metinden olduğu gibi. guven: 0 ile 1 arasında bir sayı; tür ya da tarih konusunda emin değilsen düşük ver.\n" +
             PlanBaglamiMetni(planBaglami) +
@@ -377,7 +354,7 @@ public partial class AsistanSiniflandirici(
                "Dünün planı (yapildi olanlar yapıldı; açık kalanlar bugüne devredilmiş olabilir):\n" + Plan(b.Dun) + "\n";
     }
 
-    // The answer shape: the voice call's schema with the two new kinds, the card's `tip`, and (when it may ask) one optional `soru`.
+    // The answer shape: the voice call's schema with the note kind, the plan item's task link, and (when it may ask) one optional `soru`.
     public static string Sema(IEnumerable<ProjeOzetDto> projeler, bool soruSorabilir)
     {
         var sema = JsonNode.Parse(IsCikarServisi.Sema(projeler, Turler))!.AsObject();
@@ -385,7 +362,6 @@ public partial class AsistanSiniflandirici(
         var oge = ozellikler["oneriler"]!["items"]!["properties"]!.AsObject();
         oge["gorev"] = new JsonObject { ["type"] = "string", ["description"] = "plan-ekle: bağlanacak açık görevin kimliği (açık görevler listesinden)" };
         oge["yeniGorev"] = new JsonObject { ["type"] = "boolean", ["description"] = "plan-ekle: uyan açık görev yoksa true; proje ya da alandan tam biri verilir" };
-        oge["tip"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray(IsKartlari.Tipler.Select(t => (JsonNode)JsonValue.Create(t)!).ToArray()) };
 
         if (soruSorabilir)
         {

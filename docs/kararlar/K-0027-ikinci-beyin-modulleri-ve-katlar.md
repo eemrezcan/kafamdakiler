@@ -147,11 +147,10 @@ ilgili: m02
 test: mobile/test/data/yakalama_kuyruk_test.dart::is written to the phone while offline and sent later with the same id
 test: mobile/test/ui/yakala_baslangic_test.dart::shared text fills the text field
 test: mobile/test/ui/gelen_screen_test.dart::swipe left puts the card aside without deciding anything
-test: backend.Tests/GelenApiTests.cs::Place_SendsTheRightArgumentsToTheBrain
 test: mobile/test/routing/gezinme_test.dart::the projects are listed on the tab itself: a row opens the project, back returns to the tab
 test: backend.Tests/GizlilikApiTests.cs::Day_LeavesOutTheLateTasksOfHiddenAndClosedFolders
 test: mobile/test/routing/gezinme_test.dart::search is here only: words typed -> the results page already searched -> a hit opens the note -> back keeps the results
-kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi, Gelen kutusunda etiket ve başlık önerisi başka kayıtlarda
+kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi; Gelen kutusunun sunucu ve web yüzü K-0042 ile kaldırıldı
 
 ## k03 - Haftalık bölmenin kalkması sınanamaz
 ```yaml
@@ -178,10 +177,9 @@ durum: guncel
 tarih: 2026-12-02
 ilgili: m07
 ```
-test: backend.Tests/GelenOnericiTests.cs::CardThatTheBrainRefusesToRead_NeverReachesClaude
-test: backend.Tests/GelenOnericiTests.cs::CardAimedAtAHiddenProjectOrAClosedFolder_NeverReachesClaude
+test: backend.Tests/AsistanGirdiApiTests.cs::Claude_NeverSeesAHiddenProject
 test: backend.Tests/ClaudeIstemcisiTests.cs::DailyLimit_StopsTheCall_AndResetsNextDay
-kısmen: sınanmayan kısım 'kendiliğinden gelen veri önce' ve 'her modülden sonra gerçek kullanım' (süreç ilkeleri) ve bütçe sınırının birimi: kodda sınır aylık değil, günlük ve model başına çağrı sayısıdır; gizli not engelinin tamamı yalnız gelen kutusu önerisi için sınanır
+kısmen: sınanmayan kısım 'kendiliğinden gelen veri önce' ve 'her modülden sonra gerçek kullanım' (süreç ilkeleri) ve bütçe sınırının birimi: kodda sınır aylık değil, günlük ve model başına çağrı sayısıdır; gizli not engeli yalnız asistana verilen proje listesi için sınanır
 
 ## k06 - Paylaşımdan yakalama, kısayol, widget ve sürüm uyumu
 ```yaml
