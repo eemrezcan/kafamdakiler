@@ -1765,7 +1765,10 @@ main:has(.kd-empty--ekran) {
   width: 100%;
   max-width: 22rem;
   margin: auto;
+  padding-inline: 0;
   border: 0;
+  font-size: 0.875rem;
+  line-height: 1.43;
 }
 
 .kd-empty--ekran .kd-icon {
@@ -3178,8 +3181,8 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 50%;
-  background: var(--kd-ink);
-  color: var(--kd-ink-text);
+  background: var(--kd-violet);
+  color: var(--kd-bg);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -3281,11 +3284,8 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 
 .kd-zil {
   position: relative;
-  text-decoration: none;
-}
-
-.kd-zil.active {
   color: var(--kd-text);
+  text-decoration: none;
 }
 
 .kd-zil-sayi {
