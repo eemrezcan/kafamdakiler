@@ -78,7 +78,7 @@ ilgili: m01
 ```
 test: backend.Tests/MenuSayfalariTests.cs::TheMenu_HasTheFiveTabsInOrder_InTheTopBarAndInTheBottomBar
 test: backend.Tests/MenuSayfalariTests.cs::TheDrawer_KeepsOnlyThePagesThatAreNotTabs_AndTheProfileButtonOpensIt
-kısmen: sınanmayan kısım mobil menü; mobil tarafın testi yazılınca bağlanır
+test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; Yakala is the round button in the middle, with no number on it
 
 
 ## k02 - Webin alt menüsü
@@ -112,7 +112,8 @@ tarih: 2026-12-23
 ilgili: m04
 ```
 test: backend.Tests/MenuSayfalariTests.cs::AScreenThatIsNotBuilt_SaysSo_WithNothingToPress
-kısmen: sınanmayan kısım mobil boş ekranlar; mobil tarafın testi yazılınca bağlanır
+test: mobile/test/routing/gezinme_test.dart::Yakala says nothing is there yet, with its own sentence
+test: mobile/test/routing/gezinme_test.dart::İşler says nothing is there yet, with its own sentence
 
 
 ## k05 - Eski adresler
@@ -125,7 +126,9 @@ ilgili: m05
 test: backend.Tests/MenuSayfalariTests.cs::AnOldAddress_LeadsToWhatTookItsPlace
 test: backend.Tests/MenuSayfalariTests.cs::TodaysDatedAddress_IsTheHomePage
 test: backend.Tests/MenuSayfalariTests.cs::TheCalendar_OpensTheDayAnOldAddressAskedFor_AndHasNoLinkBackToADayPage
-kısmen: sınanmayan kısım mobil yönlendirmeler; mobil tarafın testi yazılınca bağlanır
+test: mobile/test/routing/gezinme_test.dart::$eski leads to $yeni
+test: mobile/test/routing/gezinme_test.dart::a notification that names $eski opens $yeni
+test: mobile/test/routing/yetki_test.dart::an address that still stands is left as it is
 
 
 ## e01 - İşler'in ayrıntısı sonraya kalır

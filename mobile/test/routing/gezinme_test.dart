@@ -210,7 +210,7 @@ void main() {
       expect(tester.getSize(find.text(cumle)).width, lessThanOrEqualTo(352));
     }
 
-    testWidgets('Yakala', (tester) async {
+    testWidgets('Yakala says nothing is there yet, with its own sentence', (tester) async {
       await bosEkran(tester,
           ad: 'Yakala',
           ustSatir: 'AKLINDAKİLER',
@@ -218,7 +218,7 @@ void main() {
           cumle: 'Aklına geleni yazıyla, sesle ya da fotoğrafla buraya bırakacaksın. Bu ekran hazırlanıyor.');
     });
 
-    testWidgets('İşler', (tester) async {
+    testWidgets('İşler says nothing is there yet, with its own sentence', (tester) async {
       await bosEkran(tester,
           ad: 'İşler',
           ustSatir: 'PROJELER VE GÖREVLER',

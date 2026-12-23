@@ -145,12 +145,9 @@ tarih: 2026-12-02
 ilgili: m02
 ```
 test: mobile/test/data/yakalama_kuyruk_test.dart::is written to the phone while offline and sent later with the same id
-test: mobile/test/ui/yakala_baslangic_test.dart::shared text fills the text field
-test: mobile/test/ui/gelen_screen_test.dart::swipe left puts the card aside without deciding anything
-test: mobile/test/routing/gezinme_test.dart::the projects are listed on the tab itself: a row opens the project, back returns to the tab
 test: backend.Tests/GizlilikApiTests.cs::Day_LeavesOutTheLateTasksOfHiddenAndClosedFolders
-test: mobile/test/routing/gezinme_test.dart::search is here only: words typed -> the results page already searched -> a hit opens the note -> back keeps the results
-kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi; Gelen kutusunun sunucu ve web yüzü K-0042 ile kaldırıldı
+test: mobile/test/routing/gezinme_test.dart::search has no door in the menu for now; its page and a note still work
+kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi; Gelen kutusunun sunucu ve web yüzü K-0042 ile, mobil Yakala, Gelen kutusu ve Projeler ekranları K-0043 ile kaldırıldı
 
 ## k03 - Haftalık bölmenin kalkması sınanamaz
 ```yaml
@@ -188,10 +185,11 @@ durum: guncel
 tarih: 2026-12-02
 ilgili: m08
 ```
-test: mobile/test/ui/yakala_baslangic_test.dart::shared text fills the text field
+test: mobile/test/data/yakala_girdisi_test.dart::text becomes the text field
+test: mobile/test/data/yakala_girdisi_test.dart::a plain request (widget, shortcut) opens the tab, every time
 test: mobile/test/data/surum_denetcisi_test.dart::older build number blocks
 test: backend.Tests/SurumUcuTests.cs::Deger_ayardan_okunur
-kısmen: sınanmayan kısım uygulama kısayolu ve ana ekran widget'ı (Android yerel bileşenleri; çalıştırmak için cihaz ya da emülatör gerekir, testlerde yok) ve eski uygulamanın 'güncelle' yazısının görünüşü
+kısmen: sınanmayan kısım uygulama kısayolu ve ana ekran widget'ı (Android yerel bileşenleri; çalıştırmak için cihaz ya da emülatör gerekir, testlerde yok) ve eski uygulamanın 'güncelle' yazısının görünüşü; paylaşım menüsü girdisi Yakala ekranı yapılana kadar uygulamada yok (K-0043)
 
 ## d01 - Konum, ilgili notlar, kaydırarak ayıklama ve cihaz oturumları havuzda kalır
 ```yaml
