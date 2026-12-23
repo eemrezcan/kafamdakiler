@@ -14,7 +14,7 @@ public sealed partial class MenuSayfalariTests(UygulamaFabrikasi uygulama) : ICl
     [
         ("Bugün", "/", "calendar-check"),
         ("Takvim", "/Takvim", "calendar-days"),
-        ("Yakala", "/Yakala", "plus"),
+        ("Yakala", "/Yakala", "pencil"),
         ("İşler", "/Isler", "list-todo"),
         ("Alışkanlıklar", "/Aliskanliklar", "target"),
     ];
@@ -118,7 +118,7 @@ public sealed partial class MenuSayfalariTests(UygulamaFabrikasi uygulama) : ICl
     }
 
     [Theory]
-    [InlineData("/Yakala", "Aklındakiler", "Yakala", "plus",
+    [InlineData("/Yakala", "Aklındakiler", "Yakala", "pencil",
         "Aklına geleni yazıyla, sesle ya da fotoğrafla buraya bırakacaksın. Bu ekran hazırlanıyor.")]
     [InlineData("/Isler", "Projeler ve görevler", "İşler", "list-todo",
         "Projelerin ve görevlerin burada duracak; istediğini bugüne alacaksın. Bu ekran hazırlanıyor.")]

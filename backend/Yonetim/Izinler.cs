@@ -31,7 +31,7 @@ public static class Izinler
         new(SesPolicies.AsistanKullan, "Asistanı kullanır: metinden iş çıkarır, metni özetler ya da maddeler (Claude'u çağırır, kaydetmez)"),
         new(BrifingPolicies.Oku, "Sabah brifingini okur ve kartlarına oy verir (yeniden hazırlatmak yalnız Sahip'in)"),
         new(TakvimPolicies.Oku, "Tek zaman çizelgesini okur: takvim etkinlikleri, hatırlatıcılar ve günün planı (Google'ı bağlamak yalnız Sahip'in)"),
-        new(TakvimPolicies.Yaz, "Google Takvim'e etkinlik ekler ve taşır (onay kuyruğundan geçerek)"),
+        new(TakvimPolicies.Yaz, "Google Takvim'e etkinlik ekler ve taşır (önce sana sorarak)"),
     ];
 
     public static bool Gecerli(string? ad) => Tumu.Any(i => i.Ad == ad);

@@ -6,7 +6,7 @@
     [
         ("Bugün", "calendar-check", "/Index", currentPage == "/Index"),
         ("Takvim", "calendar-days", "/Takvim/Index", currentPage.StartsWith("/Takvim") || currentPage.StartsWith("/Hatirlaticilar")),
-        ("Yakala", "plus", "/Yakala/Index", currentPage.StartsWith("/Yakala")),
+        ("Yakala", "pencil", "/Yakala/Index", currentPage.StartsWith("/Yakala")),
         ("İşler", "list-todo", "/Isler/Index", currentPage.StartsWith("/Isler")),
         ("Alışkanlıklar", "target", "/Aliskanliklar/Index", currentPage.StartsWith("/Aliskanliklar")),
     ];
@@ -193,7 +193,7 @@
     <nav class="kd-alt-cubuk" aria-label="Ana menü">
         @foreach (var s in sekmeler)
         {
-            <a class="kd-sekme @(s.Simge == "plus" ? "kd-sekme--yakala" : "")" asp-area="" asp-page="@s.Sayfa" aria-current="@(s.Aktif ? "page" : null)">
+            <a class="kd-sekme @(s.Ad == "Yakala" ? "kd-sekme--yakala" : "")" asp-area="" asp-page="@s.Sayfa" aria-current="@(s.Aktif ? "page" : null)">
                 <span class="kd-sekme-simge" aria-hidden="true"><svg class="kd-icon"><use href="/img/icons.svg#lucide-@s.Simge"></use></svg></span>
                 <span class="kd-sekme-ad">@s.Ad</span>
             </a>

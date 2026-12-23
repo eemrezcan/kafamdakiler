@@ -375,6 +375,11 @@ body {
     padding-bottom: var(--kd-alt);
   }
 
+  /* The phone app has no footer; the bar ends the page. */
+  .kd-footer {
+    display: none;
+  }
+
   /* Above the page, under the drawer and the windows that rise from the bottom. */
   .kd-alt-cubuk {
     position: fixed;

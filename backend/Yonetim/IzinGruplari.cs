@@ -42,7 +42,7 @@ public static class IzinGruplari
             [YakalamaPolicies.Oku], [YakalamaPolicies.Yaz]),
         new("beyin", "Beyin ve plan", "Beyni okur; yazınca gün planına ve görevlere de dokunur.",
             [BeyinPolicies.Oku], [BeyinPolicies.PlanYaz, BeyinPolicies.GorevYaz]),
-        new("takvim", "Takvim ve brifing", "Günün çizelgesini ve brifingi okur; yazınca takvime etkinlik ekler ve taşır (onay kuyruğundan geçerek).",
+        new("takvim", "Takvim ve brifing", "Günün çizelgesini ve brifingi okur; yazınca takvime etkinlik ekler ve taşır (önce sana sorarak).",
             [TakvimPolicies.Oku, BrifingPolicies.Oku], [TakvimPolicies.Yaz]),
         new("eylem", "Onay kuyruğu", "Bekleyen önerileri görür; yazınca onaylar, reddeder, geri alır.",
             [EylemPolicies.Oku], [EylemPolicies.Onayla]),
