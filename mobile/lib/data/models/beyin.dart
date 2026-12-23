@@ -7,67 +7,6 @@ part 'beyin.g.dart';
 // The read side of the second brain (`/api/beyin`, backend/Beyin/BeyinDtos.cs):
 // only the fields the screens need.
 
-/// `ProjeOzetDto`: one row of the project list (also the capture's project picker).
-@JsonSerializable()
-class ProjeOzet {
-  const ProjeOzet({required this.kimlik, required this.baslik});
-
-  final String kimlik;
-  final String baslik;
-
-  /// The `Hedef` a capture gets when this project is picked.
-  String get hedef => 'projects/$kimlik';
-
-  factory ProjeOzet.fromJson(Map<String, dynamic> json) => _$ProjeOzetFromJson(json);
-  Map<String, dynamic> toJson() => _$ProjeOzetToJson(this);
-}
-
-/// `ProjeDto`: a project's status, next step, open tasks and last journal lines.
-@JsonSerializable()
-class ProjeDetay {
-  const ProjeDetay({
-    required this.kimlik,
-    required this.baslik,
-    this.durum,
-    this.siradakiAdim,
-    this.acikGorevler = const [],
-    this.sonGunluk = const [],
-  });
-
-  final String kimlik;
-  final String baslik;
-  final String? durum;
-  final String? siradakiAdim;
-  final List<ProjeGorev> acikGorevler;
-  final List<GunlukSatiri> sonGunluk;
-
-  factory ProjeDetay.fromJson(Map<String, dynamic> json) => _$ProjeDetayFromJson(json);
-  Map<String, dynamic> toJson() => _$ProjeDetayToJson(this);
-}
-
-@JsonSerializable()
-@NullableTarihDonusturucu()
-class ProjeGorev {
-  const ProjeGorev({
-    required this.kimlik,
-    required this.baslik,
-    this.durum,
-    this.bitis,
-    this.oncelik,
-    this.sonrakiAdim,
-  });
-
-  final String kimlik;
-  final String baslik;
-  final String? durum;
-  final DateTime? bitis;
-  final String? oncelik;
-  final String? sonrakiAdim;
-
-  factory ProjeGorev.fromJson(Map<String, dynamic> json) => _$ProjeGorevFromJson(json);
-  Map<String, dynamic> toJson() => _$ProjeGorevToJson(this);
-}
-
 /// One row of `GET /api/gorevler/acik`: an open task of any project, for "Göreve bağla".
 @JsonSerializable()
 @NullableTarihDonusturucu()
@@ -83,19 +22,6 @@ class AcikGorev {
 
   factory AcikGorev.fromJson(Map<String, dynamic> json) => _$AcikGorevFromJson(json);
   Map<String, dynamic> toJson() => _$AcikGorevToJson(this);
-}
-
-@JsonSerializable()
-class GunlukSatiri {
-  const GunlukSatiri({this.zaman, this.baslik, this.metin});
-
-  /// "2026-11-03 18:42", as the brain wrote it.
-  final String? zaman;
-  final String? baslik;
-  final String? metin;
-
-  factory GunlukSatiri.fromJson(Map<String, dynamic> json) => _$GunlukSatiriFromJson(json);
-  Map<String, dynamic> toJson() => _$GunlukSatiriToJson(this);
 }
 
 /// `AramaSonucuDto`: one search hit.

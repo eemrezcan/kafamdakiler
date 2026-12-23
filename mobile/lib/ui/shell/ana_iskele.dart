@@ -4,14 +4,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/repositories/esitleyici.dart';
-import '../../data/repositories/asistan_repository.dart';
 import '../../data/repositories/bildirim_repository.dart';
-import 'asistan_sayisi_view_model.dart';
 import 'bildirim_sayisi_view_model.dart';
 
-/// Bottom navigation: Bugün · Takvim · Asistan (in the middle, a round button) · Alışkanlıklar · Beyin (K-0024). The bell and
-/// the profile button are in each tab's top bar ([UstSagDugmeleri]); Yakala, Gelen and the approval queue are reached from
-/// Asistan, the project list and search from Beyin.
+/// Bottom navigation: Bugün · Takvim · Yakala (in the middle, a round button) · İşler · Alışkanlıklar (K-0043). The bell and
+/// the profile button are in each tab's top bar ([UstSagDugmeleri]).
 class AnaIskele extends StatelessWidget {
   const AnaIskele({super.key, required this.navigationShell});
 
@@ -20,15 +17,8 @@ class AnaIskele extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Back on any tab but Bugün goes to Bugün first; only from Bugün does it leave the app.
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (c) => BildirimSayisiViewModel(repo: c.read<BildirimRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
-        ),
-        ChangeNotifierProvider(
-          create: (c) => AsistanSayisiViewModel(repo: c.read<AsistanRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
-        ),
-      ],
+    return ChangeNotifierProvider(
+      create: (c) => BildirimSayisiViewModel(repo: c.read<BildirimRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
       child: PopScope(
         canPop: navigationShell.currentIndex == 0,
         onPopInvokedWithResult: (popOldu, _) {
@@ -41,7 +31,6 @@ class AnaIskele extends StatelessWidget {
 
   Widget _iskele(BuildContext context) {
     final tema = Theme.of(context);
-    final bekleyen = context.watch<AsistanSayisiViewModel>().bekleyen;
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
@@ -55,47 +44,40 @@ class AnaIskele extends StatelessWidget {
         selectedIndex: navigationShell.currentIndex,
         // Tapping the current tab goes back to its first screen.
         onDestinationSelected: (i) => navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex),
-        destinations: [
-          const NavigationDestination(icon: Icon(LucideIcons.calendarCheck), label: 'Bugün'),
-          const NavigationDestination(icon: Icon(LucideIcons.calendarDays), label: 'Takvim'),
+        destinations: const [
+          NavigationDestination(icon: Icon(LucideIcons.calendarCheck), label: 'Bugün'),
+          NavigationDestination(icon: Icon(LucideIcons.calendarDays), label: 'Takvim'),
           NavigationDestination(
-            icon: _AsistanDugmesi(secili: false, bekleyen: bekleyen),
-            selectedIcon: _AsistanDugmesi(secili: true, bekleyen: bekleyen),
-            label: 'Asistan',
+            icon: _YakalaDugmesi(secili: false),
+            selectedIcon: _YakalaDugmesi(secili: true),
+            label: 'Yakala',
           ),
-          const NavigationDestination(icon: Icon(LucideIcons.target), label: 'Alışkanlıklar'),
-          const NavigationDestination(icon: Icon(LucideIcons.brain), label: 'Beyin'),
+          NavigationDestination(icon: Icon(LucideIcons.listTodo), label: 'İşler'),
+          NavigationDestination(icon: Icon(LucideIcons.target), label: 'Alışkanlıklar'),
         ],
       ),
     );
   }
 }
 
-/// The middle tab's icon: a filled round button in the theme's primary colour, so the assistant stands out from the others.
-class _AsistanDugmesi extends StatelessWidget {
-  const _AsistanDugmesi({required this.secili, this.bekleyen = 0});
+/// The middle tab's icon: a filled round button in the theme's primary colour, so capturing stands out from the others.
+class _YakalaDugmesi extends StatelessWidget {
+  const _YakalaDugmesi({required this.secili});
 
   final bool secili;
-
-  /// What waits on the person: a badge on the corner of the button.
-  final int bekleyen;
 
   @override
   Widget build(BuildContext context) {
     final renk = Theme.of(context).colorScheme;
-    return Badge(
-      isLabelVisible: bekleyen > 0,
-      label: Text(bekleyen > 99 ? '99+' : '$bekleyen'),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: renk.primary,
-          border: secili ? Border.all(color: renk.primary.withValues(alpha: 0.3), width: 4) : null,
-        ),
-        child: Icon(LucideIcons.sparkles, color: renk.onPrimary, size: 22),
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: renk.primary,
+        border: secili ? Border.all(color: renk.primary.withValues(alpha: 0.3), width: 4) : null,
       ),
+      child: Icon(LucideIcons.pencil, color: renk.onPrimary, size: 22),
     );
   }
 }

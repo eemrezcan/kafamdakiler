@@ -9,7 +9,7 @@ import '../profil/profil_sheet.dart';
 import 'bildirim_sayisi_view_model.dart';
 
 /// The top right of every tab: the bell with its unread badge (opens Bildirimler) and the profile button (opens the profile
-/// sheet). Search is not here any more; it lives on Beyin only (K-0024).
+/// sheet).
 class UstSagDugmeleri extends StatelessWidget {
   const UstSagDugmeleri({super.key});
 

@@ -85,9 +85,12 @@ class BosKart extends StatelessWidget {
 /// Empty and error states: a message and an optional action. Scrollable, so
 /// pull-to-refresh also works on top of it.
 class BosDurum extends StatelessWidget {
-  const BosDurum({super.key, required this.metin, this.dugme, this.onPressed, this.ikon});
+  const BosDurum({super.key, required this.metin, this.baslik, this.dugme, this.onPressed, this.ikon});
 
   final String metin;
+
+  /// Above the sentence, for a screen that has nothing else on it; the block is then at most 352 wide, as on the web.
+  final String? baslik;
   final String? dugme;
   final VoidCallback? onPressed;
   final IconData? ikon;
@@ -103,16 +106,25 @@ class BosDurum extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (ikon != null) ...[Icon(ikon, size: 40, color: renk), const SizedBox(height: 12)],
-                  Text(metin, textAlign: TextAlign.center, style: TextStyle(color: renk)),
-                  if (dugme != null) ...[
-                    const SizedBox(height: 16),
-                    FilledButton(onPressed: onPressed, child: Text(dugme!)),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: baslik == null ? double.infinity : 352),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (ikon != null) ...[Icon(ikon, size: 40, color: renk), const SizedBox(height: 12)],
+                    if (baslik != null) ...[
+                      Text(baslik!,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(metin, textAlign: TextAlign.center, style: TextStyle(color: renk)),
+                    if (dugme != null) ...[
+                      const SizedBox(height: 16),
+                      FilledButton(onPressed: onPressed, child: Text(dugme!)),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
