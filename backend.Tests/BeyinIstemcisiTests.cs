@@ -13,11 +13,11 @@ public class BeyinIstemcisiTests
     {
         using var beyin = new SahteBeyin("ok");
 
-        var sonuc = await beyin.Istemci().CalistirAsync(["gelen", "liste"], TestContext.Current.CancellationToken);
+        var sonuc = await beyin.Istemci().CalistirAsync(["proje", "liste"], TestContext.Current.CancellationToken);
 
         Assert.Equal(BeyinDurumu.Tamam, sonuc.Durum);
         Assert.Equal("gelen/x.md", sonuc.Veri!.Value.GetProperty("yol").GetString());
-        Assert.Equal(["gelen", "liste", "--json", "--vault", beyin.Vault], SahteBeyin.Argumanlar(beyin.Cagrilar().Single()));
+        Assert.Equal(["proje", "liste", "--json", "--vault", beyin.Vault], SahteBeyin.Argumanlar(beyin.Cagrilar().Single()));
     }
 
     [Fact]
