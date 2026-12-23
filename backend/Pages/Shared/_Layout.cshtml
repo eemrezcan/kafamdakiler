@@ -1,35 +1,19 @@
 ﻿@inject Kafamdakiler.Data.AppDbContext KayitDb
 @{
     var currentPage = ViewContext.RouteData.Values["page"] as string ?? "";
-    // Which menu entry a page belongs to (K-0024: Bugün · Takvim · Asistan · Alışkanlıklar · Beyin). The old assistant pages (inbox,
-    // approval queue, captures, jobs) light "Asistan"; the reminder pages light "Takvim", where reminders live now.
-    var bugunAktif = currentPage is "/Index" or "/Beyin/Gun";
-    var takvimAktif = currentPage.StartsWith("/Takvim") || currentPage.StartsWith("/Hatirlaticilar");
-    var asistanAktif = currentPage.StartsWith("/Gelen") || currentPage.StartsWith("/Eylemler") || currentPage.StartsWith("/Yakalamalar") || currentPage.StartsWith("/Isler") || currentPage.StartsWith("/Asistan");
-    var aliskanlikAktif = currentPage.StartsWith("/Aliskanliklar");
-    var beyinAktif = currentPage.StartsWith("/Beyin") && currentPage != "/Beyin/Gun";
+    // The five tabs (K-0043), the same names, order and icons as the phone's. The reminder pages light "Takvim", where reminders live.
+    (string Ad, string Simge, string Sayfa, bool Aktif)[] sekmeler =
+    [
+        ("Bugün", "calendar-check", "/Index", currentPage == "/Index"),
+        ("Takvim", "calendar-days", "/Takvim/Index", currentPage.StartsWith("/Takvim") || currentPage.StartsWith("/Hatirlaticilar")),
+        ("Yakala", "plus", "/Yakala/Index", currentPage.StartsWith("/Yakala")),
+        ("İşler", "list-todo", "/Isler/Index", currentPage.StartsWith("/Isler")),
+        ("Alışkanlıklar", "target", "/Aliskanliklar/Index", currentPage.StartsWith("/Aliskanliklar")),
+    ];
     var yonetimAktif = currentPage.StartsWith("/Yonetim");
     var ayarAktif = currentPage.StartsWith("/Ayarlar");
     // Signed-out visitors only see the sign-in page, so the app chrome (top bar, settings, footer) is hidden for them.
     var showChrome = User.Identity?.IsAuthenticated == true;
-    // The badge on "Asistan": questions the assistant asked that wait for an answer, and actions waiting for approval (two cheap counts of the
-    // database: the menu is on every page, so it never starts the brain). The Asistan page's "Bekleyen" chip adds the work cards with a
-    // question open, which only the brain knows. A failing count leaves the number out.
-    var bekleyenAsistan = 0;
-    if (showChrome && Kafamdakiler.Eylemler.EylemEndpoints.KullaniciId(User) is { } asistanKimligi)
-    {
-        try
-        {
-            bekleyenAsistan =
-                await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(
-                    KayitDb.AsistanMesajlari, m => m.KullaniciId == asistanKimligi && m.Tur == Kafamdakiler.Asistan.AsistanMesajTuru.Soru && m.CevaplandiAni == null, Context.RequestAborted)
-                + await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(
-                    KayitDb.Eylemler, e => e.Durum == Kafamdakiler.Eylemler.EylemDurumu.Bekliyor, Context.RequestAborted);
-        }
-        catch (Exception)
-        {
-        }
-    }
     var bildirimAktif = currentPage.StartsWith("/Bildirimler");
     // The bell: this person's unread notifications. A failing count only leaves the number out.
     var okunmamis = 0;
@@ -51,7 +35,7 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>@ViewData["Title"] - Kafamdakiler</title>
     <link rel="icon" type="image/svg+xml" href="~/img/logo.svg" />
@@ -72,18 +56,12 @@
                 <span class="kd-brand-name">kafamdakiler</span>
             </a>
 
+            @* Wide screens carry the tabs here; narrow ones have the bottom bar below. *@
             <div class="kd-nav-links">
-                <a class="kd-nav-link @(bugunAktif ? "active" : "")" asp-area="" asp-page="/Index">Bugün</a>
-                <a class="kd-nav-link @(takvimAktif ? "active" : "")" asp-area="" asp-page="/Takvim/Index">Takvim</a>
-                <a class="kd-nav-link @(asistanAktif ? "active" : "")" asp-area="" asp-page="/Asistan/Index">
-                    Asistan
-                    @if (bekleyenAsistan > 0)
-                    {
-                        <span class="kd-badge" aria-label="@bekleyenAsistan bekleyen şey">@bekleyenAsistan</span>
-                    }
-                </a>
-                <a class="kd-nav-link @(aliskanlikAktif ? "active" : "")" asp-area="" asp-page="/Aliskanliklar/Index">Alışkanlıklar</a>
-                <a class="kd-nav-link @(beyinAktif ? "active" : "")" asp-area="" asp-page="/Beyin/Index">Beyin</a>
+                @foreach (var s in sekmeler)
+                {
+                    <a class="kd-nav-link @(s.Aktif ? "active" : "")" asp-area="" asp-page="@s.Sayfa" aria-current="@(s.Aktif ? "page" : null)">@s.Ad</a>
+                }
             </div>
 
             <a class="kd-icon-btn kd-zil @(bildirimAktif ? "active" : "")" asp-area="" asp-page="/Bildirimler/Index" aria-label="Bildirimler@(okunmamis > 0 ? $", {okunmamis} okunmamış" : "")" title="Bildirimler">
@@ -94,7 +72,7 @@
                 }
             </a>
 
-            @* Wide screens: the profile menu. Narrow screens: the gear opens the drawer, which carries the same items. *@
+            @* Wide screens: the profile menu. Narrow screens: the same avatar opens the drawer, which carries the same items. *@
             <div class="dropdown kd-profil d-none d-sm-block">
                 <button class="kd-icon-btn kd-profil-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Profil" title="@kullaniciAdi">
                     <span class="kd-avatar" aria-hidden="true">@bas</span>
@@ -113,9 +91,9 @@
                 </ul>
             </div>
 
-            <button class="kd-icon-btn d-sm-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#kd-settings"
-                    aria-controls="kd-settings" aria-label="Ayarlar">
-                <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#settings"></use></svg>
+            <button class="kd-icon-btn kd-profil-btn d-sm-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#kd-settings"
+                    aria-controls="kd-settings" aria-label="Profil" title="@kullaniciAdi">
+                <span class="kd-avatar" aria-hidden="true">@bas</span>
             </button>
         </nav>
     </header>
@@ -143,30 +121,6 @@
 
             <section class="kd-drawer-section kd-drawer-pages" aria-labelledby="kd-pages-title">
                 <h3 class="kd-eyebrow kd-section-title" id="kd-pages-title">Sayfalar</h3>
-                <a class="kd-drawer-link @(bugunAktif ? "active" : "")" asp-area="" asp-page="/Index">
-                    <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#home"></use></svg>
-                    Bugün
-                </a>
-                <a class="kd-drawer-link @(takvimAktif ? "active" : "")" asp-area="" asp-page="/Takvim/Index">
-                    <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar"></use></svg>
-                    Takvim
-                </a>
-                <a class="kd-drawer-link @(asistanAktif ? "active" : "")" asp-area="" asp-page="/Asistan/Index">
-                    <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-check"></use></svg>
-                    Asistan
-                    @if (bekleyenAsistan > 0)
-                    {
-                        <span class="kd-badge" aria-label="@bekleyenAsistan bekleyen şey">@bekleyenAsistan</span>
-                    }
-                </a>
-                <a class="kd-drawer-link @(aliskanlikAktif ? "active" : "")" asp-area="" asp-page="/Aliskanliklar/Index">
-                    <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-target"></use></svg>
-                    Alışkanlıklar
-                </a>
-                <a class="kd-drawer-link @(beyinAktif ? "active" : "")" asp-area="" asp-page="/Beyin/Index">
-                    <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#brain"></use></svg>
-                    Beyin
-                </a>
                 <a class="kd-drawer-link @(yonetimAktif ? "active" : "")" asp-area="" asp-page="/Yonetim/Index">
                     <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#settings"></use></svg>
                     Yönetim
@@ -234,6 +188,17 @@
             <span>© 2026</span>
         </div>
     </footer>
+
+    @* Narrow screens: the same five tabs as the phone's bottom bar, Yakala as the round button in the middle. *@
+    <nav class="kd-alt-cubuk" aria-label="Ana menü">
+        @foreach (var s in sekmeler)
+        {
+            <a class="kd-sekme @(s.Simge == "plus" ? "kd-sekme--yakala" : "")" asp-area="" asp-page="@s.Sayfa" aria-current="@(s.Aktif ? "page" : null)">
+                <span class="kd-sekme-simge" aria-hidden="true"><svg class="kd-icon"><use href="/img/icons.svg#lucide-@s.Simge"></use></svg></span>
+                <span class="kd-sekme-ad">@s.Ad</span>
+            </a>
+        }
+    </nav>
     }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

@@ -16,6 +16,7 @@ using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Mobil;
 using Kafamdakiler.OpenApi;
 using Kafamdakiler.Ozet;
+using Kafamdakiler.Pages;
 using Kafamdakiler.Ses;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Uretim;
@@ -213,6 +214,7 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapRazorPages()
    .WithStaticAssets();
+app.MapEskiAdresler(OwnerPolicy);
 
 app.MapHealthChecks("/saglik");
 

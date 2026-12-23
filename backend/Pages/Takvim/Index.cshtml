@@ -139,7 +139,6 @@
         }
 
         <partial name="_GunBolumu" model="new GunBolumuModeli(seciliGorunum, Model.Secili, donus, !seciliGorunum.Kapandi, takvimAdresi, Takvim: true)" />
-        <p class="kd-gun-sayfasi"><a asp-page="/Index" asp-route-tarih="@(Model.Secili == Model.Bugun ? null : Model.Secili.ToString("yyyy-MM-dd"))">Günün sayfasını aç</a></p>
     }
 
     <section aria-labelledby="yaklasan-baslik">

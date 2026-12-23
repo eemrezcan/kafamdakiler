@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Kafamdakiler.Tests;
 
-// The Beyin pages of the web (the Sahip reads the second brain), the whole app with a fake beyin.py behind it.
+// The pages of the web that read the second brain (search, one note, and the day with its brain tasks), the whole app with a fake
+// beyin.py behind it.
 // The two things these tests hold on to: the brain being off is a message, never a 500; and nothing a note or a title
 // contains reaches the page as markup.
 public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaFabrikasi>, IDisposable
@@ -16,11 +17,10 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
     private readonly SahteBeyin _beyin = new("ok");
     private WebApplicationFactory<Program>? _acik;
 
-    // The app with the fake brain connected. The sender of captures is set to wake up once an hour, so it stays out of the way.
+    // The app with the fake brain connected.
     private WebApplicationFactory<Program> Acik => _acik ??= uygulama.WithWebHostBuilder(b => b
         .UseSetting("Beyin:Komut", _beyin.Komut)
-        .UseSetting("Beyin:Vault", _beyin.Vault)
-        .UseSetting("Beyin:GonderimAraligiSaniye", "3600"));
+        .UseSetting("Beyin:Vault", _beyin.Vault));
 
     public void Dispose()
     {
@@ -51,10 +51,7 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
 
     private static readonly string[] Sayfalar =
     [
-        "/Beyin",
-        "/Beyin/Proje/kitap-kulubu",
         "/",
-        "/2026-11-03",
         "/Beyin/Ara?q=kitap",
         "/Beyin/Not?yol=projects%2Fkitap-kulubu%2Fnotlar%2Ftakvim.md",
     ];
@@ -63,24 +60,6 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
         [{"kimlik": "kitap-kulubu", "baslik": "Kitap Kulübü Sitesi", "yol": "projects/kitap-kulubu/index.md"},
          {"kimlik": "balkon-bahcesi", "baslik": "Balkon Bahçesi Sulama", "yol": "projects/balkon-bahcesi/index.md"},
          {"kimlik": "gizli-proje", "baslik": "Gizli Proje", "gizli": true}]
-        """;
-
-    private const string ProjeAyrintisi = """
-        {"kimlik": "kitap-kulubu", "baslik": "Kitap Kulübü Sitesi", "yol": "projects/kitap-kulubu/index.md",
-         "durum": "Okuma listesi sayfası bitti.", "siradaki_adim": "Buluşma takvimi sayfası.",
-         "acik_gorevler": [{"kimlik": "g1", "baslik": "Üye girişi", "durum": "aktif", "bitis": "2026-11-10", "oncelik": "yuksek", "sonraki_adim": "Şifre sıfırlama", "yol": "projects/kitap-kulubu/gorevler/g1.md"},
-                           {"kimlik": "g2", "baslik": "Gizli görev", "durum": "aktif", "gizli": true}],
-         "son_gunluk": [{"zaman": "2026-11-03 18:42", "baslik": "Takvim denemesi", "metin": "İlk sürüm çalıştı."}]}
-        """;
-
-    private const string GunPlani = """
-        {"tarih": "2026-11-03", "gun_adi": "3 Kasım 2026", "hafta_gunu": "Salı", "bugun": false, "plan_var": true, "kapandi": false,
-         "bolumler": [{"ad": "Yapılacaklar", "maddeler": [
-            {"no": 1, "id": "a1", "baslik": "Takvim sayfası", "durum": "acik", "tahmin_dk": 90},
-            {"no": 2, "id": "a2", "baslik": "Kitap listesi", "durum": "yapildi", "tahmin_dk": 30},
-            {"no": 3, "id": "a3", "baslik": "Gizli madde", "durum": "acik", "gizli": true}]}],
-         "geciken": [{"kimlik": "g", "baslik": "Geciken iş", "bitis": "2026-11-01", "gun": 2, "proje": "kitap-kulubu", "yol": "projects/kitap-kulubu/gorevler/g.md"}],
-         "toplam": {"madde": 2, "yapildi": 1, "acik": 1}}
         """;
 
     private const string Notu = """
@@ -134,13 +113,10 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
             Assert.Contains("Beyin bağlı değil", metin);
         }
 
-        // The day pages live on the app's own to-dos: no brain is no warning there.
-        foreach (var gun in new[] { "/", "/2026-11-03" })
-        {
-            var (durum, _, metin) = await AlAsync(tarayici, gun);
-            Assert.Equal(HttpStatusCode.OK, durum);
-            Assert.DoesNotContain("Beyin bağlı değil", metin);
-        }
+        // The day page lives on the app's own to-dos: no brain is no warning there.
+        var (gunDurumu, _, gunMetni) = await AlAsync(tarayici, "/");
+        Assert.Equal(HttpStatusCode.OK, gunDurumu);
+        Assert.DoesNotContain("Beyin bağlı değil", gunMetni);
 
         // The rest of the app is not touched by it.
         Assert.Equal(HttpStatusCode.OK, (await tarayici.GetAsync("/Yonetim", Ct)).StatusCode);
@@ -167,78 +143,6 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
     }
 
     // What they show
-
-    [Fact]
-    public async Task Projects_AreListed_WithLinks_AndTheHiddenOneIsNot()
-    {
-        _beyin.Cikti(ProjeListesi);
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, ham, metin) = await AlAsync(tarayici, "/Beyin");
-
-        Assert.Equal(HttpStatusCode.OK, durum);
-        Assert.Contains("Kitap Kulübü Sitesi", metin);
-        Assert.Contains("Balkon Bahçesi Sulama", metin);
-        Assert.Contains("href=\"/Beyin/Proje/kitap-kulubu\"", ham);
-        Assert.DoesNotContain("Gizli Proje", metin);
-        Assert.DoesNotContain("Beyin bağlı değil", metin);
-    }
-
-    [Fact]
-    public async Task Project_ShowsStatusNextStepTasksAndJournal_WithoutTheHiddenTask()
-    {
-        _beyin.Cikti(ProjeAyrintisi);
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, _, metin) = await AlAsync(tarayici, "/Beyin/Proje/kitap-kulubu");
-
-        Assert.Equal(HttpStatusCode.OK, durum);
-        Assert.Contains("Okuma listesi sayfası bitti.", metin);
-        Assert.Contains("Buluşma takvimi sayfası.", metin);
-        Assert.Contains("Üye girişi", metin);
-        Assert.Contains("Aktif · Bitiş 10 Kas · Yüksek öncelik", metin);
-        Assert.Contains("→ Şifre sıfırlama", metin);
-        Assert.Contains("Takvim denemesi", metin);
-        Assert.Contains("İlk sürüm çalıştı.", metin);
-        Assert.DoesNotContain("Gizli görev", metin);
-    }
-
-    [Fact]
-    public async Task Project_WithABadId_Is400_AndTheBrainIsNotAsked()
-    {
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, _, metin) = await AlAsync(tarayici, "/Beyin/Proje/B%C3%BCy%C3%BCk");
-
-        Assert.Equal(HttpStatusCode.BadRequest, durum);
-        Assert.Contains("Proje kimliği küçük harf, rakam ve tire olmalı.", metin);
-        Assert.Empty(_beyin.Cagrilar());
-    }
-
-    [Fact]
-    public async Task Project_TheBrainDoesNotKnow_Is404WithAMessage()
-    {
-        _beyin.Cikti("""{"hata": {"kod": "bulunamadi", "mesaj": "proje yok: /srv/gizli/yer"}}""", cikis: 1);
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, _, metin) = await AlAsync(tarayici, "/Beyin/Proje/yok");
-
-        Assert.Equal(HttpStatusCode.NotFound, durum);
-        Assert.Contains("Bulunamadı", metin);
-        Assert.DoesNotContain("/srv", metin);
-    }
-
-    [Fact]
-    public async Task Day_WithABadDate_Is400_AndTheBrainIsNotAsked()
-    {
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, _, metin) = await AlAsync(tarayici, "/2026-13-45");
-
-        Assert.Equal(HttpStatusCode.BadRequest, durum);
-        Assert.Contains("gerçek bir gün olmalı", metin);
-        Assert.Empty(_beyin.Cagrilar());
-    }
 
     [Fact]
     public async Task Search_ShowsPlainSnippets_LinksToTheNote_AndDropsClosedFolders()
@@ -428,13 +332,10 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
 
         var kurulum = new (string Yol, string Temiz, string Kotu)[]
         {
-            ("/Beyin", """[{"kimlik": "a", "baslik": "Temiz"}]""", $$"""[{"kimlik": "a", "baslik": "{{kotuMetin}}"}]"""),
-            ("/Beyin/Proje/a",
-                """{"kimlik": "a", "baslik": "Temiz", "durum": "d", "siradaki_adim": "s", "acik_gorevler": [{"kimlik": "g", "baslik": "t", "durum": "aktif"}], "son_gunluk": [{"zaman": "z", "baslik": "b", "metin": "m"}]}""",
-                $$"""{"kimlik": "a", "baslik": "{{kotuMetin}}", "durum": "{{kotuMetin}}", "siradaki_adim": "{{kotuMetin}}", "acik_gorevler": [{"kimlik": "g", "baslik": "{{kotuMetin}}", "durum": "{{kotuMetin}}", "sonraki_adim": "{{kotuMetin}}"}], "son_gunluk": [{"zaman": "{{kotuMetin}}", "baslik": "{{kotuMetin}}", "metin": "{{kotuMetin}}"}]}"""),
-            ("/2026-11-03",
-                """{"tarih": "2026-11-03", "plan_var": true, "bolumler": [{"ad": "Yapılacaklar", "maddeler": [{"id": "1", "baslik": "t", "durum": "acik"}]}], "geciken": [{"kimlik": "g", "baslik": "t", "proje": "p"}]}""",
-                $$"""{"tarih": "2026-11-03", "plan_var": true, "bolumler": [{"ad": "{{kotuMetin}}", "maddeler": [{"id": "1", "baslik": "{{kotuMetin}}", "durum": "acik"}]}], "geciken": [{"kimlik": "g", "baslik": "{{kotuMetin}}", "proje": "{{kotuMetin}}"}]}"""),
+            // A late brain task is a row of today's list.
+            ("/",
+                """[{"kimlik": "g", "baslik": "t", "durum": "aktif", "proje": "p", "yol": "projects/p/gorevler/g.md", "bitis": "2020-01-01", "tarihi_gelen": true}]""",
+                $$"""[{"kimlik": "g", "baslik": "{{kotuMetin}}", "durum": "aktif", "proje": "p", "yol": "projects/p/gorevler/g.md", "bitis": "2020-01-01", "tarihi_gelen": true}]"""),
             ("/Beyin/Ara?q=a",
                 """[{"yol": "a/b.md", "baslik": "t", "alinti": "al", "proje": "p"}]""",
                 $$"""[{"yol": "a/b.md", "baslik": "{{kotuMetin}}", "alinti": "{{kotuMetin}}", "proje": "{{kotuMetin}}"}]"""),
@@ -451,6 +352,8 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
             Assert.Equal(HttpStatusCode.OK, durum);
             Assert.Equal(temiz[yol], ScriptEtiketi().Matches(ham).Count);
             Assert.DoesNotContain("<script>alert", ham);
+            // The text did reach the page, as text.
+            Assert.Contains("&lt;script&gt;", ham);
         }
     }
 

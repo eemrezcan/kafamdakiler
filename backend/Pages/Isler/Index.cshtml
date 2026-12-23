@@ -1,0 +1,14 @@
+@page
+@using Kafamdakiler.Pages
+@{
+    ViewData["Title"] = "İşler";
+}
+
+<div class="kd-page-head kd-rise kd-c-violet">
+    <div>
+        <p class="kd-eyebrow">Projeler ve görevler</p>
+        <h1 class="kd-page-title">İşler</h1>
+    </div>
+</div>
+
+<partial name="_BosEkran" model='new BosEkranModeli("list-todo", "Projelerin ve görevlerin burada duracak; istediğini bugüne alacaksın. Bu ekran hazırlanıyor.")' />

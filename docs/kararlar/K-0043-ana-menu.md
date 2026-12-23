@@ -76,7 +76,9 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m01
 ```
-kodla gelecek
+test: backend.Tests/MenuSayfalariTests.cs::TheMenu_HasTheFiveTabsInOrder_InTheTopBarAndInTheBottomBar
+test: backend.Tests/MenuSayfalariTests.cs::TheDrawer_KeepsOnlyThePagesThatAreNotTabs_AndTheProfileButtonOpensIt
+kısmen: sınanmayan kısım mobil menü; mobil tarafın testi yazılınca bağlanır
 
 
 ## k02 - Webin alt menüsü
@@ -86,7 +88,10 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m02
 ```
-kodla gelecek
+test: backend.Tests/MenuSayfalariTests.cs::TheMenu_HasTheFiveTabsInOrder_InTheTopBarAndInTheBottomBar
+test: backend.Tests/MenuSayfalariTests.cs::TheBottomBar_HasAnIconForEveryTab_AndYakalaIsTheRoundButton
+test: backend.Tests/MenuSayfalariTests.cs::TheTabOfThePageYouAreOn_IsTheSelectedOne_InBothBars
+kısmen: sınanmayan kısım hangi genişlikte hangi menünün göründüğü (stil kuralı; 390, 768 ve 1366 pikselde ekran görüntüsüyle bakılır)
 
 
 ## k03 - İşler ekranı
@@ -106,7 +111,8 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m04
 ```
-kodla gelecek
+test: backend.Tests/MenuSayfalariTests.cs::AScreenThatIsNotBuilt_SaysSo_WithNothingToPress
+kısmen: sınanmayan kısım mobil boş ekranlar; mobil tarafın testi yazılınca bağlanır
 
 
 ## k05 - Eski adresler
@@ -116,7 +122,10 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m05
 ```
-kodla gelecek
+test: backend.Tests/MenuSayfalariTests.cs::AnOldAddress_LeadsToWhatTookItsPlace
+test: backend.Tests/MenuSayfalariTests.cs::TodaysDatedAddress_IsTheHomePage
+test: backend.Tests/MenuSayfalariTests.cs::TheCalendar_OpensTheDayAnOldAddressAskedFor_AndHasNoLinkBackToADayPage
+kısmen: sınanmayan kısım mobil yönlendirmeler; mobil tarafın testi yazılınca bağlanır
 
 
 ## e01 - İşler'in ayrıntısı sonraya kalır

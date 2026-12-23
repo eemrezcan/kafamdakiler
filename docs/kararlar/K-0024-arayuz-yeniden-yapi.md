@@ -153,9 +153,8 @@ ilgili: m01
 ```
 test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; the Asistan is the round button in the middle
 test: backend.Tests/BugunSayfasiTests.cs::TheTopMenu_HasTheFiveEntriesInOrder_AndTheProfileMenuTheRest
-test: backend.Tests/BugunSayfasiTests.cs::TheApprovalPointer_IsOnTheInboxOnlyWhileSomethingWaits_AndNoLongerOnBugun
 test: backend.Tests/BugunSayfasiTests.cs::TheHabitsPage_IsOnlyHabits_TheBriefingAndTheTimelineAreGone
-kısmen: sınanmayan kısım 'her biri tek yerde' ilkesinin geneli; yalnız onay işaretçisinin Bugün'de, brifing ve zaman çizelgesinin Alışkanlıklar sayfasında olmaması sınanır
+kısmen: sınanmayan kısım 'her biri tek yerde' ilkesinin geneli; yalnız brifing ve zaman çizelgesinin Alışkanlıklar sayfasında olmaması sınanır (onay işaretçisi K-0042 ile kaldırıldı)
 
 ## k05 - Mobil alt menü ve üst bar test edilir
 ```yaml
@@ -181,7 +180,7 @@ test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_Opens_WithTheSummaryCar
 test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_TheWeightWord_FollowsTheCapacity_AndAFullDayOffersToCarrySomeOver
 test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_WhatYesterdayLeft_CanBeTakenToday_OrLetGo
 test: backend.Tests/BugunSayfasiTests.cs::Home_IsTodaysPage_WithTheDaysSummaryCard_AndNeedsNoBrainForItsOwnToDos
-test: backend.Tests/BugunSayfasiTests.cs::Home_ListsALateReminderInTheOneList_AndTodaysHabits_ButAnotherDayDoesNot
+test: backend.Tests/BugunSayfasiTests.cs::Home_ListsALateReminderInTheOneList_AndTodaysHabits
 kısmen: sınanmayan kısım 'Yaklaşanlar' ve 'zaman çizelgesi' kartlarının Bugün'de olmaması; yalnız 'Yaklaşan hatırlatıcılar' başlığının olmaması sınanır
 
 ## k07 - Raflı alışkanlığın detayı ve okuma kaydı test edilir
@@ -204,8 +203,7 @@ tarih: 2026-12-02
 ilgili: m07
 ```
 test: mobile/test/routing/gezinme_test.dart::the projects are listed on the tab itself: a row opens the project, back returns to the tab
-test: backend.Tests/GunSayfalariTests.cs::Beyin_HasTheSearchOnTop_AndTheProjectsBelow
-kısmen: sınanmayan kısım 'yalnız okunur' (proje üzerinde yazma yolunun olmaması); testler yalnız listelemeyi ve açmayı sınar
+kısmen: sınanmayan kısım 'yalnız okunur' (proje üzerinde yazma yolunun olmaması); test yalnız mobilde listelemeyi ve açmayı sınar (web'deki proje listesi K-0042 ile kaldırıldı)
 
 ## k09 - Temanın korunması ayrı bir davranış değildir
 ```yaml
