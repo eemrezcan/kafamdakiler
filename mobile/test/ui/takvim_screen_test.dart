@@ -255,7 +255,6 @@ void main() {
     });
 
     testWidgets('a plain row: title and estimate are queued for the chosen day', (tester) async {
-      ortam.api.projeler = const [ProjeOzetOrnegi.okul];
       await goster(tester);
       await gunSec(tester, 28, 10);
       await formAc(tester);

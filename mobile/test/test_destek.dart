@@ -11,24 +11,17 @@ import 'package:kafamdakiler/data/models/bildirim_ogesi.dart';
 import 'package:kafamdakiler/data/models/ben.dart';
 import 'package:kafamdakiler/data/models/beyin.dart';
 import 'package:kafamdakiler/data/models/beyin_yazma.dart';
-import 'package:kafamdakiler/data/models/brifing.dart';
 import 'package:kafamdakiler/data/models/enums.dart';
 import 'package:kafamdakiler/data/models/eylem.dart';
-import 'package:kafamdakiler/data/models/gelen.dart';
 import 'package:kafamdakiler/data/models/gun.dart';
 import 'package:kafamdakiler/data/models/gun_gorunum.dart';
 import 'package:kafamdakiler/data/models/hatirlatici.dart';
-import 'package:kafamdakiler/data/models/is_karti.dart';
-import 'package:kafamdakiler/data/repositories/is_repository.dart';
 import 'package:kafamdakiler/data/models/oge.dart';
 import 'package:kafamdakiler/data/models/giris.dart';
 import 'package:kafamdakiler/data/models/oturum.dart';
-import 'package:kafamdakiler/data/models/proje_repo.dart';
-import 'package:kafamdakiler/data/models/ses.dart';
 import 'package:kafamdakiler/data/models/yakalama.dart';
 import 'package:kafamdakiler/data/models/yonetim.dart';
 import 'package:kafamdakiler/data/repositories/aliskanlik_repository.dart';
-import 'package:kafamdakiler/data/repositories/asistan_repository.dart';
 import 'package:kafamdakiler/data/repositories/beyin_repository.dart';
 import 'package:kafamdakiler/data/repositories/bildirim_izni.dart';
 import 'package:kafamdakiler/data/repositories/bildirim_repository.dart';
@@ -36,10 +29,8 @@ import 'package:kafamdakiler/data/repositories/brifing_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'package:kafamdakiler/data/repositories/kullanici_repository.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
-import 'package:kafamdakiler/data/repositories/gun_plani_repository.dart';
 import 'package:kafamdakiler/data/repositories/gun_repository.dart';
 import 'package:kafamdakiler/data/repositories/eylem_repository.dart';
-import 'package:kafamdakiler/data/repositories/gelen_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_repository.dart';
 import 'package:kafamdakiler/data/repositories/yakalama_repository.dart';
 import 'package:kafamdakiler/data/services/api_service.dart';
@@ -69,12 +60,6 @@ class SahteApi extends ApiService {
   int? sunucuHatasi;
 
   final List<String> cagrilar = [];
-
-  /// What `GET /api/asistan/durum` answers; on by default so the Claude buttons show.
-  bool asistanBagli = true;
-
-  @override
-  Future<bool> asistanBagliMi() async => asistanBagli;
 
   void _kontrol(String ad) {
     cagrilar.add(ad);
@@ -311,143 +296,6 @@ class SahteApi extends ApiService {
     return yeni;
   }
 
-  // ---- Inbox ----
-
-  /// Server cards for `/api/gelen`; a placement or a deletion removes the card like the server would.
-  List<GelenKarti> gelenKartlari = [];
-
-  /// When set, `gelenIsle` and `gelenSil` fail with this HTTP status (400: the placement broke a rule).
-  int? gelenYazmaHatasi;
-
-  /// What `gelenOner` answers.
-  GelenOneriYaniti gelenOneriYaniti = const GelenOneriYaniti(durum: 'olustu');
-
-  /// When set, `gelenOner` fails with this HTTP status (409, 422, 429, 503).
-  int? gelenOneriHatasi;
-
-  @override
-  Future<List<GelenKarti>> gelenGetir() async {
-    _kontrol('gelenGetir');
-    return gelenKartlari;
-  }
-
-  void _gelenYazmaKontrol(String ad) {
-    _kontrol(ad);
-    if (gelenYazmaHatasi == null) return;
-    final istek = RequestOptions(path: ad);
-    throw DioException.badResponse(
-      statusCode: gelenYazmaHatasi!,
-      requestOptions: istek,
-      response: Response(requestOptions: istek, statusCode: gelenYazmaHatasi, data: {
-        'errors': {
-          'yol': ['Yol vault\'a göreli olmalı.'],
-        },
-      }),
-    );
-  }
-
-  /// Dictionary tags and folders for the placement pick lists; with [gelenSecenekHatasi] set they fail instead.
-  List<GelenEtiket> gelenEtiketleri_ = [];
-  List<GelenKlasoru> gelenKlasorleri_ = [];
-  int? gelenSecenekHatasi;
-
-  @override
-  Future<List<GelenEtiket>> gelenEtiketleri() async {
-    _gelenSecenekKontrol('gelenEtiketleri');
-    return gelenEtiketleri_;
-  }
-
-  @override
-  Future<List<GelenKlasoru>> gelenKlasorleri() async {
-    _gelenSecenekKontrol('gelenKlasorleri');
-    return gelenKlasorleri_;
-  }
-
-  void _gelenSecenekKontrol(String ad) {
-    _kontrol(ad);
-    if (gelenSecenekHatasi == null) return;
-    final istek = RequestOptions(path: ad);
-    throw DioException.badResponse(
-      statusCode: gelenSecenekHatasi!,
-      requestOptions: istek,
-      response: Response(requestOptions: istek, statusCode: gelenSecenekHatasi),
-    );
-  }
-
-  @override
-  Future<void> gelenIsle(String kart, GelenIsleGirdi girdi) async {
-    _gelenYazmaKontrol('gelenIsle:$kart:${girdi.yol}:${girdi.baslik}:${girdi.etiketler.join(',')}');
-    gelenKartlari = [for (final k in gelenKartlari) if (k.kimlik != kart) k];
-  }
-
-  @override
-  Future<void> gelenSil(String kart) async {
-    _gelenYazmaKontrol('gelenSil:$kart');
-    gelenKartlari = [for (final k in gelenKartlari) if (k.kimlik != kart) k];
-  }
-
-  @override
-  Future<GelenOneriYaniti> gelenOner(String kart) async {
-    _kontrol('gelenOner:$kart');
-    if (gelenOneriHatasi != null) {
-      final istek = RequestOptions(path: 'oneri');
-      throw DioException.badResponse(
-        statusCode: gelenOneriHatasi!,
-        requestOptions: istek,
-        response: Response(requestOptions: istek, statusCode: gelenOneriHatasi, data: {'detail': 'Kart elle yerleştirilir.'}),
-      );
-    }
-    return gelenOneriYaniti;
-  }
-
-  // ---- Morning briefing ----
-
-  /// What `brifingBugun` answers; null means 404 (not ready yet).
-  Brifing? brifingYaniti;
-
-  /// `(gun, sira, oy)` of every vote sent.
-  final List<(String, int, int)> brifingOylari = [];
-  int brifingYenilemeleri = 0;
-
-  void _brifingKontrol(String ad) {
-    _kontrol(ad);
-    if (brifingHatasi == null) return;
-    final istek = RequestOptions(path: ad);
-    throw DioException.badResponse(
-      statusCode: brifingHatasi!,
-      requestOptions: istek,
-      response: Response(requestOptions: istek, statusCode: brifingHatasi),
-    );
-  }
-
-  /// When set, the briefing calls fail with this HTTP status (403, 429, 503).
-  int? brifingHatasi;
-
-  @override
-  Future<Brifing> brifingBugun() async {
-    _brifingKontrol('brifingBugun');
-    final b = brifingYaniti;
-    if (b == null) {
-      final istek = RequestOptions(path: 'brifingBugun');
-      throw DioException.badResponse(statusCode: 404, requestOptions: istek, response: Response(requestOptions: istek, statusCode: 404));
-    }
-    return b;
-  }
-
-  @override
-  Future<Brifing> brifingOyVer(String gun, int sira, int oy) async {
-    _brifingKontrol('brifingOyVer');
-    brifingOylari.add((gun, sira, oy));
-    return brifingYaniti = brifingYaniti!.oyla(sira, oy);
-  }
-
-  @override
-  Future<Brifing> brifingYenile() async {
-    _brifingKontrol('brifingYenile');
-    brifingYenilemeleri++;
-    return brifingYaniti!;
-  }
-
   // ---- Day view of the UI revision (K-0024) ----
 
   /// What `GET /api/gun/{tarih}` answers per day ("2026-11-10"); a day not in the map is an empty day.
@@ -625,14 +473,7 @@ class SahteApi extends ApiService {
     okunduIstekleri.add('hepsi');
   }
 
-  // ---- Assistant (sözleşme §7) ----
-
-  /// What `GET /api/asistan/akis` holds, newest first.
-  List<AkisOgesi> akisOgeleri = [];
-
-  /// Every feed read, as "suzgec|once".
-  final List<String> akisIstekleri = [];
-  int asistanBekleyenSayisi = 0;
+  // ---- Assistant: only what an earlier version left in the send queue ----
 
   /// The inputs the fake server was sent, and the answers to questions as (question id, answer).
   final List<AsistanGirdisi> asistanGirdileri = [];
@@ -642,101 +483,18 @@ class SahteApi extends ApiService {
   final List<String> yuklenenDosyalar = [];
 
   @override
-  Future<List<AkisOgesi>> asistanAkis({DateTime? once, int limit = 40, String suzgec = AkisSuzgeci.hepsi}) async {
-    _kontrol('asistanAkis');
-    akisIstekleri.add('$suzgec|${once == null ? '' : tarihMetni(once)}');
-    bool uygun(AkisOgesi o) => switch (suzgec) {
-          AkisSuzgeci.bekleyen => o.bekleyenMi,
-          AkisSuzgeci.isler => o.tur == AkisTuru.isKarti,
-          AkisSuzgeci.notlar => o.tur == AkisTuru.not,
-          _ => true,
-        };
-    return [
-      for (final o in akisOgeleri)
-        if (uygun(o) && (once == null || o.zaman.isBefore(once))) o,
-    ].take(limit).toList();
-  }
-
-  @override
-  Future<int> asistanSayi() async {
-    _kontrol('asistanSayi');
-    return asistanBekleyenSayisi;
-  }
-
-  @override
-  Future<AsistanYaniti> asistanGirdi(AsistanGirdisi girdi) async {
+  Future<void> asistanGirdi(AsistanGirdisi girdi) async {
     _gunYazma('asistanGirdi', '', girdi.id, girdi.toJson());
     asistanGirdileri.add(girdi);
-    return AsistanYaniti(girdiId: girdi.id, mesajId: 'm-${girdi.id}');
   }
 
   @override
-  Future<AsistanYaniti> asistanSoruCevap(String soruId, String cevap) async {
+  Future<void> asistanSoruCevap(String soruId, String cevap) async {
     _gunYazma('asistanCevap', '', soruId, {'cevap': cevap});
     asistanCevaplari.add((soruId, cevap));
-    return AsistanYaniti(girdiId: soruId, mesajId: 'c-$soruId');
-  }
-
-  // ---- Voice and text ----
-
-  /// What `isCikar` answers (the preview).
-  IsCikarYaniti isCikarYaniti = const IsCikarYaniti(bugun: '2026-11-07', haftaninGunu: 'Cumartesi', oneriler: [], atlananlar: []);
-
-  /// What `isCikarUygula` answers; null means "all applied", built from the request.
-  IsCikarUygulaYaniti? uygulaYaniti;
-
-  /// The texts `isCikar` and `metniYenidenYaz` were sent, and the suggestions `isCikarUygula` was sent, per call.
-  final List<String> isCikarMetinleri = [];
-  final List<List<IsOnerisi>> uygulananIstekler = [];
-  final List<(String, YenidenYazKipi)> yenidenYazIstekleri = [];
-
-  /// What `metniYenidenYaz` answers.
-  String yenidenYazSonucu = 'Kısa özet.';
-
-  /// When set, the voice calls fail with this HTTP status (503, 429, 502, 403).
-  int? sesHatasi;
-
-  void _sesKontrol(String ad) {
-    _kontrol(ad);
-    if (sesHatasi == null) return;
-    final istek = RequestOptions(path: ad);
-    throw DioException.badResponse(
-      statusCode: sesHatasi!,
-      requestOptions: istek,
-      response: Response(requestOptions: istek, statusCode: sesHatasi),
-    );
-  }
-
-  @override
-  Future<IsCikarYaniti> isCikar(String metin) async {
-    _sesKontrol('isCikar');
-    isCikarMetinleri.add(metin);
-    return isCikarYaniti;
-  }
-
-  @override
-  Future<IsCikarUygulaYaniti> isCikarUygula(List<IsOnerisi> secilenler) async {
-    _sesKontrol('isCikarUygula');
-    uygulananIstekler.add(secilenler);
-    return uygulaYaniti ??
-        IsCikarUygulaYaniti(
-          uygulanan: secilenler.length,
-          basarisiz: 0,
-          sonuclar: [for (var i = 0; i < secilenler.length; i++) IsUygulaSonucu(sira: i, durum: 'uygulandi')],
-        );
-  }
-
-  @override
-  Future<String> metniYenidenYaz(String metin, YenidenYazKipi kip) async {
-    _sesKontrol('metniYenidenYaz');
-    yenidenYazIstekleri.add((metin, kip));
-    return yenidenYazSonucu;
   }
 
   // ---- Second brain ----
-
-  List<ProjeOzet> projeler = [];
-  Map<String, ProjeDetay> projeDetaylari = {};
 
   List<AramaSonucu> aramaSonuclari = [];
   Map<String, BeyinNotu> notlar = {};
@@ -789,52 +547,6 @@ class SahteApi extends ApiService {
     if (beyinCevrimdisi || cevrimdisi) {
       throw DioException.connectionError(requestOptions: istek, reason: 'offline');
     }
-  }
-
-  @override
-  Future<List<ProjeOzet>> beyinProjeleri() async {
-    _beyinKontrol('beyinProjeleri');
-    return projeler;
-  }
-
-  // ---- Work cards (/api/isler; the writes go through [beyinYaz]) ----
-
-  /// The board the fake server answers (open and finished this week).
-  List<IsKarti> isKartlari = [];
-  Map<String, IsAyrinti> isAyrintilari = {};
-
-  @override
-  Future<List<IsKarti>> islerGetir({bool kapali = false}) async {
-    _beyinKontrol('islerGetir');
-    return isKartlari;
-  }
-
-  @override
-  Future<IsAyrinti> isGetir(String kimlik) async {
-    _beyinKontrol('isGetir');
-    return isAyrintilari[kimlik] ?? (throw _yok('isGetir'));
-  }
-
-  @override
-  Future<ProjeDetay> beyinProje(String kimlik) async {
-    _beyinKontrol('beyinProje');
-    return projeDetaylari[kimlik] ?? (throw _yok('beyinProje'));
-  }
-
-  /// Repository cards by project id; a project without one answers null (the server's 404).
-  Map<String, ProjeRepoOzeti> projeRepolari = {};
-
-  /// When set, only the repository card's call fails with this HTTP status.
-  int? projeRepoHatasi;
-
-  @override
-  Future<ProjeRepoOzeti?> beyinProjeRepo(String kimlik) async {
-    _beyinKontrol('beyinProjeRepo:$kimlik');
-    if (projeRepoHatasi != null) {
-      final istek = RequestOptions(path: 'beyinProjeRepo');
-      throw DioException.badResponse(statusCode: projeRepoHatasi!, requestOptions: istek, response: Response(requestOptions: istek, statusCode: projeRepoHatasi));
-    }
-    return projeRepolari[kimlik];
   }
 
   @override
@@ -905,10 +617,6 @@ class SahteApi extends ApiService {
 
   List<Izin> izinler = [];
   YonetimBeyinDurumu yonetimBeyni = const YonetimBeyinDurumu(bagli: true, vault: '.ornek-beyin-calisma');
-  List<Gonderim> gonderimler = [];
-
-  /// When set, `gonderimiYenidenDene` fails with this HTTP status (409: being sent right now).
-  int? yenidenDeneHatasi;
 
   @override
   Future<List<Izin>> izinleriGetir() async {
@@ -993,35 +701,6 @@ class SahteApi extends ApiService {
     return yonetimBeyni;
   }
 
-  @override
-  Future<List<Gonderim>> gonderimKuyrugu() async {
-    _kontrol('gonderimKuyrugu');
-    return gonderimler;
-  }
-
-  @override
-  Future<Gonderim> gonderimiYenidenDene(String id) async {
-    _kontrol('gonderimiYenidenDene:$id');
-    if (yenidenDeneHatasi != null) {
-      final istek = RequestOptions(path: 'yeniden-dene');
-      throw DioException.badResponse(
-        statusCode: yenidenDeneHatasi!,
-        requestOptions: istek,
-        response: Response(requestOptions: istek, statusCode: yenidenDeneHatasi),
-      );
-    }
-    final eski = gonderimler.firstWhere((g) => g.id == id);
-    final yeni = Gonderim(
-      id: id,
-      metin: eski.metin,
-      durum: eski.durum,
-      gonderim: GonderimDurumu.bekliyor,
-      yakalandiAt: eski.yakalandiAt,
-    );
-    gonderimler = [for (final g in gonderimler) g.id == id ? yeni : g];
-    return yeni;
-  }
-
   /// The sessions `GET /api/ogeler/{id}/oturumlar` answers, by item id.
   Map<String, List<Oturum>> oturumlar = {};
 
@@ -1030,25 +709,6 @@ class SahteApi extends ApiService {
     _kontrol('oturumlariGetir');
     return oturumlar[ogeId] ?? const [];
   }
-}
-
-Gonderim ornekGonderim({
-  String id = 'g1',
-  String metin = 'Ali\'ye kitabı ver',
-  GonderimDurumu gonderim = GonderimDurumu.hatali,
-  YakalamaDurumu durum = YakalamaDurumu.bekliyor,
-  int deneme = 2,
-  String? sonHata = 'beyin.py zaman aşımı',
-}) {
-  return Gonderim(
-    id: id,
-    metin: metin,
-    durum: durum,
-    gonderim: gonderim,
-    yakalandiAt: DateTime.utc(2026, 11, 4, 10),
-    denemeSayisi: deneme,
-    sonHata: sonHata,
-  );
 }
 
 /// A suggested "create a reminder" action, waiting for a decision.
@@ -1080,91 +740,6 @@ Eylem ornekEylem({
     geriAlinabilir: geriAlinabilir,
   );
 }
-
-/// An inbox card; with [eylemId] it has a placement suggestion waiting in the approval queue.
-GelenKarti ornekGelenKarti({
-  String kimlik = '2026-11-03-1840-kitap-onerisi',
-  String ozet = 'Kitap önerisi: Simyacı',
-  String? eylemId,
-  bool disKaynak = false,
-  double? guven = 0.9,
-  bool laptoptaIslenecek = false,
-  bool gorselVar = false,
-  String? hedef,
-  GelenYeniEtiket? yeniEtiket,
-}) {
-  return GelenKarti(
-    kimlik: kimlik,
-    ozet: ozet,
-    hedef: hedef,
-    gorselVar: gorselVar,
-    yakalandi: '2026-11-03T18:40',
-    laptoptaIslenecek: laptoptaIslenecek,
-    laptopNotu: laptoptaIslenecek ? 'Sözlükte \'mimari-karar\' yok.' : null,
-    oneri: eylemId == null
-        ? null
-        : GelenOneri(
-            eylemId: eylemId,
-            yol: 'projects/kitap-kulubu/notlar/simyaci.md',
-            baslik: 'Simyacı önerisi',
-            etiketler: ['kaynak', 'okul', ?yeniEtiket?.ad],
-            gerekce: 'Kitap önerisi.',
-            guven: guven,
-            disKaynak: disKaynak,
-            yeniEtiket: yeniEtiket,
-          ),
-  );
-}
-
-/// One item of the assistant feed; the field that goes with [tur] is given.
-AkisOgesi ornekAkis(
-  String id,
-  String tur, {
-  DateTime? zaman,
-  String? metin,
-  List<AsistanSonucu> sonuclar = const [],
-  AsistanSorusu? soru,
-  Eylem? eylem,
-  IsKarti? isKarti,
-  Brifing? brifing,
-  Yakalama? yakalama,
-}) =>
-    AkisOgesi(
-      id: id,
-      zaman: zaman ?? DateTime.utc(2026, 10, 31, 8),
-      tur: tur,
-      metin: metin,
-      sonuclar: sonuclar,
-      soru: soru,
-      eylem: eylem,
-      isKarti: isKarti,
-      brifing: brifing,
-      yakalama: yakalama,
-    );
-
-/// One result of the assistant: an applied reminder that can be undone, unless said otherwise.
-AsistanSonucu ornekSonuc({
-  String tur = 'hatirlatici-kur',
-  String baslik = 'E-kampüsü kontrol et',
-  String ozet = 'yarın 09:00 · 🔔',
-  String durum = SonucDurumu.uygulandi,
-  String? eylemId = 'e1',
-  String? hedefKimlik,
-  String? hedefRota,
-  bool geriAlinabilir = true,
-  String? mesaj,
-}) =>
-    AsistanSonucu(
-      tur: tur,
-      baslik: baslik,
-      ozet: ozet,
-      durum: durum,
-      eylemId: eylemId,
-      hedefKimlik: hedefKimlik,
-      hedefRota: hedefRota,
-      geriAlinabilir: geriAlinabilir,
-      mesaj: mesaj,
-    );
 
 /// One row of the day view; [kimlik] carries the type prefix (`m:`, `g:`, `h:`, `e:`) and the ids follow from it.
 Yapilacak ornekYapilacak({
@@ -1350,22 +925,12 @@ class TestOrtami {
       fotograflar: FotografDeposu(klasor: () async => fotografKlasoru),
       simdi: () => sabitAn,
     );
-    beyin = BeyinRepository(api: this.api, db: db);
-    isler = IsRepository(api: this.api, db: db);
-    gunPlani = GunPlaniRepository(beyin: beyin, esitleyici: esitleyici, simdi: () => sabitAn);
+    beyin = BeyinRepository(api: this.api);
     hatirlaticilar = HatirlaticiRepository(api: this.api, db: db, esitleyici: esitleyici);
     eylemler = EylemRepository(api: this.api, db: db, esitleyici: esitleyici);
-    gelen = GelenRepository(api: this.api, db: db, esitleyici: esitleyici);
-    brifing = BrifingRepository(api: this.api, db: db, simdi: () => sabitAn);
+    brifing = BrifingRepository(db: db);
     gun = GunRepository(api: this.api, db: db, esitleyici: esitleyici, simdi: () => sabitAn);
     bildirimMerkezi = BildirimRepository(api: this.api, db: db, esitleyici: esitleyici);
-    asistan = AsistanRepository(
-      api: this.api,
-      db: db,
-      esitleyici: esitleyici,
-      fotograflar: FotografDeposu(klasor: () async => fotografKlasoru),
-      simdi: () => sabitAn,
-    );
   }
 
   final SahteApi api;
@@ -1374,15 +939,11 @@ class TestOrtami {
   late final AliskanlikRepository repo;
   late final YakalamaRepository yakalamalar;
   late final BeyinRepository beyin;
-  late final IsRepository isler;
-  late final GunPlaniRepository gunPlani;
   late final HatirlaticiRepository hatirlaticilar;
   late final EylemRepository eylemler;
-  late final GelenRepository gelen;
   late final BrifingRepository brifing;
   late final GunRepository gun;
   late final BildirimRepository bildirimMerkezi;
-  late final AsistanRepository asistan;
 
   /// Where the photo copies of the captures go in tests.
   final Directory fotografKlasoru = Directory.systemTemp.createTempSync('yakalama_test');
@@ -1450,12 +1011,6 @@ class SahteBildirimServisi implements BildirimServisi {
 
   @override
   Future<void> bildirimiKapat(int id) async => kapatilanlar.add(id);
-
-  /// Work card notices that said a button did not work: (notification id, card id).
-  final List<(int, String)> isHatalari = [];
-
-  @override
-  Future<void> isHatasiBildir({required int id, required String baslik, required String kimlik}) async => isHatalari.add((id, kimlik));
 }
 
 /// A signed-in user of [rol] ("Sahip" or "Asistan"), read through the fake API into [ortam]'s database. Call it inside
@@ -1477,7 +1032,6 @@ Widget testSarmalayici(TestOrtami ortam, KullaniciRepository kullanici, Widget c
       ChangeNotifierProvider<AliskanlikRepository>.value(value: ortam.repo),
       ChangeNotifierProvider<GunRepository>.value(value: ortam.gun),
       ChangeNotifierProvider<BildirimRepository>.value(value: ortam.bildirimMerkezi),
-      ChangeNotifierProvider<AsistanRepository>.value(value: ortam.asistan),
       Provider<BeyinRepository>.value(value: ortam.beyin),
       Provider<BrifingRepository>.value(value: ortam.brifing),
       ChangeNotifierProvider<BildirimIzni>.value(value: BildirimIzni(servis: SahteBildirimServisi())),
@@ -1492,9 +1046,4 @@ Widget testSarmalayici(TestOrtami ortam, KullaniciRepository kullanici, Widget c
     ],
     child: child,
   );
-}
-
-/// A project of the phone's list (the form's picker).
-abstract final class ProjeOzetOrnegi {
-  static const okul = ProjeOzet(kimlik: 'okul', baslik: 'Okul');
 }

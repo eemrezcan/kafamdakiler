@@ -45,9 +45,9 @@ void main() {
     if (yuklemedenOnce) ortam.api.cevrimdisi = true;
     await tester.runAsync(vm.yukle);
     if (cevrimdisi) ortam.api.cevrimdisi = true;
-    router = GoRouter(routes: [
-      GoRoute(path: '/', builder: (c, s) => BildirimlerScreen(viewModel: vm, yazabilir: kullanici.sahip)),
-      GoRoute(path: '/asistan', builder: (c, s) => const Scaffold(body: Text('asistan sekmesi'))),
+    router = GoRouter(initialLocation: '/bildirimler', routes: [
+      GoRoute(path: '/bildirimler', builder: (c, s) => BildirimlerScreen(viewModel: vm, yazabilir: kullanici.sahip)),
+      GoRoute(path: '/', builder: (c, s) => const Scaffold(body: Text('bugün sekmesi'))),
       GoRoute(path: '/takvim', builder: (c, s) => const Scaffold(body: Text('takvim sekmesi'))),
     ]);
     addTearDown(router.dispose);
@@ -133,7 +133,8 @@ void main() {
       final satir = (await kuyruk(tester)).single;
       expect(satir.tur, BekleyenTur.bildirimOkundu);
       expect(satir.hedefId, '2');
-      expect(find.text('asistan sekmesi'), findsOneWidget);
+      // The notification names a screen that is gone: the tap opens Bugün (K-0043/m05).
+      expect(find.text('bugün sekmesi'), findsOneWidget);
     });
 
     testWidgets('a tap on a read one marks nothing again; one without a route stays on the page', (tester) async {
@@ -195,17 +196,6 @@ void main() {
       expect(find.byKey(const ValueKey('bildirim-yaptim-2')), findsNothing);
     });
 
-    testWidgets('an unread approval has "Asistan\'da aç", which reads it and opens the Asistan tab', (tester) async {
-      ortam.api.bildirimler = karisik;
-      await goster(tester, cevrimdisi: true);
-
-      await tester.tap(find.byKey(const ValueKey('bildirim-asistan-2')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('asistan sekmesi'), findsOneWidget);
-      expect((await kuyruk(tester)).single.hedefId, '2');
-    });
-
     testWidgets('the Asistan account may read and mark, but has no "Yaptım" or "Ertele"', (tester) async {
       ortam.api.bildirimler = karisik;
       await goster(tester, rol: 'Asistan');
@@ -244,7 +234,7 @@ void main() {
     await goster(tester);
 
     expect(tester.takeException(), isNull);
-    for (final k in ['bildirim-yaptim-1', 'bildirim-ertele-1', 'bildirim-asistan-2', 'bildirim-hepsi-okundu']) {
+    for (final k in ['bildirim-yaptim-1', 'bildirim-ertele-1', 'bildirim-hepsi-okundu']) {
       final boy = tester.getSize(find.byKey(ValueKey(k)));
       expect(boy.width, greaterThanOrEqualTo(48), reason: k);
       expect(boy.height, greaterThanOrEqualTo(48), reason: k);

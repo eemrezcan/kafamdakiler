@@ -1,18 +1,17 @@
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kafamdakiler/data/repositories/beyin_repository.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
-import 'package:kafamdakiler/data/repositories/gun_plani_repository.dart';
 import 'package:kafamdakiler/data/services/api_service.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
 
 import '../test_destek.dart';
 import 'fake_adapter.dart';
+import 'kuyruk_destek.dart';
 
-// The writes on the brain's tasks (K2.3a): add, finish and split over days. Every write goes to the queue first, the entry id is
-// the `Idempotency-Key` of its send, a refusal is kept on the entry with its reason, and an unclear answer (202) or a half-done
-// split (207) is never sent again but told (`Esitleyici.uyarilar`, shown in the profile sheet's queue).
+// The writes on the brain's tasks (K2.3a) that an earlier version queued: nothing makes new ones, the ones that wait are still
+// sent. The entry id is the `Idempotency-Key` of its send, a refusal is kept on the entry with its reason, and an unclear answer
+// (202) is never sent again but told (`Esitleyici.uyarilar`, shown in the profile sheet's queue).
 
 void main() {
   group('with the in-memory fake API', () {
@@ -24,8 +23,8 @@ void main() {
     test('added and finished offline: queued in order and sent later, each with its entry id as the Idempotency-Key', () async {
       ortam.api.cevrimdisi = true;
 
-      await ortam.gunPlani.gorevEkle(baslik: '  Yeni görev ', proje: 'kitap-kulubu', bitis: DateTime.utc(2026, 12, 1));
-      await ortam.gunPlani.gorevBitir('uye-girisi');
+      await gorevEkleKoy(ortam.db, baslik: 'Yeni görev', proje: 'kitap-kulubu', bitis: '2026-12-01');
+      await gorevBitirKoy(ortam.db, 'uye-girisi');
       final kuyruk = await ortam.esitleyici.bekleyenler();
       expect(kuyruk.map((b) => b.tur), [BekleyenTur.beyinGorevEkle, BekleyenTur.beyinGorevBitir]);
 
@@ -41,8 +40,8 @@ void main() {
     });
 
     test('a refusal (404, 409) is kept on the entry with the server\'s sentence and does not block the next one', () async {
-      await ortam.gunPlani.gorevBitir('yok-boyle-gorev');
-      await ortam.gunPlani.gorevEkle(baslik: 'İkinci', proje: 'kitap-kulubu');
+      await gorevBitirKoy(ortam.db, 'yok-boyle-gorev');
+      await gorevEkleKoy(ortam.db, baslik: 'İkinci', proje: 'kitap-kulubu');
       ortam.api.beyinYazmaKodlari = [404, 200];
       ortam.api.beyinYazmaProblemi = {'title': 'Bulunamadı', 'detail': 'İstenen görev bulunamadı. Hiçbir şey yazılmadı.'};
 
@@ -56,7 +55,7 @@ void main() {
     });
 
     test('202: sent once, never again; the entry is kept as a note that the write may have happened', () async {
-      await ortam.gunPlani.gorevEkle(baslik: 'Belirsiz görev', proje: 'kitap-kulubu');
+      await gorevEkleKoy(ortam.db, baslik: 'Belirsiz görev', proje: 'kitap-kulubu');
       ortam.api.beyinYazmaKodlari = [202];
       ortam.api.beyinYazmaGovdesi = {'belirsiz': true, 'yazilmisOlabilir': true, 'ayrinti': 'Beyin zamanında cevap vermedi; yazılmış olabilir.'};
 
@@ -70,7 +69,7 @@ void main() {
     });
 
     test('a 5xx keeps the entry queued, and a note can be dismissed', () async {
-      await ortam.gunPlani.gorevBitir('uye-girisi');
+      await gorevBitirKoy(ortam.db, 'uye-girisi');
       ortam.api.beyinYazmaKodlari = [503];
 
       expect(await ortam.esitleyici.gonder(), 0);
@@ -86,15 +85,11 @@ void main() {
     });
 
     test('signing out drops the queued task writes', () async {
-      await ortam.gunPlani.gorevBitir('uye-girisi');
+      await gorevBitirKoy(ortam.db, 'uye-girisi');
 
       await ortam.db.hepsiniTemizle();
 
       expect(await ortam.esitleyici.bekleyenler(reddedilenler: true), isEmpty);
-    });
-
-    test('the projects the phone knows come from its list', () async {
-      expect(await ortam.gunPlani.projeler(), isEmpty);
     });
   });
 
@@ -102,14 +97,12 @@ void main() {
     late AppDatabase db;
     late FakeAdapter adapter;
     late Esitleyici esitleyici;
-    late GunPlaniRepository repo;
     var an = DateTime.utc(2026, 10, 31, 9);
 
     void kur(ResponseBody Function(RequestOptions) yanitla) {
       adapter = FakeAdapter(yanitla);
       final api = ApiService(Dio(BaseOptions(baseUrl: 'http://test'))..httpClientAdapter = adapter);
       esitleyici = Esitleyici(api: api, db: db, simdi: () => an = an.add(const Duration(seconds: 1)));
-      repo = GunPlaniRepository(beyin: BeyinRepository(api: api, db: db), esitleyici: esitleyici, simdi: () => sabitAn);
     }
 
     setUp(() => db = AppDatabase(NativeDatabase.memory()));
@@ -117,8 +110,8 @@ void main() {
 
     test('every kind goes to its path with the Idempotency-Key header and the body of the API', () async {
       kur((istek) => jsonYanit(200, {'kimlik': 'x'}));
-      await repo.gorevEkle(baslik: 'G', proje: 'p');
-      await repo.gorevBitir('g 1');
+      await gorevEkleKoy(db, baslik: 'G', proje: 'p');
+      await gorevBitirKoy(db, 'g 1');
       final idler = [for (final b in await esitleyici.bekleyenler()) b.id];
 
       expect(await esitleyici.gonder(), 2);
@@ -139,7 +132,7 @@ void main() {
         if (kac == 2) return jsonYanit(409, {'title': 'İstek işleniyor', 'detail': 'Aynı anahtarla gelen ilk istek hâlâ sürüyor; biraz sonra tekrar dene.'});
         return jsonYanit(200, {'kimlik': 'x'});
       });
-      await repo.gorevEkle(baslik: 'Yeni', proje: 'p');
+      await gorevEkleKoy(db, baslik: 'Yeni', proje: 'p');
       final id = (await esitleyici.bekleyenler()).single.id;
 
       expect(await esitleyici.gonder(), 0, reason: '503: stay queued');
@@ -161,8 +154,8 @@ void main() {
         final (kod, govde) = yanitlar[i++];
         return jsonYanit(kod, govde);
       });
-      await repo.gorevEkle(baslik: 'Bir', proje: 'p');
-      await repo.gorevEkle(baslik: 'İki', proje: 'p');
+      await gorevEkleKoy(db, baslik: 'Bir', proje: 'p');
+      await gorevEkleKoy(db, baslik: 'İki', proje: 'p');
 
       expect(await esitleyici.gonder(), 2);
 

@@ -99,7 +99,6 @@ void main() {
   });
 
   testWidgets('the form', (tester) async {
-    ortam.api.projeler = const [ProjeOzetOrnegi.okul];
     final vm = GunViewModel(repo: ortam.gun, esitleyici: ortam.esitleyici);
     addTearDown(vm.dispose);
     await sayfa(
