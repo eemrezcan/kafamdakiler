@@ -15,11 +15,12 @@ K-0004 kaydından bölündü (2026-11-27; 8'den fazla geçerli hükmü olan kay�
 ## m01 - Uygulama kullanıcının ikinci beyninin telefondaki yüzüdür
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [kişisel-bilgi-yönetimi, alışkanlık, spor, kilo]
 karar-veren: kullanici
+yerini-alan: K-0042/m01
 ```
 Ek (2026-11-03): kişisel bilgi yönetimi merkezli kapsam. Kullanıcı kararı. Uygulama kullanıcının kişisel bilgi sisteminin ("ikinci beyin") telefondaki yüzüdür; alışkanlık, spor ve kilo bu sistemin ölçülen alanlarıdır. Kapsamın tamamı korunur, şu modüller eklenir.
 
@@ -35,11 +36,12 @@ Kullanıcı uygulamayı yalnız bir alışkanlık ve spor takibi olarak değil, 
 ## m02 - Yakala, Gelen kutusu, Projeler, Günler ve Arama modülleri eklenir
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-03
 dayanak: kullanici
 kavramlar: [gelen-kutusu, projeler, günler, arama, beynime-sor, paylaş-menüsü]
 karar-veren: kullanici
+yerini-alan: K-0042/m02
 ```
 Ek (2026-11-03): modüller:
 - Yakala: hemen açılan tek ekran; yazı, ses (yazıya çevrilir, yapay zekâ temizler), fotoğraf; Android Paylaş menüsü ve uygulama kısayolu; önce telefona kaydedilir.

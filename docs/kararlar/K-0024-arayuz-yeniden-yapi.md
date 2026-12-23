@@ -17,22 +17,24 @@ Kullanıcı, 2026-11-10. Maket: `docs-yerel/planlar/maket/index.html`, gerekçel
 ## m01 - Uygulama dört fiil üzerine kurulur, her biri tek yerde
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [söyle, yap, planla, izle, beyin-okuma]
 karar-veren: kullanici
+yerini-alan: K-0043/m01
 ```
 **Dört fiil, her biri tek yerde.** Söyle (Asistan), Yap (Bugün), Planla (Takvim), İzle (Alışkanlıklar). Beyin okuma ikincil.
 
 ## m02 - Mobilde alt menü Bugün, Takvim, Asistan, Alışkanlıklar, Beyin olur
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [alt-menü, bildirim-merkezi, arama, web, mobil]
 karar-veren: kullanici
+yerini-alan: K-0043/m01
 ```
 **Gezinme.** Mobilde alt menü: Bugün · Takvim · ortada belirgin Asistan · Alışkanlıklar · Beyin. Üst sağda 🔔 Bildirimler ve profil. Arama yalnız Beyin'de. Hatırlatıcılar, Gelen ve "Daha fazla" sekmeleri kalkar; içerikleri Takvim'e, Asistan'a ve profil sayfasına dağılır. Web aynı yapıyı kendi düzeninde izler.
 
@@ -85,11 +87,12 @@ karar-veren: kullanici
 ## m07 - Projeler şimdilik Beyin sekmesinde yalnız okunur
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [projeler]
 karar-veren: kullanici
+yerini-alan: K-0043/m03
 ```
 **Projeler** şimdilik Beyin sekmesinde yalnız okunur; işlevli hali ayrı iş.
 
