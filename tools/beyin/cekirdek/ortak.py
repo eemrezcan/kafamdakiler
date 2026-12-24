@@ -22,7 +22,7 @@ VARSAYILAN_AYAR = {
     "bakim": {"aralik_gun": 7, "uyari_gun": 14, "ilk_ay_sinirsiz": True, "haftalik_en_cok": 10,
               "olu_kural_gun": 30},          # A5: ölü kural kararı için en az bu kadar günlük kayıt
     "pano": {"kart_geride_esik": 15},                                   # H5: "Kart N commit geride" eşiği
-    "kart": {"tur_esigi": 15, "baglam_esigi": 150000, "en_az_tur": 3},   # oturum kartı B: Stop'ta "kartı tazele" eşikleri
+    "kart": {"tur_esigi": 15, "tur_esigi_ogrenme": 8, "baglam_esigi": 150000, "en_az_tur": 3},   # oturum kartı B: Stop'ta "kartı tazele" eşikleri
     "kanca": {"sure": {"SessionStart": 6.0, "PreCompact": 2.0, "SubagentStart": 2.0, "SubagentStop": 3.0, "Stop": 3.0,
                        "SessionEnd": 3.0, "PreToolUse": 2.0, "PostToolUse": 2.0},   # I6: olay başına saniye
               "belge_kapisi": {"kip": "ret"}},        # belge kapısı kancası (yalnız damgalı repo): golge | ret | kapali
