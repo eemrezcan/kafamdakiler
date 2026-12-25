@@ -17,6 +17,7 @@ Course project for BLM4581 (web) and BLM4587 (mobile).
 | `backend.Tests/` | xUnit v3 tests |
 | `compose.yaml` | PostgreSQL for local development |
 | `docs/` | Document shelves, start at `docs/giris.md`: decisions (`docs/kararlar/`), guides (`docs/rehber/`), open items (`docs/gundem/`, `docs/uyumsuzluk/`), lessons (`docs/dersler/`), plans (`docs/planlar/`) |
+| `PRODUCT.md`, `DESIGN.md`, `SECURITY.md` | The principles behind the app: who it is for, how it should look and feel, what it protects |
 | `tools/beyin/` | The small tool that checks the document shelves and writes `docs/giris.md`; a copy, not edited by hand |
 | `ornek-beyin/` | Sample "second brain" (Markdown notes, all made up) used in development, tests and demos. Treat it as read-only: the API works on a git-ignored copy, `.ornek-beyin-calisma/` (see "Brain" below) |
 
