@@ -52,8 +52,6 @@ public abstract class AsistanTestTabani(UygulamaFabrikasi uygulama) : GunTestTab
         Beyin.Cikti("proje liste", Projeler);
         Beyin.Cikti("gun ekle", $$"""{"tarih": "{{BugunMetni}}", "madde": {{AsistanMaddesi}}, "tahmin_onerisi": null}""");
         Beyin.Cikti("gorev ekle", """{"yol": "projects/kitap-kulubu/gorevler/yeni.md", "kimlik": "yeni"}""");
-        Beyin.Cikti("is ekle", SahteIsKarti.Kart("takvim-sayfasi", asama: "talep", sahip: "vps", tip: "kod"));
-        Beyin.Cikti("is liste", SahteIsKarti.Liste());
         var fabrika = AsistanFabrikasi(claude, beyin, google, claudeSinir);
         if (google)
             await BaglaAsync(fabrika);

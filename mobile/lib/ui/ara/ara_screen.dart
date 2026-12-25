@@ -15,7 +15,7 @@ class AraScreen extends StatefulWidget {
 
   final AraViewModel viewModel;
 
-  /// Words typed on the Beyin tab: searched at once when the page opens.
+  /// Words the page is opened with (`?q=`): searched at once.
   final String? baslangicSorgusu;
 
   @override

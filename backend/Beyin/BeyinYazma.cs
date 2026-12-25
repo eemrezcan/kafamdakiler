@@ -220,6 +220,9 @@ public static partial class BeyinYazma
 
     // Input checks. Each returns the refusal, or null when the value is fine.
 
+    // The areas the assistant may name for a task that belongs to no project.
+    public static readonly string[] AcikAlanlar = ["ogrenme", "spor", "aliskanliklar"];
+
     private static readonly HashSet<string> KapaliAlanlar = ["finans", "kisisel", "projects", "sistem"];
 
     internal static YazmaYaniti? TarihDenetle(string? tarih, out DateOnly gun, string alan = "tarih")

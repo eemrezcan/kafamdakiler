@@ -1,5 +1,4 @@
 using Kafamdakiler.Aliskanliklar;
-using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
 using Kafamdakiler.Dosyalar;
 using Microsoft.EntityFrameworkCore;
@@ -27,8 +26,6 @@ public static class YakalamaIslemleri
     {
         if (y.Durum != YakalamaDurumu.Bekliyor)
             return Sonuc.Catisma("Yalnız bekleyen yakalama değiştirilebilir.");
-        if (YakalamaGonderimi.Gonderiliyor(y, DateTimeOffset.UtcNow))
-            return Sonuc.Catisma(GonderiliyorMesaji);
         if (dto.FotografId != y.FotografId && await FotografHatasi(db, dto.FotografId, y.Id, ct) is { } hata)
             return hata;
 
@@ -40,8 +37,8 @@ public static class YakalamaIslemleri
         }
         catch (DbUpdateConcurrencyException)
         {
-            // The sender took the capture between our read and our save.
-            return Sonuc.Catisma(GonderiliyorMesaji);
+            // Somebody else changed the capture between our read and our save.
+            return Sonuc.Catisma(DegistiMesaji);
         }
 
         // A replaced or removed photo is no longer used by anything: remove it from the disk too.
@@ -55,8 +52,6 @@ public static class YakalamaIslemleri
     {
         if (y.Durum != YakalamaDurumu.Bekliyor)
             return Sonuc.Catisma("Yalnız bekleyen yakalama silinebilir.");
-        if (YakalamaGonderimi.Gonderiliyor(y, DateTimeOffset.UtcNow))
-            return Sonuc.Catisma(GonderiliyorMesaji);
 
         var fotograf = y.FotografId;
         db.Yakalamalar.Remove(y);
@@ -66,7 +61,7 @@ public static class YakalamaIslemleri
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Sonuc.Catisma(GonderiliyorMesaji);
+            return Sonuc.Catisma(DegistiMesaji);
         }
 
         if (fotograf is { } f)
@@ -81,20 +76,13 @@ public static class YakalamaIslemleri
         y.FotografId = dto.FotografId;
         y.Hedef = string.IsNullOrWhiteSpace(dto.Hedef) ? null : dto.Hedef;
         y.YakalandiAt = dto.YakalandiAt!.Value.ToUniversalTime();
-
-        // An edit restarts the wait before sending, and a capture that failed to send gets a fresh start.
-        // A capture still claimed (unsure whether it was sent) keeps its note until someone retries it by hand.
         y.GuncellendiAt = DateTimeOffset.UtcNow;
-        if (y.GonderimBasladiAt is null)
-        {
-            y.DenemeSayisi = 0;
-            y.SonDenemeAt = null;
-            y.SonHata = null;
-        }
     }
 
-    // The mobile app tells this 409 ("try again later") from the permanent ones by this wording, so keep "gönderiliyor" in it.
-    internal const string GonderiliyorMesaji = "Yakalama şu an beyne gönderiliyor; birazdan tekrar dene.";
+    // Two writes at once: the second one is told to read again.
+    // The phone's queue sends a 409 again when its text carries "İstek işleniyor" (esitleyici.dart) and gives up on any
+    // other one, so keep those words: this conflict passes on the next try.
+    private const string DegistiMesaji = "İstek işleniyor: yakalama bu arada değişti; biraz sonra tekrar dene.";
 
     private static Task<Sonuc?> FotografHatasi(AppDbContext db, Guid? fotografId, Guid? kendisi, CancellationToken ct) =>
         FotografKurali.HataAsync(db, fotografId, null, kendisi, ct);

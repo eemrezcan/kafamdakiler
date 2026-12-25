@@ -50,7 +50,6 @@ public static partial class EylemGorunum
     {
         "kullanici" => "Sen",
         "ses" => "Ses",
-        "gelen" => "Gelen kutusu",
         "brifing" => "Brifing",
         "mail" => "Mail",
         "gmail" => "Gmail",

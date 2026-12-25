@@ -7,8 +7,8 @@ import '../../data/services/api_service.dart';
 import '../core/hata_metni.dart';
 import 'izin_gruplari.dart';
 
-/// The Sahip's management screen: the Asistan's permissions, the brain status
-/// and the queue of captures going to the brain. Everything is read from the
+/// The Sahip's management screen: the Asistan's permissions and the brain status.
+/// Everything is read from the
 /// server (nothing is kept on the phone) and needs the network.
 class YonetimViewModel extends ChangeNotifier {
   YonetimViewModel({required this._api});
@@ -29,9 +29,6 @@ class YonetimViewModel extends ChangeNotifier {
 
   YonetimBeyinDurumu? _beyin;
   YonetimBeyinDurumu? get beyin => _beyin;
-
-  List<Gonderim> _kuyruk = const [];
-  List<Gonderim> get kuyruk => _kuyruk;
 
   bool _yukleniyor = false;
   bool get yukleniyor => _yukleniyor;
@@ -62,14 +59,10 @@ class YonetimViewModel extends ChangeNotifier {
   bool _esitleniyor = false;
   bool get esitleniyor => _esitleniyor;
 
-  /// Captures being sent again right now.
-  final Set<String> _yenidenGonderiliyor = {};
-  bool yenidenGonderiliyorMu(String id) => _yenidenGonderiliyor.contains(id);
-
   int _tur = 0;
   bool _atildi = false;
 
-  /// Reads the three lists; a later call wins over one still on its way.
+  /// Reads the lists; a later call wins over one still on its way.
   Future<void> yukle() async {
     final tur = ++_tur;
     _yukleniyor = true;
@@ -79,12 +72,10 @@ class YonetimViewModel extends ChangeNotifier {
       final izinler = await _api.izinleriGetir();
       final kipler = await _api.eylemKipleriniGetir();
       final beyin = await _api.yonetimBeyinDurumu();
-      final kuyruk = await _api.gonderimKuyrugu();
       if (tur != _tur || _atildi) return;
       _izinler = izinler;
       _eylemKipleri = kipler;
       _beyin = beyin;
-      _kuyruk = kuyruk;
       await _googleOku(tur);
     } on Object catch (e) {
       if (tur != _tur || _atildi) return;
@@ -213,44 +204,6 @@ class YonetimViewModel extends ChangeNotifier {
       return sifreHataMetni(e);
     } finally {
       _sifreGonderiliyor = false;
-    }
-  }
-
-  /// Gives a failed or stuck capture back to the server's sender. Returns the
-  /// message to show (success or failure).
-  Future<String> yenidenDene(Gonderim g) async {
-    if (!_yenidenGonderiliyor.add(g.id)) return 'Zaten deneniyor.';
-    notifyListeners();
-    try {
-      final yeni = await _api.gonderimiYenidenDene(g.id);
-      _kuyruk = [for (final k in _kuyruk) k.id == yeni.id ? yeni : k];
-      // The counts and the order change too.
-      await _kuyruguYenile();
-      return 'Yeniden gönderilecek.';
-    } on DioException catch (e) {
-      // 409 is not a failure to keep: the server is sending it right now.
-      if (e.response?.statusCode == 409) {
-        await _kuyruguYenile();
-        return 'Yakalama şu an gönderiliyor ya da artık beklemiyor. Biraz sonra bakıp gerekirse tekrar dene.';
-      }
-      return hataMetni(e, islem: 'Yeniden denenemedi');
-    } on Object catch (e) {
-      return hataMetni(e, islem: 'Yeniden denenemedi');
-    } finally {
-      _yenidenGonderiliyor.remove(g.id);
-      if (!_atildi) notifyListeners();
-    }
-  }
-
-  Future<void> _kuyruguYenile() async {
-    try {
-      final beyin = await _api.yonetimBeyinDurumu();
-      final kuyruk = await _api.gonderimKuyrugu();
-      if (_atildi) return;
-      _beyin = beyin;
-      _kuyruk = kuyruk;
-    } on Object {
-      // The answer to the retry itself is what matters; the lists refresh with a pull.
     }
   }
 

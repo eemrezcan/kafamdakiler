@@ -87,7 +87,7 @@ durum: guncel
 tarih: 2026-12-02
 ilgili: m01
 ```
-test: backend.Tests/AsistanSayfalariTests.cs::ThePage_IsClosedToVisitors_AndToTheAsistanEvenWithItsPermission
+test: backend.Tests/HesapGirisiTests.cs::TheWebPagesAndTheApi_AreServedByTheSameApp
 
 ## k02 - Testlerin ayrı projede durması sınanamaz
 ```yaml

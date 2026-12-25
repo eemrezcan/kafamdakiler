@@ -70,6 +70,16 @@ public class HesapGirisiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygula
         Assert.Equal(HttpStatusCode.OK, (await tarayici.GetAsync("/Hesap/Sifre", Ct)).StatusCode);
     }
 
+    // Razor Pages and the API are one application (K-0007 m01).
+    [Fact]
+    public async Task TheWebPagesAndTheApi_AreServedByTheSameApp()
+    {
+        var istemci = uygulama.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await istemci.GetAsync("/Hesap/Giris", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await istemci.GetAsync("/api/surum", Ct)).StatusCode);
+    }
+
     // The Sahip role passes every permission policy without holding any `izin` claim (K-0009 m03); the Asistan needs the claim.
     [Fact]
     public async Task TheSahip_PassesAPermissionPolicy_WithoutAnyClaim_WhereTheAsistanIsRefused()

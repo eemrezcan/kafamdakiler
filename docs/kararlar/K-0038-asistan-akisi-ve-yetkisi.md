@@ -15,11 +15,12 @@ K-0024 kaydından bölündü (2026-11-27; 8'den fazla geçerli hükmü olan kay�
 ## m01 - Asistan tek akıştır, kullanıcının girdisinden doğan geri alınabilir işleri sormadan yapar
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [geri-al, onay-kuyruğu, yakala, gelen, brifing, izin-kipi, dış-kaynak]
 karar-veren: kullanici
+yerini-alan: K-0044/m01
 ```
 **Asistan tek akıştır.** Yakala, Gelen, onay kuyruğu, iş kartları ve brifing aynı ekranda. Kullanıcının kendi girdisinden doğan, geri alınabilir işleri (görev, hatırlatıcı, not, takvim girdisi) **sormadan yapar** ve Geri al / Düzelt gösterir. Dış kaynaktan gelen içerik (mail vb.), silme, kod, push ve deploy onaya düşer (K-0009 izin kipi bunun üstünde çalışır). Emin olmadığında tek soru sorar; seçenek listesi sunmaz.
 
@@ -38,7 +39,7 @@ tur: k
 durum: guncel
 tarih: 2026-11-10
 ```
-m01: `backend.Tests/AsistanGirdiApiTests.cs` (asistanın tek girişi), `backend.Tests/AsistanAkisApiTests.cs` (akış ve rozet), `backend.Tests/AsistanPaylasApiTests.cs` (paylaşım menüsünden gelen metin yalnız not olur, gerisi onay kuyruğunda bekler), `backend.Tests/AsistanSayfalariTests.cs` (web Asistan sayfası).
+m01: `backend.Tests/AsistanGirdiApiTests.cs` (asistanın tek girişi), `backend.Tests/AsistanAkisApiTests.cs` (akış ve rozet), `backend.Tests/AsistanPaylasApiTests.cs` (paylaşım menüsünden gelen metin yalnız not olur, gerisi onay kuyruğunda bekler). Web Asistan sayfası K-0042 ile kaldırıldı.
 
 ## r01 - Asistanın her şeyi onaya sorması
 ```yaml

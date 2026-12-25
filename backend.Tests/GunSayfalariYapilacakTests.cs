@@ -67,9 +67,8 @@ public sealed partial class GunSayfalariTests
         Assert.Contains("45 dk / 6 sa", metin);
         Assert.Contains("Yapılacaklar · 1", metin);
         Assert.Contains("gun=2026-11-10", ham);
-        // Today has no day navigator: another day is reached from Takvim.
+        // No day navigator: another day is reached from Takvim.
         Assert.DoesNotContain("aria-label=\"Gün gezinmesi\"", ham);
-        Assert.Contains("aria-label=\"Gün gezinmesi\"", await HamAsync(tarayici, "/2026-11-12"));
         // The form: the four quick durations, the priority, the brain's open tasks to tie to, the reminder.
         foreach (var sure in new[] { "15 dk", "30 dk", "1 sa", "2 sa" })
             Assert.Contains(sure, metin);
@@ -222,7 +221,7 @@ public sealed partial class GunSayfalariTests
         Assert.Equal(BugunGunu.AddDays(1), (await YapilacakOkuAsync(y.Id)).Gun);
         Assert.Contains("Ertesi güne devredildi", sonraki);
         Assert.DoesNotContain("Rapor yaz", Duz(await HamAsync(tarayici, "/")));
-        Assert.Contains("Rapor yaz", Duz(await HamAsync(tarayici, "/" + BugunGunu.AddDays(1).ToString("yyyy-MM-dd"))));
+        Assert.Contains("Rapor yaz", Duz(await HamAsync(tarayici, "/Takvim?gun=" + BugunGunu.AddDays(1).ToString("yyyy-MM-dd"))));
     }
 
     [Fact]

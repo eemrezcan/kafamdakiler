@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kafamdakiler/data/models/eylem.dart';
-import 'package:kafamdakiler/data/models/yakalama.dart';
 import 'package:kafamdakiler/data/models/yonetim.dart';
 import 'package:kafamdakiler/ui/yonetim/izin_gruplari.dart';
 import 'package:kafamdakiler/ui/yonetim/yonetim_screen.dart';
@@ -22,17 +21,12 @@ void main() {
 
   setUp(() {
     ortam = TestOrtami();
-    // The Asistan holds only "yakalama.oku": the "Gelen ve yakalamalar" group is half open ("Özel").
-    ortam.api.izinler = tumIzinler(acik: {'yakalama.oku'});
+    // "takvim.oku" without "brifing.oku": the "Takvim ve brifing" group is half open ("Özel").
+    ortam.api.izinler = tumIzinler(acik: {'yakalama.oku', 'takvim.oku'});
     ortam.api.eylemKipleri = const [
       EylemKipDurumu(tur: 'hatirlatici-kur', turAdi: 'Hatırlatıcı kur', kip: EylemKipi.sor),
       EylemKipDurumu(tur: 'plan-ekle', turAdi: 'Plana ekle', kip: EylemKipi.sor),
       EylemKipDurumu(tur: 'takvim-ekle', turAdi: 'Takvime ekle', kip: EylemKipi.yasak),
-    ];
-    ortam.api.gonderimler = [
-      ornekGonderim(id: 'hatali', metin: 'hatalı olan', sonHata: 'beyin.py zaman aşımı'),
-      ornekGonderim(id: 'takili', metin: 'takılı olan', gonderim: GonderimDurumu.takili, sonHata: null),
-      ornekGonderim(id: 'tamam', metin: 'giden', gonderim: GonderimDurumu.tamam, durum: YakalamaDurumu.beyneGitti, deneme: 0, sonHata: null),
     ];
   });
   tearDown(() async => ortam.kapat());
@@ -80,15 +74,12 @@ void main() {
     expect(find.byKey(const ValueKey('kip-plan-ekle')), findsOneWidget);
   });
 
-  testWidgets('shows the brain and the queue', (tester) async {
+  testWidgets('shows the brain; there is no send queue any more', (tester) async {
     await goster(tester);
 
     expect(find.text('Beyin bağlı'), findsOneWidget);
-    expect(find.text('hatalı olan'), findsOneWidget);
-    expect(find.text('takılı olan'), findsOneWidget);
-    expect(find.text('beyin.py zaman aşımı'), findsOneWidget);
-    // Only the failed and stuck ones can be sent again.
-    expect(find.text('Yeniden gönder'), findsNWidgets(2));
+    expect(find.text('Gönderim kuyruğu'), findsNothing);
+    expect(find.text('Yeniden gönder'), findsNothing);
   });
 
   testWidgets('flipping a switch asks the server and keeps the new state', (tester) async {
@@ -116,52 +107,6 @@ void main() {
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('izin-beyin.oku'))).value, isFalse);
   });
 
-  testWidgets('"Yeniden gönder" on a failed capture asks the server and the capture leaves the problem list', (tester) async {
-    await goster(tester);
-
-    await tester.tap(find.text('Yeniden gönder').first);
-    await tester.pump();
-    await tester.pump();
-
-    expect(ortam.api.cagrilar, contains('gonderimiYenidenDene:hatali'));
-    expect(find.text('Yeniden gönderilecek.'), findsOneWidget);
-    expect(find.text('Yeniden gönder'), findsOneWidget, reason: 'only the stuck one is left');
-  });
-
-  testWidgets('a stuck capture asks first: the card may already be in the brain', (tester) async {
-    await goster(tester);
-
-    // The stuck one is the second button.
-    await tester.tap(find.text('Yeniden gönder').last);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('kart beyinde olabilir'), findsOneWidget);
-    expect(ortam.api.cagrilar, isNot(contains('gonderimiYenidenDene:takili')));
-
-    await tester.tap(find.text('Vazgeç'));
-    await tester.pumpAndSettle();
-    expect(ortam.api.cagrilar, isNot(contains('gonderimiYenidenDene:takili')));
-
-    await tester.tap(find.text('Yeniden gönder').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Yine de gönder'));
-    await tester.pump();
-    await tester.pump();
-    expect(ortam.api.cagrilar, contains('gonderimiYenidenDene:takili'));
-  });
-
-  testWidgets('409 (being sent right now) is not shown as a failure: it says to look again soon', (tester) async {
-    await goster(tester);
-    ortam.api.yenidenDeneHatasi = 409;
-
-    await tester.tap(find.text('Yeniden gönder').first);
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.textContaining('şu an gönderiliyor'), findsOneWidget);
-    expect(find.textContaining('Sunucu hata verdi'), findsNothing);
-  });
-
   testWidgets('403 shows the reason and a retry button instead of the lists', (tester) async {
     ortam.api.sunucuHatasi = 403;
     tester.view.physicalSize = const Size(375, 900);
@@ -187,29 +132,29 @@ void main() {
     List<String> izinCagrilari() => ortam.api.cagrilar.where((c) => c.startsWith('izinAyarla:')).toList();
 
     testWidgets('each card shows the level its permissions amount to', (tester) async {
-      ortam.api.izinler = tumIzinler(acik: {'aliskanlik.oku', 'hatirlatici.oku', 'hatirlatici.yaz', 'yakalama.oku'});
+      ortam.api.izinler = tumIzinler(acik: {'aliskanlik.oku', 'hatirlatici.oku', 'hatirlatici.yaz', 'takvim.oku'});
       await goster(tester);
 
       expect(secili(tester, 'aliskanlik'), {IzinSeviyesi.okur});
       expect(secili(tester, 'hatirlatici'), {IzinSeviyesi.okurYazar});
       expect(secili(tester, 'beyin'), {IzinSeviyesi.kapali});
       // Only one of the two reading permissions of the group is open: set by hand.
-      expect(secili(tester, 'gelen'), isEmpty);
-      expect(find.descendant(of: find.byKey(const ValueKey('grup-gelen')), matching: find.text('Özel')), findsOneWidget);
+      expect(secili(tester, 'takvim'), isEmpty);
+      expect(find.descendant(of: find.byKey(const ValueKey('grup-takvim')), matching: find.text('Özel')), findsOneWidget);
       expect(find.text('Özel'), findsOneWidget);
     });
 
     testWidgets('"Yazar" opens every permission of the card, one call each', (tester) async {
       await goster(tester);
 
-      await tester.tap(dugme('gelen', 'Yazar'));
+      await tester.tap(dugme('takvim', 'Yazar'));
       await tester.pump();
       await tester.pump();
 
-      // yakalama.oku was open already: only the other three are sent.
-      expect(izinCagrilari(), unorderedEquals(['izinAyarla:gelen.oku:true', 'izinAyarla:yakalama.yaz:true', 'izinAyarla:gelen.yaz:true']));
-      expect(secili(tester, 'gelen'), {IzinSeviyesi.okurYazar});
-      expect(acikOlanlar(), {'yakalama.oku', 'gelen.oku', 'yakalama.yaz', 'gelen.yaz'});
+      // takvim.oku was open already: only the other two are sent.
+      expect(izinCagrilari(), unorderedEquals(['izinAyarla:brifing.oku:true', 'izinAyarla:takvim.yaz:true']));
+      expect(secili(tester, 'takvim'), {IzinSeviyesi.okurYazar});
+      expect(acikOlanlar(), {'yakalama.oku', 'takvim.oku', 'brifing.oku', 'takvim.yaz'});
     });
 
     testWidgets('"Okur" closes only the writing permissions', (tester) async {

@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Beyin;
-using Kafamdakiler.Gelen;
 
 namespace Kafamdakiler.Eylemler;
 
@@ -41,11 +40,11 @@ public class GorevEkleTuru(BeyinIstemcisi beyin, ILogger<GorevEkleTuru> gunluk) 
         if (!sekil.Basarili || y!.Proje is null)
             return sekil;
 
-        var projeler = await GelenBeyin.ProjeleriAlAsync(beyin, gunluk, ct);
+        var projeler = await BeyinOkuma.ProjelerAl(beyin, gunluk, ct);
         if (!projeler.Basarili)
             return Sonuc.Gecersiz("yuk", "Beyin cevap vermedi: proje doğrulanamadı.");
 
-        return projeler.Veri!.Contains(y.Proje.Trim())
+        return projeler.Veri!.Any(p => p.Kimlik == y.Proje.Trim())
             ? Sonuc.Tamam
             : Sonuc.Gecersiz("proje", "Böyle bir proje yok.");
     }

@@ -5,34 +5,27 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kafamdakiler/data/models/ben.dart';
 import 'package:kafamdakiler/data/models/beyin.dart';
-import 'package:kafamdakiler/data/models/asistan.dart';
 import 'package:kafamdakiler/data/models/gun_gorunum.dart';
 import 'package:kafamdakiler/data/repositories/aliskanlik_repository.dart';
-import 'package:kafamdakiler/data/repositories/asistan_repository.dart';
 import 'package:kafamdakiler/data/repositories/auth_repository.dart';
 import 'package:kafamdakiler/data/repositories/beyin_repository.dart';
 import 'package:kafamdakiler/data/repositories/bildirim_izni.dart';
 import 'package:kafamdakiler/data/repositories/bildirim_repository.dart';
 import 'package:kafamdakiler/data/repositories/brifing_repository.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
-import 'package:kafamdakiler/data/repositories/gun_plani_repository.dart';
 import 'package:kafamdakiler/data/repositories/gun_repository.dart';
-import 'package:kafamdakiler/data/repositories/eylem_repository.dart';
-import 'package:kafamdakiler/data/repositories/gelen_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_repository.dart';
-import 'package:kafamdakiler/data/repositories/is_repository.dart';
-import 'package:kafamdakiler/data/models/is_karti.dart';
 import 'package:kafamdakiler/data/repositories/kronometre_repository.dart';
 import 'package:kafamdakiler/data/repositories/kullanici_repository.dart';
-import 'package:kafamdakiler/data/repositories/yakalama_repository.dart';
 import 'package:kafamdakiler/data/services/api_service.dart';
 import 'package:kafamdakiler/data/services/token_depo.dart';
 import 'package:kafamdakiler/routing/router.dart';
+import 'package:kafamdakiler/ui/core/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../data/kuyruk_destek.dart';
 import '../test_destek.dart';
-import '../ui/ses_test.dart' show SahteBaglanti;
 
 class _SahteDepo implements TokenDepo {
   @override
@@ -45,8 +38,8 @@ class _SahteDepo implements TokenDepo {
   Future<void> temizle() async {}
 }
 
-/// The real router and the real shell with in-memory data (K-0024): the five tabs, the bell and the profile sheet in their top
-/// bar, the doors of the Asistan and Beyin tabs and the pages above them.
+/// The real router and the real shell with in-memory data: the five tabs (K-0043), the two screens that are not built yet, the
+/// addresses of the screens that are gone, the bell and the profile sheet in the top bar and the pages above the tabs.
 void main() {
   late TestOrtami ortam;
   late AuthRepository auth;
@@ -58,18 +51,6 @@ void main() {
   setUp(() {
     ortam = TestOrtami();
     ortam.api.aliskanliklar = [ornekAliskanlik()];
-    ortam.api.projeler = const [
-      ProjeOzet(kimlik: 'kitap-kulubu', baslik: 'Kitap Kulübü Sitesi'),
-      ProjeOzet(kimlik: 'balkon-bahcesi', baslik: 'Balkon Bahçesi Sulama'),
-    ];
-    ortam.api.projeDetaylari = {
-      'kitap-kulubu': const ProjeDetay(
-        kimlik: 'kitap-kulubu',
-        baslik: 'Kitap Kulübü Sitesi',
-        durum: 'Okuma listesi bitti.',
-        siradakiAdim: 'Takvim sayfası.',
-      ),
-    };
     ortam.api.aramaSonuclari = const [
       AramaSonucu(yol: 'projects/kitap-kulubu/notlar/takvim.md', baslik: 'Takvim için kütüphane', alinti: 'Hazır bileşen.'),
     ];
@@ -106,7 +87,7 @@ void main() {
       await auth.baslat();
       await kullanici.yukle();
     });
-    router = routerOlustur(auth, kullanici, baglantiServisi: SahteBaglanti.new);
+    router = routerOlustur(auth, kullanici);
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -116,11 +97,7 @@ void main() {
           Provider<ApiService>.value(value: ortam.api),
           ChangeNotifierProvider<Esitleyici>.value(value: ortam.esitleyici),
           ChangeNotifierProvider<AliskanlikRepository>.value(value: ortam.repo),
-          ChangeNotifierProvider<YakalamaRepository>.value(value: ortam.yakalamalar),
           ChangeNotifierProvider<HatirlaticiRepository>.value(value: ortam.hatirlaticilar),
-          ChangeNotifierProvider<EylemRepository>.value(value: ortam.eylemler),
-          ChangeNotifierProvider<GelenRepository>.value(value: ortam.gelen),
-          ChangeNotifierProvider<IsRepository>.value(value: ortam.isler),
           Provider<HatirlaticiBildirimYoneticisi>.value(
             value: HatirlaticiBildirimYoneticisi(
               repo: ortam.hatirlaticilar,
@@ -131,10 +108,8 @@ void main() {
           ),
           Provider<BrifingRepository>.value(value: ortam.brifing),
           Provider<BeyinRepository>.value(value: ortam.beyin),
-          ChangeNotifierProvider<GunPlaniRepository>.value(value: ortam.gunPlani),
           ChangeNotifierProvider<GunRepository>.value(value: ortam.gun),
           ChangeNotifierProvider<BildirimRepository>.value(value: ortam.bildirimMerkezi),
-          ChangeNotifierProvider<AsistanRepository>.value(value: ortam.asistan),
           Provider<KronometreRepository>.value(value: KronometreRepository(db: ortam.db)),
         ],
         child: MaterialApp.router(routerConfig: router),
@@ -150,16 +125,23 @@ void main() {
 
   int secili(WidgetTester tester) => tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
 
-  const sekmeAdlari = ['Bugün', 'Takvim', 'Asistan', 'Alışkanlıklar', 'Beyin'];
+  const sekmeAdlari = ['Bugün', 'Takvim', 'Yakala', 'İşler', 'Alışkanlıklar'];
 
-  testWidgets('five tabs in the agreed order; the Asistan is the round button in the middle', (tester) async {
+  testWidgets('five tabs in the agreed order; Yakala is the round button in the middle, with no number on it', (tester) async {
     await uygulamayiAc(tester);
 
-    final etiketler = tester.widgetList<NavigationDestination>(find.byType(NavigationDestination)).map((d) => d.label).toList();
-    expect(etiketler, sekmeAdlari);
-    final orta = tester.widget<NavigationDestination>(find.byType(NavigationDestination).at(2));
-    expect(orta.icon, isNot(isA<Icon>()), reason: 'a round button, not a plain icon');
-    expect(tester.getSize(find.descendant(of: find.byType(NavigationBar), matching: find.byIcon(LucideIcons.sparkles)).first).width, lessThan(48));
+    final hedefler = tester.widgetList<NavigationDestination>(find.byType(NavigationDestination)).toList();
+    expect(hedefler.map((d) => d.label), sekmeAdlari);
+    expect(Rotalar.sekmeler, ['/', '/takvim', '/yakala', '/isler', '/aliskanliklar']);
+    expect([for (final i in [0, 1, 3, 4]) (hedefler[i].icon as Icon).icon],
+        [LucideIcons.calendarCheck, LucideIcons.calendarDays, LucideIcons.listTodo, LucideIcons.target]);
+    expect(hedefler[2].icon, isNot(isA<Icon>()), reason: 'a round button, not a plain icon');
+    final dugme = find.ancestor(
+      of: find.descendant(of: find.byType(NavigationBar), matching: find.byIcon(LucideIcons.pencil)),
+      matching: find.byType(Container),
+    );
+    expect(tester.getSize(dugme.first), const Size(44, 44));
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.byType(Badge)), findsNothing);
   });
 
   testWidgets('at 360 dp the five labels fit and no tab overflows', (tester) async {
@@ -184,7 +166,7 @@ void main() {
 
   testWidgets('back on another tab goes to Bugün first', (tester) async {
     await uygulamayiAc(tester);
-    await sekme(tester, 'Beyin');
+    await sekme(tester, 'Alışkanlıklar');
     expect(secili(tester), 4);
 
     await tester.binding.handlePopRoute();
@@ -195,20 +177,112 @@ void main() {
     expect(find.byKey(const ValueKey('gun-bos')), findsOneWidget);
   });
 
-  testWidgets('the addresses of the tabs open the tab; the old tabs\' addresses lead to where their content went', (tester) async {
+  testWidgets('the addresses of the tabs open the tab', (tester) async {
     await uygulamayiAc(tester);
 
-    for (final (yol, sira) in [('/takvim', 1), ('/asistan', 2), ('/beyin', 4), ('/aliskanliklar', 1 + 2), ('/', 0)]) {
-      router.go(yol);
+    for (var i = Rotalar.sekmeler.length - 1; i >= 0; i--) {
+      router.go(Rotalar.sekmeler[i]);
       await bekle(tester);
-      expect(secili(tester), sira, reason: yol);
+      expect(secili(tester), i, reason: Rotalar.sekmeler[i]);
     }
-    router.go('/hatirlaticilar');
-    await bekle(tester);
-    expect(router.state.matchedLocation, '/takvim', reason: 'reminders live on the calendar now');
-    router.go('/daha-fazla');
-    await bekle(tester);
-    expect(router.state.matchedLocation, '/', reason: 'the profile is a sheet, so the address leads to Bugün');
+  });
+
+  group('the screens that are not built yet (K-0043/m04)', () {
+    Future<void> bosEkran(WidgetTester tester, {required String ad, required String ustSatir, required IconData ikon, required String cumle}) async {
+      await uygulamayiAc(tester);
+      await sekme(tester, ad);
+
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text(ustSatir)), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text(ad)), findsOneWidget);
+      expect(find.text('Henüz bir şey yok'), findsOneWidget);
+      expect(find.text(cumle), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.descendant(of: find.byType(BosDurum), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton || w is InkWell)), findsNothing);
+      expect(find.byTooltip('Bildirimler'), findsOneWidget);
+      expect(find.byTooltip('Profil'), findsOneWidget);
+
+      // Icon, title, sentence from top to bottom, in the middle and no wider than 352.
+      final simge = find.descendant(of: find.byType(Center), matching: find.byIcon(ikon)).last;
+      final baslik = find.text('Henüz bir şey yok');
+      expect(tester.getCenter(simge).dy, lessThan(tester.getCenter(baslik).dy));
+      expect(tester.getCenter(baslik).dy, lessThan(tester.getCenter(find.text(cumle)).dy));
+      expect(tester.getCenter(baslik).dx, 200);
+      expect(tester.getSize(find.text(cumle)).width, lessThanOrEqualTo(352));
+    }
+
+    testWidgets('Yakala says nothing is there yet, with its own sentence', (tester) async {
+      await bosEkran(tester,
+          ad: 'Yakala',
+          ustSatir: 'AKLINDAKİLER',
+          ikon: LucideIcons.pencil,
+          cumle: 'Aklına geleni yazıyla, sesle ya da fotoğrafla buraya bırakacaksın. Bu ekran hazırlanıyor.');
+    });
+
+    testWidgets('İşler says nothing is there yet, with its own sentence', (tester) async {
+      await bosEkran(tester,
+          ad: 'İşler',
+          ustSatir: 'PROJELER VE GÖREVLER',
+          ikon: LucideIcons.listTodo,
+          cumle: 'Projelerin ve görevlerin burada duracak; istediğini bugüne alacaksın. Bu ekran hazırlanıyor.');
+    });
+
+    testWidgets('the Asistan account opens both too: there is nothing on them to protect', (tester) async {
+      await uygulamayiAc(tester, rol: 'Asistan');
+      for (final ad in ['Yakala', 'İşler']) {
+        await sekme(tester, ad);
+        expect(find.text('Henüz bir şey yok'), findsOneWidget, reason: ad);
+      }
+    });
+  });
+
+  group('the addresses of the screens that are gone (K-0043/m05)', () {
+    const eskiler = {
+      '/asistan': '/',
+      '/eylemler': '/',
+      '/eylem/e1': '/',
+      '/gelen': '/yakala',
+      '/yakalamalar': '/yakala',
+      '/yakalama/y1/duzenle': '/yakala',
+      '/asistan/a1b2': '/isler',
+      '/asistan/yeni': '/isler',
+      '/isler/a1b2': '/isler',
+      '/beyin': '/isler',
+      '/projeler': '/isler',
+      '/projeler/kitap-kulubu': '/isler',
+      '/hatirlaticilar': '/takvim',
+      '/daha-fazla': '/',
+    };
+
+    for (final MapEntry(key: eski, value: yeni) in eskiler.entries) {
+      testWidgets('$eski leads to $yeni', (tester) async {
+        await uygulamayiAc(tester);
+        router.go(eski == '/daha-fazla' ? eski : '/aliskanliklar');
+        await bekle(tester);
+
+        router.go(eski);
+        await bekle(tester);
+
+        expect(router.state.uri.path, yeni);
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(secili(tester), Rotalar.sekmeler.indexOf(yeni));
+        expect(tester.takeException(), isNull);
+      });
+
+      // A tap on a notification (the list behind the bell, or one of the phone's): a tab is switched to, never stacked.
+      testWidgets('a notification that names $eski opens $yeni', (tester) async {
+        await uygulamayiAc(tester);
+        router.push(Rotalar.bildirimler);
+        await bekle(tester);
+
+        rotayiAc(router, eski);
+        await bekle(tester);
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.path, yeni);
+        expect(secili(tester), Rotalar.sekmeler.indexOf(yeni));
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('Bugün shows the summary, the load and the rows of the day view', (tester) async {
@@ -263,17 +337,17 @@ void main() {
       expect(find.text('Yarının işi'), findsOneWidget);
     });
 
-    testWidgets('from the Asistan tab: a tap on a result lands on that day, and a second day moves it again', (tester) async {
+    testWidgets('from another tab: a notification lands on that day, and a second day moves it again', (tester) async {
       ortam.api.gunGorunumleri['2026-11-11'] = ornekGun(ogeler: [ornekYapilacak(kimlik: 'm:aa11bb', baslik: 'Yarının işi')]);
       ortam.api.gunGorunumleri['2026-11-12'] = ornekGun(ogeler: [ornekYapilacak(kimlik: 'm:cc22dd', baslik: 'Öbür günün işi')]);
       await uygulamayiAc(tester);
-      await sekme(tester, 'Asistan');
+      await sekme(tester, 'Yakala');
 
-      router.go('/gun/2026-11-11');
+      rotayiAc(router, '/gun/2026-11-11');
       await bekle(tester);
       expect(find.text('Yarının işi'), findsOneWidget);
 
-      await sekme(tester, 'Asistan');
+      await sekme(tester, 'Yakala');
       router.go('/gun/2026-11-12');
       await bekle(tester);
       expect(secili(tester), 1);
@@ -295,7 +369,7 @@ void main() {
   });
 
   group('the top bar', () {
-    testWidgets('every tab has the bell and the profile button; search is in the top bar of none (it is on the Beyin tab itself)', (tester) async {
+    testWidgets('every tab has the bell and the profile button; search is in the top bar of none', (tester) async {
       await uygulamayiAc(tester);
 
       for (final ad in sekmeAdlari) {
@@ -450,7 +524,7 @@ void main() {
 
     testWidgets('a write the server took without a clear answer (202) waits in the queue as "Dikkat" until it is read and dismissed', (tester) async {
       await tester.runAsync(() async {
-        await ortam.gunPlani.gorevEkle(baslik: 'Belirsiz görev', proje: 'kitap-kulubu');
+        await gorevEkleKoy(ortam.db, baslik: 'Belirsiz görev', proje: 'kitap-kulubu');
         ortam.api.beyinYazmaKodlari = [202];
         ortam.api.beyinYazmaGovdesi = {'belirsiz': true, 'ayrinti': 'Beyin zamanında cevap vermedi; yazılmış olabilir.'};
         await ortam.esitleyici.gonder();
@@ -485,244 +559,21 @@ void main() {
     });
   });
 
-  group('the Asistan tab', () {
-    IsKarti kart(String kimlik, {String asama = 'karar', String sahip = 'kullanici'}) => IsKarti(
-          kimlik: kimlik,
-          baslik: 'Kart $kimlik',
-          tip: 'kod',
-          asama: asama,
-          sahip: sahip,
-          proje: 'kitap-kulubu',
-          gecisler: const ['plan', 'iptal'],
-        );
-
-    Future<void> menuAc(WidgetTester tester, String ad) async {
-      await tester.tap(find.byKey(const ValueKey('asistan-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ad));
-      await bekle(tester);
-    }
-
-    testWidgets('the tab is the feed with its input; the Sahip has the menu with the inbox, the queue, the cards and "Projeye yakala"', (tester) async {
-      ortam.api.akisOgeleri = [
-        AkisOgesi(id: 'k1', zaman: DateTime.utc(2026, 10, 31, 8), tur: AkisTuru.kullanici, metin: 'yarın e-kampüse bak'),
-      ];
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Asistan');
-
-      expect(find.text('yarın e-kampüse bak'), findsOneWidget);
-      expect(find.byKey(const ValueKey('asistan-metin')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('asistan-menu')));
-      await tester.pumpAndSettle();
-      for (final ad in ['Gelen kutusu', 'Onay kuyruğu', 'İş kartları', 'Projeye yakala']) {
-        expect(find.text(ad), findsOneWidget, reason: ad);
-      }
-    });
-
-    testWidgets('the badge on the tab is the number that waits on the person', (tester) async {
-      ortam.api.asistanBekleyenSayisi = 2;
-      await uygulamayiAc(tester);
-
-      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('2')), findsOneWidget);
-    });
-
-    testWidgets('"Projeye yakala" opens the capture screen with its project picker above the tabs', (tester) async {
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Asistan');
-
-      await menuAc(tester, 'Projeye yakala');
-
-      expect(find.text('Aklında ne var?'), findsOneWidget);
-      expect(find.text('Proje (isteğe bağlı)'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
-    });
-
-    testWidgets('the Asistan account (no assistant permission): the feed to read, no input, no capture entry', (tester) async {
-      await uygulamayiAc(tester, rol: 'Asistan');
-      await sekme(tester, 'Asistan');
-
-      expect(find.byKey(const ValueKey('asistan-metin')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('asistan-menu')));
-      await tester.pumpAndSettle();
-      expect(find.text('Projeye yakala'), findsNothing);
-      expect(find.text('Gelen kutusu'), findsOneWidget);
-    });
-
-    testWidgets('the inbox entry shows the waiting captures and has a back button', (tester) async {
-      // Offline, so the capture stays on the phone instead of being sent at once.
-      ortam.api.cevrimdisi = true;
-      await tester.runAsync(() => ortam.yakalamalar.yakala(metin: 'yoldaki yakalama'));
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Asistan');
-
-      await menuAc(tester, 'Gelen kutusu');
-
-      expect(router.state.matchedLocation, '/gelen');
-      expect(find.text('GÖNDERİLİYOR  1'), findsOneWidget);
-      expect(find.text('yoldaki yakalama'), findsOneWidget);
-      router.pop();
-      await bekle(tester);
-      expect(secili(tester), 2);
-    });
-
-    testWidgets('the approval queue opens, and a tap on an action opens its detail', (tester) async {
-      ortam.api.eylemler = [ornekEylem(id: 'e1', ozet: 'Ali\'yi ara'), ornekEylem(id: 'e2', ozet: 'Faturayı öde')];
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Asistan');
-
-      await menuAc(tester, 'Onay kuyruğu');
-      expect(router.state.matchedLocation, '/eylemler');
-
-      await tester.tap(find.text('Faturayı öde'));
-      await bekle(tester);
-      expect(router.state.matchedLocation, '/eylem/e2');
-      expect(find.text('Yük'), findsOneWidget);
-    });
-
-    testWidgets('the work cards entry opens the board, and a card opens its detail at the address notifications carry', (tester) async {
-      ortam.api.isKartlari = [kart('takvim'), kart('liste', asama: 'plan', sahip: 'vps')];
-      ortam.api.isAyrintilari = {
-        'takvim': IsAyrinti(kart: kart('takvim'), talep: 'Buluşma takvimi', plan: '## Adımlar\n- Ay görünümü'),
-      };
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Asistan');
-
-      await menuAc(tester, 'İş kartları');
-      expect(router.state.matchedLocation, '/isler');
-      expect(find.text('Sende bekleyen · 1'), findsOneWidget);
-
-      await tester.tap(find.text('Kart takvim'));
-      await bekle(tester);
-      expect(router.state.matchedLocation, '/asistan/takvim');
-      expect(find.text('Buluşma takvimi'), findsOneWidget);
-    });
-
-    testWidgets('a deep link to a work card still opens the card (the tab is /asistan, the card /asistan/:kimlik)', (tester) async {
-      ortam.api.isAyrintilari = {
-        'takvim': IsAyrinti(kart: kart('takvim'), talep: 'Buluşma takvimi', plan: '## Adımlar'),
-      };
-      await uygulamayiAc(tester);
-
-      router.push('/asistan/takvim');
-      await bekle(tester);
-
-      expect(find.text('Buluşma takvimi'), findsOneWidget);
-    });
-
-    testWidgets('the card is also at the board\'s address, /isler/:kimlik', (tester) async {
-      ortam.api.isAyrintilari = {
-        'takvim': IsAyrinti(kart: kart('takvim'), talep: 'Buluşma takvimi', plan: '## Adımlar'),
-      };
-      await uygulamayiAc(tester);
-
-      router.push('/isler/takvim');
-      await bekle(tester);
-
-      expect(find.text('Buluşma takvimi'), findsOneWidget);
-    });
-
-    testWidgets('someone without the cards permission has no "İş kartları" in the menu', (tester) async {
-      ortam.api.isKartlari = [kart('takvim')];
-      await uygulamayiAc(tester, rol: 'Asistan');
-      await sekme(tester, 'Asistan');
-
-      await tester.tap(find.byKey(const ValueKey('asistan-menu')));
-      await tester.pumpAndSettle();
-      expect(find.text('İş kartları'), findsNothing);
-    });
-
-    testWidgets('the Sahip can open the new card form from its address', (tester) async {
-      await uygulamayiAc(tester);
-
-      router.go('/asistan/yeni');
-      await bekle(tester);
-
-      expect(router.state.matchedLocation, '/asistan/yeni');
-      expect(find.text('Kartı aç'), findsOneWidget);
-    });
-
-    testWidgets('the Asistan account is sent away from the form\'s address', (tester) async {
-      await uygulamayiAc(tester, rol: 'Asistan');
-
-      router.go('/asistan/yeni');
-      await bekle(tester);
-
-      expect(router.state.matchedLocation, '/aliskanliklar');
-    });
-  });
-
-  group('the Beyin tab', () {
-    testWidgets('the projects are listed on the tab itself: a row opens the project, back returns to the tab', (tester) async {
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Beyin');
-      expect(find.text('Kitap Kulübü Sitesi'), findsOneWidget);
-      expect(find.text('Balkon Bahçesi Sulama'), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('beyin-proje-kitap-kulubu')));
-      await bekle(tester);
-      expect(router.state.matchedLocation, '/projeler/kitap-kulubu');
-      expect(find.text('Okuma listesi bitti.'), findsOneWidget);
-      expect(find.text('Takvim sayfası.'), findsOneWidget);
-
-      router.pop();
-      await bekle(tester);
-      expect(secili(tester), 4);
-      expect(find.text('Balkon Bahçesi Sulama'), findsOneWidget);
-    });
-
-    testWidgets('search is here only: words typed -> the results page already searched -> a hit opens the note -> back keeps the results', (tester) async {
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Beyin');
-
-      await tester.enterText(find.byKey(const ValueKey('beyin-ara')), 'takvim');
-      await tester.testTextInput.receiveAction(TextInputAction.search);
-      await bekle(tester);
-      expect(router.state.uri.toString(), '/ara?q=takvim');
-      expect(find.byType(NavigationBar), findsNothing, reason: 'search is a page above the tabs, not a tab');
-      expect(find.text('Takvim için kütüphane'), findsOneWidget, reason: 'the words typed on the tab are searched at once');
-
-      await tester.tap(find.text('Takvim için kütüphane'));
-      await bekle(tester);
-      expect(find.textContaining('Hazır bir', findRichText: true), findsOneWidget);
-      expect(find.textContaining('**', findRichText: true), findsNothing);
-
-      router.pop();
-      await bekle(tester);
-      expect(find.text('Takvim için kütüphane'), findsOneWidget);
-      expect(find.text('Hazır bileşen.'), findsOneWidget);
-
-      // Back from the search page returns to the tab it was opened from.
-      router.pop();
-      await bekle(tester);
-      expect(secili(tester), 4, reason: 'Beyin');
-    });
-
-    testWidgets('an empty box opens the results page empty, ready to type', (tester) async {
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Beyin');
-
-      await tester.tap(find.byKey(const ValueKey('beyin-ara-git')));
-      await bekle(tester);
-
-      expect(router.state.matchedLocation, '/ara');
-    });
-
-    testWidgets('offline with no kept list: the tab says so instead of an empty list', (tester) async {
-      ortam.api.beyinCevrimdisi = true;
-      await uygulamayiAc(tester);
-      await sekme(tester, 'Beyin');
-
-      expect(find.byKey(const ValueKey('beyin-proje-kitap-kulubu')), findsNothing);
-      expect(find.text('Tekrar dene'), findsOneWidget);
-    });
-  });
-
-  testWidgets('the Yakalamalar page is gone: its address matches no route; the edit route of a waiting capture stays', (tester) async {
+  testWidgets('search has no door in the menu for now; its page and a note still work', (tester) async {
     await uygulamayiAc(tester);
 
-    final yollar = router.configuration.routes.whereType<GoRoute>().map((r) => r.path);
-    expect(yollar, isNot(contains('/yakalamalar')));
-    expect(yollar, contains('/yakalama/:id/duzenle'));
+    router.push(Uri(path: Rotalar.ara, queryParameters: {'q': 'takvim'}).toString());
+    await bekle(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Takvim için kütüphane'));
+    await bekle(tester);
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.path, '/not');
+    expect(find.textContaining('Karar'), findsOneWidget);
+    router.pop();
+    await bekle(tester);
+    expect(router.state.uri.path, '/ara');
   });
 
   testWidgets('Alışkanlıklar is a tab of its own: the list shows there with the top bar', (tester) async {

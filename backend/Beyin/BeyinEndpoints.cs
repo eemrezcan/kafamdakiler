@@ -1,6 +1,5 @@
 using Kafamdakiler.Ayarlar;
 using Kafamdakiler.Data;
-using Kafamdakiler.ProjeRepolari;
 
 namespace Kafamdakiler.Beyin;
 
@@ -26,8 +25,6 @@ public static class BeyinEndpoints
 
         beyin.MapGet("/not", (string? yol, BeyinIstemcisi b, ILogger<BeyinIstemcisi> log, CancellationToken ct) =>
             BeyinOkuma.Not(yol, b, log, ct));
-
-        beyin.MapProjeRepoOkumaEndpoints();
 
         app.MapBeyinYazmaEndpoints();
     }

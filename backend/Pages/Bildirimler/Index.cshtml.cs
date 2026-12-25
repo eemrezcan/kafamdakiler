@@ -2,7 +2,6 @@ using Kafamdakiler.Beyin;
 using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
-using Kafamdakiler.Isler;
 using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -75,9 +74,19 @@ public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari
     private string? AdresBul(BildirimSatiriDto b) => b.KaynakTuru switch
     {
         "hatirlatici" when Guid.TryParse(b.HedefKimligi, out var id) => Url.Page("/Hatirlaticilar/Duzenle", new { id }),
-        "is" when !string.IsNullOrWhiteSpace(b.HedefKimligi) => Url.Page("/Isler/Detay", new { kimlik = b.HedefKimligi }),
-        "gorev" or "dogrulama" or "asistan" => Url.Page("/Index"),
+        "gorev" => Url.Page("/Isler/Index"),
+        "dogrulama" => Url.Page("/Index"),
+        "asistan" => AsistanAdresi(b.Rota),
         _ => null,
+    };
+
+    // What the assistant made: a note waits under Yakala, something with a day is that day on the calendar, the rest is on Bugün.
+    private string? AsistanAdresi(string? rota) => rota switch
+    {
+        "/yakala" => Url.Page("/Yakala/Index"),
+        not null when rota.StartsWith("/gun/", StringComparison.Ordinal) =>
+            EskiAdresler.GunAdresi(rota["/gun/".Length..], GunSiniri.Bugun(saat.GetUtcNow())),
+        _ => Url.Page("/Index"),
     };
 
     private IActionResult Don() =>

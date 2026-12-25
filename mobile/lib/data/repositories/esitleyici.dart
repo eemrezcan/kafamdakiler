@@ -8,7 +8,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../utils/aliskanlik_gunu.dart';
 import '../models/asistan.dart';
-import '../models/gelen.dart';
 import '../models/gun_gorunum.dart';
 import '../models/gun.dart';
 import '../models/hatirlatici.dart';
@@ -221,7 +220,7 @@ class Esitleyici extends ChangeNotifier {
             if (!kalici || _gonderiliyor(e)) break;
             await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
                 .write(BekleyenIslemlerCompanion(
-                    hata: Value(_beyinTuru(islem.tur) || _gelenTuru(islem.tur) || _gunTuru(islem.tur) ? _ayrinti(e) : '$kod: ${e.response?.data}')));
+                    hata: Value(_beyinTuru(islem.tur) || _gunTuru(islem.tur) ? _ayrinti(e) : '$kod: ${e.response?.data}')));
             degisti = true;
             continue;
           }
@@ -272,38 +271,6 @@ class Esitleyici extends ChangeNotifier {
 
   Future<String> eylemGeriAlKuyrugaAl(String id) =>
       _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.eylemGeriAl, hedefId: id, govde: const {});
-
-  // Day plan and task writes (K2.3a). Each is its own entry; the entry id is the `Idempotency-Key` of its send, so a send
-  // repeated after a lost answer is applied once. [govde]`['istek']` is the request body; the other keys are what the
-  // screens need to show the write before it is sent.
-
-  /// Queues a new task in project [proje] (optionally due on [bitis]).
-  Future<String> beyinGorevEkleKuyrugaAl({required String baslik, required String proje, DateTime? bitis}) {
-    final id = _uuid.v7();
-    return _kuyrugaAl(
-      id: id,
-      tur: BekleyenTur.beyinGorevEkle,
-      hedefId: id,
-      govde: {
-        'istek': {'baslik': baslik, 'proje': proje, 'bitis': ?(bitis == null ? null : tarihMetni(bitis))},
-      },
-    );
-  }
-
-  /// Queues "finish task [kimlik]". The server adds the app's own proof; none travels from the phone.
-  Future<String> beyinGorevBitirKuyrugaAl(String kimlik) =>
-      _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.beyinGorevBitir, hedefId: kimlik, govde: {'istek': const {}});
-
-  // The inbox (K2.2). A placement or a deletion is its own entry; sending it twice is harmless (the second try finds the
-  // card gone, a 404, which counts as done).
-
-  /// Queues "place card [kart] as [girdi]".
-  Future<String> gelenIsleKuyrugaAl(String kart, GelenIsleGirdi girdi) =>
-      _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.gelenIsle, hedefId: kart, govde: girdi.toJson());
-
-  /// Queues "delete card [kart]".
-  Future<String> gelenSilKuyrugaAl(String kart) =>
-      _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.gelenSil, hedefId: kart, govde: const {});
 
   // The day view of the UI revision (`/api/gun`, `/api/ayarlar/gun`). Each write is its own entry; the entry id is the
   // `Idempotency-Key` where the server takes one. [govde]`['istek']` is the request body, the other keys are what the
@@ -390,20 +357,7 @@ class Esitleyici extends ChangeNotifier {
         govde: {'gun': ?(gun == null ? null : tarihMetni(gun))},
       );
 
-  // The assistant's one input and the notification marks (M2).
-
-  /// Queues an input for the assistant. [girdi]`.id` is the queue id; [fotografYolu] is the local copy of a photo, uploaded when
-  /// the entry is sent (the photo id then goes into the body).
-  Future<String> asistanGirdiKuyrugaAl(AsistanGirdisi girdi, {String? fotografYolu}) => _kuyrugaAl(
-        id: girdi.id,
-        tur: BekleyenTur.asistanGirdi,
-        hedefId: girdi.id,
-        govde: {'girdi': girdi.toJson(), 'fotografYolu': ?fotografYolu},
-      );
-
-  /// Queues the answer to the assistant's question [soruId].
-  Future<String> asistanCevapKuyrugaAl(String soruId, String cevap) =>
-      _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.asistanCevap, hedefId: soruId, govde: {'cevap': cevap});
+  // The notification marks (M2).
 
   Future<String> bildirimOkunduKuyrugaAl(String id) =>
       _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.bildirimOkundu, hedefId: id, govde: const {});
@@ -423,8 +377,6 @@ class Esitleyici extends ChangeNotifier {
         BekleyenTur.beyinGorevEkle || BekleyenTur.beyinGorevBitir => true,
         _ => false,
       };
-
-  static bool _gelenTuru(BekleyenTur t) => t == BekleyenTur.gelenIsle || t == BekleyenTur.gelenSil;
 
   /// The writes of the day view: their refusals are ProblemDetails of the new API too.
   static bool _gunTuru(BekleyenTur t) => switch (t) {
@@ -528,18 +480,6 @@ class Esitleyici extends ChangeNotifier {
           // (the corrected payload broke the rules) or 403 is shown as a refused entry on the profile screen.
           if (e.response?.statusCode != 409) rethrow;
         }
-      case BekleyenTur.gelenIsle || BekleyenTur.gelenSil:
-        try {
-          if (islem.tur == BekleyenTur.gelenIsle) {
-            await _api.gelenIsle(islem.hedefId, GelenIsleGirdi.fromJson(govde));
-          } else {
-            await _api.gelenSil(islem.hedefId);
-          }
-        } on DioException catch (e) {
-          // 404: the card is gone (placed on the web or the laptop, or this entry was sent once before). Nothing left to do.
-          // A 400 (the path or a tag broke the rules) or 403 is shown as a refused entry on the profile screen.
-          if (e.response?.statusCode != 404) rethrow;
-        }
       case BekleyenTur.gunYaptim:
         await _api.gunYaptim(islem.tarih!, islem.hedefId, geri: govde['geri'] == true, sureDk: govde['sureDk'] as int?, anahtar: islem.id);
       case BekleyenTur.gunOgeEkle:
@@ -618,12 +558,12 @@ class Esitleyici extends ChangeNotifier {
         await _api.bildirimlerinHepsiOkundu();
       case BekleyenTur.beyinGorevEkle || BekleyenTur.beyinGorevBitir:
         break; // handled above
-      case BekleyenTur.eskiMaddeEkle ||
+      case BekleyenTur.gelenIsle || BekleyenTur.gelenSil || BekleyenTur.eskiMaddeEkle ||
             BekleyenTur.eskiMaddeIsaretle ||
             BekleyenTur.eskiMaddeDevret ||
             BekleyenTur.eskiMaddeNot ||
             BekleyenTur.eskiGunlereBol:
-        break; // the brain's day plan is gone; the upgrade drops these entries, one that slipped through is skipped
+        break; // the inbox and the brain's day plan are gone; the upgrades drop these entries, one that slipped through is skipped
     }
     return null;
   }

@@ -3,7 +3,6 @@ using Kafamdakiler.Beyin;
 using Kafamdakiler.Claude;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
-using Kafamdakiler.Gelen;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Ses;
 using Kafamdakiler.Takvim;
@@ -371,7 +370,7 @@ public partial class GmailTarayici(
             "- Belli bir gün ve saatte yapılacak toplantı, sınav ya da randevu: ayrıca takvim-ekle öner. saat yazılmadıysa saati boş bırak (tüm gün olur); bitisSaati ve yer yalnız e-postada yazıyorsa.\n" +
             "- Zamanı belli olmayan ama kullanıcının yapması gereken bir iş (bir form doldurmak, bir belge göndermek): gorev-ekle öner. Bir projeye aitse proje, yalnız şu listeden:\n" +
             (projeSatirlari.Count > 0 ? string.Join('\n', projeSatirlari) : "    (hiç proje yok; proje alanını kullanma)") + "\n" +
-            $"  değilse alan ({string.Join(", ", GelenYolu.AcikKokler)}). proje ve alandan tam biri verilir.\n" +
+            $"  değilse alan ({string.Join(", ", BeyinYazma.AcikAlanlar)}). proje ve alandan tam biri verilir.\n" +
             "- Bülten, reklam, bildirim, bilgilendirme, otomatik ya da işlem gerektirmeyen mesajlar için öneri çıkarma: oneriler boş dizi olsun. Emin değilsen önerme.\n\n" +
             $"Metinde olmayan iş ya da tarih uydurma. Bir e-postadan en çok {MailBasinaEnCokOneri} öneri. baslik: kısa ve anlaşılır (ör. \"Sınav: Veri Yapıları\"). " +
             "kaynakParca: önerinin dayandığı cümle ya da cümle parçası, e-postadan olduğu gibi, en çok 200 karakter. " +

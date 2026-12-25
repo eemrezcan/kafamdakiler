@@ -25,7 +25,7 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
         Assert.Equal(
             Izinler.Tumu.Select(i => i.Ad).Order(),
             gruptakiler.Append(IzinGruplari.AsistanAnahtari).Order());
-        Assert.Equal(7, IzinGruplari.Tumu.Count);
+        Assert.Equal(6, IzinGruplari.Tumu.Count);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
 
         Assert.Equal("aliskanlik.oku|aliskanlik.yaz", Izinleri("aliskanlik"));
         Assert.Equal("hatirlatici.oku|hatirlatici.yaz", Izinleri("hatirlatici"));
-        Assert.Equal("yakalama.oku,gelen.oku|yakalama.yaz,gelen.yaz", Izinleri("gelen"));
+        Assert.Equal("yakalama.oku|yakalama.yaz", Izinleri("yakalama"));
         Assert.Equal("beyin.oku|plan.yaz,gorev.yaz", Izinleri("beyin"));
         Assert.Equal("takvim.oku,brifing.oku|takvim.yaz", Izinleri("takvim"));
         Assert.Equal("eylem.oku|eylem.onayla", Izinleri("eylem"));
@@ -45,14 +45,15 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
     [Fact]
     public void KipBul_ReadsTheStateOfACard_AndCallsAMixSpecial()
     {
-        var gelen = IzinGruplari.Bul("gelen")!;
+        // The calendar card: two permissions to read, one to write.
+        var takvim = IzinGruplari.Bul("takvim")!;
 
-        Assert.Equal(GrupKipi.Kapali, IzinGruplari.KipBul(gelen, new HashSet<string>()));
-        Assert.Equal(GrupKipi.Okur, IzinGruplari.KipBul(gelen, new HashSet<string> { "yakalama.oku", "gelen.oku" }));
-        Assert.Equal(GrupKipi.OkurVeYazar, IzinGruplari.KipBul(gelen, new HashSet<string> { "yakalama.oku", "gelen.oku", "yakalama.yaz", "gelen.yaz" }));
-        Assert.Equal(GrupKipi.Ozel, IzinGruplari.KipBul(gelen, new HashSet<string> { "yakalama.oku" }));
-        Assert.Equal(GrupKipi.Ozel, IzinGruplari.KipBul(gelen, new HashSet<string> { "yakalama.oku", "gelen.oku", "gelen.yaz" }));
-        Assert.Equal(GrupKipi.Ozel, IzinGruplari.KipBul(gelen, new HashSet<string> { "gelen.yaz" }));
+        Assert.Equal(GrupKipi.Kapali, IzinGruplari.KipBul(takvim, new HashSet<string>()));
+        Assert.Equal(GrupKipi.Okur, IzinGruplari.KipBul(takvim, new HashSet<string> { "takvim.oku", "brifing.oku" }));
+        Assert.Equal(GrupKipi.OkurVeYazar, IzinGruplari.KipBul(takvim, new HashSet<string> { "takvim.oku", "brifing.oku", "takvim.yaz" }));
+        Assert.Equal(GrupKipi.Ozel, IzinGruplari.KipBul(takvim, new HashSet<string> { "takvim.oku" }));
+        Assert.Equal(GrupKipi.Ozel, IzinGruplari.KipBul(takvim, new HashSet<string> { "takvim.oku", "takvim.yaz" }));
+        Assert.Equal(GrupKipi.Ozel, IzinGruplari.KipBul(takvim, new HashSet<string> { "takvim.yaz" }));
     }
 
     [Fact]
@@ -102,11 +103,11 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
         var tarayici = await WebOturumu.GirisliAsync(uygulama, UygulamaFabrikasi.SahipEposta, Ct);
         using var kapsam = uygulama.Services.CreateScope();
         var kullanicilar = kapsam.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
-        var gelen = IzinGruplari.Bul("gelen")!;
+        var takvim = IzinGruplari.Bul("takvim")!;
         try
         {
             var sayfa = await WebOturumu.MetinAsync(await tarayici.GetAsync("/Yonetim", Ct), Ct);
-            Assert.Contains("Gelen ve yakalamalar", sayfa);
+            Assert.Contains("Yakalamalar", sayfa);
             Assert.Contains(">Yazar<", sayfa);
             Assert.Contains("Yazar, okumayı da kapsar", sayfa);
             Assert.Contains("Asistan Claude'u çağırabilsin", sayfa);
@@ -114,23 +115,23 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
             Assert.DoesNotContain("403 alır", sayfa);
             Assert.DoesNotContain("(refresh)", sayfa);
 
-            var yanit = await PostAsync(tarayici, "/Yonetim?handler=Grup", new() { ["grup"] = "gelen", ["kip"] = "OkurVeYazar" });
+            var yanit = await PostAsync(tarayici, "/Yonetim?handler=Grup", new() { ["grup"] = "takvim", ["kip"] = "OkurVeYazar" });
             Assert.Equal(HttpStatusCode.Redirect, yanit.StatusCode);
-            Assert.Equal(GrupKipi.OkurVeYazar, await KipAsync(kullanicilar, gelen));
+            Assert.Equal(GrupKipi.OkurVeYazar, await KipAsync(kullanicilar, takvim));
 
             // One permission changed by hand: the card says so and shows no pressed choice.
-            await YonetimIslemleri.IzinAyarlaAsync(kullanicilar, "gelen.yaz", false);
+            await YonetimIslemleri.IzinAyarlaAsync(kullanicilar, "brifing.oku", false);
             var ozel = await WebOturumu.HamAsync(await tarayici.GetAsync("/Yonetim", Ct), Ct);
             Assert.Contains("Özel: izinler tek tek ayarlanmış", ozel);
 
             // Wrong values change nothing.
-            foreach (var (grup, kip) in new[] { ("olmayan", "Okur"), ("gelen", "Ozel"), ("gelen", "belki"), ("gelen", "1"), ("gelen", "") })
+            foreach (var (grup, kip) in new[] { ("olmayan", "Okur"), ("takvim", "Ozel"), ("takvim", "belki"), ("takvim", "1"), ("takvim", "") })
                 Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(tarayici, "/Yonetim?handler=Grup", new() { ["grup"] = grup, ["kip"] = kip })).StatusCode);
-            Assert.Equal(GrupKipi.Ozel, await KipAsync(kullanicilar, gelen));
+            Assert.Equal(GrupKipi.Ozel, await KipAsync(kullanicilar, takvim));
         }
         finally
         {
-            await YonetimIslemleri.GrupAyarlaAsync(kullanicilar, gelen, GrupKipi.Kapali);
+            await YonetimIslemleri.GrupAyarlaAsync(kullanicilar, takvim, GrupKipi.Kapali);
         }
     }
 }

@@ -157,7 +157,6 @@ public sealed class SahteBeyin : IDisposable
         Komut = Komut,
         Vault = Vault,
         ZamanAsimi = zamanAsimi ?? TimeSpan.FromSeconds(20),
-        GonderimGecikmesi = TimeSpan.FromMinutes(10),
     };
 
     public BeyinIstemcisi Istemci(TimeSpan? zamanAsimi = null) => new(Ayar(zamanAsimi));

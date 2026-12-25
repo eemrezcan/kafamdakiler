@@ -65,39 +65,32 @@ void main() {
   group('YakalaYonlendirici', () {
     late BekleyenYakala bekleyen;
     late ValueNotifier<int> degisim;
-    late bool girisYapildi, rolBilinir, kullanabilir, hazir;
+    late bool girisYapildi;
+    late bool hazir;
     late List<YakalaGirdisi> acilan;
-    late List<String> mesajlar;
     late YakalaYonlendirici yonlendirici;
 
     setUp(() {
       bekleyen = BekleyenYakala();
       degisim = ValueNotifier(0);
       girisYapildi = true;
-      rolBilinir = true;
-      kullanabilir = true;
       hazir = true;
       acilan = [];
-      mesajlar = [];
       yonlendirici = YakalaYonlendirici(
         bekleyen: bekleyen,
         degisim: Listenable.merge([degisim, bekleyen]),
         girisYapildi: () => girisYapildi,
-        rolBilinir: () => rolBilinir,
-        kullanabilir: () => kullanabilir,
         hazir: () => hazir,
         ac: acilan.add,
-        mesaj: mesajlar.add,
       );
     });
 
     tearDown(() => yonlendirici.durdur());
 
-    test('someone who may use the assistant, signed in: the Asistan tab opens with the content', () {
+    test('signed in: the Yakala tab opens', () {
       bekleyen.bekle(const YakalaGirdisi(metin: 'x'));
       expect(acilan.single.metin, 'x');
       expect(bekleyen.bekleyen, isNull);
-      expect(mesajlar, isEmpty);
     });
 
     test('signed out: it waits, and is consumed after sign-in', () {
@@ -111,23 +104,10 @@ void main() {
       degisim.value++; // signed in, the router still on the login screen
       expect(acilan, isEmpty);
 
-      rolBilinir = false;
       hazir = true;
-      degisim.value++; // role not asked yet
-      expect(acilan, isEmpty);
-
-      rolBilinir = true;
       degisim.value++;
       expect(acilan.single.metin, 'x');
       expect(bekleyen.bekleyen, isNull);
-    });
-
-    test('without the assistant permission: the content is dropped with a message', () {
-      kullanabilir = false;
-      bekleyen.bekle(const YakalaGirdisi(metin: 'x'));
-      expect(acilan, isEmpty);
-      expect(bekleyen.bekleyen, isNull);
-      expect(mesajlar, hasLength(1));
     });
 
     test('a newer share replaces the waiting one', () {
@@ -139,7 +119,7 @@ void main() {
       expect(acilan.single.metin, 'yeni');
     });
 
-    test('a plain request (widget, shortcut) opens the tab to put the cursor in the input, every time', () {
+    test('a plain request (widget, shortcut) opens the tab, every time', () {
       bekleyen.bekle(kisayolGirdisi(yakalaKisayoluTuru)!);
       bekleyen.bekle(kisayolGirdisi(yakalaKisayoluTuru)!);
       expect(acilan, hasLength(2));
@@ -149,7 +129,6 @@ void main() {
     test('nothing waiting: nothing happens', () {
       degisim.value++;
       expect(acilan, isEmpty);
-      expect(mesajlar, isEmpty);
     });
   });
 }

@@ -11,7 +11,7 @@ public static class BrifingHesabi
     public static List<BrifingKarti> Hazirla(BrifingGirdisi g)
     {
         if (g.Bos)
-            return [new BrifingKarti(BrifingTurleri.Bos, "Bugün sakin bir gün", "Planda, hatırlatıcılarda ve onay kuyruğunda bekleyen bir şey yok.", [])];
+            return [new BrifingKarti(BrifingTurleri.Bos, "Bugün sakin bir gün", "Planında ve hatırlatıcılarında bekleyen bir şey yok.", [])];
 
         // The order of the cards is the order of urgency: what does not fit, what was left, what is planned, what is coming, what waits.
         var kartlar = new List<BrifingKarti>();
@@ -42,7 +42,7 @@ public static class BrifingHesabi
         }
 
         if (g.Onaylar.Count > 0)
-            kartlar.Add(new BrifingKarti(BrifingTurleri.Onay, $"Onay bekleyen {g.OnayBekleyen} eylem",
+            kartlar.Add(new BrifingKarti(BrifingTurleri.Onay, $"Kararını bekleyen {g.OnayBekleyen} öneri",
                 Liste("En uzun bekleyenler", g.Onaylar.Select(o => o.Ozet).ToList()), Kimlikler(g.Onaylar.Select(o => o.Kimlik))));
 
         if (g.Takvim.Count > 0)
