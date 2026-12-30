@@ -21,7 +21,7 @@ namespace Kafamdakiler.Tests;
 // ("Tansiyon Takibi") has a task, a to-do, reminders and every kind of stored text about it; each surface is first asked before hiding
 // (it must show the marker, or the check after it would prove nothing), then after hiding, then after bringing it back. "Tansiyon" is in
 // every text of the hidden project and in none of the visible one's, except a visible task that mentions it.
-public sealed class GizliProjeApiTests(UygulamaFabrikasi uygulama) : GunTestTabani(uygulama), IClassFixture<UygulamaFabrikasi>
+public sealed class GizliProjeApiTests(UygulamaFabrikasi uygulama) : GunTestTabani(uygulama), IClassFixture<UygulamaFabrikasi>, IDisposable
 {
     private const string Marka = "tansiyon";
 

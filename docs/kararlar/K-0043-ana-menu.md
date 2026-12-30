@@ -102,7 +102,9 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m03
 ```
-testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+test: backend.Tests/IslerSayfasiTests.cs::ThePage_ListsTheProjectsClosed_LateFirst_WithTheirTasksInside
+test: backend.Tests/IslerSayfasiTests.cs::BugunAl_PutsTheTaskOnToday_AndTheSameButtonTakesItOff
+kısmen: sınanmayan kısım mobil ekrandır
 
 
 ## k04 - Boş ekranlar

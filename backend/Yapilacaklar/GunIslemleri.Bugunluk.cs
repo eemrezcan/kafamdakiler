@@ -49,9 +49,13 @@ public partial class GunIslemleri
             }
 
             gorev = h?.GorevKimligi ?? deger;
-            // Ticked already on this day: the same answer.
+            // Closed for today already: the same answer. A reminder set since then is quieted too, so its tick does not do nothing.
             if (await db.Yapilacaklar.FirstOrDefaultAsync(x => x.Gun == gun && x.GorevKimligi == gorev && x.GunlukKapanis != null, ct) is { } kapali)
+            {
+                await SonradanKurulanlariSusturAsync(kapali, gorev, simdi, ct);
+                await islem.CommitAsync(ct);
                 return YazmaYaniti.Tamam(new YaptimYanitiDto(await OgeAsync(kapali, ct), [], null));
+            }
 
             y = await db.Yapilacaklar.FirstOrDefaultAsync(x => x.Gun == gun && x.GorevKimligi == gorev && x.Durum == YapilacakDurumu.Acik, ct);
             if (y is null)
@@ -104,6 +108,20 @@ public partial class GunIslemleri
         }
 
         return YazmaYaniti.Tamam(new YaptimYanitiDto(await OgeAsync(y, ct), [], null));
+    }
+
+    // What was quieted now joins what the to-do already keeps, so one "geri al" puts all of it back.
+    private async Task SonradanKurulanlariSusturAsync(Yapilacak kapali, string gorev, DateTimeOffset simdi, CancellationToken ct)
+    {
+        var kayit = JsonSerializer.Deserialize<GunlukKapanisKaydi>(kapali.GunlukKapanis!, JsonSerializerOptions.Web)!;
+        var sonra = await HatirlaticilariSusturAsync(kapali.Id.ToString(), gorev, kayit.Yeni, simdi, ct);
+        if (sonra.Hatirlaticilar.Count == 0)
+            return;
+
+        kapali.GunlukKapanis = JsonSerializer.Serialize(
+            kayit with { Hatirlaticilar = [.. kayit.Hatirlaticilar, .. sonra.Hatirlaticilar], Olaylar = [.. kayit.Olaylar, .. sonra.Olaylar] },
+            JsonSerializerOptions.Web);
+        await db.SaveChangesAsync(ct);
     }
 
     // The open reminders of the to-do and of the task whose moment is today or has passed: a one-off waits until tomorrow, a repeating one

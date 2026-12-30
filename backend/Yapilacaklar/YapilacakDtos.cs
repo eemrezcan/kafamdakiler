@@ -51,12 +51,12 @@ public record TakvimGunuDto(DateOnly Tarih, TakvimSayilariDto Sayilar, bool YukA
 
 public record TakvimAraligiDto(List<TakvimGunuDto> Gunler, List<YapilacakDto> Yaklasan);
 
-// "Yaptım" (§1.1). `Zincir` lists the other ids that closed along the way; `ZincirHatasi` is set when a step of the chain did not go through
-// (what was done is not undone).
 // The answer to "Tamamen mi, bugünlük mü?" (K-0046/m03), for an item that hangs on a task: finish the task in the brain, or close only
 // this day's work and leave the task open.
 public enum TikSecimi { Tamamen, Bugunluk }
 
+// "Yaptım" (§1.1). `Zincir` lists the other ids that closed along the way; `ZincirHatasi` is set when a step of the chain did not go through
+// (what was done is not undone).
 public class YaptimGirdisi
 {
     // Left out: what a tick did before the question (the task is finished). Ignored for an item that hangs on no task.

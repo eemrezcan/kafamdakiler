@@ -130,9 +130,9 @@ public class YonetimApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygulam
         Assert.Equal(HttpStatusCode.BadRequest, (await GonderAsync(HttpMethod.Put, "/api/yonetim/izinler/beyin.oku", sahip, new { })).StatusCode);
     }
 
-    // K-0042: the work cards, the inbox, the sending queue and the project repos left the API, for the Sahip too.
+    // K-0042: the work cards, the inbox, the sending queue and the project repos left the API, for the Sahip too. (/api/isler, where the work
+    // cards were, is now the projects and tasks of K-0046.)
     [Theory]
-    [InlineData("/api/isler")]
     [InlineData("/api/gelen")]
     [InlineData("/api/yonetim/gonderim")]
     [InlineData("/api/yonetim/proje-repolari")]

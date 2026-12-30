@@ -139,6 +139,21 @@ public sealed class TikSecimiApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
         Assert.DoesNotContain(await YapilacaklarAsync(), x => x.GorevKimligi == "uye-girisi");
     }
 
+    [Fact]
+    public async Task Bugunluk_AReminderSetAfterTheDayWasClosed_IsQuietedByItsOwnTick()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        await TamamAsync(TikAsync(fabrika, sahip, "g:uye-girisi"));
+        var sonradan = await HatirlaticiEkleAsync("Sonradan", BugunGunu, new TimeOnly(19, 0), gorev: "uye-girisi");
+
+        await TamamAsync(TikAsync(fabrika, sahip, $"h:{sonradan.Id}"));
+
+        Assert.Equal(An(10, 19), (await HatirlaticiOkuAsync(sonradan.Id)).EtkinAn);
+        var yapilacak = Assert.Single(await YapilacaklarAsync());
+        await TamamAsync(TikAsync(fabrika, sahip, $"m:{yapilacak.Id}", secim: null, geri: true));
+        Assert.Equal(sonradan.EtkinAn, (await HatirlaticiOkuAsync(sonradan.Id)).EtkinAn);
+    }
+
     [Theory]
     [InlineData("tamamen")]
     [InlineData(null)]

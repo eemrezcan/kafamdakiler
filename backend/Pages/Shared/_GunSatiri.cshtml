@@ -13,6 +13,10 @@
     var siralanabilir = Model.Yazilabilir && oge.Tur == YapilacakTuru.Plan && !yapildi && oge.Saat is null;
     var ayrinti = GunMetinleri.SatirAyrintisi(oge);
     var serit = GunMetinleri.SeritSinifi(oge);
+    // A tick on something that hangs on a task asks first (K-0046/m03); a repeating reminder never finishes one.
+    var sor = !yapildi && oge.GorevKimligi is not null
+        && (oge.Tur != YapilacakTuru.Hatirlatici || oge.Hatirlatici?.Tekrar == Kafamdakiler.Hatirlaticilar.Tekrar.Yok);
+    var soruKimligi = "tik-" + oge.Kimlik.Replace(':', '-');
 }
 <article class="kd-is @serit @(yapildi ? "is-yapildi" : "")" data-kd-oge="@oge.Kimlik" data-oncelik="@(oge.Oncelik ?? "normal")" data-kd-surukle="@(siralanabilir ? "true" : null)">
     <button type="button" class="kd-oge-ac" data-bs-toggle="modal" data-bs-target="#@GunSatiriModeli.PencereKimligi(oge.Kimlik)">
@@ -48,9 +52,13 @@
             <input type="hidden" name="kimlik" value="@oge.Kimlik" />
             <input type="hidden" name="geri" value="@(yapildi ? "true" : "false")" />
             <input type="hidden" name="donus" value="@Model.Donus" />
-            <button type="submit" class="kd-yaptim @(yapildi ? "is-yapildi" : "")" aria-label="@(yapildi ? "Geri al" : "Yaptım"): @oge.Baslik" title="@(yapildi ? "Geri al" : "Yaptım")">
+            <button type="@(sor ? "button" : "submit")" popovertarget="@(sor ? soruKimligi : null)" class="kd-yaptim @(yapildi ? "is-yapildi" : "")" aria-label="@(yapildi ? "Geri al" : "Yaptım"): @oge.Baslik" title="@(yapildi ? "Geri al" : "Yaptım")">
                 <span class="kd-yaptim-kutu"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-check"></use></svg></span>
             </button>
+            @if (sor)
+            {
+                <partial name="_TikSorusu" model="new TikSorusuModeli(soruKimligi, oge.Baslik)" />
+            }
         </form>
     }
     else if (yapildi)

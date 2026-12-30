@@ -1,0 +1,60 @@
+@using Kafamdakiler.Pages.Isler
+@model GorevSatiriModeli
+@* One task of a project: title and one grey line; a tap shows the next step and what it waits for. At the right "Bugüne al", or "Bugünde ✓",
+   which takes it off today's list again (K-0046/m05). *@
+@{
+    var g = Model.Gorev;
+    var bos = string.IsNullOrWhiteSpace(g.SonrakiAdim) && string.IsNullOrWhiteSpace(g.BeklemeKosulu) && g.Bekledigi.Count == 0;
+}
+<div class="kd-is kd-gorev @(Model.Gecikti ? "is-gecikmis" : null)">
+    <details class="kd-gorev-ayrinti">
+        <summary class="kd-oge-ac">
+            <span class="kd-oge-govde">
+                <span class="kd-oge-baslik">@g.Baslik</span>
+                <span class="kd-oge-alt">
+                    <span class="@(Model.Gecikti ? "kd-oge-gecikme" : null)">@Model.Alt</span>@(g.Oncelik == "yuksek" ? " · yüksek öncelik" : null)
+                </span>
+            </span>
+        </summary>
+        <dl class="kd-gorev-bilgi">
+            @if (!string.IsNullOrWhiteSpace(g.SonrakiAdim))
+            {
+                <dt>Sonraki adım</dt>
+                <dd>@g.SonrakiAdim</dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(g.BeklemeKosulu))
+            {
+                <dt>Bekleme koşulu</dt>
+                <dd>@g.BeklemeKosulu</dd>
+            }
+            @if (g.Bekledigi.Count > 0)
+            {
+                <dt>Önce bitmesi gereken</dt>
+                <dd>@string.Join(", ", g.Bekledigi)</dd>
+            }
+            @* "bekliyor" says nothing more next to what it waits for; "engelli" does. *@
+            @if (g.Durum == "engelli" || (g.Durum == "bekliyor" && bos))
+            {
+                <dt>Durum</dt>
+                <dd>@g.Durum</dd>
+            }
+            else if (bos)
+            {
+                <dt>Sonraki adım</dt>
+                <dd>Yazılmamış.</dd>
+            }
+        </dl>
+    </details>
+    <form method="post" asp-page-handler="@(g.Bugunde ? "BugundenCikar" : "BugunAl")" class="kd-satir-islem">
+        <input type="hidden" name="gorev" value="@g.Kimlik" />
+        <input type="hidden" name="ac" value="@Model.Anahtar" />
+        @if (g.Bugunde)
+        {
+            <button type="submit" class="kd-bugune is-bugunde" title="Bugün'den çıkar" aria-label="Bugünde, çıkar: @g.Baslik">Bugünde ✓</button>
+        }
+        else
+        {
+            <button type="submit" class="kd-bugune" aria-label="Bugüne al: @g.Baslik">Bugüne al</button>
+        }
+    </form>
+</div>

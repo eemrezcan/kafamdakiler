@@ -1,12 +1,15 @@
+using Kafamdakiler.Beyin;
+using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Pages.Hatirlaticilar;
 
-public class IndexModel(AppDbContext db, HatirlaticiAyari ayar, TimeProvider saat, HatirlaticiZinciriServisi zincir) : PageModel
+public class IndexModel(AppDbContext db, HatirlaticiAyari ayar, TimeProvider saat, HatirlaticiZinciriServisi zincir, GunIslemleri islemler) : PageModel
 {
     public List<HatirlaticiDto> Hatirlaticilar { get; private set; } = [];
 
@@ -44,11 +47,23 @@ public class IndexModel(AppDbContext db, HatirlaticiAyari ayar, TimeProvider saa
             .ToDictionaryAsync(x => x.Durum, x => x.Sayi, ct);
     }
 
-    public async Task<IActionResult> OnPostYaptimAsync(Guid id, CancellationToken ct)
+    public async Task<IActionResult> OnPostYaptimAsync(Guid id, TikSecimi? secim, CancellationToken ct)
     {
         var h = await db.Hatirlaticilar.FindAsync([id], ct);
         if (h is null)
             return NotFound();
+
+        // "Bugünlük" (K-0046/m03) is the day view's own tick.
+        if (secim == TikSecimi.Bugunluk)
+        {
+            var yanit = await islemler.YaptimAsync(
+                GunSiniri.Bugun(saat.GetUtcNow()), 'h', id.ToString(), $"h:{id}", false, BildirimEndpoints.KullaniciId(User), CancellationToken.None, secim: secim);
+            if (yanit.Basarili)
+                Bildirim = "Bugünlük kapandı; görev açık";
+            else
+                Hata = yanit.Ayrinti ?? yanit.Baslik;
+            return Don();
+        }
 
         // The turn that is being done, read before the reminder moves on: it names the day of a repeating reminder's turn.
         var hedefAn = h.EtkinAn;

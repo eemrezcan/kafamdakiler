@@ -16,7 +16,8 @@ public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari
 {
     public const int SayfaBoyu = BildirimEndpoints.VarsayilanSatir;
 
-    public record Satir(BildirimSatiriDto Bildirim, HatirlaticiDurumu? HatirlaticiDurumu, string? Adres);
+    // `GorevSorusu` is the reminder's title when its tick has to ask first (a one-off reminder of a task, K-0046/m03).
+    public record Satir(BildirimSatiriDto Bildirim, HatirlaticiDurumu? HatirlaticiDurumu, string? Adres, string? GorevSorusu);
 
     public List<Satir> Satirlar { get; private set; } = [];
 
@@ -60,13 +61,14 @@ public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari
         // The state of the reminders the page offers buttons for (one query).
         var hatirlaticilar = liste.Where(b => b.KaynakTuru == "hatirlatici" && Guid.TryParse(b.HedefKimligi, out _))
             .Select(b => Guid.Parse(b.HedefKimligi!)).Distinct().ToList();
-        var durumlar = hatirlaticilar.Count == 0
+        var bulunanlar = hatirlaticilar.Count == 0
             ? []
-            : await db.Hatirlaticilar.AsNoTracking().Where(h => hatirlaticilar.Contains(h.Id)).ToDictionaryAsync(h => h.Id, h => h.Durum, ct);
-        Satirlar = liste.Select(b => new Satir(
-            b,
-            b.KaynakTuru == "hatirlatici" && Guid.TryParse(b.HedefKimligi, out var id) && durumlar.TryGetValue(id, out var d) ? d : null,
-            AdresBul(b))).ToList();
+            : await db.Hatirlaticilar.AsNoTracking().Where(h => hatirlaticilar.Contains(h.Id)).ToDictionaryAsync(h => h.Id, ct);
+        Satirlar = liste.Select(b =>
+        {
+            var h = b.KaynakTuru == "hatirlatici" && Guid.TryParse(b.HedefKimligi, out var id) ? bulunanlar.GetValueOrDefault(id) : null;
+            return new Satir(b, h?.Durum, AdresBul(b), h is { GorevKimligi: not null, Tekrar: Tekrar.Yok } ? h.Baslik : null);
+        }).ToList();
         return Page();
     }
 
@@ -118,14 +120,14 @@ public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari
     }
 
     // "Yaptım" on a reminder's notification: the reminder is done with its chain, and the notification is read.
-    public async Task<IActionResult> OnPostYaptimAsync(Guid id)
+    public async Task<IActionResult> OnPostYaptimAsync(Guid id, TikSecimi? secim)
     {
         if (KullaniciId is not { } kullanici)
             return Challenge();
         if (await HatirlaticiBulAsync(id, kullanici) is not { } hatirlatici)
             return Reddet("Bu bildirimin hatırlatıcısı artık yok.");
 
-        var yanit = await islemler.YaptimAsync(GunSiniri.Bugun(saat.GetUtcNow()), 'h', hatirlatici.Id.ToString(), $"h:{hatirlatici.Id}", false, kullanici, CancellationToken.None);
+        var yanit = await islemler.YaptimAsync(GunSiniri.Bugun(saat.GetUtcNow()), 'h', hatirlatici.Id.ToString(), $"h:{hatirlatici.Id}", false, kullanici, CancellationToken.None, secim: secim);
         if (!yanit.Basarili)
             return Reddet(yanit.Alanlar is not null ? string.Join(" ", yanit.Alanlar.Values.SelectMany(m => m)) : yanit.Ayrinti ?? yanit.Baslik ?? "İşlem yapılamadı.");
 
@@ -133,7 +135,7 @@ public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari
         if (yanit.Veri is YaptimYanitiDto { ZincirHatasi: { } zincirHatasi })
             Hata = zincirHatasi;
         else
-            Bildirim = "Yapıldı";
+            Bildirim = secim == TikSecimi.Bugunluk ? "Bugünlük kapandı; görev açık" : "Yapıldı";
         return Don();
     }
 
