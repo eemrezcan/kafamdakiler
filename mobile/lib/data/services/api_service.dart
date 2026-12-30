@@ -301,16 +301,8 @@ class ApiService {
   // ---- Timeline (K2.3c) ----
   // Needs the `takvim.oku` permission (403 without).
 
-  // ---- Second brain (read only, /api/beyin) ----
-  // 503: the brain is not set up on the server; 403: no `beyin.oku` permission.
-
-  Future<List<AramaSonucu>> beyinAra(String q, {String? proje, int? limit}) async {
-    final yanit = await _dio.get<List<dynamic>>(
-      '/api/beyin/ara',
-      queryParameters: {'q': q, 'proje': ?proje, 'limit': ?limit},
-    );
-    return _liste(yanit, AramaSonucu.fromJson);
-  }
+  // ---- Second brain (/api/beyin, /api/gorevler) ----
+  // 503: the brain is not set up on the server; 403: the permission is missing.
 
   /// A plan or task write (`POST /api/beyin/...`, K2.3a). [anahtar] is the `Idempotency-Key`: the same key sent twice is
   /// applied once, the second send gets the first answer. 200 written, 202 the brain's answer was unclear (the write may
@@ -329,11 +321,6 @@ class ApiService {
   Future<List<AcikGorev>> acikGorevler() async {
     final yanit = await _dio.get<List<dynamic>>('/api/gorevler/acik');
     return _liste(yanit, AcikGorev.fromJson);
-  }
-
-  Future<BeyinNotu> beyinNot(String yol) async {
-    final yanit = await _dio.get<Map<String, dynamic>>('/api/beyin/not', queryParameters: {'yol': yol});
-    return BeyinNotu.fromJson(yanit.data!);
   }
 
   // ---- Management (Sahip only, /api/yonetim) ----

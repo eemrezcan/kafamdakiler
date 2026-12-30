@@ -496,15 +496,6 @@ class SahteApi extends ApiService {
 
   // ---- Second brain ----
 
-  List<AramaSonucu> aramaSonuclari = [];
-  Map<String, BeyinNotu> notlar = {};
-
-  /// When set, every `/api/beyin` call fails with this HTTP status (503: brain not set up, 403: no permission).
-  int? beyinHatasi;
-
-  /// When true, only the `/api/beyin` calls fail like a lost connection.
-  bool beyinCevrimdisi = false;
-
   /// Every plan or task write the fake server was sent: the path, the body and the Idempotency-Key.
   final List<({String yol, Map<String, dynamic> govde, String anahtar})> beyinYazimlari = [];
 
@@ -537,37 +528,9 @@ class SahteApi extends ApiService {
   void _beyinKontrol(String ad) {
     cagrilar.add(ad);
     final istek = RequestOptions(path: ad);
-    if (beyinHatasi != null) {
-      throw DioException.badResponse(
-        statusCode: beyinHatasi!,
-        requestOptions: istek,
-        response: Response(requestOptions: istek, statusCode: beyinHatasi),
-      );
-    }
-    if (beyinCevrimdisi || cevrimdisi) {
+    if (cevrimdisi) {
       throw DioException.connectionError(requestOptions: istek, reason: 'offline');
     }
-  }
-
-  @override
-  Future<List<AramaSonucu>> beyinAra(String q, {String? proje, int? limit}) async {
-    _beyinKontrol('beyinAra:$q');
-    return aramaSonuclari;
-  }
-
-  @override
-  Future<BeyinNotu> beyinNot(String yol) async {
-    _beyinKontrol('beyinNot');
-    return notlar[yol] ?? (throw _yok('beyinNot'));
-  }
-
-  DioException _yok(String ad) {
-    final istek = RequestOptions(path: ad);
-    return DioException.badResponse(
-      statusCode: 404,
-      requestOptions: istek,
-      response: Response(requestOptions: istek, statusCode: 404),
-    );
   }
 
   @override

@@ -113,6 +113,7 @@ ilgili: m02
 ```
 test: backend.Tests/YonetimApiTests.cs::RemovedEndpoints_AreGone
 test: backend.Tests/MenuSayfalariTests.cs::AnOldAddress_LeadsToWhatTookItsPlace
+test: mobile/test/routing/gezinme_test.dart::$eski leads to $yeni
 
 ## k03 - İşler ekranı
 ```yaml
