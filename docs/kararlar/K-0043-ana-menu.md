@@ -33,10 +33,11 @@ karar-veren: kullanici
 ## m03 - İşler'de projeler, görevler ve üstte beyinde arama durur
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-12-23
 dayanak: kullanici
 karar-veren: kullanici
+yerini-alan: K-0045/m03
 ```
 Görev beyinde kalır, uygulama gösterir ve bugüne çeker. İçeriğin ayrıntısı ekran yapılırken kararlaştırılır.
 

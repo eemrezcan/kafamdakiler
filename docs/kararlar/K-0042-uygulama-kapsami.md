@@ -43,10 +43,11 @@ Uygulama yakalamayı beyne kendisi yazmaz; Gelen kutusu kalkar. Verinin yeri K-0
 ## m04 - Beyinde arama kalır, not ve proje gezgini kalkar
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-12-23
 dayanak: kullanici
 karar-veren: kullanici
+yerini-alan: K-0045/m02
 ```
 Arama "şu gün ne yaptık" gibi sorular içindir; sonuç notu yalnız okunur açar. Aramanın yeri K-0043/m03.
 
