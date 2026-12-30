@@ -74,8 +74,7 @@ public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari
     private string? AdresBul(BildirimSatiriDto b) => b.KaynakTuru switch
     {
         "hatirlatici" when Guid.TryParse(b.HedefKimligi, out var id) => Url.Page("/Hatirlaticilar/Duzenle", new { id }),
-        "gorev" => Url.Page("/Isler/Index"),
-        "dogrulama" => Url.Page("/Index"),
+        "gorev" or "dogrulama" => Url.Page("/Index"),
         "asistan" => AsistanAdresi(b.Rota),
         _ => null,
     };

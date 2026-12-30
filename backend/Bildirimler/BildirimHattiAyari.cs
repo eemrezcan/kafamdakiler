@@ -26,6 +26,10 @@ public class BildirimHattiAyari
     // commit evidence.
     public string RepoKlasoru { get; init; } = "/srv/repolar";
 
+    // Whether a due task's evidence may close it or ask to close it. Off, and on purpose not a configuration key: neither the web nor
+    // the phone has a screen to answer the question or undo the close until the suggestions section is built (K-0044/m02).
+    public bool KapanisKaniti { get; init; }
+
     public static BildirimHattiAyari Oku(IConfiguration config)
     {
         var bolum = config.GetSection("BildirimHatti");

@@ -15,15 +15,15 @@ public record GorevTuruOzeti(bool Okundu, int Aday = 0, int Kapatilan = 0, int S
 // One round of the brain-task side of the line, run at a few hours of the day. Due tasks already reach the morning briefing, so
 // only a high-priority one (`oncelik: yuksek`) is a candidate for a notification in the middle of the day, and at most one a day.
 //
-// Before a candidate is told about, the evidence is looked at (GorevKaniti): a strong proof closes the task and says "kapattım"
-// (undo is in the approval queue), a weak one asks "kapatayım mı?" (a `gorev-kapat` suggestion waits in the queue), and with no
-// evidence the task is simply reminded. Claude is not used here: the evidence is plain text matching.
+// The task is simply reminded, and a tap opens Bugün, where due tasks are listed with "Yaptım". While BildirimHattiAyari.KapanisKaniti
+// is on, the evidence is looked at first (GorevKaniti): a strong proof closes the task and says "kapattım", a weak one asks "kapatayım
+// mı?" (a `gorev-kapat` suggestion waits in the queue). Claude is not used here: the evidence is plain text matching.
 //
 // Not a candidate yet: a task whose `tetik` (a free sentence such as "when the calendar page is done") has come true. The brain keeps
 // no field that says so, and deciding it from the words would take Claude; so today only the priority picks.
 public class GorevBildirimci(
     BeyinIstemcisi beyin, AppDbContext db, BildirimServisi bildirimler, EylemServisi eylemler, IKomitOkuyucu komitler,
-    TimeProvider saat, ILogger<GorevBildirimci> log)
+    TimeProvider saat, BildirimHattiAyari ayar, ILogger<GorevBildirimci> log)
 {
     // After a rejected suggestion the same kind of guess is not made again for this long.
     public static readonly TimeSpan RedSessizligi = TimeSpan.FromDays(7);
@@ -63,11 +63,12 @@ public class GorevBildirimci(
                 continue;
 
             var buGorevinEylemleri = onceki.Where(e => e.Yol == g.Yol).ToList();
-            // A question is already waiting: do not ask again, and do not make the person's queue longer.
-            if (buGorevinEylemleri.Any(e => e.Durum == EylemDurumu.Bekliyor))
+            // A question is already waiting: do not ask again, and do not make the person's queue longer. With the evidence off nobody
+            // can answer it, so one left from before must not silence the task.
+            if (ayar.KapanisKaniti && buGorevinEylemleri.Any(e => e.Durum == EylemDurumu.Bekliyor))
                 continue;
 
-            var kanit = g.Proje is null || kararVerenler.Count == 0
+            var kanit = !ayar.KapanisKaniti || g.Proje is null || kararVerenler.Count == 0
                 ? KanitSonucu.Yok
                 : await KanitAraAsync(g, bugun, onbellek, ct);
             kanit = Sustur(kanit, buGorevinEylemleri, simdi);
@@ -98,7 +99,7 @@ public class GorevBildirimci(
             foreach (var kullanici in okuyanlar)
             {
                 if (await bildirimler.BirKezOlusturVeGonderAsync(kullanici, Kisalt(g.Baslik), metin, "gorev",
-                        g.Proje is null ? null : "/isler", g.Proje, anahtar, ct))
+                        "/", g.Proje, anahtar, ct))
                     hatirlatilan++;
             }
         }

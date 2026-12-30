@@ -19,7 +19,7 @@ namespace Kafamdakiler.Migrations
                 DELETE FROM "EylemIzinleri" WHERE "Tur" IN ('yerlestir', 'is-ac');
                 DELETE FROM "Bildirimler" WHERE "KaynakTuru" = 'is';
                 DELETE FROM "AspNetUserClaims"
-                    WHERE "ClaimType" = 'izin' AND "ClaimValue" IN ('is.oku', 'is.yaz', 'gelen.oku', 'gelen.yaz');
+                    WHERE "ClaimType" = 'izin' AND "ClaimValue" IN ('isler.oku', 'isler.yaz', 'gelen.oku', 'gelen.yaz');
                 """);
 
             migrationBuilder.DropTable(

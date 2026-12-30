@@ -58,7 +58,7 @@ public class SokumGocTests : IAsyncLifetime
 
             foreach (var kaynak in new[] { "is", "hatirlatici" })
                 db.Bildirimler.Add(new Bildirim { KullaniciId = kisi, Baslik = kaynak, Metin = "m", KaynakTuru = kaynak });
-            foreach (var izin in new[] { "is.oku", "is.yaz", "gelen.oku", "gelen.yaz", "gun.oku" })
+            foreach (var izin in new[] { "isler.oku", "isler.yaz", "gelen.oku", "gelen.yaz", "gun.oku" })
                 db.UserClaims.Add(new IdentityUserClaim<Guid> { UserId = kisi, ClaimType = "izin", ClaimValue = izin });
             await db.SaveChangesAsync(Ct);
 
