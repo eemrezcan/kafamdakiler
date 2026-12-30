@@ -343,7 +343,7 @@ public class HaftalikOzetTests : IAsyncLifetime
     [Fact]
     public async Task Round_WithoutTheBrain_RecordsNothing_AndWritesOnceItIsThere()
     {
-        var yok = await Yazici(new BeyinIstemcisi(new BeyinAyari())).TurAsync(Ct);
+        var yok = await Yazici(new BeyinIstemcisi(new BeyinAyari(), GizliYok.Tek)).TurAsync(Ct);
 
         Assert.Equal(OzetDurumu.BeyinYok, yok.Durum);
         Assert.False(yok.Basarili);
@@ -412,7 +412,7 @@ public class HaftalikOzetTests : IAsyncLifetime
         {
             var ayar = TestAyari.GercekBeyin(vault);
             Assert.True(OrnekBeyinKopyasi.HazirlaGerekirse(ayar));
-            var beyin = new BeyinIstemcisi(ayar);
+            var beyin = new BeyinIstemcisi(ayar, GizliYok.Tek);
             var su = await AliskanlikEkleAsync("Su", olcu: Olcu.Sayili, hedef: 8, birim: "bardak");
             await KayitEkleAsync(su, new DateOnly(2026, 11, 8), 8);
 

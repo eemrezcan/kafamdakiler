@@ -145,7 +145,8 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m01
 ```
-kodla gelecek
+test: backend.Tests/IslerApiTests.cs::Projects_LateOnesFirst_ThenByWhatIsOpen_WithUnassignedTasksUnderDiger
+kısmen: sınanmayan kısım ekrandaki açılma ve mobil ekrandır
 
 ## k02 - Bölümler
 ```yaml
@@ -154,7 +155,8 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m02
 ```
-kodla gelecek
+test: backend.Tests/IslerApiTests.cs::AProject_HasOpenWaitingAndDoneApart_AndNoCancelledTask
+kısmen: sınanmayan kısım bölümlerin ekranda kapalı durması ve mobil ekrandır
 
 ## k03 - Tikteki soru
 ```yaml
@@ -163,7 +165,10 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m03
 ```
-kodla gelecek
+test: backend.Tests/TikSecimiApiTests.cs::Bugunluk_OnATaskRow_ClosesOnlyToday_AndCanBeTakenBack
+test: backend.Tests/TikSecimiApiTests.cs::Tamamen_OrNoChoice_FinishesTheTaskInTheBrain
+test: backend.Tests/TikSecimiApiTests.cs::Bugunluk_OnATaskToDo_QuietsTodaysReminders_AndTakingItBackPutsThemWhereTheyWere
+kısmen: sınanmayan kısım sorunun web ve mobil ekranda çıkmasıdır
 
 ## k04 - Gizleme
 ```yaml
@@ -172,7 +177,11 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m04
 ```
-kodla gelecek
+test: backend.Tests/GizliProjeApiTests.cs::Gizle_NoApiOrPageShowsTheProject_AndBringingItBackRestoresEverything
+test: backend.Tests/GizliProjeApiTests.cs::Gizle_ClaudeInputsNotificationsAndTheWeeklySummary_NeverCarryTheProject
+test: backend.Tests/GizliProjeApiTests.cs::Gizle_WhenTheHiddenListCannotBeRead_NothingComesOut
+test: backend.Tests/GercekBeyinOkumaTests.cs::AProjectHiddenInTheApp_LeavesEveryReadOfTheRealBrain_AndComesBack
+kısmen: sınanmayan kısım mobil ekranlar ve telefonda önceden kurulmuş bildirimlerdir
 
 ## k05 - Bugüne alma
 ```yaml
@@ -181,7 +190,9 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m05
 ```
-kodla gelecek
+test: backend.Tests/IslerApiTests.cs::ATaskPutOnTodaysList_SaysSo_UntilItIsTakenOff
+test: backend.Tests/TikSecimiApiTests.cs::BugundenCikar_TakesTheOpenToDosOfTheTaskOffTheDay_AndLeavesTheDoneOnes
+kısmen: sınanmayan kısım düğmenin ekrandaki durumu ve mobil ekrandır
 
 ## k06 - Bildirimdeki tik
 ```yaml

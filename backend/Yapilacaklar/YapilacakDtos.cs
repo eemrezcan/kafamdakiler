@@ -53,8 +53,15 @@ public record TakvimAraligiDto(List<TakvimGunuDto> Gunler, List<YapilacakDto> Ya
 
 // "Yaptım" (§1.1). `Zincir` lists the other ids that closed along the way; `ZincirHatasi` is set when a step of the chain did not go through
 // (what was done is not undone).
+// The answer to "Tamamen mi, bugünlük mü?" (K-0046/m03), for an item that hangs on a task: finish the task in the brain, or close only
+// this day's work and leave the task open.
+public enum TikSecimi { Tamamen, Bugunluk }
+
 public class YaptimGirdisi
 {
+    // Left out: what a tick did before the question (the task is finished). Ignored for an item that hangs on no task.
+    public TikSecimi? Secim { get; set; }
+
     [Required(ErrorMessage = "Kimlik zorunlu.")]
     [StringLength(140, ErrorMessage = "Kimlik en çok 140 karakter olabilir.")]
     public string? Kimlik { get; set; }
@@ -106,6 +113,17 @@ public class OgeHatirlaticiDto : IValidatableObject
             yield return new("Gün listesi yalnız pzt, sal, car, per, cum, cmt, paz içerebilir.", ["gunler"]);
     }
 }
+
+// "Bugünde" pressed again (K-0046/m05): the day's open to-dos of the task go.
+public class BugundenCikarGirdisi
+{
+    [Required(ErrorMessage = "Görev kimliği zorunlu.")]
+    [StringLength(100, ErrorMessage = "Görev kimliği en çok 100 karakter olabilir.")]
+    [RegularExpression(YapilacakDogrulama.GorevKimligiKalibi, ErrorMessage = "Görev kimliği küçük harf, rakam ve tire olmalı.")]
+    public string? GorevKimligi { get; set; }
+}
+
+public record BugundenCikarYanitiDto(string GorevKimligi, int Silinen);
 
 // The permanent id of a brain task: lower case, digits and dashes.
 public static class YapilacakDogrulama

@@ -73,6 +73,8 @@ public abstract class TakvimTestTabani(UygulamaFabrikasi uygulama) : IDisposable
     protected async Task TemizleAsync()
     {
         await using var db = uygulama.YeniDb();
+        // First: with a project still hidden, the deletes below would skip its rows.
+        await db.GizliProjeler.ExecuteDeleteAsync(Ct);
         await db.EylemGunlukleri.ExecuteDeleteAsync(Ct);
         await db.Eylemler.ExecuteDeleteAsync(Ct);
         await db.EylemIzinleri.ExecuteDeleteAsync(Ct);

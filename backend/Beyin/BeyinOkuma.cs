@@ -92,6 +92,12 @@ public static partial class BeyinOkuma
         CalistirAsync(beyin, log, ["gorev", "liste"], veri => GorevDizisi(veri).Where(Gorunur).Where(AcikYol).Select(g => new AcikGorevDto(
             Gerekli(g, "kimlik"), Gerekli(g, "baslik"), Metin(g, "proje"), Metin(g, "alan"), Tarih(g, "bitis"), Metin(g, "sonraki_adim"), Metin(g, "oncelik"))).ToList(), ct);
 
+    // Every task, the finished and cancelled ones too, with what the tasks screen shows of it (K-0046).
+    public static Task<BeyinYaniti<List<GorevKaydiDto>>> TumGorevlerAl(BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
+        CalistirAsync(beyin, log, ["gorev", "liste", "--durum=hepsi"], veri => GorevDizisi(veri).Where(Gorunur).Where(AcikYol).Select(g => new GorevKaydiDto(
+            Gerekli(g, "kimlik"), Gerekli(g, "baslik"), Metin(g, "proje"), Gerekli(g, "durum"), Tarih(g, "bitis"), Metin(g, "oncelik"), Metin(g, "sonraki_adim"),
+            Metin(g, "tetik"), DiziAlani(g, "bekleyen").Select(b => b.GetString() ?? "").ToList())).ToList(), ct);
+
     // Conversions: beyin.py's JSON -> our DTOs. A missing required field is an InvalidDataException (a 502).
 
     private static List<ProjeOzetDto> ProjeListesi(JsonElement veri) =>

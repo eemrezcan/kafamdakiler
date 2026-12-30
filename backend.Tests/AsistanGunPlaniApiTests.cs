@@ -209,7 +209,7 @@ public sealed class AsistanGunPlaniApiTests(UygulamaFabrikasi uygulama) : Asista
     [Fact]
     public void PlanEkleTuru_Dogrula_ChecksTheNewFields_AndOldPayloadsStillParse()
     {
-        var tur = Tur(new BeyinIstemcisi(new BeyinAyari()));
+        var tur = Tur(new BeyinIstemcisi(new BeyinAyari(), GizliYok.Tek));
 
         Assert.True(tur.Dogrula(Yuk(new { gun = BugunMetni, metin = "x", tahminDk = 30 })).Basarili);
         Assert.True(tur.Dogrula(Yuk(new { gun = BugunMetni, metin = "x", gorev = Video })).Basarili);

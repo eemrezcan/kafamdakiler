@@ -11,6 +11,11 @@ public record ProjeOzetDto(string Kimlik, string Baslik);
 // An open task the screens may offer (not hidden, not from a closed folder): for the pick lists of the day page.
 public record AcikGorevDto(string Kimlik, string Baslik, string? Proje, string? Alan, DateOnly? Bitis, string? SonrakiAdim = null, string? Oncelik = null);
 
+// A task in any state, as the tasks screen reads it. `Durum` is the brain's word (gelen, aktif, bekliyor, engelli, bitti, iptal),
+// `Tetik` the condition it waits for, `Bekleyen` the unfinished tasks it waits on (an empty id for one that may not be named).
+public record GorevKaydiDto(
+    string Kimlik, string Baslik, string? Proje, string Durum, DateOnly? Bitis, string? Oncelik, string? SonrakiAdim, string? Tetik, List<string> Bekleyen);
+
 // One row of GET /api/gorevler/acik: an open task to tie a to-do to. `Proje` is the project id, `ProjeAdi` its title (null when the
 // brain cannot name it), `Oncelik` the app's words (yuksek, normal, dusuk) or null.
 public record GorevSecenegiDto(string Kimlik, string Baslik, string? Proje, string? ProjeAdi, DateOnly? Bitis, string? Oncelik);

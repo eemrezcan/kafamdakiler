@@ -34,7 +34,7 @@ public class BeyinOkumaTests : IDisposable
 
     private BeyinIstemcisi Bagli() => _beyin.Istemci();
 
-    private static BeyinIstemcisi Kapali() => new(new BeyinAyari());
+    private static BeyinIstemcisi Kapali() => new(new BeyinAyari(), GizliYok.Tek);
 
     // Note path lock
 

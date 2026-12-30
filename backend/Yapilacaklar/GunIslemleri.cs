@@ -10,7 +10,7 @@ namespace Kafamdakiler.Yapilacaklar;
 // The writes of the day view (K-0024, §1.1, §2, §4; K-0040/m05). A to-do is a row of the app's own database; only a to-do that is tied to a
 // brain task reaches the brain, and only to finish that task (K-0037/m01). The reminder rules (HatirlaticiIslemleri) and the chain between
 // reminders and what they are tied to (HatirlaticiZinciri) are the ones the rest of the app uses. The endpoint has checked the permissions already.
-public class GunIslemleri(
+public partial class GunIslemleri(
     AppDbContext db, BeyinIstemcisi beyin, GunGorunumuServisi gunServisi, HatirlaticiZinciriServisi zincir, HatirlaticiAyari ayar,
     TimeProvider saat, ILogger<GunIslemleri> log)
 {
@@ -21,15 +21,23 @@ public class GunIslemleri(
     //
     // A to-do is marked done first and kept so: when the task it is tied to cannot be finished in the brain (no brain, a refusal, no answer),
     // the answer says so in `ZincirHatasi` and nothing is undone.
-    public async Task<YazmaYaniti> YaptimAsync(DateOnly gun, char onek, string deger, string kimlik, bool geri, Guid? kullaniciId, CancellationToken ct, int? sureDk = null)
+    public async Task<YazmaYaniti> YaptimAsync(
+        DateOnly gun, char onek, string deger, string kimlik, bool geri, Guid? kullaniciId, CancellationToken ct, int? sureDk = null, TikSecimi? secim = null)
     {
         var simdi = saat.GetUtcNow();
+        // "Bugünlük" only changes something for an item that hangs on a task; for any other it is a plain tick.
+        if (secim == TikSecimi.Bugunluk && !geri && await BugunlukKapatAsync(gun, onek, deger, sureDk, ct) is { } bugunluk)
+            return bugunluk;
+
         switch (onek)
         {
             case 'm':
             {
                 if (await YapilacakBulAsync(deger, ct) is not { } y)
                     return YapilacakYok;
+
+                if (geri && y.GunlukKapanis is not null)
+                    return await BugunlukGeriAlAsync(y, ct);
 
                 if (geri)
                 {
