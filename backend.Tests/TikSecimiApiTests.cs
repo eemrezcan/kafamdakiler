@@ -158,6 +158,22 @@ public sealed class TikSecimiApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
         Assert.Equal(sonradan.EtkinAn, (await HatirlaticiOkuAsync(sonradan.Id)).EtkinAn);
     }
 
+    // Closed for today and taken on again: a later tick closes the new to-do, also when it is reached through a reminder of the task.
+    [Fact]
+    public async Task Bugunluk_AfterTheTaskWasTakenOnAgain_ClosesTheNewToDo()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        await TamamAsync(TikAsync(fabrika, sahip, "g:uye-girisi"));
+        await TamamAsync(AnahtarliGonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/bugune-cek", sahip, fabrika, new { gorevKimligi = "uye-girisi" }, Anahtar()));
+        var h = await HatirlaticiEkleAsync("Formu gönder", BugunGunu, new TimeOnly(16, 0), gorev: "uye-girisi");
+
+        await TamamAsync(TikAsync(fabrika, sahip, $"h:{h.Id}"));
+
+        var yapilacaklar = await YapilacaklarAsync();
+        Assert.Equal(2, yapilacaklar.Count);
+        Assert.All(yapilacaklar, y => Assert.Equal(YapilacakDurumu.Yapildi, y.Durum));
+    }
+
     [Theory]
     [InlineData("tamamen")]
     [InlineData(null)]

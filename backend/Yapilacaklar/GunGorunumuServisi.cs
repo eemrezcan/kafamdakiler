@@ -17,6 +17,16 @@ public static class YapilacakYardimcisi
         $"m:{y.Id}", YapilacakTuru.Plan, y.Baslik, y.Saat is { } saat ? $"{saat:HH:mm}" : null, null, false, y.TahminDk, y.GercekSureDk, y.Durum, y.Proje,
         null, null, null, null, y.Id.ToString(), y.GorevKimligi, null, null, null, y.Gun, y.TahminKimden?.ToString().ToLowerInvariant(), OncelikYardimcisi.Metin(y.Oncelik));
 
+    // Whether a task's day has come on the list of `tarih`: it is due that day, or (on today) it is late.
+    public static bool VaktiGeldi(DateOnly? bitis, DateOnly tarih, DateOnly bugunGunu) =>
+        bitis is { } b && (b == tarih || (tarih == bugunGunu && b < tarih));
+
+    // When a brain task gets a row of its own on the list of a day (K-0024), asked by the day view and by İşler so that the two cannot
+    // disagree (K-0046/m05): its day has come, no to-do of that day stands for it, done or open, and no open to-do of today or a later day
+    // has it (it is being handled).
+    public static bool GorevSatiriOlur(DateOnly? bitis, DateOnly tarih, DateOnly bugunGunu, bool gununYapilacagiVar, bool ustlenildi) =>
+        VaktiGeldi(bitis, tarih, bugunGunu) && !gununYapilacagiVar && !ustlenildi;
+
     // The row of a brain task that is due or late. `gecikmeGun` is null for a task due on the day itself.
     public static YapilacakDto GorevOgesi(AcikGorevDto g, int? gecikmeGun) => new(
         $"g:{g.Kimlik}", YapilacakTuru.Gorev, g.Baslik, null, null, false, null, null, YapilacakDurumu.Acik, g.Proje, null, gecikmeGun, null, null, null,
@@ -253,13 +263,11 @@ public class GunGorunumuServisi(
             new GunKaynaklariDto(gorevDurumu, await cizelge.GoogleDurumuAsync(ct), await db.TakvimEsitlemeleri.AsNoTracking().MaxAsync(e => e.SonEsitleme, ct)));
     }
 
-    // The brain's tasks of the day: those due on it, and on today also the late ones. A task that already has an item on the list shows its
-    // lateness on that item; one that an open to-do of today or a later day is tied to is being handled, so it is not listed a second time.
+    // The brain's tasks of the day (GorevSatiriOlur). A task that already has an item on the list shows its lateness on that item.
     private async Task GorevSatirlariniEkleAsync(
         List<YapilacakDto> ogeler, List<AcikGorevDto> gorevler, DateOnly tarih, DateOnly bugunGunu, CancellationToken ct)
     {
-        var bugun = tarih == bugunGunu;
-        var adaylar = gorevler.Where(g => g.Bitis is { } bitis && (bitis == tarih || (bugun && bitis < tarih))).ToList();
+        var adaylar = gorevler.Where(g => YapilacakYardimcisi.VaktiGeldi(g.Bitis, tarih, bugunGunu)).ToList();
         if (adaylar.Count == 0)
             return;
 
@@ -274,7 +282,7 @@ public class GunGorunumuServisi(
             var mevcut = ogeler.FindIndex(o => o.GorevKimligi == g.Kimlik);
             if (mevcut >= 0)
                 ogeler[mevcut] = ogeler[mevcut] with { GecikmeGun = gecikme };
-            else if (!ustlenilen.Contains(g.Kimlik))
+            else if (YapilacakYardimcisi.GorevSatiriOlur(g.Bitis, tarih, bugunGunu, gununYapilacagiVar: false, ustlenilen.Contains(g.Kimlik)))
                 ogeler.Add(YapilacakYardimcisi.GorevOgesi(g, gecikme));
         }
     }

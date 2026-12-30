@@ -100,20 +100,35 @@ public sealed partial class IslerSayfasiTests(UygulamaFabrikasi uygulama) : GunT
         var (_, tarayici) = await HazirlaAsync();
 
         var (adres, sonra) = await IzleAsync(tarayici, await PostAsync(tarayici, "/Isler", "BugunAl",
-            new() { ["gorev"] = "uye-girisi", ["ac"] = "kitap-kulubu" }));
+            new() { ["gorev"] = "takvim", ["ac"] = "kitap-kulubu" }));
 
         Assert.Equal("/Isler?ac=kitap-kulubu#p-kitap-kulubu", adres);
         Assert.Contains("Bugünde ✓", Duz(sonra));
         Assert.Contains("handler=BugundenCikar", sonra);
         await using (var db = YeniDb())
-            Assert.Equal("uye-girisi", (await db.Yapilacaklar.SingleAsync(Ct)).GorevKimligi);
+            Assert.Equal("takvim", (await db.Yapilacaklar.SingleAsync(Ct)).GorevKimligi);
 
         var (_, cikti) = await IzleAsync(tarayici, await PostAsync(tarayici, "/Isler", "BugundenCikar",
-            new() { ["gorev"] = "uye-girisi", ["ac"] = "kitap-kulubu" }));
+            new() { ["gorev"] = "takvim", ["ac"] = "kitap-kulubu" }));
 
         Assert.DoesNotContain("Bugünde ✓", Duz(cikti));
         await using (var db = YeniDb())
             Assert.Empty(await db.Yapilacaklar.ToListAsync(Ct));
+    }
+
+    // A task that is on today only because its day has come says so, and there is nothing to press: no to-do to take off.
+    [Fact]
+    public async Task ATaskOnTodayByItsDay_SaysBugunde_WithoutAButton()
+    {
+        var (_, tarayici) = await HazirlaAsync();
+
+        var sayfa = WebUtility.HtmlDecode(Ana(await SayfaAsync(tarayici)));
+
+        foreach (var kimlik in new[] { "sulama", "uye-girisi" })
+            Assert.DoesNotContain($"name=\"gorev\" value=\"{kimlik}\"", sayfa);
+        Assert.Contains("name=\"gorev\" value=\"takvim\"", sayfa);
+        Assert.Equal(2, Regex.Matches(sayfa, "<span class=\"kd-bugune is-vakti\" title=\"Vakti geldiği için Bugün'de\">").Count);
+        Assert.Contains("Bugünde : vakti geldiği için Bugün'de", Duz(sayfa));
     }
 
     [Fact]

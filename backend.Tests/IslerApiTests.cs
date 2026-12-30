@@ -93,20 +93,65 @@ public sealed class IslerApiTests(UygulamaFabrikasi uygulama) : GunTestTabani(uy
         Assert.Equal(["basvuru"], Kimlikler(Proje(await IslerAsync(fabrika, sahip), "Staj Hazırlığı"), "bekleyen"));
     }
 
+    private async Task<Dictionary<string, string>> BugundeAsync(WebApplicationFactory<Program> fabrika, string token) =>
+        (await IslerAsync(fabrika, token)).GetProperty("projeler").EnumerateArray()
+            .SelectMany(p => p.GetProperty("acik").EnumerateArray().Concat(p.GetProperty("bekleyen").EnumerateArray()))
+            .ToDictionary(g => g.GetProperty("kimlik").GetString()!, g => g.GetProperty("bugunde").GetString()!);
+
+    // The tasks the day view has open: by a to-do of today, or by a row of their own.
+    private async Task<string[]> GunGorevleriAsync(WebApplicationFactory<Program> fabrika, string token)
+    {
+        var gun = await OkuAsync(await GonderAsync(HttpMethod.Get, $"/api/gun/{BugunMetni}", token, fabrika));
+        return gun.GetProperty("ogeler").EnumerateArray()
+            .Where(o => o.GetProperty("tur").GetString() is "plan" or "gorev" && o.GetProperty("durum").GetString() == "acik")
+            .Select(o => o.GetProperty("gorevKimligi").GetString()).OfType<string>().Distinct().Order().ToArray();
+    }
+
+    private async Task AyniMiAsync(WebApplicationFactory<Program> fabrika, string token) =>
+        Assert.Equal(await GunGorevleriAsync(fabrika, token), (await BugundeAsync(fabrika, token)).Where(g => g.Value != "yok").Select(g => g.Key).Order());
+
     [Fact]
     public async Task ATaskPutOnTodaysList_SaysSo_UntilItIsTakenOff()
     {
         var (fabrika, sahip) = await HazirlaAsync();
-        async Task<bool> BugundeAsync() =>
-            Proje(await IslerAsync(fabrika, sahip), "Kitap Kulübü").GetProperty("acik")[0].GetProperty("bugunde").GetBoolean();
-        Assert.False(await BugundeAsync());
+        // The day view reads the open tasks only, so this one is given open tasks only.
+        Beyin.Cikti("gorev liste", "[" + Gorev("uye-girisi", "kitap-kulubu", bitis: "2026-11-12") + ", " + Gorev("sulama", "balkon", bitis: "2026-11-06") + "]");
+        Assert.Equal("yok", (await BugundeAsync(fabrika, sahip))["uye-girisi"]);
 
         var cek = await AnahtarliGonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/bugune-cek", sahip, fabrika, new { gorevKimligi = "uye-girisi" }, Anahtar());
         Assert.True(cek.IsSuccessStatusCode, await cek.Content.ReadAsStringAsync(Ct));
-        Assert.True(await BugundeAsync());
+        Assert.Equal("yapilacak", (await BugundeAsync(fabrika, sahip))["uye-girisi"]);
+        await AyniMiAsync(fabrika, sahip);
 
         await GonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/bugunden-cikar", sahip, fabrika, new { gorevKimligi = "uye-girisi" });
-        Assert.False(await BugundeAsync());
+        Assert.Equal("yok", (await BugundeAsync(fabrika, sahip))["uye-girisi"]);
+    }
+
+    // What the day view lists is on today here too, by the same rule (K-0046/m05): a due or late task by its day, unless a to-do stands for
+    // it: one closed for today, or an open one of a later day.
+    [Fact]
+    public async Task ATaskWhoseDayHasCome_IsOnTodayWithoutAToDo_UnlessAToDoStandsForIt()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        Beyin.Cikti("gorev liste", "[" + string.Join(", ",
+            Gorev("gecikmis", "balkon", bitis: "2026-11-06"), Gorev("bugun", "balkon", bitis: "2026-11-09"), Gorev("yarin", "balkon", bitis: "2026-11-10"),
+            Gorev("devredilen", "balkon", bitis: "2026-11-09"), Gorev("kapatilan", "balkon", bitis: "2026-11-09"),
+            Gorev("dunden", "balkon", bitis: "2026-11-09"), Gorev("tarihsiz", "balkon")) + "]");
+        await YapilacakEkleAsync("Yarına kaldı", gun: BugunGunu.AddDays(1), gorev: "devredilen");
+        await YapilacakEkleAsync("Bugünlük kapandı", gorev: "kapatilan", durum: Yapilacaklar.YapilacakDurumu.Yapildi);
+        await YapilacakEkleAsync("Dünden açık", gun: BugunGunu.AddDays(-1), gorev: "dunden");
+
+        var bugunde = await BugundeAsync(fabrika, sahip);
+
+        Assert.Equal(("vakti", "vakti", "vakti"), (bugunde["gecikmis"], bugunde["bugun"], bugunde["dunden"]));
+        Assert.Equal(("yok", "yok", "yok", "yok"), (bugunde["yarin"], bugunde["devredilen"], bugunde["kapatilan"], bugunde["tarihsiz"]));
+        await AyniMiAsync(fabrika, sahip);
+
+        // What was closed for today can be taken on again.
+        var cek = await AnahtarliGonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/bugune-cek", sahip, fabrika, new { gorevKimligi = "kapatilan" }, Anahtar());
+        Assert.True(cek.IsSuccessStatusCode, await cek.Content.ReadAsStringAsync(Ct));
+        Assert.Equal("yapilacak", (await BugundeAsync(fabrika, sahip))["kapatilan"]);
+        await AyniMiAsync(fabrika, sahip);
     }
 
     [Fact]

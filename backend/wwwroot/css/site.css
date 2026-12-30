@@ -4297,6 +4297,15 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 .kd-bugune:hover { border-color: var(--kd-violet); }
 .kd-bugune.is-bugunde { border-color: transparent; background: rgba(var(--kd-violet-rgb), 0.14); }
 
+/* Not a button: the task is on today by its day, so there is nothing to take off. */
+.kd-bugune.is-vakti {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  color: var(--kd-text-muted);
+}
+
 .kd-bugune:focus-visible {
   outline: 2px solid var(--kd-violet);
   outline-offset: 2px;

@@ -49,17 +49,18 @@ public partial class GunIslemleri
             }
 
             gorev = h?.GorevKimligi ?? deger;
-            // Closed for today already: the same answer. A reminder set since then is quieted too, so its tick does not do nothing.
-            if (await db.Yapilacaklar.FirstOrDefaultAsync(x => x.Gun == gun && x.GorevKimligi == gorev && x.GunlukKapanis != null, ct) is { } kapali)
-            {
-                await SonradanKurulanlariSusturAsync(kapali, gorev, simdi, ct);
-                await islem.CommitAsync(ct);
-                return YazmaYaniti.Tamam(new YaptimYanitiDto(await OgeAsync(kapali, ct), [], null));
-            }
-
+            // An open to-do first: the task may have been taken on again after it was closed for today.
             y = await db.Yapilacaklar.FirstOrDefaultAsync(x => x.Gun == gun && x.GorevKimligi == gorev && x.Durum == YapilacakDurumu.Acik, ct);
             if (y is null)
             {
+                // Closed for today already: the same answer. A reminder set since then is quieted too, so its tick does not do nothing.
+                if (await db.Yapilacaklar.FirstOrDefaultAsync(x => x.Gun == gun && x.GorevKimligi == gorev && x.GunlukKapanis != null, ct) is { } kapali)
+                {
+                    await SonradanKurulanlariSusturAsync(kapali, gorev, simdi, ct);
+                    await islem.CommitAsync(ct);
+                    return YazmaYaniti.Tamam(new YaptimYanitiDto(await OgeAsync(kapali, ct), [], null));
+                }
+
                 var bulunan = await GorevBulAsync(gorev, ct);
                 // A reminder has its own title: it closes for today also when the brain cannot be read.
                 if (bulunan.Hata is not null && h is null)

@@ -1,7 +1,8 @@
+@using Kafamdakiler.Isler
 @using Kafamdakiler.Pages.Isler
 @model GorevSatiriModeli
-@* One task of a project: title and one grey line; a tap shows the next step and what it waits for. At the right "Bugüne al", or "Bugünde ✓",
-   which takes it off today's list again (K-0046/m05). *@
+@* One task of a project: title and one grey line; a tap shows the next step and what it waits for. At the right "Bugüne al"; "Bugünde ✓",
+   which takes it off today's list again; or "Bugünde", nothing to press, when only its day puts it there (K-0046/m05). *@
 @{
     var g = Model.Gorev;
     var bos = string.IsNullOrWhiteSpace(g.SonrakiAdim) && string.IsNullOrWhiteSpace(g.BeklemeKosulu) && g.Bekledigi.Count == 0;
@@ -45,16 +46,26 @@
             }
         </dl>
     </details>
-    <form method="post" asp-page-handler="@(g.Bugunde ? "BugundenCikar" : "BugunAl")" class="kd-satir-islem">
-        <input type="hidden" name="gorev" value="@g.Kimlik" />
-        <input type="hidden" name="ac" value="@Model.Anahtar" />
-        @if (g.Bugunde)
-        {
-            <button type="submit" class="kd-bugune is-bugunde" title="Bugün'den çıkar" aria-label="Bugünde, çıkar: @g.Baslik">Bugünde ✓</button>
-        }
-        else
-        {
-            <button type="submit" class="kd-bugune" aria-label="Bugüne al: @g.Baslik">Bugüne al</button>
-        }
-    </form>
+    @if (g.Bugunde == BugundeHali.Vakti)
+    {
+        <span class="kd-satir-islem">
+            <span class="kd-bugune is-vakti" title="Vakti geldiği için Bugün'de">Bugünde<span class="visually-hidden">: vakti geldiği için Bugün'de</span></span>
+        </span>
+    }
+    else
+    {
+        var bugunde = g.Bugunde == BugundeHali.Yapilacak;
+        <form method="post" asp-page-handler="@(bugunde ? "BugundenCikar" : "BugunAl")" class="kd-satir-islem">
+            <input type="hidden" name="gorev" value="@g.Kimlik" />
+            <input type="hidden" name="ac" value="@Model.Anahtar" />
+            @if (bugunde)
+            {
+                <button type="submit" class="kd-bugune is-bugunde" title="Bugün'den çıkar" aria-label="Bugünde, çıkar: @g.Baslik">Bugünde ✓</button>
+            }
+            else
+            {
+                <button type="submit" class="kd-bugune" aria-label="Bugüne al: @g.Baslik">Bugüne al</button>
+            }
+        </form>
+    }
 </div>

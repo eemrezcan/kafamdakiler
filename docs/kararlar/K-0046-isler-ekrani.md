@@ -169,6 +169,7 @@ ilgili: m03
 test: backend.Tests/TikSecimiApiTests.cs::Bugunluk_OnATaskRow_ClosesOnlyToday_AndCanBeTakenBack
 test: backend.Tests/TikSecimiApiTests.cs::Tamamen_OrNoChoice_FinishesTheTaskInTheBrain
 test: backend.Tests/TikSecimiApiTests.cs::Bugunluk_OnATaskToDo_QuietsTodaysReminders_AndTakingItBackPutsThemWhereTheyWere
+test: backend.Tests/TikSecimiApiTests.cs::Bugunluk_AfterTheTaskWasTakenOnAgain_ClosesTheNewToDo
 test: backend.Tests/IslerSayfasiTests.cs::Bugun_AsksOnlyOnWhatHangsOnATask_AndTheAnswerGoesThrough
 test: backend.Tests/IslerSayfasiTests.cs::Hatirlaticilar_AsksOnAOneOffTaskReminder
 test: backend.Tests/IslerSayfasiTests.cs::Bildirimler_AsksOnAOneOffTaskReminder
@@ -198,6 +199,8 @@ ilgili: m05
 test: backend.Tests/IslerApiTests.cs::ATaskPutOnTodaysList_SaysSo_UntilItIsTakenOff
 test: backend.Tests/TikSecimiApiTests.cs::BugundenCikar_TakesTheOpenToDosOfTheTaskOffTheDay_AndLeavesTheDoneOnes
 test: backend.Tests/TikSecimiApiTests.cs::BugundenCikar_KeepsTheRemindersOfTheToDo_OnTheTask_AndTheyStillRing
+test: backend.Tests/IslerApiTests.cs::ATaskWhoseDayHasCome_IsOnTodayWithoutAToDo_UnlessAToDoStandsForIt
+test: backend.Tests/IslerSayfasiTests.cs::ATaskOnTodayByItsDay_SaysBugunde_WithoutAButton
 test: backend.Tests/IslerSayfasiTests.cs::BugunAl_PutsTheTaskOnToday_AndTheSameButtonTakesItOff
 kısmen: sınanmayan kısım mobil ekrandır
 
