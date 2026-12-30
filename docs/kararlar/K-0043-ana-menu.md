@@ -135,8 +135,9 @@ test: mobile/test/routing/yetki_test.dart::an address that still stands is left 
 ## e01 - İşler'in ayrıntısı sonraya kalır
 ```yaml
 tur: e
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-12-23
 tetik: "Menü ve söküm bitince"
+yerini-alan: K-0046/m01
 ```
 Projelerin ve görevlerin nasıl gösterileceği kullanıcıyla ayrıca konuşulur.
