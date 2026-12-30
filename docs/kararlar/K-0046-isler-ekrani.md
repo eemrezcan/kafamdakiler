@@ -185,6 +185,8 @@ ilgili: m04
 test: backend.Tests/GizliProjeApiTests.cs::Gizle_NoApiOrPageShowsTheProject_AndBringingItBackRestoresEverything
 test: backend.Tests/GizliProjeApiTests.cs::Gizle_ClaudeInputsNotificationsAndTheWeeklySummary_NeverCarryTheProject
 test: backend.Tests/GizliProjeApiTests.cs::Gizle_WhenTheHiddenListCannotBeRead_NothingComesOut
+test: backend.Tests/GizliAdTests.cs::TheBrainsAnswer_MasksTheName
+test: backend.Tests/GizliAdTests.cs::AStoredTextWithTheName_IsNotReadBack
 test: backend.Tests/IslerSayfasiTests.cs::Gizle_TakesTheProjectOffThePage_AndGizlenenlerBringsItBack
 test: backend.Tests/GercekBeyinOkumaTests.cs::AProjectHiddenInTheApp_LeavesEveryReadOfTheRealBrain_AndComesBack
 kısmen: sınanmayan kısım mobil ekranlar ve telefonda önceden kurulmuş bildirimlerdir
