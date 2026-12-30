@@ -6,11 +6,9 @@ using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Dosyalar;
 using Kafamdakiler.Eylemler;
-using Kafamdakiler.Gelen;
 using Kafamdakiler.Gmail;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Ozet;
-using Kafamdakiler.ProjeRepolari;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yapilacaklar;
 using Kafamdakiler.Yakalamalar;
@@ -32,12 +30,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Hatirlatici> Hatirlaticilar => Set<Hatirlatici>();
     public DbSet<HatirlaticiOlayi> HatirlaticiOlaylari => Set<HatirlaticiOlayi>();
     public DbSet<HaftalikOzetKaydi> HaftalikOzetler => Set<HaftalikOzetKaydi>();
-    public DbSet<ProjeRepo> ProjeRepolari => Set<ProjeRepo>();
     public DbSet<Eylem> Eylemler => Set<Eylem>();
     public DbSet<EylemIzni> EylemIzinleri => Set<EylemIzni>();
     public DbSet<EylemGunlugu> EylemGunlukleri => Set<EylemGunlugu>();
     public DbSet<BeyinIslemi> BeyinIslemleri => Set<BeyinIslemi>();
-    public DbSet<GelenKartDurumu> GelenKartlari => Set<GelenKartDurumu>();
     public DbSet<GunlukBrifing> Brifingler => Set<GunlukBrifing>();
     public DbSet<BrifingOyu> BrifingOylari => Set<BrifingOyu>();
     public DbSet<GoogleBaglantisi> GoogleBaglantilari => Set<GoogleBaglantisi>();
@@ -141,13 +137,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         builder.Entity<HaftalikOzetKaydi>(e => e.HasKey(x => x.Hafta));
 
-        builder.Entity<ProjeRepo>(e =>
-        {
-            e.HasKey(x => x.ProjeKimligi);
-            e.Property(x => x.ProjeKimligi).HasMaxLength(100);
-            e.Property(x => x.Depo).HasMaxLength(140);
-        });
-
         builder.Entity<Eylem>(e =>
         {
             e.Property(x => x.Tur).HasMaxLength(50);
@@ -185,14 +174,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.Parmakizi).HasMaxLength(64);
             e.Property(x => x.Durum).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(x => x.CreatedAt);
-        });
-
-        builder.Entity<GelenKartDurumu>(e =>
-        {
-            e.HasKey(x => x.Kart);
-            e.Property(x => x.Kart).HasMaxLength(200);
-            e.Property(x => x.LaptopNotu).HasMaxLength(1000);
-            e.Property(x => x.SonHata).HasMaxLength(500);
         });
 
         builder.Entity<GunlukBrifing>(e =>

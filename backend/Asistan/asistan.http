@@ -23,7 +23,7 @@ Content-Type: application/json
 @token = {{login.response.body.accessToken}}
 
 ### 2. The one entry. `kaynak`: yazi | ses | paylas | widget. Text or `fotografId` (or both). `bugun` (yyyy-MM-dd) is optional: what "today" means for the dates in the text.
-### The person's own input is applied at once: a reminder, a plan item, a task, a calendar event, a note (the capture line) or a work card.
+### The person's own input is applied at once: a reminder, a plan item, a task, a calendar event or a note (the capture line).
 ### Each result says what was done (`durum`: uygulandi | izinYok | hata | gecersiz), where it went (`hedef`) and whether it can be undone (`geriAlinabilir`).
 # @name girdi
 POST {{host}}/api/asistan/girdi
@@ -65,15 +65,15 @@ Content-Type: application/json
 
 { "cevap": "Hatırlatıcı" }
 
-### 4. Undo: an action with the queue's endpoint (`eylemId`); a note by deleting the capture while it waits (`hedef.kimlik`); a card cannot be undone
+### 4. Undo: an action with the queue's endpoint (`eylemId`); a note by deleting the capture while it waits (`hedef.kimlik`)
 POST {{host}}/api/eylemler/{{girdi.response.body.$.sonuclar[0].eylemId}}/geri-al
 Authorization: Bearer {{token}}
 
-### 5. The feed, newest first: `once` (the time to continue from), `limit` (1 to 100, 40), `suzgec`: hepsi | bekleyen | isler | notlar
+### 5. The feed, newest first: `once` (the time to continue from), `limit` (1 to 100, 40), `suzgec`: hepsi | bekleyen | notlar
 GET {{host}}/api/asistan/akis?suzgec=hepsi&limit=40
 Authorization: Bearer {{token}}
 
-### 5b. Only what waits for the person: an unanswered question, an action to approve, a card with a question open
+### 5b. Only what waits for the person: an unanswered question, an action to approve
 GET {{host}}/api/asistan/akis?suzgec=bekleyen
 Authorization: Bearer {{token}}
 

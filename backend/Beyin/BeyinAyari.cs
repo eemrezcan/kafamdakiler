@@ -16,12 +16,6 @@ public class BeyinAyari
 
     public TimeSpan ZamanAsimi { get; init; } = TimeSpan.FromSeconds(30);
 
-    // A capture stays editable this long after its last edit, then goes to the brain.
-    public TimeSpan GonderimGecikmesi { get; init; } = TimeSpan.FromMinutes(10);
-
-    // How often the sender looks for captures that are due.
-    public TimeSpan GonderimAraligi { get; init; } = TimeSpan.FromSeconds(30);
-
     public bool Acik => !string.IsNullOrWhiteSpace(Komut) && !string.IsNullOrWhiteSpace(Vault);
 
     // Relative paths are resolved against the app folder, like Dosyalar:Klasor.
@@ -38,8 +32,6 @@ public class BeyinAyari
             Sablon = Yol("Sablon"),
             Python = bolum["Python"] is { Length: > 0 } python ? python : "python3",
             ZamanAsimi = TimeSpan.FromSeconds(bolum.GetValue("ZamanAsimiSaniye", 30.0)),
-            GonderimGecikmesi = TimeSpan.FromMinutes(bolum.GetValue("GonderimGecikmesiDakika", 10.0)),
-            GonderimAraligi = TimeSpan.FromSeconds(bolum.GetValue("GonderimAraligiSaniye", 30.0)),
         };
     }
 }

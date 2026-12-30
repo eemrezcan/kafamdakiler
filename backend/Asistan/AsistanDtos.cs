@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Eylemler;
-using Kafamdakiler.Isler;
 using Kafamdakiler.Yakalamalar;
 
 namespace Kafamdakiler.Asistan;
@@ -58,8 +57,8 @@ public enum AsistanDurumu { Uygulandi, IzinYok, Hata, Gecersiz, Onayda }
 // route of the app. Either may be null.
 public record AsistanHedefiDto(string? Kimlik, string? Rota);
 
-// `Tur`: hatirlatici-kur, plan-ekle, gorev-ekle, takvim-ekle, not or is. `GeriAlinabilir`: the kind can be undone and it is applied now
-// (undo: POST /api/eylemler/{eylemId}/geri-al; for a note, DELETE /api/yakalamalar/{kimlik} while it is waiting; a card cannot be undone).
+// `Tur`: hatirlatici-kur, plan-ekle, gorev-ekle, takvim-ekle or not. `GeriAlinabilir`: the kind can be undone and it is applied now
+// (undo: POST /api/eylemler/{eylemId}/geri-al; for a note, DELETE /api/yakalamalar/{kimlik} while it is waiting).
 public record AsistanSonucuDto(
     string Tur, string Baslik, string Ozet, AsistanDurumu Durum, Guid? EylemId, AsistanHedefiDto Hedef, bool GeriAlinabilir, string? Mesaj);
 
@@ -67,13 +66,13 @@ public record AsistanSorusuDto(Guid Id, string Metin, List<string> Secenekler);
 
 public record AsistanYanitiDto(Guid GirdiId, Guid MesajId, List<AsistanSonucuDto> Sonuclar, AsistanSorusuDto? Soru);
 
-public enum AkisTuru { Kullanici, Sonuc, Soru, Onay, Is, Brifing, Not }
+public enum AkisTuru { Kullanici, Sonuc, Soru, Onay, Brifing, Not }
 
 // One item of the feed. Only the fields of its kind are set: `Metin` for a message, a question and the briefing's summary, `Sonuclar` for a
-// result, `Soru` for a question not answered yet, `Eylem` for an action waiting for approval, `Is` for an open card, `Brifing` for today's
+// result, `Soru` for a question not answered yet, `Eylem` for an action waiting for approval, `Brifing` for today's
 // briefing, `Yakalama` for a capture of the last week.
 public record AkisOgesiDto(
     string Id, DateTimeOffset Zaman, AkisTuru Tur, string? Metin, string? FotografUrl, List<AsistanSonucuDto>? Sonuclar, AsistanSorusuDto? Soru,
-    EylemDto? Eylem, IsKartiDto? Is, BrifingDto? Brifing, YakalamaDto? Yakalama);
+    EylemDto? Eylem, BrifingDto? Brifing, YakalamaDto? Yakalama);
 
 public record AsistanSayisiDto(int Bekleyen);

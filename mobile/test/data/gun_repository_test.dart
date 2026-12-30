@@ -7,6 +7,7 @@ import 'package:kafamdakiler/data/services/database/app_database.dart';
 import 'package:kafamdakiler/utils/aliskanlik_gunu.dart';
 
 import '../test_destek.dart';
+import 'kuyruk_destek.dart';
 
 /// The day view's data side (K-0024, sözleşme §1-§5): reads kept for offline, the queued writes laid on the day, and what
 /// the sender does with each of them.
@@ -166,7 +167,7 @@ void main() {
 
     test('a finished task through the old task write is done on the day too', () async {
       await gunuAl();
-      await ortam.esitleyici.beyinGorevBitirKuyrugaAl('rapor');
+      await gorevBitirKoy(ortam.db, 'rapor');
       expect((await yerel()).ogeler.firstWhere((o) => o.kimlik == 'g:rapor').yapildi, isTrue);
     });
 

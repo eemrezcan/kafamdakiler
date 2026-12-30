@@ -8,7 +8,6 @@ using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Dosyalar;
-using Kafamdakiler.Isler;
 using Kafamdakiler.Ses;
 using Kafamdakiler.Yakalamalar;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +26,7 @@ namespace Kafamdakiler.Asistan;
 // (and the photo) is saved as a note in the capture line and the result says so. A repeated client id is the same answer, never a second run.
 public class AsistanServisi(
     AppDbContext db, AsistanSiniflandirici siniflandirici, EylemServisi eylemler, IAuthorizationService yetki, BildirimServisi bildirimler,
-    BeyinIstemcisi beyin, TimeProvider saat, ILogger<AsistanServisi> gunluk)
+    TimeProvider saat, ILogger<AsistanServisi> gunluk)
 {
     // How long a repeated request waits for the first one that is still running (the Claude call), before it says "still running".
     public static TimeSpan BeklemeSuresi { get; set; } = TimeSpan.FromSeconds(30);
@@ -199,7 +198,6 @@ public class AsistanServisi(
                 {
                     AsistanSiniflandirici.Not => await NotUygulaAsync(o, metin, fotografKullanildi ? null : fotografId, yedekMesaji, kullanici, kullaniciId, bugun, simdi, ct),
                     _ when disKaynak => await KuyrugaOnerAsync(o, kullanici, bugun, ct),
-                    AsistanSiniflandirici.Is => await IsKartiAcAsync(o, kullanici, bugun, ct),
                     _ => await KuyrukUygulaAsync(o, kullanici, kullaniciId, bugun, ct),
                 };
                 if (o.Tur == AsistanSiniflandirici.Not && sonuc.Durum == AsistanDurumu.Uygulandi && fotografId is not null)
@@ -316,30 +314,17 @@ public class AsistanServisi(
     private async Task<AsistanSonucuDto> KuyrugaOnerAsync(HazirOneri o, ClaimsPrincipal kullanici, DateOnly bugun, CancellationToken ct)
     {
         var ozet = OzetMetni(o, bugun);
-        var isKarti = o.Tur == AsistanSiniflandirici.Is;
         AsistanSonucuDto Sonuc(AsistanDurumu durum, string? mesaj, Guid? eylemId = null) =>
-            new(o.Tur, o.Baslik, ozet, durum, eylemId, new AsistanHedefiDto(null, "/asistan"), false, mesaj);
+            new(o.Tur, o.Baslik, ozet, durum, eylemId, new AsistanHedefiDto(null, "/"), false, mesaj);
 
-        var izin = isKarti ? IsPolicies.Yaz : IsCikarServisi.TurIzni(o.Tur)!;
+        var izin = IsCikarServisi.TurIzni(o.Tur)!;
         if (!await IzinliMi(kullanici, izin) || (o.GorevAcar && !await IzinliMi(kullanici, BeyinPolicies.GorevYaz)))
             return Sonuc(AsistanDurumu.IzinYok, "Bu işlem için izniniz yok.");
 
-        var turAdi = isKarti ? IsAcTuru.Anahtar : o.Tur;
-        if ((await db.EylemIzinleri.AsNoTracking().FirstOrDefaultAsync(i => i.Tur == turAdi, ct))?.Kip == EylemKipi.Yasak)
+        if ((await db.EylemIzinleri.AsNoTracking().FirstOrDefaultAsync(i => i.Tur == o.Tur, ct))?.Kip == EylemKipi.Yasak)
             return Sonuc(AsistanDurumu.IzinYok, "Bu tür asistan için yasak olarak ayarlı.");
 
-        EylemOnerisi oneri;
-        if (isKarti)
-        {
-            var g = o.IsGirdisi!;
-            var yuk = JsonSerializer.SerializeToElement(new IsAcYuku(g.Baslik!, g.Talep, g.Proje, g.Alan, g.Tip), JsonSerializerOptions.Web);
-            oneri = new EylemOnerisi(IsAcTuru.Anahtar, yuk, $"İş kartı: {o.Baslik}"[..Math.Min(200, $"İş kartı: {o.Baslik}".Length)], PaylasKaynagi, DisKaynak: true, "Paylaşımdan", o.Guven);
-        }
-        else
-        {
-            oneri = new EylemOnerisi(o.Tur, o.Kuyruk!.Yuk, o.Kuyruk.Ozet, PaylasKaynagi, DisKaynak: true, o.Kuyruk.Gerekce, o.Kuyruk.Oneri.Guven);
-        }
-
+        var oneri = new EylemOnerisi(o.Tur, o.Kuyruk!.Yuk, o.Kuyruk.Ozet, PaylasKaynagi, DisKaynak: true, o.Kuyruk.Gerekce, o.Kuyruk.Oneri.Guven);
         var sonuc = await eylemler.OnerAsync(oneri, ct);
         return sonuc.Tur switch
         {
@@ -358,7 +343,7 @@ public class AsistanServisi(
         var baslik = fotoluk ? "Fotoğraf" : o.Baslik;
         var ozet = fotoluk ? "Fotoğraf yakalamaya eklendi" : "Yakalamaya eklendi";
         AsistanSonucuDto Sonuc(AsistanDurumu durum, string? m, string? kimlik = null, bool geriAlinabilir = false) =>
-            new(AsistanSiniflandirici.Not, baslik, ozet, durum, null, new AsistanHedefiDto(kimlik, "/asistan"), geriAlinabilir, m);
+            new(AsistanSiniflandirici.Not, baslik, ozet, durum, null, new AsistanHedefiDto(kimlik, "/yakala"), geriAlinabilir, m);
 
         if (!await IzinliMi(kullanici, YakalamaPolicies.Yaz))
             return Sonuc(AsistanDurumu.IzinYok, "Not kaydetmek için izniniz yok.");
@@ -368,28 +353,6 @@ public class AsistanServisi(
         return sonuc.Basarili
             ? Sonuc(AsistanDurumu.Uygulandi, mesaj, yakalama!.Id.ToString(), geriAlinabilir: true)
             : Sonuc(AsistanDurumu.Gecersiz, sonuc.Mesaj);
-    }
-
-    // The work card: the person's request goes to the brain as the card's request. A card cannot be undone from here (it is cancelled with a reason).
-    private async Task<AsistanSonucuDto> IsKartiAcAsync(HazirOneri o, ClaimsPrincipal kullanici, DateOnly bugun, CancellationToken ct)
-    {
-        var ozet = OzetMetni(o, bugun);
-        AsistanSonucuDto Sonuc(AsistanDurumu durum, string? mesaj, string? kimlik = null) =>
-            new(AsistanSiniflandirici.Is, o.Baslik, ozet, durum, null, new AsistanHedefiDto(kimlik, kimlik is null ? null : $"/isler/{kimlik}"), false, mesaj);
-
-        if (!await IzinliMi(kullanici, IsPolicies.Yaz))
-            return Sonuc(AsistanDurumu.IzinYok, "İş kartı açmak için izniniz yok.");
-
-        var yanit = await IsKartlari.Ac(o.IsGirdisi!, beyin, gunluk, ct);
-        if (yanit.Basarili)
-            return Sonuc(AsistanDurumu.Uygulandi, null, ((IsKartiDto)yanit.Veri!).Kimlik);
-
-        return yanit.Tur switch
-        {
-            YazmaTuru.Belirsiz => Sonuc(AsistanDurumu.Hata, "Beyin zamanında cevap vermedi; kart açılmış olabilir, iş kartlarına bak."),
-            _ when yanit.Durum == StatusCodes.Status400BadRequest => Sonuc(AsistanDurumu.Gecersiz, yanit.Ayrinti ?? "Beyin isteği kabul etmedi."),
-            _ => Sonuc(AsistanDurumu.Hata, yanit.Baslik ?? "İş kartı açılamadı."),
-        };
     }
 
     // Each thing done leaves a row for the notification center, without a push (the person is the one who asked).
@@ -499,7 +462,6 @@ public class AsistanServisi(
         "plan-ekle" => "Plana ekle",
         "gorev-ekle" => "Görev",
         "takvim-ekle" => "Takvim etkinliği",
-        AsistanSiniflandirici.Is => "İş kartı",
         _ => "Not",
     };
 
@@ -509,7 +471,6 @@ public class AsistanServisi(
         "plan-ekle" => "Plana eklendi",
         "gorev-ekle" => "Görev eklendi",
         "takvim-ekle" => "Takvime eklendi",
-        AsistanSiniflandirici.Is => "İş kartı açıldı",
         _ => "Not alındı",
     };
 
@@ -533,8 +494,6 @@ public class AsistanServisi(
                 return $"görev{(yer is null ? "" : $" · {yer}")}{(teklif.Bitis is { } b ? $" · {Gun(b)}" : "")}";
             case "takvim-ekle":
                 return $"{Gun(teklif!.Gun)} {(teklif.Saat is { } sa ? sa : "tüm gün")} · 📅";
-            case AsistanSiniflandirici.Is:
-                return o.Ozet;
             default:
                 return "Yakalamaya eklendi";
         }

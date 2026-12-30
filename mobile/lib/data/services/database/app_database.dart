@@ -97,12 +97,12 @@ enum BekleyenTur {
   /// Retired: `POST /api/beyin/gorevler/{hedefId}/gunlere-bol`.
   eskiGunlereBol,
 
-  // The inbox (K2.2, `/api/gelen`). Appended last.
+  // The inbox is gone (K-0042/m03): the slots stay, the upgrade to version 15 drops the entries of them.
 
-  /// `POST /api/gelen/{hedefId}/isle` with a `GelenIsleGirdi` body; [hedefId] is the card name.
+  /// Retired: `POST /api/gelen/{kart}/isle`.
   gelenIsle,
 
-  /// `DELETE /api/gelen/{hedefId}`; [hedefId] is the card name.
+  /// Retired: `DELETE /api/gelen/{kart}`.
   gelenSil,
 
   // The day view of the UI revision (K-0024, `/api/gun`). The queue id doubles as the `Idempotency-Key` where the server
@@ -197,40 +197,6 @@ class EylemOnbellek extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// Cache of `GET /api/gelen` (`GelenKartDto` JSON, in server order), replaced as a whole. The inbox screen reads it
-/// offline, with the queued placements, deletions and approval decisions laid on top.
-class GelenOnbellek extends Table {
-  TextColumn get id => text()();
-  IntColumn get sira => integer()();
-  TextColumn get govde => text()();
-
-  @override
-  Set<Column> get primaryKey => {id};
-}
-
-/// Cache of `GET /api/beyin/projeler` (`ProjeOzetDto` JSON, in server order), replaced as a whole.
-/// It lets the capture screen's project picker work offline (Kat 1, karar 3).
-class ProjeOnbellek extends Table {
-  TextColumn get id => text()();
-  IntColumn get sira => integer()();
-  TextColumn get govde => text()();
-
-  @override
-  Set<Column> get primaryKey => {id};
-}
-
-/// The briefing the phone read (`BrifingDto` JSON per day, K2.7), so the briefing screen shows the last one offline. Only the
-/// days read lately are kept.
-class BrifingOnbellek extends Table {
-  /// "2026-11-07".
-  TextColumn get gun => text()();
-  TextColumn get govde => text()();
-  DateTimeColumn get okunma => dateTime()();
-
-  @override
-  Set<Column> get primaryKey => {gun};
-}
-
 /// The last `GET /api/gun/{tarih}` answer per day (`GunGorunumDto` JSON), so Bugün and the calendar's day list show offline.
 /// Only the days read lately are kept.
 class GunGorunumOnbellek extends Table {
@@ -251,16 +217,6 @@ class TakvimOnbellek extends Table {
 
   @override
   Set<Column> get primaryKey => {aralik};
-}
-
-/// The newest page of `GET /api/asistan/akis` (`AkisOgesi` JSON, newest first), replaced as a whole, so the feed shows offline.
-class AsistanAkisOnbellek extends Table {
-  TextColumn get id => text()();
-  IntColumn get sira => integer()();
-  TextColumn get govde => text()();
-
-  @override
-  Set<Column> get primaryKey => {id};
 }
 
 /// The newest page of `GET /api/bildirimler` (`BildirimOgesi` JSON, newest first), replaced as a whole.
@@ -336,15 +292,11 @@ class BekleyenIslemler extends Table {
     KullaniciOnbellek,
     KronometreKayitlari,
     YakalamaOnbellek,
-    ProjeOnbellek,
     HatirlaticiOnbellek,
     EylemOnbellek,
-    GelenOnbellek,
-    BrifingOnbellek,
     AyarKayitlari,
     GunGorunumOnbellek,
     TakvimOnbellek,
-    AsistanAkisOnbellek,
     BildirimOnbellek,
   ],
 )
@@ -352,7 +304,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'kafamdakiler'));
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -365,9 +317,6 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.createTable(yakalamaOnbellek);
           }
-          if (from < 4) {
-            await m.createTable(projeOnbellek);
-          }
           if (from < 5) {
             await m.createTable(hatirlaticiOnbellek);
           }
@@ -377,11 +326,7 @@ class AppDatabase extends _$AppDatabase {
           if (from < 7) {
             await m.addColumn(bekleyenIslemler, bekleyenIslemler.uyari);
           }
-          if (from < 8) {
-            await m.createTable(gelenOnbellek);
-          }
           if (from < 9) {
-            await m.createTable(brifingOnbellek);
             await m.createTable(ayarKayitlari);
           }
           if (from >= 10 && from < 12) {
@@ -393,7 +338,6 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(takvimOnbellek);
           }
           if (from < 12) {
-            await m.createTable(asistanAkisOnbellek);
             await m.createTable(bildirimOnbellek);
           }
           if (from >= 7 && from < 13) {
@@ -412,6 +356,15 @@ class AppDatabase extends _$AppDatabase {
             ].map((t) => t.index).join(', ');
             await m.database.customStatement('DELETE FROM bekleyen_islemler WHERE tur IN ($eski)');
           }
+          if (from < 15) {
+            // The inbox, the assistant screen and the project pages are gone (K-0042): their caches go, and so do the queued
+            // inbox decisions, which have nowhere to be sent.
+            final gelen = [BekleyenTur.gelenIsle, BekleyenTur.gelenSil].map((t) => t.index).join(', ');
+            await m.database.customStatement('DELETE FROM bekleyen_islemler WHERE tur IN ($gelen)');
+            for (final tablo in ['gelen_onbellek', 'proje_onbellek', 'asistan_akis_onbellek', 'brifing_onbellek']) {
+              await m.database.customStatement('DROP TABLE IF EXISTS $tablo');
+            }
+          }
         },
       );
 
@@ -423,15 +376,11 @@ class AppDatabase extends _$AppDatabase {
         await delete(kullaniciOnbellek).go();
         await delete(kronometreKayitlari).go();
         await delete(yakalamaOnbellek).go();
-        await delete(projeOnbellek).go();
         await delete(hatirlaticiOnbellek).go();
         await delete(eylemOnbellek).go();
-        await delete(gelenOnbellek).go();
-        await delete(brifingOnbellek).go();
         await delete(ayarKayitlari).go();
         await delete(gunGorunumOnbellek).go();
         await delete(takvimOnbellek).go();
-        await delete(asistanAkisOnbellek).go();
         await delete(bildirimOnbellek).go();
       });
 }

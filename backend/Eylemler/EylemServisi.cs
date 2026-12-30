@@ -23,7 +23,7 @@ public record EylemSonucu(EylemSonucuTuru Tur, Eylem? Eylem = null, string? Alan
 }
 
 // The rules of the approval queue and the permission modes (K2.6). The endpoints call these; the modules that suggest
-// actions (inbox, voice, briefing...) call OnerAsync. Nothing else creates an Eylem or applies one.
+// actions (voice, Gmail, the assistant...) call OnerAsync. Nothing else creates an Eylem or applies one.
 public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saat, ILogger<EylemServisi> gunluk)
 {
     // So many rejections of a kind in a row take KendinYap back to Sor.
@@ -187,14 +187,6 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         await db.Eylemler.AsNoTracking().Where(e => e.Durum == durum)
             .OrderByDescending(e => e.KararAni ?? e.CreatedAt).ThenByDescending(e => e.Id)
             .Take(ListeSiniri).ToListAsync(ct);
-
-    // For the badge in the menu.
-    public async Task<int> BekleyenSayisiAsync(CancellationToken ct) =>
-        await db.Eylemler.CountAsync(e => e.Durum == EylemDurumu.Bekliyor, ct);
-
-    // The same for one kind (the inbox badge).
-    public async Task<int> BekleyenSayisiAsync(string tur, CancellationToken ct) =>
-        await db.Eylemler.CountAsync(e => e.Durum == EylemDurumu.Bekliyor && e.Tur == tur, ct);
 
     public async Task<Eylem?> GetirAsync(Guid id, CancellationToken ct) =>
         await db.Eylemler.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct);

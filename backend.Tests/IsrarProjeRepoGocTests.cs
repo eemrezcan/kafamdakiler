@@ -1,5 +1,4 @@
 using Kafamdakiler.Hatirlaticilar;
-using Kafamdakiler.ProjeRepolari;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -31,7 +30,7 @@ public class IsrarProjeRepoGocTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheMigration_KeepsOldReminders_AsNotPersistent_AndCreatesTheMappingTable()
+    public async Task TheMigration_KeepsOldReminders_AsNotPersistent()
     {
         await using var db = _vt.YeniDb();
         await db.Database.EnsureDeletedAsync(Ct);
@@ -52,9 +51,6 @@ public class IsrarProjeRepoGocTests : IAsyncLifetime
         Assert.Equal(Hatirlatici.VarsayilanIsrarAraligi, h.IsrarAraligiDakika);
         Assert.Equal(Hatirlatici.VarsayilanIsrarEnCok, h.IsrarEnCok);
 
-        db.ProjeRepolari.Add(new ProjeRepo { ProjeKimligi = "kitap-kulubu", Depo = "emre/kafamdakiler" });
-        await db.SaveChangesAsync(Ct);
-        Assert.Equal("emre/kafamdakiler", (await db.ProjeRepolari.AsNoTracking().SingleAsync(Ct)).Depo);
     }
 
     [Fact]

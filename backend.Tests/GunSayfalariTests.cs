@@ -115,20 +115,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         Assert.Contains("Yeniden açıldı", geri);
     }
 
-    [Fact]
-    public async Task ProjectPage_FinishingATask_ClosesTheReminderTiedToIt()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-        Beyin.Cikti("proje goster", """{"kimlik": "kitap-kulubu", "baslik": "Kitap Kulübü", "yol": "projects/kitap-kulubu/index.md", "durum": "d", "siradaki_adim": "s", "acik_gorevler": [{"kimlik": "uye-girisi", "baslik": "Üye girişi", "durum": "aktif", "yol": "projects/kitap-kulubu/gorevler/uye-girisi.md"}], "son_gunluk": []}""");
-        Beyin.Cikti("gorev bitir", """{"yol": "projects/kitap-kulubu/gorevler/uye-girisi.md", "kimlik": "uye-girisi", "degisen": ["durum"]}""");
-        var h = await HatirlaticiEkleAsync("Üye girişini hatırlat", BugunGunu, new TimeOnly(15, 0), gorev: "uye-girisi");
-
-        var sonraki = await SonrakiAsync(tarayici, await PostAsync(tarayici, "/Beyin/Proje/kitap-kulubu", "GorevBitir", new() { ["gorev"] = "uye-girisi" }));
-
-        Assert.Equal(HatirlaticiDurumu.Tamam, (await HatirlaticiOkuAsync(h.Id)).Durum);
-        Assert.Contains("bağlı hatırlatıcı da kapandı", sonraki);
-    }
-
     // Bugün: carry over, split, the reminder of a row
 
     [Fact]
@@ -342,25 +328,6 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         Assert.Equal(HttpStatusCode.NotFound, baska.StatusCode);
         await using var db = YeniDb();
         Assert.Empty(await db.Oturumlar.ToListAsync(Ct));
-    }
-
-    // Beyin
-
-    [Fact]
-    public async Task Beyin_HasTheSearchOnTop_AndTheProjectsBelow()
-    {
-        var (_, tarayici) = await HazirlaAsync();
-
-        var ham = await HamAsync(tarayici, "/Beyin");
-        var metin = Metin(ham);
-
-        Assert.Contains("<title>Beyin - Kafamdakiler", metin);
-        Assert.Contains("action=\"/Beyin/Ara\"", ham);
-        Assert.Contains("name=\"q\"", ham);
-        Assert.Contains("Kitap Kulübü", metin);
-        // The search comes before the projects.
-        Assert.True(ham.IndexOf("name=\"q\"", StringComparison.Ordinal) < ham.IndexOf("href=\"/Beyin/Proje/kitap-kulubu\"", StringComparison.Ordinal));
-        Assert.Contains("href=\"/Beyin/Proje/kitap-kulubu\"", ham);
     }
 
     // The notification center and the bell

@@ -1,11 +1,8 @@
 using System.Net;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kafamdakiler.Aliskanliklar;
-using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Kafamdakiler.Tests;
 
@@ -34,7 +31,7 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
     private static List<string> UstMenu(string ham)
     {
         var bar = Regex.Match(ham, "<div (?:b-[a-z0-9]+ )?class=\"kd-nav-links\"[^>]*>(.*?)</div>", RegexOptions.Singleline).Groups[1].Value;
-        return Regex.Matches(bar, "<a (?:b-[a-z0-9]+ )?class=\"kd-nav-link[^\"]*\"[^>]*>(.*?)</a>", RegexOptions.Singleline).Select(m => Regex.Replace(Duz(m.Groups[1].Value), " \\d+$", "")).ToList();
+        return Regex.Matches(bar, "<a (?:b-[a-z0-9]+ )?class=\"kd-nav-link[^\"]*\"[^>]*>(.*?)</a>", RegexOptions.Singleline).Select(m => Duz(Metin(m.Groups[1].Value))).ToList();
     }
 
     // The profile menu's entries, in order (the account name line is not an entry).
@@ -50,17 +47,6 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
         return await db.Ogeler.AsNoTracking().SingleAsync(o => o.Ad == ad, Ct);
     }
 
-    private async Task BekleyenEylemAsync(string baslik)
-    {
-        using var kapsam = uygulama.Services.CreateScope();
-        var servis = kapsam.ServiceProvider.GetRequiredService<EylemServisi>();
-        await using (var db = uygulama.YeniDb())
-            await db.EylemIzinleri.Where(i => i.Tur == "hatirlatici-kur").ExecuteDeleteAsync(Ct);
-        var sonuc = await servis.OnerAsync(new EylemOnerisi("hatirlatici-kur",
-            JsonSerializer.SerializeToElement(new { baslik, gun = "2030-01-01" }), baslik, "gelen", false, "Mailde yazıyor", null), Ct);
-        Assert.Equal(EylemDurumu.Bekliyor, sonuc.Eylem!.Durum);
-    }
-
     [Fact]
     public async Task TheTopMenu_HasTheFiveEntriesInOrder_AndTheProfileMenuTheRest()
     {
@@ -68,9 +54,9 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
 
         var ham = await HamAsync(tarayici, "/");
 
-        Assert.Equal(["Bugün", "Takvim", "Asistan", "Alışkanlıklar", "Beyin"], UstMenu(ham));
+        Assert.Equal(["Bugün", "Takvim", "Yakala", "İşler", "Alışkanlıklar"], UstMenu(ham));
         Assert.Equal(["Yönetim", "Gün kapasitesi", "Şifremi değiştir", "Görünüm", "Çıkış yap"], ProfilMenusu(ham));
-        // Search lives in Beyin only; the reminders, the inbox and the old "Daha fazla" menu have no entry any more.
+        // Search and the reminders have no entry of their own, and the old "Daha fazla" menu is long gone.
         Assert.DoesNotContain("kd-search-btn", ham);
         Assert.DoesNotContain("Daha fazla", ham);
         Assert.DoesNotContain("Hatırlatıcılar</a>", ham);
@@ -94,43 +80,6 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
         var cekmece = ham[ham.IndexOf("id=\"kd-settings\"", StringComparison.Ordinal)..];
         Assert.Contains("Şifremi değiştir", cekmece);
         Assert.Contains("Çıkış yap", cekmece);
-    }
-
-    [Fact]
-    public async Task TheDrawerMenu_FollowsTheSameOrder()
-    {
-        var tarayici = await SahipAsync();
-
-        var ham = await HamAsync(tarayici, "/Hatirlaticilar");
-
-        var cekmece = ham[ham.IndexOf("kd-drawer-pages", StringComparison.Ordinal)..];
-        cekmece = cekmece[..cekmece.IndexOf("</section>", StringComparison.Ordinal)];
-        var adlar = Regex.Matches(cekmece, "<a (?:b-[a-z0-9]+ )?class=\"kd-drawer-link[^\"]*\"[^>]*>(.*?)</a>", RegexOptions.Singleline)
-            .Select(m => Regex.Replace(Duz(m.Groups[1].Value), " \\d+$", "")).ToList();
-        Assert.Equal(["Bugün", "Takvim", "Asistan", "Alışkanlıklar", "Beyin", "Yönetim", "Gün kapasitesi"], adlar);
-    }
-
-    [Theory]
-    [InlineData("/", "Bugün")]
-    [InlineData("/2026-11-03", "Bugün")]
-    [InlineData("/Takvim", "Takvim")]
-    [InlineData("/Hatirlaticilar", "Takvim")]
-    [InlineData("/Gelen", "Asistan")]
-    [InlineData("/Eylemler", "Asistan")]
-    [InlineData("/Yakalamalar/Duzenle", "Asistan")]
-    [InlineData("/Isler", "Asistan")]
-    [InlineData("/Aliskanliklar", "Alışkanlıklar")]
-    [InlineData("/Beyin", "Beyin")]
-    [InlineData("/Beyin/Ara", "Beyin")]
-    public async Task TheEntryOfThePageYouAreOn_IsTheActiveOne(string yol, string beklenen)
-    {
-        var tarayici = await SahipAsync();
-
-        var ham = await HamAsync(tarayici, yol);
-
-        var etkin = Regex.Match(ham, "class=\"kd-nav-link active\"[^>]*>(.*?)</(?:a|button)>", RegexOptions.Singleline).Groups[1].Value;
-        // Without the badge count: other tests of the class may leave an action waiting, and the menu then says "Asistan 1".
-        Assert.Equal(beklenen, Regex.Replace(Duz(etkin), " \\d+$", ""));
     }
 
     [Theory]
@@ -158,7 +107,7 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
         var metin = await WebOturumu.MetinAsync(yanit, Ct);
         Assert.Contains("<title>Bugün - Kafamdakiler", metin);
-        // The briefing is in the Asistan stream; Bugün has the day's summary card with the weight of the day.
+        // Bugün has the day's summary card with the weight of the day, not the briefing.
         Assert.Contains("Günün özeti", metin);
         Assert.DoesNotContain("Asistanın özeti", metin);
         Assert.DoesNotContain("Bugünün brifingi", metin);
@@ -170,27 +119,7 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
     }
 
     [Fact]
-    public async Task TheApprovalPointer_IsOnTheInboxOnlyWhileSomethingWaits_AndNoLongerOnBugun()
-    {
-        var tarayici = await SahipAsync();
-        await using (var db = uygulama.YeniDb())
-            await db.Eylemler.Where(e => e.Durum == EylemDurumu.Bekliyor).ExecuteDeleteAsync(Ct);
-
-        Assert.DoesNotContain("kd-onay-karti", await HamAsync(tarayici, "/Gelen"));
-
-        await BekleyenEylemAsync("Onay kartı " + Guid.NewGuid().ToString("N"));
-
-        var ham = await HamAsync(tarayici, "/Gelen");
-        Assert.Contains("kd-onay-karti", ham);
-        Assert.Contains("Onay bekleyen 1", Metin(ham));
-        Assert.Contains("href=\"/Eylemler\"", ham);
-        // What waits for approval is in the Asistan stream (and on the menu's badge); Bugün does not repeat it.
-        Assert.DoesNotContain("kd-onay-karti", await HamAsync(tarayici, "/"));
-        Assert.DoesNotContain("kd-onay-karti", await HamAsync(tarayici, "/2026-11-03"));
-    }
-
-    [Fact]
-    public async Task Home_ListsALateReminderInTheOneList_AndTodaysHabits_ButAnotherDayDoesNot()
+    public async Task Home_ListsALateReminderInTheOneList_AndTodaysHabits()
     {
         var tarayici = await SahipAsync();
         var hatirlatici = "Geciken " + Guid.NewGuid().ToString("N");
@@ -225,10 +154,6 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
         Assert.DoesNotContain("class=\"kd-habit ", ham);
         Assert.Contains("name=\"donus\" value=\"bugun\"", ham);
         Assert.Contains("class=\"kd-habit ", await HamAsync(tarayici, "/Aliskanliklar"));
-
-        var baskaGun = Metin(await HamAsync(tarayici, "/2026-11-03"));
-        Assert.DoesNotContain(aliskanlik, baskaGun);
-        Assert.DoesNotContain("Bugünün brifingi", baskaGun);
     }
 
     [Fact]
@@ -327,20 +252,6 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
     }
 
     [Theory]
-    [InlineData("/Beyin/Gun", "/")]
-    [InlineData("/Beyin/Gun/2026-11-03", "/2026-11-03")]
-    public async Task TheOldDayPlanAddresses_RedirectToTheHomePage(string eski, string yeni)
-    {
-        var tarayici = await SahipAsync();
-
-        var yanit = await tarayici.GetAsync(eski, Ct);
-
-        Assert.Equal(HttpStatusCode.Redirect, yanit.StatusCode);
-        Assert.Equal(yeni, yanit.Headers.Location!.OriginalString);
-    }
-
-    [Theory]
-    [InlineData("/Beyin/Gun/bugun")]
     [InlineData("/bugun")]
     [InlineData("/2026-11")]
     public async Task ADayAddressThatIsNotADate_IsNotFound(string yol)
@@ -355,7 +266,6 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
     {
         var tarayici = await SahipAsync();
 
-        foreach (var yol in new[] { "/Beyin", "/Beyin/Ara" })
-            Assert.DoesNotContain("Beyin bölümleri", await HamAsync(tarayici, yol));
+        Assert.DoesNotContain("Beyin bölümleri", await HamAsync(tarayici, "/Beyin/Ara"));
     }
 }

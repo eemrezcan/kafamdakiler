@@ -17,22 +17,24 @@ Kullanıcı, 2026-11-10. Maket: `docs-yerel/planlar/maket/index.html`, gerekçel
 ## m01 - Uygulama dört fiil üzerine kurulur, her biri tek yerde
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [söyle, yap, planla, izle, beyin-okuma]
 karar-veren: kullanici
+yerini-alan: K-0043/m01
 ```
 **Dört fiil, her biri tek yerde.** Söyle (Asistan), Yap (Bugün), Planla (Takvim), İzle (Alışkanlıklar). Beyin okuma ikincil.
 
 ## m02 - Mobilde alt menü Bugün, Takvim, Asistan, Alışkanlıklar, Beyin olur
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [alt-menü, bildirim-merkezi, arama, web, mobil]
 karar-veren: kullanici
+yerini-alan: K-0043/m01
 ```
 **Gezinme.** Mobilde alt menü: Bugün · Takvim · ortada belirgin Asistan · Alışkanlıklar · Beyin. Üst sağda 🔔 Bildirimler ve profil. Arama yalnız Beyin'de. Hatırlatıcılar, Gelen ve "Daha fazla" sekmeleri kalkar; içerikleri Takvim'e, Asistan'a ve profil sayfasına dağılır. Web aynı yapıyı kendi düzeninde izler.
 
@@ -85,11 +87,12 @@ karar-veren: kullanici
 ## m07 - Projeler şimdilik Beyin sekmesinde yalnız okunur
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-10
 dayanak: kullanici
 kavramlar: [projeler]
 karar-veren: kullanici
+yerini-alan: K-0043/m03
 ```
 **Projeler** şimdilik Beyin sekmesinde yalnız okunur; işlevli hali ayrı iş.
 
@@ -148,11 +151,10 @@ durum: guncel
 tarih: 2026-12-02
 ilgili: m01
 ```
-test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; the Asistan is the round button in the middle
+test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; Yakala is the round button in the middle, with no number on it
 test: backend.Tests/BugunSayfasiTests.cs::TheTopMenu_HasTheFiveEntriesInOrder_AndTheProfileMenuTheRest
-test: backend.Tests/BugunSayfasiTests.cs::TheApprovalPointer_IsOnTheInboxOnlyWhileSomethingWaits_AndNoLongerOnBugun
 test: backend.Tests/BugunSayfasiTests.cs::TheHabitsPage_IsOnlyHabits_TheBriefingAndTheTimelineAreGone
-kısmen: sınanmayan kısım 'her biri tek yerde' ilkesinin geneli; yalnız onay işaretçisinin Bugün'de, brifing ve zaman çizelgesinin Alışkanlıklar sayfasında olmaması sınanır
+kısmen: sınanmayan kısım 'her biri tek yerde' ilkesinin geneli; yalnız brifing ve zaman çizelgesinin Alışkanlıklar sayfasında olmaması sınanır (onay işaretçisi K-0042 ile kaldırıldı)
 
 ## k05 - Mobil alt menü ve üst bar test edilir
 ```yaml
@@ -161,9 +163,9 @@ durum: guncel
 tarih: 2026-12-02
 ilgili: m02
 ```
-test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; the Asistan is the round button in the middle
+test: mobile/test/routing/gezinme_test.dart::five tabs in the agreed order; Yakala is the round button in the middle, with no number on it
 test: mobile/test/routing/gezinme_test.dart::tabs are switched in the order of the bar
-test: mobile/test/routing/gezinme_test.dart::every tab has the bell and the profile button; search is in the top bar of none (it is on the Beyin tab itself)
+test: mobile/test/routing/gezinme_test.dart::every tab has the bell and the profile button; search is in the top bar of none
 test: backend.Tests/BugunSayfasiTests.cs::TheTopMenu_HasTheFiveEntriesInOrder_AndTheProfileMenuTheRest
 kısmen: sınanmayan kısım kaldırılan sekmelerin (Gelen, Daha fazla) içeriklerinin Asistan ve profil sayfasına dağılışının tamamı
 
@@ -178,7 +180,7 @@ test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_Opens_WithTheSummaryCar
 test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_TheWeightWord_FollowsTheCapacity_AndAFullDayOffersToCarrySomeOver
 test: backend.Tests/GunSayfalariYapilacakTests.cs::Bugun_WhatYesterdayLeft_CanBeTakenToday_OrLetGo
 test: backend.Tests/BugunSayfasiTests.cs::Home_IsTodaysPage_WithTheDaysSummaryCard_AndNeedsNoBrainForItsOwnToDos
-test: backend.Tests/BugunSayfasiTests.cs::Home_ListsALateReminderInTheOneList_AndTodaysHabits_ButAnotherDayDoesNot
+test: backend.Tests/BugunSayfasiTests.cs::Home_ListsALateReminderInTheOneList_AndTodaysHabits
 kısmen: sınanmayan kısım 'Yaklaşanlar' ve 'zaman çizelgesi' kartlarının Bugün'de olmaması; yalnız 'Yaklaşan hatırlatıcılar' başlığının olmaması sınanır
 
 ## k07 - Raflı alışkanlığın detayı ve okuma kaydı test edilir
@@ -196,13 +198,12 @@ test: mobile/test/ui/aliskanlik_liste_test.dart::a shelf habit: stats, the shelf
 ## k08 - Projelerin Beyin sekmesinde listelenmesi test edilir
 ```yaml
 tur: k
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-12-02
 ilgili: m07
+yerini-alan: K-0043/m03
 ```
-test: mobile/test/routing/gezinme_test.dart::the projects are listed on the tab itself: a row opens the project, back returns to the tab
-test: backend.Tests/GunSayfalariTests.cs::Beyin_HasTheSearchOnTop_AndTheProjectsBelow
-kısmen: sınanmayan kısım 'yalnız okunur' (proje üzerinde yazma yolunun olmaması); testler yalnız listelemeyi ve açmayı sınar
+Beyin sekmesi ve proje listesi kaldırıldı (m07 ile birlikte).
 
 ## k09 - Temanın korunması ayrı bir davranış değildir
 ```yaml

@@ -8,10 +8,10 @@ Bu dosya üretilir, elle düzenlenmez: `beyin karar giris --yaz`. Kayıtlar değ
 |---|---|---|---|---|
 | dersler | dersler/ | ders | evet | 0 |
 | gundem | gundem/ | gündem | evet | 0 (açık 0) |
-| kararlar | kararlar/ | karar | evet | 31 |
+| kararlar | kararlar/ | karar | evet | 34 |
 | planlar | planlar/ | plan | hayır | 0 |
 | rehber | rehber/ | rehber | evet | 5 |
-| uyumsuzluk | uyumsuzluk/ | uyumsuzluk | evet | 7 (açık 6) |
+| uyumsuzluk | uyumsuzluk/ | uyumsuzluk | evet | 7 (açık 4) |
 
 ## Açık işler
 
@@ -19,8 +19,6 @@ Bu dosya üretilir, elle düzenlenmez: `beyin karar giris --yaz`. Kayıtlar değ
 - A-0003 · [Sunucu .env dosya izni örnekte 640 yazılı, kararda 600](uyumsuzluk/A-0003-sunucu-env-dosya-izni-ornekte-640-yazili-kararda-6.md) · ihlal K-0012/m03 · tam set faz 9: hüküm kodla karşılaştırıldı
 - A-0004 · [Bazı tabloların birincil anahtarı Guid değil, doğal anahtar](uyumsuzluk/A-0004-bazi-tablolarin-birincil-anahtari-guid-degil-dogal.md) · ihlal K-0013/m01 · tam set faz 9: hüküm kodla karşılaştırıldı
 - A-0005 · [Sayfalarda Bootstrap ızgara sınıfları kullanılmıyor](uyumsuzluk/A-0005-sayfalarda-bootstrap-izgara-siniflari-kullanilmiyo.md) · ihlal K-0018/m02 · tam set faz 9: hüküm kodla karşılaştırıldı
-- A-0006 · [Gmail taraması etiketli mailleri değil, ana gelen kutusunun tüm maillerini işliyor](uyumsuzluk/A-0006-gmail-taramasi-etiketli-mailleri-degil-ana-gelen-k.md) · ihlal K-0028/m04 · tam set faz 9: hüküm kodla karşılaştırıldı
-- A-0007 · [Asistan emin olamayınca soruya üç seçenek ekliyor, karar seçenek listesi sunmaz diyor](uyumsuzluk/A-0007-asistan-emin-olamayinca-soruya-uc-secenek-ekliyor.md) · ihlal K-0038/m01 · tam set faz 9: hüküm kodla karşılaştırıldı
 
 ## Rehber
 

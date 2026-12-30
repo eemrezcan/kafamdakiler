@@ -1,7 +1,7 @@
 namespace Kafamdakiler.Brifing;
 
 // Every few minutes: is it time for today's briefing, and is there none yet? Then it is made. It works without Claude
-// (the rules make the cards) and without the brain (those parts are empty), so unlike the inbox it never switches itself off.
+// (the rules make the cards) and without the brain (those parts are empty), so it never switches itself off.
 // With the brain set up but unreadable nothing is stored, and the next round tries again.
 public class BrifingServisi(IServiceScopeFactory kapsamlar, BrifingAyari ayar, ILogger<BrifingServisi> log) : BackgroundService
 {

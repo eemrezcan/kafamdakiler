@@ -1,4 +1,3 @@
-using System.Globalization;
 using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
@@ -12,21 +11,16 @@ namespace Kafamdakiler.Pages;
 
 // The home page, "Bugün" (K-0024): the one view of a day (GunGorunumuServisi, the same as GET /api/gun/{tarih}) with its writes
 // (GunSayfasi). On top the assistant's short summary and the weight of the day, then what yesterday left, the habits and the one list of
-// plan items, tasks, reminders and calendar events with one "yaptım". No date means today by the brain's own day-turn rule (05:00);
-// another day is just that day's list. The habits (a compact strip) belong to today's page only; they do not depend on the plan, and a failing
-// read only drops them. The briefing lives in the Asistan stream (Bugün keeps only the assistant's one-line summary).
+// plan items, tasks, reminders and calendar events with one "yaptım". It shows today by the brain's own day-turn rule
+// (05:00); a dated address goes to that day on the calendar. The habits (a compact strip) do not depend on the plan, and a failing read only
+// drops them.
 public class IndexModel(
     BeyinIstemcisi beyin, ILogger<BeyinIstemcisi> gunluk, GunGorunumuServisi gunServisi, GunIslemleri islemler, AppDbContext db,
     HatirlaticiAyari hatirlaticiAyari, TimeProvider saat)
     : GunSayfasi(beyin, gunluk, gunServisi, islemler, db, hatirlaticiAyari, saat)
 {
-    // The day asked for; always a real date once the page is shown.
-    public DateOnly Tarih { get; private set; }
-
-    // Set when the address held something that looks like a date but is not one (the page then answers 400 and asks nothing of the brain).
-    public string? TarihHatasi { get; private set; }
-
-    public bool BugunSayfasi => Tarih == Bugun;
+    // Today, by the brain's day-turn rule.
+    public DateOnly Tarih => Bugun;
 
     // The day as the day view builds it; null when it could not be built (the page then says so).
     public GunGorunumuDto? Gorunum { get; private set; }
@@ -44,22 +38,13 @@ public class IndexModel(
 
     public async Task<IActionResult> OnGetAsync(string? tarih, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(tarih))
-            Tarih = Bugun;
-        else if (DateOnly.TryParseExact(tarih, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var gun) && gun.Year is >= 2000 and <= 2100)
-            Tarih = gun;
-        else
-        {
-            // Shaped like a date (the route says so) but not a real one: a 400 page, the brain is not asked.
-            Tarih = Bugun;
-            TarihHatasi = "Tarih yyyy-MM-dd biçiminde ve gerçek bir gün olmalı.";
-            Response.StatusCode = StatusCodes.Status400BadRequest;
-            return Page();
-        }
+        // A day opened by its address: the page for other days is gone, the calendar shows them (K-0042).
+        if (!string.IsNullOrWhiteSpace(tarih))
+            return LocalRedirect(EskiAdresler.GunAdresi(tarih, Bugun));
 
         try
         {
-            Gorunum = TarihHatasi is null ? await GunServisi.GetirAsync(Tarih, KullaniciId, ct) : null;
+            Gorunum = await GunServisi.GetirAsync(Tarih, KullaniciId, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -67,12 +52,7 @@ public class IndexModel(
         }
 
         await BeyinListeleriniYukleAsync(Gorunum, ct);
-
-        if (BugunSayfasi)
-        {
-            await AliskanliklariYukleAsync(ct);
-        }
-
+        await AliskanliklariYukleAsync(ct);
         return Page();
     }
 

@@ -16,7 +16,7 @@ public class Bildirim
 
     public string? HedefKimligi { get; set; }
 
-    // What made it: "test", "hatirlatici" (a reminder's moment), "gorev" (a brain task), "dogrulama" (a task found done), "is" (a work card),
+    // What made it: "test", "hatirlatici" (a reminder's moment), "gorev" (a brain task), "dogrulama" (a task found done),
     // "asistan" (what the assistant did on its own: a row without a push).
     public string KaynakTuru { get; set; } = "";
 

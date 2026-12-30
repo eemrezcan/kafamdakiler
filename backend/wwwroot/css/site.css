@@ -266,7 +266,7 @@ body {
   margin-right: auto;
 }
 
-@media (min-width: 576px) {
+@media (min-width: 768px) {
   .kd-nav-links {
     display: flex;
   }
@@ -360,6 +360,119 @@ body {
   .kd-topbar-inner > .kd-icon-btn {
     margin-left: 0;
   }
+}
+
+/* ----- Bottom bar (narrow screens, K-0043): the phone's five tabs ----- */
+
+.kd-alt-cubuk {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  /* --kd-alt is the bar's height: everything that sits at the bottom of the screen stands on it. */
+  body:not(.kd-bare) {
+    --kd-alt: calc(80px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--kd-alt);
+  }
+
+  /* The phone app has no footer; the bar ends the page. */
+  .kd-footer {
+    display: none;
+  }
+
+  /* Above the page, under the drawer and the windows that rise from the bottom. */
+  .kd-alt-cubuk {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--kd-alt);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    border-top: 1px solid var(--kd-line);
+    background: var(--kd-surface-solid);
+  }
+}
+
+/* The side cut-outs of a phone held sideways (the viewport covers them). */
+body {
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.kd-sekme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--kd-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.kd-sekme:hover {
+  color: var(--kd-text);
+}
+
+.kd-sekme:focus-visible {
+  border-radius: 0.6rem;
+  outline: 2px solid var(--kd-violet);
+  outline-offset: -4px;
+}
+
+.kd-sekme-simge {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 64px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.kd-sekme .kd-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.kd-sekme-ad {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kd-sekme[aria-current] {
+  color: var(--kd-text);
+  font-weight: 600;
+}
+
+.kd-sekme[aria-current] .kd-sekme-simge {
+  background: rgba(var(--kd-violet-rgb), 0.14);
+  color: var(--kd-violet);
+}
+
+.kd-sekme--yakala .kd-sekme-simge,
+.kd-sekme--yakala[aria-current] .kd-sekme-simge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--kd-violet);
+  color: var(--kd-bg);
+}
+
+.kd-sekme--yakala .kd-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.kd-sekme--yakala[aria-current] .kd-sekme-simge {
+  box-shadow: 0 0 0 4px rgba(var(--kd-violet-rgb), 0.3);
 }
 
 /* ----- Settings drawer ----- */
@@ -993,7 +1106,7 @@ body {
 /* Toast: a one-time "saved" message at the bottom, gone after a few seconds. */
 .kd-toast {
   position: fixed;
-  bottom: 1.25rem;
+  bottom: calc(1.25rem + var(--kd-alt, 0px));
   left: 50%;
   z-index: 1080;
   display: inline-flex;
@@ -1642,6 +1755,28 @@ a.kd-habit-icon:hover { color: var(--kd-hue, var(--kd-violet)); }
   font-weight: 600;
 }
 
+/* A screen that is not built yet (_BosEkran): no frame, in the middle of the space under the title. */
+main:has(.kd-empty--ekran) {
+  display: flex;
+  flex-direction: column;
+}
+
+.kd-empty--ekran {
+  width: 100%;
+  max-width: 22rem;
+  margin: auto;
+  padding-inline: 0;
+  border: 0;
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+
+.kd-empty--ekran .kd-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.75rem;
+}
+
 /* ----- Detail ----- */
 
 .kd-stats {
@@ -2209,132 +2344,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 
 /* ---------- Captures (Yakalamalar) ---------- */
 
-/* Quick capture box at the top of the list. */
-.kd-composer {
-  margin-bottom: 1.5rem;
-  padding: 0.75rem 0.75rem 0.5rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.75rem;
-  background: var(--kd-surface-solid);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.kd-composer:focus-within {
-  border-color: var(--kd-hue);
-  box-shadow: 0 0 0 3px rgba(var(--kd-violet-rgb), 0.16);
-}
-
-.kd-composer-input {
-  display: block;
-  width: 100%;
-  min-height: 3.25rem;
-  max-height: 16rem;
-  padding: 0.25rem 0.25rem 0.5rem;
-  border: 0;
-  background: transparent;
-  color: var(--kd-text);
-  font-size: 1.05rem;
-  line-height: 1.5;
-  resize: none;
-}
-
-.kd-composer-input:focus {
-  outline: none;
-}
-
-.kd-composer-input::placeholder {
-  color: var(--kd-text-faint);
-}
-
-.kd-composer-preview {
-  position: relative;
-  display: inline-block;
-  margin: 0 0 0.5rem 0.25rem;
-}
-
-.kd-composer-preview img {
-  display: block;
-  max-width: 8rem;
-  max-height: 8rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.4rem;
-  object-fit: cover;
-}
-
-.kd-composer-remove {
-  position: absolute;
-  top: -0.5rem;
-  right: -0.5rem;
-  display: grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  padding: 0;
-  border: 1px solid var(--kd-line-strong);
-  border-radius: 50%;
-  background: var(--kd-surface-solid);
-  color: var(--kd-text);
-}
-
-.kd-composer-remove .kd-icon {
-  width: 0.9rem;
-  height: 0.9rem;
-}
-
-.kd-composer-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--kd-line);
-}
-
-.kd-composer-photo {
-  margin: 0;
-  cursor: pointer;
-  color: var(--kd-text-muted);
-}
-
-.kd-composer-photo:focus-within {
-  outline: 2px solid var(--kd-violet);
-  outline-offset: 2px;
-}
-
-.kd-composer-more {
-  font-size: 0.85rem;
-  color: var(--kd-text-muted);
-}
-
-.kd-composer-hint {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: var(--kd-text-faint);
-}
-
-.kd-composer-hint kbd {
-  padding: 0.05rem 0.3rem;
-  border: 1px solid var(--kd-line-strong);
-  border-radius: 0.25rem;
-  background: transparent;
-  color: var(--kd-text-muted);
-  font-size: 0.7rem;
-}
-
-.kd-composer-save {
-  min-width: 6rem;
-}
-
-/* On touch screens there is no keyboard shortcut to show. */
-@media (max-width: 575.98px), (hover: none) {
-  .kd-composer-hint {
-    display: none;
-  }
-
-  .kd-composer-save {
-    margin-left: auto;
-  }
-}
-
 /* Status filter chips with counts. */
 .kd-filter {
   display: flex;
@@ -2419,22 +2428,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   border-color: var(--kd-line-strong);
 }
 
-.kd-capture-photo {
-  flex-shrink: 0;
-  display: block;
-  border-radius: 0.4rem;
-}
-
-.kd-capture-photo img {
-  display: block;
-  width: 3.75rem;
-  height: 3.75rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.4rem;
-  background: var(--kd-field-bg);
-  object-fit: cover;
-}
-
 .kd-capture-body {
   flex-grow: 1;
   min-width: 0;
@@ -2446,11 +2439,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   line-height: 1.5;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.kd-capture-text.is-empty {
-  color: var(--kd-text-faint);
-  font-style: italic;
 }
 
 .kd-capture-meta {
@@ -2467,21 +2455,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   font-variant-numeric: tabular-nums;
 }
 
-.kd-capture-target {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--kd-hue);
-}
-
-.kd-capture-target .kd-icon {
-  flex-shrink: 0;
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
 .kd-capture-meta .kd-status {
   margin: 0;
 }
@@ -2496,14 +2469,7 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   color: var(--kd-ok);
 }
 
-.kd-capture-edit {
-  flex-shrink: 0;
-  margin: -0.35rem 0;
-  color: var(--kd-text-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .kd-composer,
   .kd-capture {
     transition: none;
   }
@@ -2644,8 +2610,7 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 
 /* ----- Yönetim (Sahip panel): the Asistan's permissions, the brain, the sending queue ----- */
 
-.kd-yonetim-blok,
-.kd-blok {
+.kd-yonetim-blok {
   margin-bottom: 2rem;
 }
 
@@ -2683,11 +2648,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   color: var(--kd-danger);
 }
 
-.kd-yonetim-hata {
-  margin: 0.35rem 0 0;
-  overflow-wrap: anywhere;
-}
-
 .kd-yonetim-blok .kd-capture {
   flex-wrap: wrap;
 }
@@ -2720,13 +2680,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 .kd-beyin-satir .kd-icon {
   flex-shrink: 0;
   color: var(--kd-text-faint);
-}
-
-.kd-beyin-metin {
-  margin: 0;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
 }
 
 .kd-beyin-yapildi {
@@ -2883,123 +2836,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   font-variant-numeric: tabular-nums;
 }
 
-/* One suggested action: text on the left, buttons on the right (under the text on a phone). */
-.kd-eylem {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  margin-bottom: 0.5rem;
-  padding: 0.85rem 0.75rem 0.85rem 1rem;
-  border: 1px solid var(--kd-line);
-  border-left: 3px solid var(--kd-hue);
-  border-radius: 0.6rem;
-  background: var(--kd-surface-solid);
-}
-
-/* Already decided: quieter than the ones that wait. */
-.kd-eylem--sakin {
-  padding-top: 0.65rem;
-  padding-bottom: 0.65rem;
-}
-
-.kd-eylem-body {
-  flex: 1 1 14rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.kd-eylem-ozet {
-  margin: 0 0 0.3rem;
-  font-weight: 600;
-}
-
-.kd-eylem-ozet a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.kd-eylem-ozet a:hover {
-  text-decoration: underline;
-}
-
-.kd-eylem-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.75rem;
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--kd-text-muted);
-}
-
-.kd-eylem-meta .kd-status {
-  margin: 0;
-}
-
-.kd-eylem-gerekce {
-  margin: 0.4rem 0 0;
-  font-size: 0.85rem;
-  color: var(--kd-text-muted);
-}
-
-.kd-eylem-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.kd-eylem-actions form,
-.kd-eylem-reddet {
-  margin: 0;
-}
-
-.kd-eylem-actions .btn,
-.kd-eylem-reddet .btn {
-  min-height: 2.75rem;
-}
-
-.kd-eylem-actions .btn .kd-icon,
-.kd-eylem-reddet .btn .kd-icon {
-  width: 1rem;
-  height: 1rem;
-  margin-right: 0.3rem;
-  vertical-align: -0.15em;
-}
-
-/* "Bir daha önerme" tick-box and the Reddet button side by side. */
-.kd-eylem-reddet {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.6rem;
-}
-
-.kd-eylem-bir-daha {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 2.75rem;
-  font-size: 0.8rem;
-  color: var(--kd-text-muted);
-}
-
-/* The payload as JSON. */
-.kd-eylem-yuk,
-.kd-eylem-yuk-salt {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.85rem;
-}
-
-.kd-eylem-yuk-salt {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.5rem;
-  background: var(--kd-field-bg);
-  overflow-x: auto;
-}
-
 /* Yönetim: the three modes of a kind as a row of buttons. */
 .kd-kip-secenek {
   display: flex;
@@ -3012,37 +2848,7 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   min-height: 2.75rem;
 }
 
-@media (max-width: 575.98px) {
-  .kd-eylem {
-    flex-direction: column;
-  }
-
-  .kd-eylem-actions {
-    width: 100%;
-  }
-}
-
 /* ---------- Gün planı writes (Beyin/Gun, Beyin/Proje) ---------- */
-
-/* A one-line form: the fields and the button wrap on a narrow screen. */
-.kd-gun-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.6rem;
-  margin: 0 0 0.75rem;
-}
-
-.kd-gun-form .form-control,
-.kd-gun-form .form-select {
-  flex: 1 1 10rem;
-  width: auto;
-  min-height: 2.75rem;
-}
-
-.kd-gun-form .btn {
-  min-height: 2.75rem;
-}
 
 /* The buttons on a plan item or a task: tick, carry over, finish. */
 .kd-gun-actions {
@@ -3070,10 +2876,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   font-size: 0.85rem;
 }
 
-.kd-gun-not .kd-gun-form {
-  margin: 0.5rem 0 0;
-}
-
 /* "Bugün sığmıyor": a warning, not an error. */
 .kd-gun-uyari {
   margin-bottom: 1rem;
@@ -3085,66 +2887,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 }
 
 /* ---------- Gelen kutusu (Gelen/Index) ---------- */
-
-/* The suggestion of Claude under its card. */
-.kd-gelen-oneri {
-  margin-top: 0.6rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.5rem;
-  background: var(--kd-field-bg);
-}
-
-.kd-gelen-oneri-satir {
-  margin: 0.2rem 0;
-  font-size: 0.9rem;
-}
-
-/* "Elle yerleştir": folded away until it is needed. */
-.kd-gelen-elle {
-  margin-top: 0.6rem;
-}
-
-.kd-gelen-elle summary {
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-size: 0.85rem;
-  color: var(--kd-text-muted);
-}
-
-.kd-gelen-form {
-  display: grid;
-  gap: 0.4rem;
-  max-width: 32rem;
-}
-
-.kd-gelen-form fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.kd-gelen-form legend {
-  float: none;
-  margin: 0 0 0.2rem;
-  padding: 0;
-  font-size: 1rem;
-}
-
-.kd-gelen-etiketler {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.9rem;
-}
-
-.kd-gelen-etiket {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-height: 2.75rem;
-}
 
 /* ---------- Briefing and timeline (home page, day page) ---------- */
 
@@ -3211,26 +2953,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   margin-left: 0;
 }
 
-/* A one-line pointer card ("N waiting for approval") on the day page and the inbox. */
-.kd-onay-karti {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--kd-line-strong);
-  border-radius: 0.5rem;
-  background: rgba(var(--kd-violet-rgb), 0.06);
-  color: var(--kd-text);
-  text-decoration: none;
-}
-
-.kd-onay-karti:hover {
-  color: var(--kd-text);
-  background: rgba(var(--kd-violet-rgb), 0.12);
-}
-
 /* Day navigation: ‹ 9 Kasım Pzt › and a small calendar, one row. */
 .kd-gun-nav {
   display: flex;
@@ -3252,21 +2974,7 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   white-space: nowrap;
 }
 
-.kd-gun-nav-tarih {
-  position: relative;
-  display: inline-flex;
-  margin: 0 0 0 0.25rem;
-}
-
 /* The date field is only there to carry the value and the picker; the calendar button stands for it. */
-.kd-gun-nav-girdi {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  pointer-events: none;
-}
 
 .kd-gun-nav .kd-filter-chip {
   margin-left: 0.5rem;
@@ -3336,10 +3044,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   flex-basis: 100%;
 }
 
-.kd-satir-ac .kd-gun-form {
-  margin: 0.4rem 0 0.25rem;
-}
-
 .kd-satir .kd-gun-actions .btn {
   min-height: 2.5rem;
 }
@@ -3374,9 +3078,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 }
 
 /* The briefing folds; the approval pointer stays visible above the fold. */
-.kd-brifing .kd-onay-karti {
-  margin-bottom: 0.6rem;
-}
 
 .kd-brifing-ac > summary {
   display: flex;
@@ -3413,50 +3114,8 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 }
 
 /* Inbox cards: tighter, the actions in one row at the top right, the manual form only when opened. */
-.kd-gelen-kart {
-  gap: 0.4rem 1rem;
-  padding: 0.65rem 0.75rem 0.65rem 1rem;
-}
-
-.kd-gelen-kart .kd-eylem-ozet {
-  margin-bottom: 0.15rem;
-}
-
-.kd-gelen-kart .kd-eylem-actions {
-  flex-wrap: nowrap;
-  justify-content: flex-end;
-}
-
-.kd-gelen-kart .kd-eylem-actions .btn {
-  min-height: 2.5rem;
-}
-
-.kd-gelen-elle {
-  margin-top: 0.3rem;
-}
-
-.kd-gelen-elle summary {
-  display: inline-flex;
-  min-height: 2.5rem;
-  padding: 0 0.7rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.4rem;
-}
-
-.kd-gelen-elle[open] summary {
-  margin-bottom: 0.4rem;
-}
 
 @media (max-width: 575.98px) {
-  .kd-gelen-kart {
-    flex-direction: column;
-  }
-
-  .kd-gelen-kart .kd-eylem-actions {
-    order: -1;
-    width: 100%;
-    flex-wrap: wrap;
-  }
 
   .kd-satir .kd-gun-actions {
     flex-direction: column;
@@ -3464,7 +3123,7 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   }
 }
 
-/* Menu: six entries fit between 576px and 992px. */
+/* Menu: the gaps tighten between 768px and 992px. */
 @media (max-width: 991.98px) {
   .kd-topbar-inner {
     gap: 1rem;
@@ -3522,8 +3181,8 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 50%;
-  background: var(--kd-ink);
-  color: var(--kd-ink-text);
+  background: var(--kd-violet);
+  color: var(--kd-bg);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -3625,11 +3284,8 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 
 .kd-zil {
   position: relative;
-  text-decoration: none;
-}
-
-.kd-zil.active {
   color: var(--kd-text);
+  text-decoration: none;
 }
 
 .kd-zil-sayi {
@@ -3688,110 +3344,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   margin-top: 0.4rem;
 }
 
-/* ---------- K-0024: the Asistan stream (W2) ---------- */
-
-.kd-asistan-baglanti {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  font-size: 0.85rem;
-}
-
-.kd-akis-suzgec {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 1rem 0;
-}
-
-.kd-akis-sayi {
-  margin-left: 0.4rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--kd-text-muted);
-}
-
-.kd-akis {
-  display: grid;
-  gap: 0.6rem;
-  max-width: 44rem;
-}
-
-.kd-akis-oge {
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.6rem;
-  background: var(--kd-surface-solid);
-}
-
-.kd-akis-oge p {
-  margin: 0 0 0.3rem;
-}
-
-.kd-akis-ben {
-  justify-self: end;
-  max-width: 85%;
-  background: rgba(var(--kd-violet-rgb), 0.1);
-}
-
-.kd-akis-grup {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.kd-akis-kart {
-  border-left: 3px solid var(--kd-line-strong);
-}
-
-.kd-akis-kart.is-ok { border-left-color: var(--kd-ok); }
-.kd-akis-kart.is-sorun { border-left-color: var(--kd-danger); }
-.kd-akis-kart.is-onay,
-.kd-akis-kart.is-soru { border-left-color: var(--kd-hue-amber); }
-
-.kd-akis-tur {
-  font-size: 0.7rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--kd-text-muted);
-}
-
-.kd-akis-baslik {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.kd-akis-ozet {
-  color: var(--kd-text-muted);
-  font-size: 0.9rem;
-}
-
-.kd-akis-zaman {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--kd-text-muted);
-}
-
-.kd-akis-foto {
-  max-width: 12rem;
-  border-radius: 0.4rem;
-}
-
-.kd-akis-is {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.kd-akis-brifing summary {
-  cursor: pointer;
-  list-style: none;
-}
-
-.kd-akis-brifing-kart {
-  margin-top: 0.6rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--kd-line);
-}
-
 /* ---------- K-0024: polish (W3) ---------- */
 
 /* The book's page block inside this layer (Aliskanliklar/Oge). */
@@ -3801,88 +3353,13 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   padding-bottom: 0.25rem;
 }
 
-.kd-akis {
-  max-width: none;
-}
-
-.kd-asistan-girdi {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.6rem;
-  padding: 0.6rem;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.75rem;
-  background: var(--kd-surface-solid);
-}
-
-.kd-asistan-girdi:focus-within {
-  border-color: var(--kd-line-strong);
-}
-
-.kd-asistan-girdi-alan {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 3.25rem;
-  max-height: 12rem;
-  padding: 0.4rem 0.5rem;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--kd-text);
-  font: inherit;
-  resize: vertical;
-}
-
-.kd-asistan-girdi-alan::placeholder {
-  color: var(--kd-text-faint);
-}
-
-.kd-asistan-gonder {
-  flex: 0 0 auto;
-  min-height: 44px;
-}
-
-/* A photo in the stream is a small preview; a tap opens it full size. */
-.kd-akis-foto-baglanti {
-  display: block;
-  width: min(100%, 14rem);
-  line-height: 0;
-}
-
-.kd-akis-foto {
-  display: block;
-  width: 100%;
-  max-width: none;
-  height: 160px;
-  max-height: 160px;
-  object-fit: cover;
-  border: 1px solid var(--kd-line);
-  border-radius: 0.5rem;
-}
-
-.kd-akis-brifing-yenile {
-  margin-top: 0.75rem;
-}
-
 /* A phone: nothing scrolls sideways, and what is tapped is at least 44px. */
 @media (max-width: 575.98px) {
-  .kd-akis-suzgec .kd-filter-chip,
-  .kd-akis-oge .btn-sm,
-  .kd-akis-oge .btn,
   .kd-oge .btn-sm,
   .kd-bildirim .btn-sm,
   .kd-yeni-oge .btn,
   .kd-kapasite-form .btn {
     min-height: 44px;
-  }
-
-  .kd-akis-suzgec .kd-filter-chip {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .kd-akis-ben {
-    max-width: 100%;
   }
 
   .kd-gun-nav .kd-icon-btn,
@@ -3915,16 +3392,10 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   }
 
   .kd-footnote a,
-  .kd-asistan-baglanti a,
-  .kd-akis-baslik a,
   .kd-bildirim .kd-satir-baslik a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-  }
-
-  .kd-asistan-baglanti {
-    gap: 0 0.75rem;
   }
 
   .kd-hat-onay input[type="checkbox"] {
@@ -3965,8 +3436,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 }
 
 @media (max-width: 575.98px) {
-  .kd-gun-form .form-control,
-  .kd-gun-form .form-select,
   .kd-yeni-oge .form-control,
   .kd-yeni-oge .form-select,
   .kd-hat-alan .form-control,
@@ -3974,7 +3443,6 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
     min-height: 44px;
   }
 
-  .kd-asistan-baglanti a,
   .kd-habit-name a {
     min-width: 44px;
   }
@@ -4059,11 +3527,6 @@ button.kd-yaptim:focus-visible {
 .kd-okudum {
   align-self: flex-start;
   margin-top: 0.5rem;
-}
-
-/* Asistan: the page head spans the container like every page; only the box and the stream keep a readable column. */
-.kd-asistan-kolon > :not(.kd-page-head) {
-  max-width: 760px;
 }
 
 /* ---------- Bugün and Takvim (K-0024, K-0040): the same pieces as the phone app ---------- */
@@ -4529,7 +3992,7 @@ button.kd-yaptim:focus-visible {
 .kd-fab {
   position: fixed;
   right: 1.25rem;
-  bottom: 1.25rem;
+  bottom: calc(1.25rem + var(--kd-alt, 0px));
   z-index: 1040;
   display: grid;
   place-items: center;
@@ -4679,7 +4142,7 @@ button.kd-yaptim:focus-visible {
 .kd-gun-toast {
   position: fixed;
   right: 1rem;
-  bottom: 5.5rem;
+  bottom: calc(5.5rem + var(--kd-alt, 0px));
   z-index: 1080;
   max-width: min(22rem, calc(100vw - 2rem));
   padding: 0.65rem 0.9rem;
@@ -4795,9 +4258,6 @@ button.kd-yaptim:focus-visible {
 }
 
 .kd-ay-aciklama .kd-nokta { margin-right: 0.25rem; }
-
-.kd-gun-sayfasi { margin: 0; text-align: center; font-size: 0.85rem; }
-.kd-gun-sayfasi a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 .kd-google-uyari {
   display: flex;

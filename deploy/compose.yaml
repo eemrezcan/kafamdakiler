@@ -58,12 +58,11 @@ services:
       Beyin__Komut: ${BEYIN_KOMUT:-}
       Beyin__Vault: ${BEYIN_VAULT:-}
       # Kat 2. Each is off while empty: Claude Code (sign in first: docker compose exec api claude), Google Calendar
-      # (OAuth client; the return address must be registered in Google Cloud), GitHub (read-only token).
+      # (OAuth client; the return address must be registered in Google Cloud).
       Claude__Komut: ${CLAUDE_KOMUT:-}
       Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       Google__DonusAdresi: ${GOOGLE_DONUS_ADRESI:-}
-      GitHub__Token: ${GITHUB_TOKEN:-}
       # Gmail (read only), off unless GMAIL_ACIK=true: it also needs the Google connection made with the Gmail permission and Claude.
       # Blocked senders: comma-separated addresses or domains. The model of each kind of Claude call is Claude__Modeller__<name>;
       # the defaults are in appsettings.json, this one is set here because the Gmail scan is the call most worth tuning.
@@ -85,7 +84,7 @@ services:
       - ${CLAUDE_KLASORU:-./claude}:/claude
       # Secret files (K-0012), read only: firebase-adminsdk.json, the Firebase service account key. Owned by uid 1654, mode 400.
       - ${GIZLI_KLASORU:-./gizli}:/gizli:ro
-      # Read-only clones of the bridged repositories (/srv/repolar on the server): the notification line reads their recent
+      # Read-only clones of the project repositories (/srv/repolar on the server): the notification line reads their recent
       # commits as evidence that a task is done. Missing locally: an empty folder, the evidence search then finds nothing.
       - ${REPO_KLASORU:-./repolar}:/srv/repolar:ro
       # The host's single Claude Code binary (not in the image), read only; the version comes from the host install.

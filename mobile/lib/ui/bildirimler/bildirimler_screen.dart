@@ -172,7 +172,6 @@ class _Satir extends StatelessWidget {
     final soluk = tema.colorScheme.onSurfaceVariant;
     final zaman = _zaman();
     final reminderEylemi = b.hatirlaticiMi && !b.okundu && yazabilir;
-    final asistandaAc = !b.okundu && b.rota != null && b.kaynakTuru != 'hatirlatici' && (b.kaynakTuru == 'eylem' || b.kaynakTuru == 'onay' || b.kaynakTuru == 'asistan');
     return InkWell(
       key: ValueKey('bildirim-${b.id}'),
       onTap: () => _ac(context),
@@ -214,34 +213,25 @@ class _Satir extends StatelessWidget {
                     ),
                     if (b.metin.isNotEmpty) Text(b.metin, style: tema.textTheme.bodyMedium?.copyWith(color: soluk)),
                     if (zaman.isNotEmpty) Text(zaman, style: tema.textTheme.bodySmall?.copyWith(color: soluk)),
-                    if (reminderEylemi || asistandaAc)
+                    if (reminderEylemi)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Wrap(
                           spacing: 8,
                           runSpacing: 4,
                           children: [
-                            if (reminderEylemi) ...[
-                              FilledButton(
-                                key: ValueKey('bildirim-yaptim-${b.id}'),
-                                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                                onPressed: () => viewModel.yaptim(b),
-                                child: const Text('Yaptım'),
-                              ),
-                              OutlinedButton(
-                                key: ValueKey('bildirim-ertele-${b.id}'),
-                                style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-                                onPressed: () => viewModel.ertele(b),
-                                child: const Text('1 saat ertele'),
-                              ),
-                            ],
-                            if (asistandaAc)
-                              FilledButton(
-                                key: ValueKey('bildirim-asistan-${b.id}'),
-                                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                                onPressed: () => _ac(context),
-                                child: const Text('Asistan\'da aç'),
-                              ),
+                            FilledButton(
+                              key: ValueKey('bildirim-yaptim-${b.id}'),
+                              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                              onPressed: () => viewModel.yaptim(b),
+                              child: const Text('Yaptım'),
+                            ),
+                            OutlinedButton(
+                              key: ValueKey('bildirim-ertele-${b.id}'),
+                              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                              onPressed: () => viewModel.ertele(b),
+                              child: const Text('1 saat ertele'),
+                            ),
                           ],
                         ),
                       ),

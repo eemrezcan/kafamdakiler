@@ -3,7 +3,7 @@ using static Kafamdakiler.Aliskanliklar.AliskanlikEndpoints;
 
 namespace Kafamdakiler.Eylemler;
 
-// The approval queue (K2.6). There is no endpoint to add a suggestion: the modules that make them (inbox, voice,
+// The approval queue (K2.6). There is no endpoint to add a suggestion: the modules that make them (voice, Gmail,
 // briefing...) call EylemServisi.OnerAsync inside the app.
 public static class EylemEndpoints
 {

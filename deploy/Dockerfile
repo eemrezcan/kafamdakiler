@@ -6,8 +6,8 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # The project file alone first: the restore layer stays cached until a package changes.
-# linux-x64 only (the server is amd64): without a runtime identifier the publish carries SkiaSharp's native
-# libraries for every platform (Windows, macOS, musl...), about 400 MB of dead weight.
+# linux-x64 only (the server is amd64): without a runtime identifier the publish carries the native libraries
+# of every platform (Windows, macOS, musl...) a package ships, dead weight in the image.
 COPY backend/Kafamdakiler.csproj backend/
 RUN dotnet restore backend/Kafamdakiler.csproj -r linux-x64
 

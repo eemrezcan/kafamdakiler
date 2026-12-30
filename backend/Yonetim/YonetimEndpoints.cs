@@ -2,7 +2,6 @@ using System.Security.Claims;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
-using Kafamdakiler.ProjeRepolari;
 using Microsoft.AspNetCore.Identity;
 using static Kafamdakiler.Aliskanliklar.AliskanlikEndpoints;
 
@@ -15,8 +14,6 @@ public static class YonetimEndpoints
     {
         var yonetim = app.MapGroup("/api/yonetim").WithTags("Yönetim")
             .RequireAuthorization(YonetimPolicies.Sahip);
-
-        yonetim.MapProjeRepoYonetimEndpoints();
 
         yonetim.MapGet("/izinler", async (UserManager<IdentityUser<Guid>> kullanicilar) =>
             Results.Ok(await YonetimIslemleri.IzinleriGetirAsync(kullanicilar)));
@@ -53,24 +50,7 @@ public static class YonetimEndpoints
                 : Results.NotFound();
         });
 
-        yonetim.MapGet("/beyin",async (AppDbContext db, BeyinIstemcisi beyin, BeyinAyari ayar, CancellationToken ct) =>
-            Results.Ok(await YonetimIslemleri.BeyinDurumuAsync(db, beyin, ayar, DateTimeOffset.UtcNow, ct)));
-
-        // Every capture, the ones that need a look first (a failed send, or one stuck after a crash or a timeout).
-        yonetim.MapGet("/gonderim", async (AppDbContext db, CancellationToken ct) =>
-            Results.Ok(await YonetimIslemleri.KuyrukAsync(db, DateTimeOffset.UtcNow, yalnizIlgilenilecek: false, ct)));
-
-        // 409: it is being sent right now, or it already left `bekliyor`. On a stuck capture the card may already exist in the brain.
-        yonetim.MapPost("/gonderim/{id:guid}/yeniden-dene", async (Guid id, AppDbContext db, CancellationToken ct) =>
-        {
-            var simdi = DateTimeOffset.UtcNow;
-            var sonuc = await YonetimIslemleri.YenidenDeneAsync(db, id, simdi, ct);
-            if (sonuc is null)
-                return Results.NotFound();
-
-            return sonuc.Basarili
-                ? Results.Ok(await YonetimIslemleri.GonderimGetirAsync(db, id, simdi, ct))
-                : Yanit(sonuc);
-        });
+        yonetim.MapGet("/beyin", async (AppDbContext db, BeyinIstemcisi beyin, BeyinAyari ayar, CancellationToken ct) =>
+            Results.Ok(await YonetimIslemleri.BeyinDurumuAsync(db, beyin, ayar, ct)));
     }
 }

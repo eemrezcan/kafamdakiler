@@ -2,9 +2,7 @@ using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Eylemler;
-using Kafamdakiler.Gelen;
 using Kafamdakiler.Hatirlaticilar;
-using Kafamdakiler.Isler;
 using Kafamdakiler.Ses;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yakalamalar;
@@ -28,16 +26,12 @@ public static class Izinler
         new(BeyinPolicies.Oku, "Beyni okur: proje, gün planı, arama, not"),
         new(BeyinPolicies.PlanYaz, "Gün planına madde ekler, işaretler, devreder, not yazar; görevi günlere böler"),
         new(BeyinPolicies.GorevYaz, "Görev ekler ve bitirir"),
-        new(IsPolicies.Oku, "İş kartlarını okur: plan, sorular, geçmiş"),
-        new(IsPolicies.Yaz, "İş kartı açar, sorularını cevaplar, aşamasını değiştirir (kapı onayları dahil), not yazar"),
         new(EylemPolicies.Oku,"Onay kuyruğunu okur: bekleyen ve karara bağlanmış eylemler"),
         new(EylemPolicies.Onayla, "Onay kuyruğundaki eylemi uygular, reddeder, geri alır"),
-        new(GelenPolicies.Oku, "Gelen kutusunu okur: kartlar ve Claude'un yerleştirme önerileri"),
-        new(GelenPolicies.Yaz, "Gelen kartı için yeniden öneri ister, kartı elle yerleştirir"),
         new(SesPolicies.AsistanKullan, "Asistanı kullanır: metinden iş çıkarır, metni özetler ya da maddeler (Claude'u çağırır, kaydetmez)"),
         new(BrifingPolicies.Oku, "Sabah brifingini okur ve kartlarına oy verir (yeniden hazırlatmak yalnız Sahip'in)"),
         new(TakvimPolicies.Oku, "Tek zaman çizelgesini okur: takvim etkinlikleri, hatırlatıcılar ve günün planı (Google'ı bağlamak yalnız Sahip'in)"),
-        new(TakvimPolicies.Yaz, "Google Takvim'e etkinlik ekler ve taşır (onay kuyruğundan geçerek)"),
+        new(TakvimPolicies.Yaz, "Google Takvim'e etkinlik ekler ve taşır (önce sana sorarak)"),
     ];
 
     public static bool Gecerli(string? ad) => Tumu.Any(i => i.Ad == ad);

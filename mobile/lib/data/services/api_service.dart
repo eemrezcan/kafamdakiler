@@ -9,19 +9,14 @@ import '../models/bildirim_ogesi.dart';
 import '../models/ben.dart';
 import '../models/beyin.dart';
 import '../models/beyin_yazma.dart';
-import '../models/proje_repo.dart';
-import '../models/brifing.dart';
 import '../models/enums.dart';
 import '../models/eylem.dart';
-import '../models/gelen.dart';
 import '../models/gun_gorunum.dart';
 import '../models/giris.dart';
 import '../models/hatirlatici.dart';
 import '../models/gun.dart';
-import '../models/is_karti.dart';
 import '../models/oge.dart';
 import '../models/oturum.dart';
-import '../models/ses.dart';
 import '../models/sunucu_bildirimi.dart';
 import '../models/yonetim.dart';
 import '../models/yakalama.dart';
@@ -303,139 +298,11 @@ class ApiService {
     return Eylem.fromJson(yanit.data!);
   }
 
-  // ---- Inbox (/api/gelen, K2.2) ----
-
-  /// `GET /api/gelen`: the cards in the brain's inbox (hidden ones never come), each with its waiting suggestion.
-  /// 403 without the `gelen.oku` permission, 503 when the brain is not set up.
-  Future<List<GelenKarti>> gelenGetir() async {
-    final yanit = await _dio.get<List<dynamic>>('/api/gelen');
-    return _liste(yanit, GelenKarti.fromJson);
-  }
-
-  /// `GET /api/gelen/etiketler`: the dictionary's main tags with their synonyms (`gelen.oku`).
-  Future<List<GelenEtiket>> gelenEtiketleri() async {
-    final yanit = await _dio.get<List<dynamic>>('/api/gelen/etiketler');
-    return _liste(yanit, GelenEtiket.fromJson);
-  }
-
-  /// `GET /api/gelen/klasorler`: the folders a card may be placed in (`gelen.oku`).
-  Future<List<GelenKlasoru>> gelenKlasorleri() async {
-    final yanit = await _dio.get<List<dynamic>>('/api/gelen/klasorler');
-    return _liste(yanit, GelenKlasoru.fromJson);
-  }
-
-  /// `POST /api/gelen/{kart}/isle`: places the card by hand. 400 when the path or a tag breaks the rules, 404 when the
-  /// card is gone.
-  Future<void> gelenIsle(String kart, GelenIsleGirdi girdi) async {
-    await _dio.post<Map<String, dynamic>>('/api/gelen/${Uri.encodeComponent(kart)}/isle', data: girdi.toJson());
-  }
-
-  /// `DELETE /api/gelen/{kart}` (the Sahip only). 404 when the card is gone.
-  Future<void> gelenSil(String kart) async {
-    await _dio.delete<Map<String, dynamic>>('/api/gelen/${Uri.encodeComponent(kart)}');
-  }
-
-  /// `POST /api/gelen/{kart}/oneri`: asks Claude again now. The server answers when Claude is done, which can take
-  /// a couple of minutes, so the wait is longer than for the other calls. 409 when a suggestion already waits,
-  /// 422 when the card may not be sent, 429 at the daily cap, 503 when Claude is off.
-  Future<GelenOneriYaniti> gelenOner(String kart) async {
-    final yanit = await _dio.post<Map<String, dynamic>>(
-      '/api/gelen/${Uri.encodeComponent(kart)}/oneri',
-      options: Options(receiveTimeout: const Duration(seconds: 150)),
-    );
-    return GelenOneriYaniti.fromJson(yanit.data!);
-  }
-
-  // ---- Voice and text (K2.4) ----
-  // The phone turns speech into text; only the text is sent. 403: no `asistan.kullan` permission, 503: Claude is not set
-  // up, 429: the daily Claude cap, 502: Claude's answer was unusable.
-
-  /// `POST /api/is-cikar`: what could be done with [metin]. Saves nothing. The server waits for Claude, so the wait is
-  /// longer than for the other calls. 400 when the text is empty or over about 4000 characters.
-  Future<IsCikarYaniti> isCikar(String metin) async {
-    final yanit = await _dio.post<Map<String, dynamic>>(
-      '/api/is-cikar',
-      data: {'metin': metin},
-      options: Options(receiveTimeout: const Duration(seconds: 150)),
-    );
-    return IsCikarYaniti.fromJson(yanit.data!);
-  }
-
-  /// `POST /api/is-cikar/uygula`: applies the suggestions the person picked, one by one. 200 when all went through, 207
-  /// when some did not; both are answers (the results tell them apart), the applied ones stay applied.
-  Future<IsCikarUygulaYaniti> isCikarUygula(List<IsOnerisi> secilenler) async {
-    final yanit = await _dio.post<Map<String, dynamic>>(
-      '/api/is-cikar/uygula',
-      data: {
-        'secilenler': [for (final s in secilenler) s.toJson()],
-      },
-    );
-    return IsCikarUygulaYaniti.fromJson(yanit.data!);
-  }
-
-  // ---- Morning briefing (K2.7) ----
-  // Needs the `brifing.oku` permission (403 without). 404 before the briefing hour, 503 when it could not be made.
-
-  /// `GET /api/brifing/bugun`: today's briefing; the server makes it now if the hour has passed and none exists yet.
-  Future<Brifing> brifingBugun() async {
-    final yanit = await _dio.get<Map<String, dynamic>>(
-      '/api/brifing/bugun',
-      options: Options(receiveTimeout: const Duration(seconds: 150)),
-    );
-    return Brifing.fromJson(yanit.data!);
-  }
-
-  /// `POST /api/brifing/{gun}/kartlar/{sira}/oy`: [oy] is 1, -1, or 0 to take the vote back.
-  Future<Brifing> brifingOyVer(String gun, int sira, int oy) async {
-    final yanit = await _dio.post<Map<String, dynamic>>('/api/brifing/$gun/kartlar/$sira/oy', data: {'oy': oy});
-    return Brifing.fromJson(yanit.data!);
-  }
-
-  /// `POST /api/brifing/bugun/yenile` (the Sahip; three times a day at most, 429 after that).
-  Future<Brifing> brifingYenile() async {
-    final yanit = await _dio.post<Map<String, dynamic>>(
-      '/api/brifing/bugun/yenile',
-      options: Options(receiveTimeout: const Duration(seconds: 150)),
-    );
-    return Brifing.fromJson(yanit.data!);
-  }
-
   // ---- Timeline (K2.3c) ----
   // Needs the `takvim.oku` permission (403 without).
 
-  /// `POST /api/metin/yeniden-yaz`: the text as a summary or a bullet list. Saves nothing.
-  Future<String> metniYenidenYaz(String metin, YenidenYazKipi kip) async {
-    final yanit = await _dio.post<Map<String, dynamic>>(
-      '/api/metin/yeniden-yaz',
-      data: {'metin': metin, 'kip': kip.name},
-      options: Options(receiveTimeout: const Duration(seconds: 150)),
-    );
-    return yanit.data!['metin'] as String;
-  }
-
   // ---- Second brain (read only, /api/beyin) ----
   // 503: the brain is not set up on the server; 403: no `beyin.oku` permission.
-
-  Future<List<ProjeOzet>> beyinProjeleri() async {
-    final yanit = await _dio.get<List<dynamic>>('/api/beyin/projeler');
-    return _liste(yanit, ProjeOzet.fromJson);
-  }
-
-  Future<ProjeDetay> beyinProje(String kimlik) async {
-    final yanit = await _dio.get<Map<String, dynamic>>('/api/beyin/projeler/${Uri.encodeComponent(kimlik)}');
-    return ProjeDetay.fromJson(yanit.data!);
-  }
-
-  /// `GET /api/beyin/projeler/{kimlik}/repo`: the repository card; null when no repository is linked to the project (404).
-  Future<ProjeRepoOzeti?> beyinProjeRepo(String kimlik) async {
-    try {
-      final yanit = await _dio.get<Map<String, dynamic>>('/api/beyin/projeler/${Uri.encodeComponent(kimlik)}/repo');
-      return ProjeRepoOzeti.fromJson(yanit.data!);
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404) return null;
-      rethrow;
-    }
-  }
 
   Future<List<AramaSonucu>> beyinAra(String q, {String? proje, int? limit}) async {
     final yanit = await _dio.get<List<dynamic>>(
@@ -468,24 +335,6 @@ class ApiService {
     final yanit = await _dio.get<Map<String, dynamic>>('/api/beyin/not', queryParameters: {'yol': yol});
     return BeyinNotu.fromJson(yanit.data!);
   }
-
-  // ---- Work cards (/api/isler, backend/Isler) ----
-  // 403: no `isler.oku` / `isler.yaz` permission; 503: the brain is not set up. A refusal of the brain is a ProblemDetails whose
-  // `detail` is a sentence for the person (409: the card cannot do that now, 404: no such card).
-
-  /// The open cards, newest update first; [kapali] adds the ones finished this week.
-  Future<List<IsKarti>> islerGetir({bool kapali = false}) async {
-    final yanit = await _dio.get<List<dynamic>>('/api/isler', queryParameters: {if (kapali) 'kapali': true});
-    return _liste(yanit, IsKarti.fromJson);
-  }
-
-  Future<IsAyrinti> isGetir(String kimlik) async {
-    final yanit = await _dio.get<Map<String, dynamic>>('/api/isler/${Uri.encodeComponent(kimlik)}');
-    return IsAyrinti.fromJson(yanit.data!);
-  }
-
-  /// A write on a card (open, answer, stage, note). [anahtar] is the `Idempotency-Key` (see [beyinYaz]); the answer's `govde` is the card.
-  Future<BeyinYazmaSonucu> isYaz(String yol, Map<String, dynamic> govde, {required String anahtar}) => beyinYaz(yol, govde, anahtar: anahtar);
 
   // ---- Management (Sahip only, /api/yonetim) ----
 
@@ -521,18 +370,6 @@ class ApiService {
     return YonetimBeyinDurumu.fromJson(yanit.data!);
   }
 
-  /// Every capture, the ones that need a look first.
-  Future<List<Gonderim>> gonderimKuyrugu() async {
-    final yanit = await _dio.get<List<dynamic>>('/api/yonetim/gonderim');
-    return _liste(yanit, Gonderim.fromJson);
-  }
-
-  /// 409 while the server is sending it right now, or once it left `bekliyor`.
-  Future<Gonderim> gonderimiYenidenDene(String id) async {
-    final yanit = await _dio.post<Map<String, dynamic>>('/api/yonetim/gonderim/$id/yeniden-dene');
-    return Gonderim.fromJson(yanit.data!);
-  }
-
   // ---- Files ----
 
   Future<DosyaYaniti> dosyaYukle(String yol, {String? dosyaAdi}) async {
@@ -550,17 +387,6 @@ class ApiService {
       options: Options(responseType: ResponseType.bytes),
     );
     return Uint8List.fromList(yanit.data!);
-  }
-
-  /// `GET /api/asistan/durum`: whether Claude is set up on the server. False when it is not, and also when the
-  /// answer cannot be had (offline, no `asistan.kullan` permission): the buttons that need Claude then stay hidden.
-  Future<bool> asistanBagliMi() async {
-    try {
-      final yanit = await _dio.get<Map<String, dynamic>>('/api/asistan/durum');
-      return yanit.data?['bagli'] == true;
-    } on DioException {
-      return false;
-    }
   }
 
   // ---- Google Calendar (Sahip only, /api/google) ----
@@ -704,36 +530,14 @@ class ApiService {
   Future<void> bildirimlerinHepsiOkundu() => _dio.post<void>('/api/bildirimler/okundu');
 
   // ---- Assistant (sözleşme §7) ----
+  // The assistant has no screen on the phone; these two only send what an earlier version left in the queue.
 
-  /// `POST /api/asistan/girdi`: the one input. The same [AsistanGirdisi.id] again gets the same answer.
-  Future<AsistanYaniti> asistanGirdi(AsistanGirdisi girdi) async {
-    final yanit = await _dio.post<Map<String, dynamic>>('/api/asistan/girdi', data: girdi.toJson());
-    return AsistanYaniti.fromJson(yanit.data!);
-  }
+  /// `POST /api/asistan/girdi`. The same [AsistanGirdisi.id] again is applied once.
+  Future<void> asistanGirdi(AsistanGirdisi girdi) => _dio.post<void>('/api/asistan/girdi', data: girdi.toJson());
 
   /// `POST /api/asistan/sorular/{id}/cevap`.
-  Future<AsistanYaniti> asistanSoruCevap(String soruId, String cevap) async {
-    final yanit = await _dio.post<Map<String, dynamic>>(
-      '/api/asistan/sorular/${Uri.encodeComponent(soruId)}/cevap',
-      data: {'cevap': cevap},
-    );
-    return AsistanYaniti.fromJson(yanit.data!);
-  }
-
-  /// `GET /api/asistan/akis?once=&limit=&suzgec=`: newest first.
-  Future<List<AkisOgesi>> asistanAkis({DateTime? once, int limit = 40, String suzgec = AkisSuzgeci.hepsi}) async {
-    final yanit = await _dio.get<List<dynamic>>(
-      '/api/asistan/akis',
-      queryParameters: {'limit': limit, 'suzgec': suzgec, if (once != null) 'once': once.toUtc().toIso8601String()},
-    );
-    return _liste(yanit, AkisOgesi.fromJson);
-  }
-
-  /// `GET /api/asistan/sayi`: how many things wait on the person (the badge of the Asistan tab).
-  Future<int> asistanSayi() async {
-    final yanit = await _dio.get<Map<String, dynamic>>('/api/asistan/sayi');
-    return (yanit.data?['bekleyen'] as num?)?.toInt() ?? 0;
-  }
+  Future<void> asistanSoruCevap(String soruId, String cevap) =>
+      _dio.post<void>('/api/asistan/sorular/${Uri.encodeComponent(soruId)}/cevap', data: {'cevap': cevap});
 
   // ---- Helpers ----
 

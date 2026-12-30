@@ -6,7 +6,6 @@ using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Gmail;
 using Kafamdakiler.Ozet;
-using Kafamdakiler.ProjeRepolari;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yonetim;
 using Microsoft.AspNetCore.Identity;
@@ -16,13 +15,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Pages.Yonetim;
 
-// The Sahip's panel (T08): the Asistan's permissions, its sessions, the brain, the sending queue, the project ↔ repository links
-// (K2.5) and the Google Calendar connection (K2.3c). The rules live in YonetimIslemleri, ProjeRepoIslemleri and GoogleBaglanti,
-// shared with /api/yonetim and /api/google.
+// The Sahip's panel (T08): the Asistan's permissions, its sessions, the brain and the Google Calendar connection (K2.3c). The rules live
+// in YonetimIslemleri and GoogleBaglanti, shared with /api/yonetim and /api/google.
 public class IndexModel(
     AppDbContext db, UserManager<IdentityUser<Guid>> kullanicilar, BeyinIstemcisi beyin, BeyinAyari ayar, EylemServisi eylemler,
     GoogleBaglanti googleBaglanti, TakvimEsitleyici esitleyici, ClaudeIstemcisi claude, GmailTaramaDurumu gmailDurumu, HaftalikOzetYazici haftalikOzet,
-    BildirimServisi bildirimler, PushDurumu pushDurumu, TimeProvider saat, ILogger<BeyinIstemcisi> gunluk) : PageModel
+    BildirimServisi bildirimler, PushDurumu pushDurumu) : PageModel
 {
     public record GrupKarti(IzinGruplari.Grup Grup, GrupKipi Kip);
 
@@ -40,18 +38,7 @@ public class IndexModel(
     public string EylemOzeti => string.Join(" · ", EylemKipleri.GroupBy(k => k.Kip).OrderBy(g => g.Key)
         .Select(g => $"{EylemGorunum.KipAdi(g.Key)}: {g.Count()} tür"));
 
-    public BeyinDurumDto BeyinDurumu { get; private set; } = new(false, null, 0, 0);
-
-    // Only the captures that need a look (a failed send, or one stuck after a crash or a timeout).
-    public List<GonderimDto> Kuyruk { get; private set; } = [];
-
-    // The links of projects to repositories, and the projects of the brain to pick from (empty, with `ProjeListesiHatasi`, when the brain
-    // would not answer: the form is then left out, the existing links stay listed).
-    public List<ProjeRepoDto> RepoEslemeleri { get; private set; } = [];
-
-    public List<ProjeOzetDto> Projeler { get; private set; } = [];
-
-    public string? ProjeListesiHatasi { get; private set; }
+    public BeyinDurumDto BeyinDurumu { get; private set; } = new(false, null, 0);
 
     // Today's Claude calls per model against their caps, and what the last Gmail scan did with the mail it met.
     public IReadOnlyList<ClaudeKullanimi> ClaudeKullanimi { get; private set; } = [];
@@ -119,27 +106,17 @@ public class IndexModel(
 
     private async Task YukleAsync(CancellationToken ct)
     {
-        var simdi = DateTimeOffset.UtcNow;
         IzinListesi = await YonetimIslemleri.IzinleriGetirAsync(kullanicilar);
         var acik = IzinListesi.Where(i => i.Acik).Select(i => i.Izin).ToHashSet();
         GrupKartlari = IzinGruplari.Tumu.Select(g => new GrupKarti(g, IzinGruplari.KipBul(g, acik))).ToList();
         AsistanAcik = acik.Contains(IzinGruplari.AsistanAnahtari);
         EylemKipleri = await eylemler.KipleriGetirAsync(ct);
-        BeyinDurumu = await YonetimIslemleri.BeyinDurumuAsync(db, beyin, ayar, simdi, ct);
-        Kuyruk = await YonetimIslemleri.KuyrukAsync(db, simdi, yalnizIlgilenilecek: true, ct);
+        BeyinDurumu = await YonetimIslemleri.BeyinDurumuAsync(db, beyin, ayar, ct);
         GoogleDurumu = await googleBaglanti.DurumAsync(ct);
         ClaudeKullanimi = claude.Kullanim();
         GmailSayilari = gmailDurumu.SonSayilar;
         SonOzet = await haftalikOzet.SonKayitAsync(ct);
         PushBilgisi = new(bildirimler.PushAcik, await bildirimler.CihazSayisiAsync(ct), pushDurumu.Son);
-
-        RepoEslemeleri = (await db.ProjeRepolari.AsNoTracking().OrderBy(r => r.ProjeKimligi).ToListAsync(ct))
-            .Select(r => new ProjeRepoDto(r.ProjeKimligi, r.Depo, RepoOzetServisi.Baglanti(r.Depo))).ToList();
-        var projeler = await BeyinOkuma.ProjelerAl(beyin, gunluk, ct);
-        if (projeler.Basarili)
-            Projeler = projeler.Veri!;
-        else
-            ProjeListesiHatasi = projeler.BagliDegil ? "Beyin bağlı değil; proje listesi alınamadı." : "Beyin okunamadı; proje listesi alınamadı.";
     }
 
     public async Task<IActionResult> OnPostIzinAsync(string izin, bool acik)
@@ -207,19 +184,6 @@ public class IndexModel(
         return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnPostYenidenDeneAsync(Guid id, CancellationToken ct)
-    {
-        var sonuc = await YonetimIslemleri.YenidenDeneAsync(db, id, DateTimeOffset.UtcNow, ct);
-        if (sonuc is null)
-            Hata = "Yakalama bulunamadı; silinmiş olabilir.";
-        else if (!sonuc.Basarili)
-            Hata = sonuc.Mesaj;
-        else
-            Bildirim = "Yeniden gönderilecek";
-
-        return RedirectToPage();
-    }
-
     // Writes this week's summary note now, for trying it out. A week already written is left as it is.
     public async Task<IActionResult> OnPostOzetYazAsync(CancellationToken ct)
     {
@@ -264,37 +228,6 @@ public class IndexModel(
         else
             Bildirim = $"Test bildirimi {sonuc.Giden} cihaza gönderildi";
 
-        return RedirectToPage();
-    }
-
-    public async Task<IActionResult> OnPostRepoAyarlaAsync(string? proje, string? depo, CancellationToken ct)
-    {
-        var sonuc = await ProjeRepoIslemleri.AyarlaAsync(db, beyin, saat, gunluk, proje ?? "", depo, ct);
-        switch (sonuc.Tur)
-        {
-            case RepoEslemeTuru.Tamam:
-                Bildirim = "Depo bağlandı";
-                break;
-            case RepoEslemeTuru.BeyinHatasi:
-                Hata = sonuc.BeyinYaniti!.BagliDegil ? "Beyin bağlı değil; proje doğrulanamadı." : "Beyin okunamadı; proje doğrulanamadı.";
-                break;
-            default:
-                Hata = sonuc.Mesaj;
-                break;
-        }
-
-        return RedirectToPage();
-    }
-
-    public async Task<IActionResult> OnPostRepoSilAsync(string? proje, CancellationToken ct)
-    {
-        var satir = await db.ProjeRepolari.FindAsync([proje ?? ""], ct);
-        if (satir is null)
-            return NotFound();
-
-        db.ProjeRepolari.Remove(satir);
-        await db.SaveChangesAsync(ct);
-        Bildirim = "Depo bağlantısı kaldırıldı";
         return RedirectToPage();
     }
 

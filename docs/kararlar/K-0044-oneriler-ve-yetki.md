@@ -1,0 +1,143 @@
+---
+kimlik: K-0044
+baslik: "Öneriler ve Claude'un yetkisi"
+tur: karar
+soru: "Claude uygulamada neyi kendi yapar, neyi önerir ve öneri nerede karara bağlanır?"
+sonuc: kabul
+kavramlar: [öneri, asistan, izin-kipi, gmail, ısrarlı-hatırlatma, geri-al]
+diger-sorular: []
+---
+
+# K-0044 - Öneriler ve Claude'un yetkisi
+
+## m01 - Claude yalnız önerir, karar kullanıcıda kalır
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-23
+dayanak: kullanici
+karar-veren: kullanici
+```
+Claude kendi başına kurmaz, silmez, göndermez. Öneri tek dokunuşla gerçekleşir. Kullanıcının elle yaptığı işler onaya düşmez.
+
+## m02 - Öneriler bildirim merkezindeki Öneriler bölümünde Kur ya da Yoksay ile karara bağlanır
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-23
+dayanak: kullanici
+karar-veren: kullanici
+```
+Onay kuyruğu ekranı ve ayrı gerekçe ekranı kalkar.
+
+## m03 - Kendin yap kipi kalkar, geri alma ve bir daha önerme kalır
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-23
+dayanak: kullanici
+karar-veren: kullanici
+```
+Öneri çekirdeği (doğrula, uygula, geri al) kullanılmaya devam eder; öneri türü başına yalnız "bir daha önerme" seçilebilir.
+
+## m04 - Gmail salt okunurdur, ana gelen kutusunu okur ve yalnız öneri üretir
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-23
+dayanak: kullanici
+karar-veren: kullanici
+```
+Tarama aralığı ayarlanır, "şimdi tara" düğmesi vardır. Ana gelen kutusundaki maillerin içeriği Claude'a veri olarak gider; güvenlik sınırı K-0028/m06'dadır. Ekstreden finans takibi K-0042/m02 gereği sonraya kalır.
+
+## m05 - Israrlı hatırlatma yalnız kullanıcı işaretlerse çalışır
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-23
+dayanak: kullanici
+karar-veren: kullanici
+```
+Varsayılan kapalıdır.
+
+## g01 - Kullanıcı az seçenek ve tek karar yeri istedi
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-12-23
+dayanak: kullanici
+```
+Öneriler beş ayrı yere dağılmıştı (Asistan, Gelen, onay kuyruğu, iş kartları, brifing). Kullanıcı tek yer ve tek dokunuş istedi (sohbet, 2026-12-07 ve 2026-12-23). K-0038/r01'in yeniden açma koşulu gerçekleşmedi; kullanıcı asistanı sohbetten öneriye çevirdiği için hüküm değişti.
+
+## r01 - Yalnız Gmail filtresiyle etiketlenen maillerin işlenmesi
+```yaml
+tur: r
+durum: guncel
+tarih: 2026-12-23
+dayanak: kullanici
+yeniden-ac: "Kullanıcı mail içeriğinin Claude'a gitmesini daraltmak isterse ya da ilgisiz öneriler çoğalırsa"
+karar-veren: kullanici
+```
+Kullanıcının her gönderen için filtre kurması gerekir; filtresiz gelen önemli mail öneriye dönüşmez.
+
+## b01 - Ana gelen kutusundaki bütün mailler Claude'a gider
+```yaml
+tur: b
+durum: guncel
+tarih: 2026-12-23
+dayanak: cikarim
+```
+Kapsam etiketli yola göre geniştir. Kullanıcının sesle ya da yazıyla söylediği iş de bir dokunuş daha ister.
+
+## k01 - Dış kaynaklı önerinin uygulanmaması
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-23
+ilgili: m01
+```
+test: backend.Tests/GmailTarayiciTests.cs::ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNotApplied_EvenWhenTheKindIsSetToKendinYap
+kısmen: kullanıcının kendi girdisinden çıkan öneriler Yakala ve Öneriler yapılırken bağlanır
+
+
+## k02 - Öneriler bölümü
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-23
+ilgili: m02
+```
+testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+
+
+## k03 - Bir daha önerme ve geri alma
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-23
+ilgili: m03
+```
+test: backend.Tests/EylemApiTests.cs::Reject_WithNeverAgain_MakesTheKindYasak_ForGood
+test: backend.Tests/EylemApiTests.cs::Undo_ArchivesTheReminder_AndOnlyAnAppliedActionCanBeUndone
+kısmen: Kendin yap kipi kodda duruyor, Öneriler yapılırken kalkar
+
+
+## k04 - Gmail sorgusunun sınanması
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-23
+ilgili: m04
+```
+test: backend.Tests/GmailTarayiciTests.cs::TheListQuery_AsksForThePrimaryInbox_OfTheLastDays_WithoutTheMailThePersonSent
+kısmen: elle tarama düğmesi henüz yok
+
+
+## k05 - Israrın sınanması
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-23
+ilgili: m05
+```
+test: backend.Tests/HatirlaticiIsrarTests.cs::ABodyWithoutTheNewFields_IsNotPersistent_WithTheDefaults

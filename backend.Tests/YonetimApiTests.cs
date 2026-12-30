@@ -2,15 +2,14 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Kafamdakiler.Yakalamalar;
 using Kafamdakiler.Yonetim;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kafamdakiler.Tests;
 
-// The whole app: the Asistan's permissions are read from the database on every request (K-0009 eki), /api/yonetim is
-// Sahip only, and the retry of a capture's sending (T07, T08).
+// The whole app: the Asistan's permissions are read from the database on every request (K-0009 eki) and /api/yonetim is
+// Sahip only (T07).
 public class YonetimApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaFabrikasi>
 {
     private CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -94,7 +93,7 @@ public class YonetimApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygulam
     {
         var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
         var asistan = await GirisAsync(UygulamaFabrikasi.AsistanEposta);
-        var yollar = new[] { "/api/yonetim/izinler", "/api/yonetim/beyin", "/api/yonetim/gonderim" };
+        var yollar = new[] { "/api/yonetim/izinler", "/api/yonetim/beyin" };
 
         foreach (var yol in yollar)
         {
@@ -109,7 +108,6 @@ public class YonetimApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygulam
         try
         {
             Assert.Equal(HttpStatusCode.Forbidden, (await IzinAyarlaAsync(asistan, "beyin.oku", false)).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await GonderAsync(HttpMethod.Post, $"/api/yonetim/gonderim/{Guid.NewGuid()}/yeniden-dene", asistan)).StatusCode);
         }
         finally
         {
@@ -132,6 +130,20 @@ public class YonetimApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygulam
         Assert.Equal(HttpStatusCode.BadRequest, (await GonderAsync(HttpMethod.Put, "/api/yonetim/izinler/beyin.oku", sahip, new { })).StatusCode);
     }
 
+    // K-0042: the work cards, the inbox, the sending queue and the project repos left the API, for the Sahip too.
+    [Theory]
+    [InlineData("/api/isler")]
+    [InlineData("/api/gelen")]
+    [InlineData("/api/yonetim/gonderim")]
+    [InlineData("/api/yonetim/proje-repolari")]
+    [InlineData("/api/beyin/projeler/kitap-kulubu/repo")]
+    public async Task RemovedEndpoints_AreGone(string yol)
+    {
+        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await GonderAsync(HttpMethod.Get, yol, sahip)).StatusCode);
+    }
+
     // The refresh token stops working; that is the whole promise of the button.
     [Fact]
     public async Task ClosingSessions_RefusesTheRefreshToken()
@@ -152,118 +164,5 @@ public class YonetimApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygulam
         Assert.Equal(HttpStatusCode.Unauthorized, sonra.StatusCode);
     }
 
-    // The sending queue
 
-    private async Task<Guid> YakalamaEkleAsync(Action<Yakalama> ayarla)
-    {
-        var y = new Yakalama { Metin = "deneme", YakalandiAt = DateTimeOffset.UtcNow.AddHours(-2), GuncellendiAt = DateTimeOffset.UtcNow.AddHours(-2) };
-        ayarla(y);
-        await using var db = uygulama.YeniDb();
-        db.Yakalamalar.Add(y);
-        await db.SaveChangesAsync(Ct);
-        return y.Id;
-    }
-
-    private async Task<List<GonderimDto>> KuyrukAsync(string sahip) =>
-        (await (await GonderAsync(HttpMethod.Get, "/api/yonetim/gonderim", sahip)).Content.ReadFromJsonAsync<List<GonderimDto>>(JsonSeceneklari, Ct))!;
-
-    private static readonly JsonSerializerOptions JsonSeceneklari = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-    };
-
-    [Fact]
-    public async Task Queue_ListsEveryStatus_FailedAndStuckFirst()
-    {
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
-        var gitti = await YakalamaEkleAsync(y => { y.Durum = YakalamaDurumu.BeyneGitti; y.YakalandiAt = DateTimeOffset.UtcNow; });
-        var bekliyor = await YakalamaEkleAsync(y => y.YakalandiAt = DateTimeOffset.UtcNow.AddMinutes(-1));
-        var hatali = await YakalamaEkleAsync(y => { y.SonHata = "beyin yok"; y.DenemeSayisi = 2; y.YakalandiAt = DateTimeOffset.UtcNow.AddDays(-3); });
-        var takili = await YakalamaEkleAsync(y => { y.GonderimBasladiAt = DateTimeOffset.UtcNow.AddHours(-1); y.YakalandiAt = DateTimeOffset.UtcNow.AddDays(-4); });
-        var gonderiliyor = await YakalamaEkleAsync(y => y.GonderimBasladiAt = DateTimeOffset.UtcNow);
-
-        var kuyruk = await KuyrukAsync(sahip);
-
-        // The ones that need a look form the front of the list; nothing like them comes after.
-        var onde = kuyruk.TakeWhile(k => k.Gonderim is GonderimDurumu.Hatali or GonderimDurumu.Takili).Select(k => k.Id).ToList();
-        Assert.Contains(hatali, onde);
-        Assert.Contains(takili, onde);
-        Assert.DoesNotContain(kuyruk.Skip(onde.Count), k => k.Gonderim is GonderimDurumu.Hatali or GonderimDurumu.Takili);
-        Assert.All(new[] { gitti, bekliyor, gonderiliyor }, id => Assert.Contains(kuyruk, k => k.Id == id));
-        Assert.Equal(GonderimDurumu.Hatali, kuyruk.Single(k => k.Id == hatali).Gonderim);
-        Assert.Equal(GonderimDurumu.Takili, kuyruk.Single(k => k.Id == takili).Gonderim);
-        Assert.Equal(GonderimDurumu.Gonderiliyor, kuyruk.Single(k => k.Id == gonderiliyor).Gonderim);
-        Assert.Equal(GonderimDurumu.Bekliyor, kuyruk.Single(k => k.Id == bekliyor).Gonderim);
-        Assert.Equal(GonderimDurumu.Tamam, kuyruk.Single(k => k.Id == gitti).Gonderim);
-    }
-
-    [Fact]
-    public async Task Retry_ClearsTheClaimAndTheError_OfAFailedOrStuckCapture()
-    {
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
-        var hatali = await YakalamaEkleAsync(y => { y.SonHata = "beyin yok"; y.DenemeSayisi = 3; y.SonDenemeAt = DateTimeOffset.UtcNow; });
-        var takili = await YakalamaEkleAsync(y => { y.GonderimBasladiAt = DateTimeOffset.UtcNow.AddHours(-1); y.SonHata = "belirsiz"; y.DenemeSayisi = 1; });
-
-        foreach (var id in new[] { hatali, takili })
-        {
-            var yanit = await GonderAsync(HttpMethod.Post, $"/api/yonetim/gonderim/{id}/yeniden-dene", sahip);
-            Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
-
-            await using var db = uygulama.YeniDb();
-            var y = await db.Yakalamalar.FindAsync([id], Ct);
-            Assert.Null(y!.GonderimBasladiAt);
-            Assert.Null(y.SonHata);
-            Assert.Null(y.SonDenemeAt);
-            Assert.Equal(0, y.DenemeSayisi);
-            Assert.Equal(YakalamaDurumu.Bekliyor, y.Durum);
-        }
-    }
-
-    [Fact]
-    public async Task Retry_IsRefused_WhileSending_AndAfterTheCaptureLeftBekliyor_AndForAnUnknownId()
-    {
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
-        var gonderiliyor = await YakalamaEkleAsync(y => y.GonderimBasladiAt = DateTimeOffset.UtcNow);
-        var gitti = await YakalamaEkleAsync(y => y.Durum = YakalamaDurumu.BeyneGitti);
-
-        var yanit = await GonderAsync(HttpMethod.Post, $"/api/yonetim/gonderim/{gonderiliyor}/yeniden-dene", sahip);
-        Assert.Equal(HttpStatusCode.Conflict, yanit.StatusCode);
-        // The mobile queue tells this 409 from the permanent ones by the word.
-        Assert.Contains("gönderiliyor", await yanit.Content.ReadAsStringAsync(Ct));
-        Assert.Equal(HttpStatusCode.Conflict, (await GonderAsync(HttpMethod.Post, $"/api/yonetim/gonderim/{gitti}/yeniden-dene", sahip)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await GonderAsync(HttpMethod.Post, $"/api/yonetim/gonderim/{Guid.NewGuid()}/yeniden-dene", sahip)).StatusCode);
-
-        await using var db = uygulama.YeniDb();
-        Assert.NotNull((await db.Yakalamalar.FindAsync([gonderiliyor], Ct))!.GonderimBasladiAt);
-    }
-
-    // The mobile queue keeps an edit or a delete whose answer is this 409 and sends it again later (it reads the word).
-    [Fact]
-    public async Task EditingACaptureThatIsBeingSent_Is409_WithTheWordTheMobileAppReads()
-    {
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
-        var id = await YakalamaEkleAsync(y => y.GonderimBasladiAt = DateTimeOffset.UtcNow);
-
-        var degistir = await GonderAsync(HttpMethod.Put, $"/api/yakalamalar/{id}", sahip, new { metin = "yeni", yakalandiAt = DateTimeOffset.UtcNow });
-        var sil = await GonderAsync(HttpMethod.Delete, $"/api/yakalamalar/{id}", sahip);
-
-        foreach (var yanit in new[] { degistir, sil })
-        {
-            Assert.Equal(HttpStatusCode.Conflict, yanit.StatusCode);
-            Assert.Contains("gönderiliyor", await yanit.Content.ReadAsStringAsync(Ct));
-        }
-    }
-
-    [Fact]
-    public async Task BrainStatus_CountsStuckCapturesToo()
-    {
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
-        await YakalamaEkleAsync(y => y.GonderimBasladiAt = DateTimeOffset.UtcNow.AddHours(-1));
-
-        var yanit = await GonderAsync(HttpMethod.Get, "/api/yonetim/beyin", sahip);
-        using var json = JsonDocument.Parse(await yanit.Content.ReadAsStringAsync(Ct));
-
-        Assert.False(json.RootElement.GetProperty("bagli").GetBoolean());
-        Assert.True(json.RootElement.GetProperty("hataliYakalama").GetInt32() >= 1);
-    }
 }

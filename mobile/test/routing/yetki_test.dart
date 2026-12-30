@@ -15,8 +15,6 @@ const _yonetimRotalari = [
   '/aliskanlik/a1/duzenle',
   '/raf/r1/oge-yeni',
   '/oge/o1/duzenle',
-  '/yakala',
-  '/yakalama/y1/duzenle',
   '/hatirlatici/yeni',
   '/hatirlatici/h1/duzenle',
   '/yonetim',
@@ -35,6 +33,8 @@ const _herkesinRotalari = [
   '/takvim',
   '/asistan',
   '/beyin',
+  '/yakala',
+  '/yakalama/y1/duzenle',
   '/bildirimler',
   '/isler',
   '/eylemler',
@@ -76,6 +76,16 @@ void main() {
       expect(yetkiYonlendirme('/aliskanlik/yeni', girisYapildi: false, sahip: true), '/giris');
       expect(yetkiYonlendirme('/giris', girisYapildi: false, sahip: false), isNull);
       expect(yetkiYonlendirme('/giris', girisYapildi: true, sahip: true), '/');
+    });
+  });
+
+  group('old addresses (K-0043/m05)', () {
+    test('an address that still stands is left as it is', () {
+      for (final rota in ['/', '/takvim', '/takvim?gun=2026-11-11', '/yakala', '/isler', '/ara', '/not?yol=a/b.md', '/aliskanlik/a1']) {
+        expect(guncelRota(rota), rota);
+      }
+      expect(guncelRota('/gun/2026-11-11'), '/takvim?gun=2026-11-11');
+      expect(guncelRota('/gun/2026-02-30'), '/takvim');
     });
   });
 

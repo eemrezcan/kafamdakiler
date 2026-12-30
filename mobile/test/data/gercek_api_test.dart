@@ -7,13 +7,11 @@ import 'package:kafamdakiler/data/models/bildirim_ogesi.dart';
 import 'package:kafamdakiler/data/models/enums.dart';
 import 'package:kafamdakiler/data/models/gun_gorunum.dart';
 import 'package:kafamdakiler/data/models/hatirlatici.dart';
-import 'package:kafamdakiler/data/models/is_karti.dart';
 import 'package:kafamdakiler/data/models/sunucu_bildirimi.dart';
-import 'package:kafamdakiler/ui/asistan/is_hata.dart';
 import 'package:kafamdakiler/ui/core/hata_metni.dart';
 
 /// The models read the answers of the real API (A1 and A2 of K-0024), kept as files in `test/fixtures/api/`. They were taken from
-/// a backend running on this machine (`gun.http`, `ayarlar.http`, `bildirimler.http`, `hatirlaticilar.http`, the work cards),
+/// a backend running on this machine (`gun.http`, `ayarlar.http`, `bildirimler.http`, `hatirlaticilar.http`),
 /// with the trace ids and e-mail addresses taken out. When the server changes a shape, a new capture goes here first.
 void main() {
   /// A fixture: the status and the body of the answer.
@@ -230,7 +228,6 @@ void main() {
       expect(b.kaynakTuru, 'hatirlatici');
       expect(b.hatirlaticiZamaniMi, isTrue);
       expect(b.rota, '/takvim');
-      expect(b.secenekler, isEmpty);
     });
 
     test('a limit out of range is a 400 with the reason under "limit"', () {
@@ -266,37 +263,6 @@ void main() {
     });
   });
 
-  group('work cards (GET /api/isler)', () {
-    test('a card of the list and the card with its history', () {
-      final kart = IsKarti.fromJson(liste('isler_liste_dolu').first as Map<String, dynamic>);
-      expect(kart.kimlik, 'm3-deneme-karti');
-      expect(kart.asama, 'talep');
-      expect(kart.sahip, 'vps');
-      expect(kart.tip, 'genel');
-      expect(kart.gecisler, ['plan', 'iptal']);
-      expect(kart.olusma, '2026-11-11T01:03');
-      expect(kart.acik, isTrue);
-
-      final ayrinti = IsAyrinti.fromJson(harita('isler_detay'));
-      expect(ayrinti.kart.kimlik, 'm3-deneme-karti');
-      expect(ayrinti.talep, 'Uyum denemesi için açıldı.');
-      expect(ayrinti.sorular, isEmpty);
-      expect(ayrinti.gecmis.single.olay, startsWith('oluşturuldu'));
-    });
-
-    test('a revision without a note is a 400 whose reason is under the key "not-gerekli"', () {
-      expect(oku('isler_asama_plan_bos_not').durum, 400);
-      final hatalar = harita('isler_asama_plan_bos_not')['errors'] as Map<String, dynamic>;
-      expect(hatalar.keys, ['not-gerekli']);
-      expect((hatalar['not-gerekli'] as List).single, 'Revizyon için kısa bir not yaz.');
-    });
-
-    test('an answer to a question that is not there is a 404 problem with a sentence', () {
-      expect(oku('isler_cevap_soru_yok').durum, 404);
-      expect(harita('isler_cevap_soru_yok')['detail'], contains('soru yok'));
-    });
-  });
-
   group('how the screens word the real refusals', () {
     DioException hata(String ad) {
       final f = oku(ad);
@@ -304,13 +270,8 @@ void main() {
       return DioException.badResponse(statusCode: f.durum, requestOptions: istek, response: Response(requestOptions: istek, statusCode: f.durum, data: f.govde));
     }
 
-    test('a revision without a note: the sentence of the rule, as the work card page shows it', () {
-      expect(isHataMetni(hata('isler_asama_plan_bos_not')), 'Revizyon için kısa bir not yaz.');
-    });
-
-    test('a refusal with a "detail" is shown by it; a field refusal by its sentences', () {
-      expect(isHataMetni(hata('isler_cevap_soru_yok')), 'Kartta bu numaralı bir soru yok. Hiçbir şey yazılmadı.');
-      expect(isHataMetni(hata('takvim_hata_42')), 'Aralık en çok 42 gün olabilir.');
+    test('a refusal with a "detail" or a field is shown by its sentence', () {
+      expect(hataMetni(hata('takvim_hata_42')), contains('Aralık en çok 42 gün olabilir.'));
     });
 
     test('the other screens\' generic text puts the field sentences first too', () {

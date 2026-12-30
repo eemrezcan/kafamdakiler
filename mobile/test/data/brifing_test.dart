@@ -6,14 +6,7 @@ import 'package:kafamdakiler/data/services/bildirim_servisi.dart';
 
 import '../test_destek.dart';
 
-// The briefing on the phone (K2.7): what is kept for offline, the setting, and the notification joining the reminders' plan.
-
-Brifing ornek({String gun = '2026-11-08', int kart = 3}) => Brifing(
-      gun: gun,
-      uretimAni: DateTime.utc(2026, 11, 8, 3, 30),
-      yontem: 'claude',
-      kartlar: [for (var i = 0; i < kart; i++) BrifingKarti(sira: i, tur: BrifingTuru.plan, baslik: 'Kart $i', metin: 'Metin $i')],
-    );
+// The briefing on the phone (K2.7): the setting, and the notification joining the reminders' plan.
 
 void main() {
   late TestOrtami ortam;
@@ -21,68 +14,6 @@ void main() {
   setUpAll(() => initializeDateFormatting('tr'));
   setUp(() => ortam = TestOrtami());
   tearDown(() async => ortam.kapat());
-
-  group('reading', () {
-    test('today\'s briefing is fetched and kept', () async {
-      ortam.api.brifingYaniti = ornek();
-      final okuma = await ortam.brifing.bugun();
-      expect(okuma.guncel, isTrue);
-      expect(okuma.brifing.kartlar, hasLength(3));
-      expect((await ortam.brifing.son())!.gun, '2026-11-08');
-    });
-
-    test('offline, the last kept briefing is returned and marked as not today\'s', () async {
-      ortam.api.brifingYaniti = ornek();
-      await ortam.brifing.bugun();
-
-      ortam.api.cevrimdisi = true;
-      final okuma = await ortam.brifing.bugun();
-      expect(okuma.guncel, isFalse);
-      expect(okuma.brifing.kartlar.first.baslik, 'Kart 0');
-    });
-
-    test('before the hour (404) the last kept briefing is shown too', () async {
-      ortam.api.brifingYaniti = ornek(gun: '2026-11-07');
-      await ortam.brifing.bugun();
-
-      ortam.api.brifingYaniti = null;
-      final okuma = await ortam.brifing.bugun();
-      expect(okuma.guncel, isFalse);
-      expect(okuma.brifing.gun, '2026-11-07');
-    });
-
-    test('offline with nothing kept is an error; a refusal (403) is an error even with something kept', () async {
-      ortam.api.cevrimdisi = true;
-      await expectLater(ortam.brifing.bugun(), throwsA(anything));
-
-      ortam.api.cevrimdisi = false;
-      ortam.api.brifingYaniti = ornek();
-      await ortam.brifing.bugun();
-      ortam.api.brifingHatasi = 403;
-      await expectLater(ortam.brifing.bugun(), throwsA(anything));
-    });
-
-    test('only the newest 14 briefings are kept', () async {
-      for (var i = 1; i <= 16; i++) {
-        ortam.api.brifingYaniti = ornek(gun: '2026-10-${(10 + i).toString().padLeft(2, '0')}');
-        await ortam.brifing.bugun();
-      }
-      final satirlar = await ortam.db.select(ortam.db.brifingOnbellek).get();
-      expect(satirlar, hasLength(14));
-      expect((await ortam.brifing.son())!.gun, '2026-10-26');
-    });
-  });
-
-  group('votes', () {
-    test('a vote goes to the server and the kept copy shows it', () async {
-      ortam.api.brifingYaniti = ornek();
-      final okuma = await ortam.brifing.bugun();
-      final yeni = await ortam.brifing.oyVer(okuma.brifing, 1, 1);
-      expect(ortam.api.brifingOylari, [('2026-11-08', 1, 1)]);
-      expect(yeni.kartlar[1].oy, 1);
-      expect((await ortam.brifing.son())!.kartlar[1].oy, 1);
-    });
-  });
 
   group('the setting', () {
     test('it starts as 06:30 on, and a written hour or "off" is read back', () async {
@@ -94,12 +25,9 @@ void main() {
     });
   });
 
-  test('signing out clears the kept briefings and the setting', () async {
-    ortam.api.brifingYaniti = ornek();
-    await ortam.brifing.bugun();
+  test('signing out clears the setting', () async {
     await ortam.brifing.ayarYaz(const BrifingAyari(saat: 7, dakika: 0));
     await ortam.db.hepsiniTemizle();
-    expect(await ortam.brifing.son(), isNull);
     expect((await ortam.brifing.ayar()).saatMetni, '06:30');
   });
 

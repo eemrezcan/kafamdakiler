@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Claude;
 using Kafamdakiler.Eylemler;
-using Kafamdakiler.Gelen;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Takvim;
 using Microsoft.AspNetCore.Authorization;
@@ -379,8 +378,8 @@ public class IsCikarServisi(
                     return (null, "Proje ya da alandan tam biri verilmeli.");
                 if (proje is not null && !projeler.Contains(proje))
                     return (null, $"Böyle bir proje yok: {proje}.");
-                if (alan is not null && !GelenYolu.AcikKokler.Contains(alan, StringComparer.Ordinal))
-                    return (null, $"Alan {string.Join(", ", GelenYolu.AcikKokler)} arasından biri olmalı.");
+                if (alan is not null && !BeyinYazma.AcikAlanlar.Contains(alan, StringComparer.Ordinal))
+                    return (null, $"Alan {string.Join(", ", BeyinYazma.AcikAlanlar)} arasından biri olmalı.");
                 if (Tarih(o.Bitis, "Bitiş tarihi", bugun, out var bitis) is { } bitisHatasi)
                     return (null, bitisHatasi);
 
@@ -442,7 +441,7 @@ public class IsCikarServisi(
             "- plan-ekle: belirli bir günün planına girecek iş. gun zorunlu (söylenmediyse bugünün tarihi); bolum ve tahminDk (dakika) isteğe bağlı, söylenmediyse boş bırak. baslik: işin kısa adı.\n" +
             "- gorev-ekle: günü belli olmayan ya da uzun süren, kalıcı görev. Bir projeye aitse proje, yalnız şu listeden:\n" +
             (projeSatirlari.Count > 0 ? string.Join('\n', projeSatirlari) : "    (hiç proje yok; proje alanını kullanma)") + "\n" +
-            $"  değilse alan ({string.Join(", ", GelenYolu.AcikKokler)}). proje ve alandan tam biri verilir. bitis isteğe bağlı (yyyy-MM-dd).\n" +
+            $"  değilse alan ({string.Join(", ", BeyinYazma.AcikAlanlar)}). proje ve alandan tam biri verilir. bitis isteğe bağlı (yyyy-MM-dd).\n" +
             "- takvim-ekle: belirli bir gün ve saatte olacak bir toplantı, randevu ya da etkinlik (takvime yazılır). gun zorunlu; saat (başlangıç) söylendiyse yaz, " +
             "söylenmediyse boş bırak (tüm gün etkinlik olur); bitisSaati ve yer isteğe bağlı, söylenmediyse boş bırak. baslik: etkinliğin kısa adı. " +
             "Başkasıyla ya da bir yerde buluşma olmayan, yalnız unutulmaması istenen şeyler hatirlatici-kur'dur.\n\n" +
@@ -498,7 +497,7 @@ public class IsCikarServisi(
         var proje = projeler.Select(p => p.Kimlik).ToList();
         if (proje.Count > 0)
             ozellikler["proje"] = new JsonObject { ["type"] = "string", ["enum"] = Dizi(proje) };
-        ozellikler["alan"] = new JsonObject { ["type"] = "string", ["enum"] = Dizi(GelenYolu.AcikKokler) };
+        ozellikler["alan"] = new JsonObject { ["type"] = "string", ["enum"] = Dizi(BeyinYazma.AcikAlanlar) };
         ozellikler["bitis"] = Metin("yyyy-MM-dd; görev için");
         ozellikler["bitisSaati"] = Metin("HH:mm; takvim etkinliği için");
         ozellikler["yer"] = Metin("Takvim etkinliğinin yeri");

@@ -244,13 +244,13 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         _beyin.Cikti("gorev guncelle", """{"yol": "projects/kitap-kulubu/gorevler/mobil-gorunum-duzeltmeleri.md", "kimlik": "mobil-gorunum-duzeltmeleri", "degisen": ["durum"]}""");
     }
 
-    private (GorevBildirimci Tur, EylemServisi Eylemler) GorevTuru(AppDbContext? db = null)
+    private (GorevBildirimci Tur, EylemServisi Eylemler) GorevTuru(AppDbContext? db = null, bool kanit = true)
     {
         db ??= _vt.Db;
         var beyin = _beyin.Istemci();
         var turler = new EylemTurleri([new GorevKapatTuru(beyin, NullLogger<GorevKapatTuru>.Instance)]);
         var eylemler = new EylemServisi(db, turler, _saat, NullLogger<EylemServisi>.Instance);
-        return (new GorevBildirimci(beyin, db, Servis(db), eylemler, _komitler, _saat, NullLogger<GorevBildirimci>.Instance), eylemler);
+        return (new GorevBildirimci(beyin, db, Servis(db), eylemler, _komitler, _saat, new BildirimHattiAyari { KapanisKaniti = kanit }, NullLogger<GorevBildirimci>.Instance), eylemler);
     }
 
     private List<string[]> Cagrilar(string ilk, string ikinci) =>
@@ -288,7 +288,7 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         Assert.Equal(1, ilk.Hatirlatilan);
         Assert.Equal(0, ikinci.Hatirlatilan);
         var b = Assert.Single(await BildirimlerAsync("gorev"));
-        Assert.Equal((Baslik, "/projeler/{id}", Proje), (b.Baslik, b.Rota, b.HedefKimligi));
+        Assert.Equal((Baslik, "/", Proje), (b.Baslik, b.Rota, b.HedefKimligi));
         Assert.Empty(Cagrilar("gorev", "bitir"));
         Assert.Empty(await EylemlerAsync());
     }
@@ -328,7 +328,7 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         Assert.NotNull(eylem.GeriAlmaBilgisi);
         var b = Assert.Single(await BildirimlerAsync("dogrulama"));
         Assert.StartsWith("Kapattım:", b.Baslik);
-        Assert.Equal(("/eylem/{id}", eylem.Id.ToString()), (b.Rota, b.HedefKimligi));
+        Assert.Equal(("/", eylem.Id.ToString()), (b.Rota, b.HedefKimligi));
 
         // Undo: the brain now lists the task as closed with our proof; the action opens it again.
         _beyin.Cikti("gorev liste", JsonSerializer.Serialize(new[]
@@ -428,7 +428,7 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         Assert.True(eylem.DisKaynak);
         var b = Assert.Single(await BildirimlerAsync("dogrulama"));
         Assert.Equal("Bitmiş görünüyor, kapatayım mı?", b.Baslik);
-        Assert.Equal(("/eylem/{id}", eylem.Id.ToString()), (b.Rota, b.HedefKimligi));
+        Assert.Equal(("/", eylem.Id.ToString()), (b.Rota, b.HedefKimligi));
     }
 
     [Fact]
@@ -500,6 +500,41 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         Assert.DoesNotContain(await BildirimlerAsync(), b => b.Baslik.StartsWith("Kapattım"));
     }
 
+    // As the app runs today: no screen can answer the question or undo the close, so the evidence decides nothing.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WithTheEvidenceOff_TheTaskIsJustReminded_WhateverTheEvidenceSays(bool guclu)
+    {
+        GorevListesi(Gorev());
+        ProjeKaynaklari(gunluk: [("Görünüm işleri", "Mobil görünüm düzeltmeleri üzerinde çalışıldı")]);
+        BeyinKomutlari();
+        if (guclu)
+            _komitler.Komitler[Proje] = [new GitKomiti("a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0", "feat: finish mobil-gorunum-duzeltmeleri")];
+
+        var ozet = await GorevTuru(kanit: new BildirimHattiAyari().KapanisKaniti).Tur.TurAsync(Ct);
+
+        Assert.Equal((0, 0, 1), (ozet.Kapatilan, ozet.Sorulan, ozet.Hatirlatilan));
+        Assert.Empty(Cagrilar("gorev", "bitir"));
+        Assert.Empty(await EylemlerAsync());
+    }
+
+    [Fact]
+    public async Task WithTheEvidenceOff_AQuestionLeftFromBefore_DoesNotSilenceTheTask()
+    {
+        GorevListesi(Gorev());
+        ProjeKaynaklari(gunluk: [("Görünüm işleri", "Mobil görünüm düzeltmeleri üzerinde çalışıldı")]);
+        BeyinKomutlari();
+        await GorevTuru().Tur.TurAsync(Ct);
+        Assert.Equal(EylemDurumu.Bekliyor, Assert.Single(await EylemlerAsync()).Durum);
+
+        _saat.Simdi = _saat.Simdi.AddDays(1);
+        var ozet = await GorevTuru(kanit: false).Tur.TurAsync(Ct);
+
+        Assert.Equal(1, ozet.Hatirlatilan);
+        Assert.Single(await BildirimlerAsync("gorev"));
+    }
+
     [Fact]
     public async Task ATaskWithoutAProject_HasNoEvidenceToLookFor_AndIsJustReminded()
     {
@@ -511,7 +546,7 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         Assert.Equal(1, ozet.Hatirlatilan);
         Assert.Empty(Cagrilar("proje", "goster"));
         var b = Assert.Single(await BildirimlerAsync("gorev"));
-        Assert.Null(b.Rota);
+        Assert.Equal("/", b.Rota);
     }
 
     [Fact]

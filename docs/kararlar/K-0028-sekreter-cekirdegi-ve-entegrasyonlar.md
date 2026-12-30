@@ -46,11 +46,12 @@ Ek (2026-11-07): Kat 1: veri gösteren ana ekran widget'ı (bugünün planı, ya
 ## m03 - Kat 2'ye onay kuyruğu, izin kipi, sabah brifingi, sesten iş çıkarma, ısrarlı hatırlatma, tek zaman çizelgesi ve Google Takvim eklenir
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-07
 dayanak: kullanici
 kavramlar: [izin-kipi, sabah-brifingi, sesten-iş-çıkarma, ısrarlı-hatırlatma, zaman-çizelgesi, google-takvim]
 karar-veren: kullanici
+yerini-alan: K-0042/m02
 ```
 Ek (2026-11-07): Kat 2'ye eklenenler:
 - Onay kuyruğu ve geri alma: Claude'un önerdiği her eylem (yerleştirme, görev, hatırlatıcı, plan maddesi, takvim) tek listede "taslak hazır, uygula" kartıdır; bildirimden Onayla/Reddet; uygulanan eylem geri alınabilir (beyinde commit'in geri çevrilmesi, veritabanında arşiv); emin olunmayan öneri işaretlidir.
@@ -66,11 +67,12 @@ Yeniden açma koşulu (bu ek için): Kat 2'nin gösterime girecek kısmı 2026-1
 ## m04 - Kat 3'e Gmail salt okunur bağlantısı ve kredi kartı ekstresinden finans takibi eklenir
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-11-07
 dayanak: kullanici
 kavramlar: [gmail, finans, ekstre, abonelik, taksit]
 karar-veren: kullanici
+yerini-alan: K-0044/m04
 ```
 Ek (2026-11-07): Kat 3'e eklenen: Google ve finans. Gmail'e salt okunur bağlantı; sunucu yalnız kullanıcının Gmail filtresiyle etiketlediği mailleri işler. Kredi kartı ekstresinden harcama satırları (uygulamanın veritabanı, kafamdakiler:K-0005), abonelik ve zam tespiti, taksit takibi, son ödeme hatırlatıcısı önerisi, aylık özetin beynin `finans/aylik/` alanına yazılması, mailden etkinlik ya da hatırlatıcı önerisi. Toplamları sunucu hesaplar; Claude yalnız kişisel bilgisi çıkarılmış özeti yorumlar.
 

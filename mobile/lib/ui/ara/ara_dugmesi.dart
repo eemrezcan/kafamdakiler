@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../routing/router.dart';
 
-/// The magnifier in the top bar of every tab (Bugün, Gelen, Projeler, Hatırlatıcılar): opens the search page.
+/// The magnifier that opens the search page; no screen shows it until search moves to İşler (K-0043/m03).
 class AraDugmesi extends StatelessWidget {
   const AraDugmesi({super.key});
 

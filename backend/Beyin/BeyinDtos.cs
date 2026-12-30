@@ -4,7 +4,7 @@ namespace Kafamdakiler.Beyin;
 // the raw JSON is never passed through, so a field the screens do not need cannot leak.
 // The names carry a "Beyin" prefix where the habit module already has the same name (OpenAPI schema names must differ).
 
-public record BeyinDurumDto(bool Bagli, string? Vault, int BekleyenYakalama, int HataliYakalama);
+public record BeyinDurumDto(bool Bagli, string? Vault, int BekleyenYakalama);
 
 public record ProjeOzetDto(string Kimlik, string Baslik);
 

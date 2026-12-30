@@ -10,7 +10,6 @@ import 'package:provider/provider.dart';
 import 'config/app_config.dart';
 import 'config/app_theme.dart';
 import 'data/repositories/aliskanlik_repository.dart';
-import 'data/repositories/asistan_repository.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/beyin_repository.dart';
 import 'data/repositories/bildirim_repository.dart';
@@ -19,13 +18,9 @@ import 'data/repositories/esitleyici.dart';
 import 'data/repositories/bildirim_izni.dart';
 import 'data/repositories/eylem_bildirim_yoneticisi.dart';
 import 'data/repositories/eylem_repository.dart';
-import 'data/repositories/gelen_repository.dart';
-import 'data/repositories/gun_plani_repository.dart';
 import 'data/repositories/gun_repository.dart';
 import 'data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'data/repositories/hatirlatici_repository.dart';
-import 'data/repositories/is_bildirim_yoneticisi.dart';
-import 'data/repositories/is_repository.dart';
 import 'data/repositories/kronometre_repository.dart';
 import 'data/repositories/kullanici_repository.dart';
 import 'data/repositories/push_mesaj_isleyici.dart';
@@ -66,9 +61,7 @@ Future<void> main() async {
   final yakalamalar = YakalamaRepository(api: api, db: db, esitleyici: esitleyici);
   final hatirlaticilar = HatirlaticiRepository(api: api, db: db, esitleyici: esitleyici);
   final eylemler = EylemRepository(api: api, db: db, esitleyici: esitleyici);
-  final gelen = GelenRepository(api: api, db: db, esitleyici: esitleyici);
   final kullanici = KullaniciRepository(api: api, db: db);
-  final isler = IsRepository(api: api, db: db);
   final bildirimServisi = YerelBildirimServisi();
   final bildirimIzni = BildirimIzni(servis: bildirimServisi);
   final eylemBildirimleri = EylemBildirimYoneticisi(
@@ -77,7 +70,6 @@ Future<void> main() async {
     servis: bildirimServisi,
     yazabilir: () => kullanici.sahip,
   );
-  final isBildirimleri = IsBildirimYoneticisi(repo: isler, servis: bildirimServisi, yazabilir: () => kullanici.sahip);
   final push = PushYoneticisi(
     api: api,
     kaynak: pushKaynagi,
@@ -85,22 +77,19 @@ Future<void> main() async {
     girisYapildi: () => auth.girisYapildi,
     cihazAdi: 'Android',
   );
-  final brifing = BrifingRepository(api: api, db: db);
+  final brifing = BrifingRepository(db: db);
   final bildirimler = HatirlaticiBildirimYoneticisi(
     repo: hatirlaticilar,
     esitleyici: esitleyici,
     servis: bildirimServisi,
     yazabilir: () => kullanici.sahip,
     eylemler: eylemBildirimleri,
-    isler: isBildirimleri,
     brifing: brifing,
     brifingOkuyabilir: () => kullanici.brifingOkuyabilir,
   );
-  final beyin = BeyinRepository(api: api, db: db);
-  final gunPlani = GunPlaniRepository(beyin: beyin, esitleyici: esitleyici);
+  final beyin = BeyinRepository(api: api);
   final gun = GunRepository(api: api, db: db, esitleyici: esitleyici);
   final bildirimMerkezi = BildirimRepository(api: api, db: db, esitleyici: esitleyici);
-  final asistan = AsistanRepository(api: api, db: db, esitleyici: esitleyici);
   auth = AuthRepository(
     api: api,
     depo: depo,
@@ -111,7 +100,6 @@ Future<void> main() async {
       await yakalamalar.yerelFotograflariSil();
       await db.hepsiniTemizle();
       await bildirimler.temizle();
-      await isler.temizle();
       bildirimIzni.sifirla();
       aliskanliklar.resimleriBirak();
       kullanici.temizle();
@@ -125,8 +113,6 @@ Future<void> main() async {
   void rolIcin() {
     if (auth.girisYapildi && !girisYapildiydi) {
       kullanici.yukle();
-      // Keeps the phone's project list (the capture screen's picker) fresh; quiet when offline or not allowed.
-      unawaited(beyin.projeleriYenile());
       // The phone's FCM token goes to the server for this user.
       unawaited(push.kaydet());
       // The notification permission is asked right after sign-in when it is off (the first real run left it off without a word).
@@ -148,18 +134,14 @@ Future<void> main() async {
     yakalamalar: yakalamalar,
     hatirlaticilar: hatirlaticilar,
     eylemler: eylemler,
-    isler: isler,
-    gelen: gelen,
     bildirimler: bildirimler,
     eylemBildirimleri: eylemBildirimleri,
     bildirimIzni: bildirimIzni,
     push: push,
     brifing: brifing,
     beyin: beyin,
-    gunPlani: gunPlani,
     gun: gun,
     bildirimMerkezi: bildirimMerkezi,
-    asistan: asistan,
     kronometre: KronometreRepository(db: db),
     surum: surum,
   ));
@@ -176,18 +158,14 @@ class KafamdakilerApp extends StatefulWidget {
     required this.yakalamalar,
     required this.hatirlaticilar,
     required this.eylemler,
-    required this.isler,
-    required this.gelen,
     required this.bildirimler,
     required this.eylemBildirimleri,
     required this.bildirimIzni,
     required this.push,
     required this.brifing,
     required this.beyin,
-    required this.gunPlani,
     required this.gun,
     required this.bildirimMerkezi,
-    required this.asistan,
     required this.kronometre,
     required this.surum,
   });
@@ -200,18 +178,14 @@ class KafamdakilerApp extends StatefulWidget {
   final YakalamaRepository yakalamalar;
   final HatirlaticiRepository hatirlaticilar;
   final EylemRepository eylemler;
-  final IsRepository isler;
-  final GelenRepository gelen;
   final HatirlaticiBildirimYoneticisi bildirimler;
   final EylemBildirimYoneticisi eylemBildirimleri;
   final BildirimIzni bildirimIzni;
   final PushYoneticisi push;
   final BrifingRepository brifing;
   final BeyinRepository beyin;
-  final GunPlaniRepository gunPlani;
   final GunRepository gun;
   final BildirimRepository bildirimMerkezi;
-  final AsistanRepository asistan;
   final KronometreRepository kronometre;
   final SurumDenetcisi surum;
 
@@ -222,18 +196,15 @@ class KafamdakilerApp extends StatefulWidget {
 class _KafamdakilerAppState extends State<KafamdakilerApp> {
   late final GoRouter _router = routerOlustur(widget.auth, widget.kullanici);
   final _bekleyenYakala = BekleyenYakala();
-  final _mesajAnahtari = GlobalKey<ScaffoldMessengerState>();
   late final YakalaYonlendirici _yakalaYonlendirici = YakalaYonlendirici(
     bekleyen: _bekleyenYakala,
     degisim: Listenable.merge([widget.auth, widget.kullanici, _bekleyenYakala, _router.routerDelegate]),
     girisYapildi: () => widget.auth.girisYapildi,
-    rolBilinir: () => widget.kullanici.ben != null,
-    kullanabilir: () => widget.kullanici.asistanKullanabilir,
     // After a sign-in the router first goes to the start page; wait for that.
     hazir: () => _router.routeInformationProvider.value.uri.path != Rotalar.giris,
-    // Share, the widget and the shortcut land on the Asistan tab; the input starts with what was shared.
-    ac: (girdi) => _router.go(Rotalar.asistanSekmesi, extra: girdi),
-    mesaj: (metin) => _mesajAnahtari.currentState?.showSnackBar(SnackBar(content: Text(metin))),
+    // The widget and the shortcut land on the Yakala tab. The share menu entry is out of the manifest until that screen can
+    // take what is shared.
+    ac: (_) => _router.go(Rotalar.yakala),
   );
   late final EsitlemeTetikleyici _tetikleyici = EsitlemeTetikleyici(
     gonder: () async {
@@ -246,8 +217,6 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         await widget.esitleyici.gonder();
         // After the sync: refresh the reminders and set the notifications up again.
         await widget.bildirimler.esitleVeKur();
-        // And announce the actions that came into the approval queue meanwhile.
-        await widget.eylemBildirimleri.esitleVeBildir();
         // And hand the FCM token to the server if that has not worked yet (offline at sign-in).
         await widget.push.kaydet();
       }
@@ -266,17 +235,13 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         .baslat(listeyiAc: () {
           if (widget.auth.girisYapildi) _router.go(Rotalar.takvim);
         }, kuyruguAc: () {
-          if (widget.auth.girisYapildi) _router.push(Rotalar.eylemler);
+          // The approval queue has no screen: a tap on an old notification of it opens Bugün.
+          if (widget.auth.girisYapildi) _router.go(Rotalar.bugun);
         }, brifingiAc: () {
           if (widget.auth.girisYapildi) _router.go(Rotalar.bugun);
         }, rotayiAc: (rota) {
           // A tap on a notification of the server: the route it names (Bugün when it names none).
-          if (!widget.auth.girisYapildi) return;
-          if (Rotalar.sekmeler.contains(rota)) {
-            _router.go(rota);
-          } else {
-            _router.push(rota);
-          }
+          if (widget.auth.girisYapildi) rotayiAc(_router, rota);
         })
         .catchError((Object _) {});
   }
@@ -303,16 +268,12 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         ChangeNotifierProvider.value(value: widget.yakalamalar),
         ChangeNotifierProvider.value(value: widget.hatirlaticilar),
         ChangeNotifierProvider.value(value: widget.eylemler),
-        ChangeNotifierProvider.value(value: widget.isler),
-        ChangeNotifierProvider.value(value: widget.gelen),
         Provider.value(value: widget.bildirimler),
         ChangeNotifierProvider.value(value: widget.bildirimIzni),
         Provider.value(value: widget.brifing),
         Provider.value(value: widget.beyin),
-        ChangeNotifierProvider.value(value: widget.gunPlani),
         ChangeNotifierProvider.value(value: widget.gun),
         ChangeNotifierProvider.value(value: widget.bildirimMerkezi),
-        ChangeNotifierProvider.value(value: widget.asistan),
         Provider.value(value: widget.kronometre),
         ChangeNotifierProvider.value(value: widget.surum),
       ],
@@ -326,7 +287,6 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         supportedLocales: const [Locale('tr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: _router,
-        scaffoldMessengerKey: _mesajAnahtari,
         debugShowCheckedModeBanner: false,
         // Android 15 draws the app under the system navigation bar; keeping every screen and bottom sheet above it
         // stops their last buttons from hiding behind the phone's own keys.
