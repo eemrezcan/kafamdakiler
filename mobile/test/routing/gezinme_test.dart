@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kafamdakiler/data/models/ben.dart';
-import 'package:kafamdakiler/data/models/beyin.dart';
 import 'package:kafamdakiler/data/models/gun_gorunum.dart';
 import 'package:kafamdakiler/data/repositories/aliskanlik_repository.dart';
 import 'package:kafamdakiler/data/repositories/auth_repository.dart';
@@ -51,17 +50,6 @@ void main() {
   setUp(() {
     ortam = TestOrtami();
     ortam.api.aliskanliklar = [ornekAliskanlik()];
-    ortam.api.aramaSonuclari = const [
-      AramaSonucu(yol: 'projects/kitap-kulubu/notlar/takvim.md', baslik: 'Takvim için kütüphane', alinti: 'Hazır bileşen.'),
-    ];
-    ortam.api.notlar = {
-      'projects/kitap-kulubu/notlar/takvim.md': const BeyinNotu(
-        yol: 'projects/kitap-kulubu/notlar/takvim.md',
-        baslik: 'Takvim için kütüphane',
-        etiketler: ['mimari'],
-        govde: '## Karar\n\nHazır bir **bileşen** kullanılacak.',
-      ),
-    };
   });
 
   tearDown(() async {
@@ -251,6 +239,10 @@ void main() {
       '/projeler/kitap-kulubu': '/isler',
       '/hatirlaticilar': '/takvim',
       '/daha-fazla': '/',
+      '/ara': '/isler',
+      '/ara?q=takvim': '/isler',
+      '/not': '/isler',
+      '/not?yol=projects%2Fa+b%2Fx.md': '/isler',
     };
 
     for (final MapEntry(key: eski, value: yeni) in eskiler.entries) {
@@ -559,23 +551,6 @@ void main() {
     });
   });
 
-  testWidgets('search has no door in the menu for now; its page and a note still work', (tester) async {
-    await uygulamayiAc(tester);
-
-    router.push(Uri(path: Rotalar.ara, queryParameters: {'q': 'takvim'}).toString());
-    await bekle(tester);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Takvim için kütüphane'));
-    await bekle(tester);
-    await tester.pumpAndSettle();
-
-    expect(router.state.uri.path, '/not');
-    expect(find.textContaining('Karar'), findsOneWidget);
-    router.pop();
-    await bekle(tester);
-    expect(router.state.uri.path, '/ara');
-  });
-
   testWidgets('Alışkanlıklar is a tab of its own: the list shows there with the top bar', (tester) async {
     await uygulamayiAc(tester);
 
@@ -602,18 +577,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Diğer işlemler'), findsOneWidget);
     expect(router.state.uri.path, '/aliskanlik/a1');
-  });
-
-  testWidgets('a note path with slashes and spaces survives the route', (tester) async {
-    ortam.api.notlar = {
-      'projects/a b/ç.md': const BeyinNotu(yol: 'projects/a b/ç.md', baslik: 'Boşluklu', govde: 'içerik'),
-    };
-    await uygulamayiAc(tester);
-
-    router.go(Uri(path: '/not', queryParameters: {'yol': 'projects/a b/ç.md'}).toString());
-    await bekle(tester);
-
-    expect(find.text('Boşluklu'), findsOneWidget);
-    expect(ortam.api.cagrilar, contains('beyinNot'));
   });
 }

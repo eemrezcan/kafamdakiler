@@ -10,8 +10,8 @@ namespace Kafamdakiler.Eylemler;
 // The payload of "gorev-kapat": the task's path in the vault and the proof it is done (`commit:<hash>` or `onay:<source>`).
 public record GorevKapatYuku(string Yol, string Kanit);
 
-// "gorev-kapat": closes a task that the evidence says is done (`gorev bitir --kanit`). Made by the notification line, never by a
-// person's form: a strong proof closes it at once and says so, a weak one waits here as a question. Undo opens the task again
+// "gorev-kapat": closes a task with its proof (`gorev bitir --kanit`), never by a person's form. The notification line no longer
+// makes one (K-0045/m04); the kind stays so that one waiting or applied from before can still be decided and undone. Undo opens the task again
 // (`gorev guncelle --durum aktif`), and only while it is still as this action closed it: a task the user has since reopened,
 // or closed with a proof of their own, is left as it is.
 public partial class GorevKapatTuru(BeyinIstemcisi beyin, ILogger<GorevKapatTuru> gunluk, HatirlaticiAyari? hatirlaticiAyari = null) : IEylemTuru
@@ -23,7 +23,7 @@ public partial class GorevKapatTuru(BeyinIstemcisi beyin, ILogger<GorevKapatTuru
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
-    // The two proofs the notification line makes. The brain accepts more; this kind does not.
+    // The two proofs this kind takes. The brain accepts more.
     [GeneratedRegex(@"^(commit:[0-9a-f]{7,40}|onay:[\p{L}\p{N}_-]{1,80})\z", RegexOptions.CultureInvariant)]
     private static partial Regex KanitKalibi();
 

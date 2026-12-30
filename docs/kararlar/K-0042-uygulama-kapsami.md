@@ -43,10 +43,11 @@ Uygulama yakalamayı beyne kendisi yazmaz; Gelen kutusu kalkar. Verinin yeri K-0
 ## m04 - Beyinde arama kalır, not ve proje gezgini kalkar
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-12-23
 dayanak: kullanici
 karar-veren: kullanici
+yerini-alan: K-0045/m02
 ```
 Arama "şu gün ne yaptık" gibi sorular içindir; sonuç notu yalnız okunur açar. Aramanın yeri K-0043/m03.
 
@@ -136,7 +137,7 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m04
 ```
-test: backend.Tests/BeyinOkumaTests.cs::Ara_ReturnsOnlyTheScreenFields
+testlenemez: hüküm yerini K-0045/m02'ye bıraktı; arama uygulamadan kalktı, kalktığı K-0045/k02 ile sınanır
 
 
 ## k05 - GitHub bağlantısının kalkması

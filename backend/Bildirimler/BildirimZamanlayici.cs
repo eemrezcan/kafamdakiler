@@ -41,8 +41,8 @@ public class BildirimZamanlayici(IServiceScopeFactory kapsamlar, BildirimHattiAy
                     _yapilanlar.Add(vakit);
                     // Yesterday's hours are of no use any more.
                     _yapilanlar.RemoveWhere(v => v.Gun < vakit.Gun);
-                    log.LogInformation("Task round {Saat}: {Aday} candidate(s), {Kapatilan} closed, {Sorulan} asked, {Hatirlatilan} reminded.",
-                        vakit.Saat, ozet.Aday, ozet.Kapatilan, ozet.Sorulan, ozet.Hatirlatilan);
+                    log.LogInformation("Task round {Saat}: {Aday} candidate(s), {Hatirlatilan} reminded.",
+                        vakit.Saat, ozet.Aday, ozet.Hatirlatilan);
                 }
             }
         }
@@ -72,7 +72,6 @@ public static class BildirimHattiServisleri
     public static IServiceCollection AddBildirimHatti(this IServiceCollection services, IConfiguration config)
     {
         services.AddSingleton(BildirimHattiAyari.Oku(config));
-        services.AddSingleton<IKomitOkuyucu, GitKomitOkuyucu>();
         services.AddScoped<HatirlaticiBildirimci>();
         services.AddScoped<GorevBildirimci>();
         services.AddSingleton<BildirimZamanlayici>();

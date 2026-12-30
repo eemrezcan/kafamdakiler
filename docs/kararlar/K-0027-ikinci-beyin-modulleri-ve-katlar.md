@@ -146,7 +146,6 @@ ilgili: m02
 ```
 test: mobile/test/data/yakalama_kuyruk_test.dart::is written to the phone while offline and sent later with the same id
 test: backend.Tests/GizlilikApiTests.cs::Day_LeavesOutTheLateTasksOfHiddenAndClosedFolders
-test: mobile/test/routing/gezinme_test.dart::search has no door in the menu for now; its page and a note still work
 kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi; Gelen kutusunun sunucu ve web yüzü K-0042 ile, mobil Yakala, Gelen kutusu ve Projeler ekranları K-0043 ile kaldırıldı
 
 ## k03 - Haftalık bölmenin kalkması sınanamaz

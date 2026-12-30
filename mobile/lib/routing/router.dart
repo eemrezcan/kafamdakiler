@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../data/repositories/aliskanlik_repository.dart';
 import '../data/repositories/auth_repository.dart';
-import '../data/repositories/beyin_repository.dart';
 import '../data/repositories/bildirim_izni.dart';
 import '../data/repositories/bildirim_repository.dart';
 import '../data/repositories/esitleyici.dart';
@@ -20,9 +19,6 @@ import '../ui/aliskanliklar/aliskanlik_form_screen.dart';
 import '../ui/aliskanliklar/aliskanlik_form_view_model.dart';
 import '../ui/aliskanliklar/aliskanlik_liste_screen.dart';
 import '../ui/aliskanliklar/aliskanlik_liste_view_model.dart';
-import '../ui/ara/ara_screen.dart';
-import '../ui/ara/ara_view_model.dart';
-import '../ui/ara/not_screen.dart';
 import '../ui/bildirimler/bildirimler_screen.dart';
 import '../ui/bildirimler/bildirimler_view_model.dart';
 import '../ui/bugun/bugun_screen.dart';
@@ -70,9 +66,6 @@ abstract final class Rotalar {
   /// The tabs' routes, in tab order.
   static const sekmeler = [bugun, takvim, yakala, isler, aliskanliklar];
 
-  /// The search page: a full-screen page, not linked from the menu for now (it will sit on İşler).
-  static const ara = '/ara';
-
   /// The notification list: opened by the bell in the top bar of the tabs.
   static const bildirimler = '/bildirimler';
 
@@ -84,7 +77,7 @@ abstract final class Rotalar {
   static const giris = '/giris';
 }
 
-/// The addresses of screens that are gone (K-0043/m05): an old notification, link or shortcut must not end on an error
+/// The addresses of screens that are gone (K-0043/m05, K-0045/m02): an old notification, link or shortcut must not end on an error
 /// page. `:x` stands for one part of the path.
 const eskiYollar = <String, String>{
   '/asistan': Rotalar.bugun,
@@ -96,6 +89,8 @@ const eskiYollar = <String, String>{
   '/yakalama/:id/duzenle': Rotalar.yakala,
   '/isler/:kimlik': Rotalar.isler,
   '/beyin': Rotalar.isler,
+  '/ara': Rotalar.isler,
+  '/not': Rotalar.isler,
   '/projeler': Rotalar.isler,
   '/projeler/:kimlik': Rotalar.isler,
   '/hatirlaticilar': Rotalar.takvim,
@@ -263,13 +258,6 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
           (vm) => BildirimlerScreen(viewModel: vm, yazabilir: kullanici.sahip),
         ),
       ),
-      GoRoute(
-        path: Rotalar.ara,
-        builder: (context, state) => _sayfa(
-          (c) => AraViewModel(repo: c.read<BeyinRepository>()),
-          (vm) => AraScreen(viewModel: vm, baslangicSorgusu: state.uri.queryParameters['q']),
-        ),
-      ),
       // Full-screen pages above the tabs. `yeni` must come before `:id`.
       GoRoute(
         path: Rotalar.yonetim,
@@ -287,14 +275,6 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
             email: () => c.read<KullaniciRepository>().ben?.email,
           ),
           (vm) => SifreScreen(viewModel: vm),
-        ),
-      ),
-      // A note, by its vault path: /not?yol=projects/kitap-kulubu/notlar/x.md
-      GoRoute(
-        path: '/not',
-        builder: (context, state) => _sayfa(
-          (c) => NotViewModel(repo: c.read<BeyinRepository>(), yol: state.uri.queryParameters['yol'] ?? '')..yukle(),
-          (vm) => NotScreen(viewModel: vm),
         ),
       ),
       GoRoute(

@@ -62,8 +62,4 @@ public static partial class BeyinGorunum
 
     // The brain writes "yapildi" for a done plan line; anything else counts as open.
     public static bool Yapildi(string? durum) => durum == "yapildi";
-
-    // "kitap-kulubu · projects" under a search hit: the project, else the area.
-    public static string Konum(string? proje, string? alan) =>
-        string.Join(" · ", new[] { proje, proje is null ? alan : null }.Where(s => !string.IsNullOrEmpty(s)));
 }

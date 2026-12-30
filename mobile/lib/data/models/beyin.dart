@@ -23,33 +23,3 @@ class AcikGorev {
   factory AcikGorev.fromJson(Map<String, dynamic> json) => _$AcikGorevFromJson(json);
   Map<String, dynamic> toJson() => _$AcikGorevToJson(this);
 }
-
-/// `AramaSonucuDto`: one search hit.
-@JsonSerializable()
-class AramaSonucu {
-  const AramaSonucu({required this.yol, required this.baslik, this.proje, this.alan, this.alinti});
-
-  /// Vault-relative note path; opens the note screen.
-  final String yol;
-  final String baslik;
-  final String? proje;
-  final String? alan;
-  final String? alinti;
-
-  factory AramaSonucu.fromJson(Map<String, dynamic> json) => _$AramaSonucuFromJson(json);
-  Map<String, dynamic> toJson() => _$AramaSonucuToJson(this);
-}
-
-/// `NotDto`: a note to read (Markdown body).
-@JsonSerializable()
-class BeyinNotu {
-  const BeyinNotu({required this.yol, required this.baslik, this.etiketler = const [], this.govde = ''});
-
-  final String yol;
-  final String baslik;
-  final List<String> etiketler;
-  final String govde;
-
-  factory BeyinNotu.fromJson(Map<String, dynamic> json) => _$BeyinNotuFromJson(json);
-  Map<String, dynamic> toJson() => _$BeyinNotuToJson(this);
-}

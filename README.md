@@ -90,7 +90,7 @@ rm -r .ornek-beyin-calisma
 dotnet run --project backend
 ```
 
-The brain is also read through `/api/beyin` (tag "Beyin" in Scalar), for the `Sahip` role or the `beyin.oku` permission: `GET /durum`, `/projeler`, `/projeler/{kimlik}`, `/gunler/{yyyy-MM-dd}`, `/ara?q=&proje=&limit=`, `/not?yol=`. Hidden notes and projects (`gizli: true`) never come out of these. Without a configured brain they answer 503. A ready-made scenario is in `backend/Beyin/beyin.http`.
+The brain is also read through `/api/beyin` (tag "Beyin" in Scalar), for the `Sahip` role or the `beyin.oku` permission: `GET /durum` and `/projeler`; `GET /api/gorevler/acik` lists the open tasks. The app reads only tasks and project names from the brain (K-0045): there is no search, note or project detail. Hidden tasks (`gizli: true`) and the `finans/` and `kisisel/` folders never come out; a hidden project's name still does, because `beyin.py` does not mark it yet (K-0045/b01). Without a configured brain they answer 503. A ready-made scenario is in `backend/Beyin/beyin.http`.
 
 ## App version check
 `GET /api/surum` (anonymous) returns `{ "enAzMobilSurumKodu": N }` from the setting `Mobil:EnAzSurumKodu` (default 1; on a server the environment variable `Mobil__EnAzSurumKodu`). The app compares its build number (the `+N` in `mobile/pubspec.yaml`) with it at start and when it returns to the foreground; a lower build shows a blocking "update needed" screen, and offline or on any error the app carries on. Raise the setting only after a breaking API change, together with a new app build whose `+N` is at least that value.

@@ -137,6 +137,10 @@ public class YonetimApiTests(UygulamaFabrikasi uygulama) : IClassFixture<Uygulam
     [InlineData("/api/yonetim/gonderim")]
     [InlineData("/api/yonetim/proje-repolari")]
     [InlineData("/api/beyin/projeler/kitap-kulubu/repo")]
+    // K-0045: searching the brain, opening a note and a project's detail left too.
+    [InlineData("/api/beyin/ara?q=kitap")]
+    [InlineData("/api/beyin/not?yol=projects%2Fkitap-kulubu%2Findex.md")]
+    [InlineData("/api/beyin/projeler/kitap-kulubu")]
     public async Task RemovedEndpoints_AreGone(string yol)
     {
         var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);

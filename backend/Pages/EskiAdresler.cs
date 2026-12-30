@@ -3,8 +3,8 @@ using Kafamdakiler.Yapilacaklar;
 
 namespace Kafamdakiler.Pages;
 
-// The addresses of the pages that are gone (K-0042, K-0043) lead to the screen that took their place, so an old bookmark or link
-// does not answer 404. The same sign-in rule as the pages: a visitor is sent to sign in first. /Beyin/Ara and /Beyin/Not are still pages.
+// The addresses of the pages that are gone (K-0042, K-0043, K-0045) lead to the screen that took their place, so an old bookmark or link
+// does not answer 404. The same sign-in rule as the pages: a visitor is sent to sign in first.
 public static class EskiAdresler
 {
     private static readonly (string Eski, string Yeni)[] Adresler =
@@ -17,6 +17,8 @@ public static class EskiAdresler
         ("/Beyin", "/Isler"),
         ("/Beyin/Index", "/Isler"),
         ("/Beyin/Proje/{**kalan}", "/Isler"),
+        ("/Beyin/Ara", "/Isler"),
+        ("/Beyin/Not", "/Isler"),
     ];
 
     public static void MapEskiAdresler(this IEndpointRouteBuilder app, string politika)

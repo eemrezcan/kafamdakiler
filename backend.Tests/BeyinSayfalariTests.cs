@@ -6,10 +6,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Kafamdakiler.Tests;
 
-// The pages of the web that read the second brain (search, one note, and the day with its brain tasks), the whole app with a fake
-// beyin.py behind it.
-// The two things these tests hold on to: the brain being off is a message, never a 500; and nothing a note or a title
-// contains reaches the page as markup.
+// The pages of the web that read the second brain (the day with its brain tasks, on Bugün and on Takvim), the whole app with a
+// fake beyin.py behind it.
+// The two things these tests hold on to: the brain being off never breaks a page; and nothing a task title contains reaches
+// the page as markup.
 public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaFabrikasi>, IDisposable
 {
     private const string Kotu = "<script>alert('xss')</script>";
@@ -39,34 +39,13 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
         return (yanit.StatusCode, await WebOturumu.HamAsync(yanit, Ct), await WebOturumu.MetinAsync(yanit, Ct));
     }
 
-    private static string Kodla(string deger) => Uri.EscapeDataString(deger);
-
     [GeneratedRegex("<script", RegexOptions.IgnoreCase)]
     private static partial Regex ScriptEtiketi();
 
-    [GeneratedRegex("<div class=\"kd-md\">(.*?)</div>", RegexOptions.Singleline)]
-    private static partial Regex NotBolgesi();
+    private static readonly string[] Sayfalar = ["/", "/Takvim"];
 
-    // The pages and the fake outputs
-
-    private static readonly string[] Sayfalar =
-    [
-        "/",
-        "/Beyin/Ara?q=kitap",
-        "/Beyin/Not?yol=projects%2Fkitap-kulubu%2Fnotlar%2Ftakvim.md",
-    ];
-
-    private const string ProjeListesi = """
-        [{"kimlik": "kitap-kulubu", "baslik": "Kitap Kulübü Sitesi", "yol": "projects/kitap-kulubu/index.md"},
-         {"kimlik": "balkon-bahcesi", "baslik": "Balkon Bahçesi Sulama", "yol": "projects/balkon-bahcesi/index.md"},
-         {"kimlik": "gizli-proje", "baslik": "Gizli Proje", "gizli": true}]
-        """;
-
-    private const string Notu = """
-        {"yol": "projects/kitap-kulubu/notlar/takvim.md", "baslik": "Takvim için kütüphane",
-         "ustbilgi": {"tur": "not", "tags": ["takvim", "arac"]},
-         "govde": "# Seçenekler\n\nBir **kalın** söz, bir [bağlantı](https://ornek.example/x) ve bir liste:\n\n- bir\n- iki\n"}
-        """;
+    private static readonly string Gecikmis =
+        """{"gorevler": [{"kimlik": "g", "baslik": "Gecikmiş iş", "durum": "aktif", "proje": "p", "yol": "projects/p/gorevler/g.md", "bitis": "2020-01-01", "tarihi_gelen": true}]}""";
 
     // Who may open them
 
@@ -86,7 +65,7 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
     [Fact]
     public async Task EveryPage_IsClosedToTheAsistan()
     {
-        _beyin.Cikti(ProjeListesi);
+        _beyin.Cikti(Gecikmis);
         var tarayici = await WebOturumu.GirisliAsync(Acik, UygulamaFabrikasi.AsistanEposta, Ct);
 
         foreach (var sayfa in Sayfalar)
@@ -102,25 +81,19 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
     // The brain is off
 
     [Fact]
-    public async Task BrainOff_EveryPageSaysSo_AndNoneFails()
+    public async Task BrainOff_TheDayPagesOpen_WithoutAWarning()
     {
         var tarayici = await SahipAsync(beyinBagli: false);
 
-        foreach (var sayfa in Sayfalar.Where(s => s.StartsWith("/Beyin")))
+        foreach (var sayfa in Sayfalar)
         {
             var (durum, _, metin) = await AlAsync(tarayici, sayfa);
             Assert.Equal(HttpStatusCode.OK, durum);
-            Assert.Contains("Beyin bağlı değil", metin);
+            Assert.DoesNotContain("Beyin bağlı değil", metin);
         }
-
-        // The day page lives on the app's own to-dos: no brain is no warning there.
-        var (gunDurumu, _, gunMetni) = await AlAsync(tarayici, "/");
-        Assert.Equal(HttpStatusCode.OK, gunDurumu);
-        Assert.DoesNotContain("Beyin bağlı değil", gunMetni);
 
         // The rest of the app is not touched by it.
         Assert.Equal(HttpStatusCode.OK, (await tarayici.GetAsync("/Yonetim", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await tarayici.GetAsync("/Beyin/Ara", Ct)).StatusCode);
     }
 
     [Fact]
@@ -129,147 +102,28 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
         _beyin.Mod = "bozuk";
         var tarayici = await SahipAsync(beyinBagli: true);
 
-        foreach (var sayfa in Sayfalar.Where(s => s.StartsWith("/Beyin")))
-        {
-            var (durum, _, metin) = await AlAsync(tarayici, sayfa);
-            Assert.Equal(HttpStatusCode.OK, durum);
-            Assert.Contains("Beyin cevabı anlaşılamadı", metin);
-        }
-
-        // A day page still opens and only says the brain's tasks are missing.
-        var (gunDurumu, _, gunMetni) = await AlAsync(tarayici, "/");
-        Assert.Equal(HttpStatusCode.OK, gunDurumu);
-        Assert.Contains("Beyindeki görevler şu an okunamadı", gunMetni);
-    }
-
-    // What they show
-
-    [Fact]
-    public async Task Search_ShowsPlainSnippets_LinksToTheNote_AndDropsClosedFolders()
-    {
-        _beyin.Cikti("""
-            [{"yol": "projects/kitap-kulubu/notlar/takvim.md", "baslik": "Takvim için kütüphane", "proje": "kitap-kulubu", "alan": "projects", "alinti": "# Seçenekler **kalın** <b>etiket</b> [bağ](http://x.y)"},
-             {"yol": "kisisel/plan-2026-11-03.md", "baslik": "Kişisel plan", "alinti": "kapali-klasor-sozcugu"}]
-            """);
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, ham, metin) = await AlAsync(tarayici, "/Beyin/Ara?q=takvim");
-
-        Assert.Equal(HttpStatusCode.OK, durum);
-        Assert.Contains("Takvim için kütüphane", metin);
-        Assert.Contains("Seçenekler kalın etiket bağ", metin);
-        Assert.Contains("kitap-kulubu", metin);
-        Assert.Contains($"href=\"/Beyin/Not?yol={Kodla("projects/kitap-kulubu/notlar/takvim.md")}\"", ham);
-        Assert.DoesNotContain("Kişisel plan", metin);
-        Assert.DoesNotContain("kapali-klasor-sozcugu", metin);
-        Assert.Equal(["ara", "--limit=10", "--json", "--vault", _beyin.Vault, "--", "takvim"], SahteBeyin.Argumanlar(_beyin.Cagrilar().Single()));
-    }
-
-    [Fact]
-    public async Task Search_WithNoQuery_AsksNothing_AndWithABadOne_Is400()
-    {
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        Assert.Equal(HttpStatusCode.OK, (await AlAsync(tarayici, "/Beyin/Ara")).Durum);
-        Assert.Equal(HttpStatusCode.OK, (await AlAsync(tarayici, "/Beyin/Ara?q=%20%20")).Durum);
-        var uzun = await AlAsync(tarayici, $"/Beyin/Ara?q={new string('a', 201)}");
-        Assert.Equal(HttpStatusCode.BadRequest, uzun.Durum);
-        Assert.Contains("Arama sorgusu en çok 200 karakter olabilir.", uzun.Metin);
-        Assert.Empty(_beyin.Cagrilar());
-    }
-
-    [Fact]
-    public async Task Search_PassesAQueryThatLooksLikeAnOption_AfterDashDash()
-    {
-        _beyin.Cikti("[]");
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, _, metin) = await AlAsync(tarayici, "/Beyin/Ara?q=--gizli-dahil");
-
-        Assert.Equal(HttpStatusCode.OK, durum);
-        Assert.Contains("Sonuç yok", metin);
-        var argumanlar = SahteBeyin.Argumanlar(_beyin.Cagrilar().Single());
-        Assert.DoesNotContain("--gizli-dahil", argumanlar.TakeWhile(a => a != "--"));
-    }
-
-    [Fact]
-    public async Task Note_ShowsTitleTagsAndTheBodyAsHtml()
-    {
-        _beyin.Cikti(Notu);
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, ham, metin) = await AlAsync(tarayici, "/Beyin/Not?yol=projects%2Fkitap-kulubu%2Fnotlar%2Ftakvim.md");
-
-        Assert.Equal(HttpStatusCode.OK, durum);
-        Assert.Contains("Takvim için kütüphane", metin);
-        Assert.Contains("takvim", metin);
-        Assert.Contains("arac", metin);
-        Assert.Contains("<h1>Seçenekler</h1>", WebUtility.HtmlDecode(NotBolgesi().Match(ham).Groups[1].Value));
-        Assert.Contains("<strong>kalın</strong>", NotBolgesi().Match(ham).Groups[1].Value);
-        Assert.Contains("href=\"https://ornek.example/x\"", ham);
-        Assert.Contains("rel=\"noopener noreferrer nofollow\"", ham);
-        NotGovdesiTests.KapaliMi(NotBolgesi().Match(ham).Groups[1].Value);
-    }
-
-    [Theory]
-    [InlineData("../kisisel/gizli-not.md")]
-    [InlineData("kisisel/plan-2026-11-03.md")]
-    [InlineData("finans/abonelikler.md")]
-    [InlineData("/etc/passwd")]
-    [InlineData(".beyin/indeks.sqlite3")]
-    [InlineData("projects/kitap-kulubu/index.txt")]
-    public async Task Note_WithAForbiddenPath_Is400_AndTheBrainIsNotAsked(string yol)
-    {
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, _, metin) = await AlAsync(tarayici, $"/Beyin/Not?yol={Kodla(yol)}");
-
-        Assert.Equal(HttpStatusCode.BadRequest, durum);
-        Assert.Contains("izinli bir not yolu olmalı", metin);
-        Assert.Empty(_beyin.Cagrilar());
-    }
-
-    [Fact]
-    public async Task Note_NoPath_Is400()
-    {
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        Assert.Equal(HttpStatusCode.BadRequest, (await AlAsync(tarayici, "/Beyin/Not")).Durum);
-        Assert.Empty(_beyin.Cagrilar());
-    }
-
-    // The hidden-note filter lives in beyin.py and in BeyinOkuma; the web goes through both.
-
-    [Fact]
-    public async Task Note_MarkedHidden_Is404_EvenIfTheBrainSentIt()
-    {
-        _beyin.Cikti("""{"yol": "projects/a/x.md", "baslik": "Gizli not", "ustbilgi": {"gizli": true, "tags": ["sirr"]}, "govde": "çok-gizli-sözcük"}""");
-        var tarayici = await SahipAsync(beyinBagli: true);
-
-        var (durum, _, metin) = await AlAsync(tarayici, "/Beyin/Not?yol=projects%2Fa%2Fx.md");
-
-        Assert.Equal(HttpStatusCode.NotFound, durum);
-        Assert.DoesNotContain("çok-gizli-sözcük", metin);
-        Assert.DoesNotContain("Gizli not", metin);
-        Assert.DoesNotContain("sirr", metin);
+        var (bugunDurumu, _, bugunMetni) = await AlAsync(tarayici, "/");
+        Assert.Equal(HttpStatusCode.OK, bugunDurumu);
+        Assert.Contains("Beyindeki görevler şu an okunamadı", bugunMetni);
+        Assert.Equal(HttpStatusCode.OK, (await AlAsync(tarayici, "/Takvim")).Durum);
     }
 
     [Fact]
     public async Task NoPageEverPassesGizliDahil_ToTheBrain()
     {
-        _beyin.Cikti(ProjeListesi);
+        _beyin.Cikti(Gecikmis);
         var tarayici = await SahipAsync(beyinBagli: true);
 
         foreach (var sayfa in Sayfalar)
             await tarayici.GetAsync(sayfa, Ct);
 
         var cagrilar = _beyin.Cagrilar();
-        Assert.True(cagrilar.Count >= Sayfalar.Length - 1);
+        Assert.NotEmpty(cagrilar);
         foreach (var cagri in cagrilar)
-            Assert.DoesNotContain(SahteBeyin.Argumanlar(cagri).TakeWhile(a => a != "--"), a => a.Contains("gizli", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(SahteBeyin.Argumanlar(cagri), a => a.Contains("gizli", StringComparison.OrdinalIgnoreCase));
     }
 
-    // Nothing from a note or a title reaches the page as markup
+    // Nothing from a title reaches the page as markup
 
     // The scripts a page loads on its own (the layout's). A hostile text must not add one.
     private async Task<int> ScriptSayisiAsync(HttpClient tarayici, string yol, string cikti)
@@ -279,87 +133,26 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
     }
 
     [Fact]
-    public async Task HostileNote_NeverBecomesMarkupOnThePage()
+    public async Task HostileTitles_AreEscapedOnTheDayPage()
     {
         var tarayici = await SahipAsync(beyinBagli: true);
-        const string yol = "/Beyin/Not?yol=projects%2Fa%2Fx.md";
-        var temiz = await ScriptSayisiAsync(tarayici, yol, """{"yol": "projects/a/x.md", "baslik": "Temiz", "ustbilgi": {"tags": []}, "govde": "düz yazı"}""");
+        var kotuMetin = Kotu.Replace("'", "\\u0027");
+        var temiz = await ScriptSayisiAsync(tarayici, "/", Gecikmis);
 
-        var govde = string.Join("\\n\\n", new[]
-        {
-            "<script>alert('xss')</script>",
-            "<img src=x onerror=alert(1)>",
-            "<svg onload=alert(1)>",
-            "<iframe src=//evil.example></iframe>",
-            "[tıkla](javascript:alert(1))",
-            "[tıkla](java&#9;script:alert(1))",
-            "<javascript:alert(1)>",
-            "![resim](http://evil.example/izle.png)",
-            "<a href=\\\"javascript:alert(1)\\\">x</a>",
-            "<div onmouseover=\\\"alert(1)\\\">üstüne gel</div>",
-            "<!-- <script>alert(1)</script> -->",
-        });
-        _beyin.Cikti($$"""{"yol": "projects/a/x.md", "baslik": "{{Kotu}}", "ustbilgi": {"tags": ["{{Kotu}}"]}, "govde": "{{govde}}"}""");
-
-        var (durum, ham, metin) = await AlAsync(tarayici, yol);
+        // A late brain task is a row of today's list.
+        _beyin.Cikti(Gecikmis.Replace("Gecikmiş iş", kotuMetin));
+        var (durum, ham, _) = await AlAsync(tarayici, "/");
 
         Assert.Equal(HttpStatusCode.OK, durum);
-        // The body: only allowed tags, attributes and addresses.
-        var bolge = NotBolgesi().Match(ham);
-        Assert.True(bolge.Success);
-        NotGovdesiTests.KapaliMi(bolge.Groups[1].Value);
-        // The whole page: no script of its own was added, and none of the payloads came through as a tag or an address.
         Assert.Equal(temiz, ScriptEtiketi().Matches(ham).Count);
         Assert.DoesNotContain("<script>alert", ham);
-        Assert.DoesNotContain("<img", ham);
-        Assert.DoesNotContain("<iframe", ham);
-        Assert.DoesNotContain("<svg onload", ham);
-        Assert.DoesNotContain("href=\"javascript:", ham, StringComparison.OrdinalIgnoreCase);
-        // The picture is never fetched and its address is not even written: only its alt text stays.
-        Assert.DoesNotContain("izle.png", ham);
-        Assert.Contains("[Görsel: resim]", metin);
-        // The words are there, as text: the title and the tag are escaped by Razor, the body by NotGovdesi.
-        Assert.Contains("&lt;script&gt;alert(&#x27;xss&#x27;)&lt;/script&gt;", ham);
-        Assert.Contains(Kotu, metin);
+        // The text did reach the page, as text.
+        Assert.Contains("&lt;script&gt;", ham);
     }
 
+    // No page makes markup out of text: no Html.Raw, no HtmlString.
     [Fact]
-    public async Task HostileTitlesAndTexts_AreEscapedOnEveryPage()
-    {
-        var tarayici = await SahipAsync(beyinBagli: true);
-        var temiz = new Dictionary<string, int>();
-        var kotuMetin = Kotu.Replace("'", "\\u0027");
-
-        var kurulum = new (string Yol, string Temiz, string Kotu)[]
-        {
-            // A late brain task is a row of today's list.
-            ("/",
-                """[{"kimlik": "g", "baslik": "t", "durum": "aktif", "proje": "p", "yol": "projects/p/gorevler/g.md", "bitis": "2020-01-01", "tarihi_gelen": true}]""",
-                $$"""[{"kimlik": "g", "baslik": "{{kotuMetin}}", "durum": "aktif", "proje": "p", "yol": "projects/p/gorevler/g.md", "bitis": "2020-01-01", "tarihi_gelen": true}]"""),
-            ("/Beyin/Ara?q=a",
-                """[{"yol": "a/b.md", "baslik": "t", "alinti": "al", "proje": "p"}]""",
-                $$"""[{"yol": "a/b.md", "baslik": "{{kotuMetin}}", "alinti": "{{kotuMetin}}", "proje": "{{kotuMetin}}"}]"""),
-        };
-
-        foreach (var (yol, temizCikti, _) in kurulum)
-            temiz[yol] = await ScriptSayisiAsync(tarayici, yol, temizCikti);
-
-        foreach (var (yol, _, kotuCikti) in kurulum)
-        {
-            _beyin.Cikti(kotuCikti);
-            var (durum, ham, _) = await AlAsync(tarayici, yol);
-
-            Assert.Equal(HttpStatusCode.OK, durum);
-            Assert.Equal(temiz[yol], ScriptEtiketi().Matches(ham).Count);
-            Assert.DoesNotContain("<script>alert", ham);
-            // The text did reach the page, as text.
-            Assert.Contains("&lt;script&gt;", ham);
-        }
-    }
-
-    // The one place text from the vault becomes markup is NotGovdesi. Nothing else may print markup: no Html.Raw, no HtmlString.
-    [Fact]
-    public void OnlyNotGovdesi_MakesMarkupOutOfText()
+    public void NoPage_MakesMarkupOutOfText()
     {
         var kok = DepoKoku();
         var sayfalar = Directory.EnumerateFiles(Path.Combine(kok, "backend", "Pages"), "*.*", SearchOption.AllDirectories)
@@ -374,13 +167,6 @@ public sealed partial class BeyinSayfalariTests(UygulamaFabrikasi uygulama) : IC
             Assert.DoesNotContain("new HtmlString(", icerik);
             Assert.DoesNotContain("HtmlContentBuilder", icerik);
         }
-
-        var uretenler = Directory.EnumerateFiles(Path.Combine(kok, "backend"), "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .Where(f => File.ReadAllText(f).Contains("new HtmlString("))
-            .Select(Path.GetFileName)
-            .ToList();
-        Assert.Equal(["NotGovdesi.cs"], uretenler);
     }
 
     private static string DepoKoku()

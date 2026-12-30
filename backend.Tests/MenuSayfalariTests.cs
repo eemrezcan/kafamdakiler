@@ -151,6 +151,10 @@ public sealed partial class MenuSayfalariTests(UygulamaFabrikasi uygulama) : ICl
         { "/Beyin", "/Isler" },
         { "/Beyin/Index", "/Isler" },
         { "/Beyin/Proje/kitap-kulubu", "/Isler" },
+        { "/Beyin/Ara", "/Isler" },
+        { "/Beyin/Ara?q=kitap", "/Isler" },
+        { "/Beyin/Not", "/Isler" },
+        { "/Beyin/Not?yol=projects%2Fkitap-kulubu%2Findex.md", "/Isler" },
         { "/Beyin/Gun", "/" },
         { "/Beyin/Gun/2026-11-03", "/Takvim?gun=2026-11-03" },
         { "/Beyin/Gun/dun", "/Takvim" },
@@ -195,6 +199,8 @@ public sealed partial class MenuSayfalariTests(UygulamaFabrikasi uygulama) : ICl
     [InlineData("/Gelen")]
     [InlineData("/Asistan")]
     [InlineData("/Beyin/Gun/2026-11-03")]
+    [InlineData("/Beyin/Ara")]
+    [InlineData("/Beyin/Not")]
     public async Task TheNewScreensAndTheOldAddresses_AreForTheSahipOnly(string yol)
     {
         var anonim = await uygulama.CreateClient(new() { AllowAutoRedirect = false }).GetAsync(yol, Ct);

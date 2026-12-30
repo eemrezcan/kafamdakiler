@@ -427,7 +427,7 @@ public class HaftalikOzetTests : IAsyncLifetime
 
             var arama = await beyin.CalistirAsync(["ara"], Ct, ["haftalık ölçüm"]);
             Assert.True(arama.Basarili, arama.Mesaj);
-            Assert.Contains(arama.Veri!.Value.EnumerateArray(), r => r.GetProperty("yol").GetString() == "aliskanliklar/haftalik/2026-W45.md");
+            Assert.Contains(arama.Veri!.Value.GetProperty("sonuclar").EnumerateArray(), r => r.GetProperty("yol").GetString() == "aliskanliklar/haftalik/2026-W45.md");
 
             // The week's row is lost (a restored database, say): the brain refuses to overwrite, which is read as "already written".
             await _vt.Db.HaftalikOzetler.ExecuteDeleteAsync(Ct);

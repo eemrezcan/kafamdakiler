@@ -24,11 +24,12 @@ karar-veren: kullanici
 ## m02 - Beyinle dar kapılar
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-12-08
 dayanak: kullanici
 kavramlar: [beyin-bağlantısı]
 karar-veren: kullanici
+yerini-alan: K-0045/m01
 ```
 Okuma: `gorev liste --json`, `proje liste --json`, `ara`. Yazma: göreve bağlı yapılacak bitince `gorev bitir` (kanıt `onay:uygulama-<tarih>`), onaylanan öneri ya da İşler'den `gorev ekle`, haftalık ölçüm özeti (`aliskanliklar/haftalik/`). Bilgisayardaki Claude uygulamaya REST API ile Asistan rolüyle bağlanır (hatırlatıcı kurar, yakalamaları alır ve işler). Beyne gün planı ve gelen kutusu geri gelmez; gerekirse küçük eklemeler yapılır (liste çıktılarının sabit sözleşmesi, "uygulama" becerisi).
 

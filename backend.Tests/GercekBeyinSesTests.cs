@@ -41,7 +41,7 @@ public sealed class GercekBeyinSesTests : IDisposable
     {
         var sonuc = await beyin.CalistirAsync(["gorev", "liste", "--durum=hepsi"], Ct);
         Assert.True(sonuc.Basarili, sonuc.Mesaj);
-        return sonuc.Veri!.Value.EnumerateArray().Single(g => g.GetProperty("yol").GetString() == yol);
+        return sonuc.Veri!.Value.GetProperty("gorevler").EnumerateArray().Single(g => g.GetProperty("yol").GetString() == yol);
     }
 
     private static async Task<(string Kimlik, string Yol, JsonElement Bilgi)> GorevOlustur(BeyinIstemcisi beyin, GorevEkleTuru tur, string baslik, string? proje = "kitap-kulubu", string? alan = null)
