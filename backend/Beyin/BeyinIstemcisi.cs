@@ -33,7 +33,7 @@ public class BeyinIstemcisi(BeyinAyari ayar)
 {
     public bool Bagli => ayar.Acik && File.Exists(ayar.Komut) && Directory.Exists(ayar.Vault);
 
-    // `argumanlar` are the command words and options. `konumsal` are positional values (a search query, a note path):
+    // `argumanlar` are the command words and options. `konumsal` are positional values (a task id, a note path):
     // they go last, after `--`, so a value that starts with a dash is never read as an option.
     public async Task<BeyinSonucu> CalistirAsync(IEnumerable<string> argumanlar, CancellationToken ct, IEnumerable<string>? konumsal = null)
     {

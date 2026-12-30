@@ -23,7 +23,7 @@ public static class Izinler
         new(YakalamaPolicies.Yaz, "Yakalama ekler, değiştirir, siler"),
         new(HatirlaticiPolicies.Oku, "Hatırlatıcıları okur"),
         new(HatirlaticiPolicies.Yaz, "Hatırlatıcı ekler, değiştirir, siler, yaptım ve ertele işaretler"),
-        new(BeyinPolicies.Oku, "Beyni okur: proje, gün planı, arama, not"),
+        new(BeyinPolicies.Oku, "Beyni okur: proje adları ve görevler"),
         new(BeyinPolicies.PlanYaz, "Gün planına madde ekler, işaretler, devreder, not yazar; görevi günlere böler"),
         new(BeyinPolicies.GorevYaz, "Görev ekler ve bitirir"),
         new(EylemPolicies.Oku,"Onay kuyruğunu okur: bekleyen ve karara bağlanmış eylemler"),

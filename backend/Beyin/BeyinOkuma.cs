@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Kafamdakiler.Beyin;
 
 // The read side of the brain (K-0023, narrowed to tasks and project names by K-0045): it calls beyin.py through
-// BeyinIstemcisi and turns the answer into a DTO. `--gizli-dahil` is never passed: hidden notes and projects stay out of every answer.
+// BeyinIstemcisi and turns the answer into a DTO. `--gizli-dahil` is never passed: hidden records stay out of every answer.
 public static partial class BeyinOkuma
 {
     // How a failure of the brain becomes an HTTP status. One table: the brain's own error code (`hata.kod`) decides.
