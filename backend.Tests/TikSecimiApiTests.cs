@@ -207,11 +207,16 @@ public sealed class TikSecimiApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
         // The brain is slow, so both requests are inside before either has written.
         Beyin.Gecikme(0.5);
 
-        var yanitlar = await Task.WhenAll(TikAsync(fabrika, sahip, kimlik), TikAsync(fabrika, sahip, kimlik));
+        string[] anahtarlar = [Anahtar(), Anahtar()];
+
+        var yanitlar = await Task.WhenAll(anahtarlar.Select(a => TikAsync(fabrika, sahip, kimlik, anahtar: a)));
 
         Assert.All(yanitlar, y => Assert.Equal(HttpStatusCode.OK, y.StatusCode));
         Assert.Single(await YapilacaklarAsync());
         Assert.Equal(1, await OlaySayisiAsync());
+        // Both keys kept their answer, the one of the request that lost the race too: sent again, each gets it back.
+        for (var i = 0; i < anahtarlar.Length; i++)
+            Assert.True(JsonElement.DeepEquals(await OkuAsync(yanitlar[i]), await TamamAsync(TikAsync(fabrika, sahip, kimlik, anahtar: anahtarlar[i]))));
     }
 
     [Fact]
