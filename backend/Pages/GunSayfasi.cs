@@ -5,7 +5,6 @@ using Kafamdakiler.Beyin;
 using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
-using Kafamdakiler.Pages.Beyin;
 using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;

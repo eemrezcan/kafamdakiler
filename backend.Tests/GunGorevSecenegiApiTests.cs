@@ -58,9 +58,7 @@ public sealed class GunGorevSecenegiApiTests(UygulamaFabrikasi uygulama) : GunTe
 
         Beyin.Cikti("gorev liste", "bozuk");
         var bozuk = await GonderAsync(HttpMethod.Get, "/api/gorevler/acik", sahip, fabrika);
-        var beyinUcu = await GonderAsync(HttpMethod.Get, "/api/beyin/projeler/kitap-kulubu", sahip, fabrika);
         Assert.False(bozuk.IsSuccessStatusCode);
-        Assert.False(beyinUcu.IsSuccessStatusCode);
         Assert.Equal(HttpStatusCode.BadGateway, bozuk.StatusCode);
     }
 

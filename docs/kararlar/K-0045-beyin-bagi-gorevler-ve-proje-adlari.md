@@ -101,7 +101,8 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m01
 ```
-kodla gelecek
+test: backend.Tests/BeyinOkumaTests.cs::TheReads_AskTheBrainOnlyForTasksAndProjectNames
+test: backend.Tests/GercekBeyinOkumaTests.cs::Tasks_NeverIncludeTheHiddenOne
 
 ## k02 - Kalkan ekranların ve uçların sınanması
 ```yaml
@@ -110,7 +111,8 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m02
 ```
-kodla gelecek
+test: backend.Tests/YonetimApiTests.cs::RemovedEndpoints_AreGone
+test: backend.Tests/MenuSayfalariTests.cs::AnOldAddress_LeadsToWhatTookItsPlace
 
 ## k03 - İşler ekranı
 ```yaml
@@ -128,4 +130,5 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m04
 ```
-kodla gelecek
+test: backend.Tests/TekBildirimHattiTests.cs::AHighPriorityTask_IsOnlyRemindedOnce_AndNotAgainTheSameDay
+test: backend.Tests/TekBildirimHattiTests.cs::AGorevKapatSuggestionLeftFromBefore_DoesNotSilenceTheTask

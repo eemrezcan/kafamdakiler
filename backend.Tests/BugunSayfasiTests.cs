@@ -260,12 +260,4 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
 
         Assert.Equal(HttpStatusCode.NotFound, (await tarayici.GetAsync(yol, Ct)).StatusCode);
     }
-
-    [Fact]
-    public async Task TheBrainSubMenu_IsGone_FromEveryBrainPage()
-    {
-        var tarayici = await SahipAsync();
-
-        Assert.DoesNotContain("Beyin bölümleri", await HamAsync(tarayici, "/Beyin/Ara"));
-    }
 }

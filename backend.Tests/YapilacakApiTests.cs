@@ -775,20 +775,6 @@ public sealed class YapilacakApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
         Assert.DoesNotContain("Kişisel", gun.GetRawText());
     }
 
-    [Fact]
-    public async Task Ara_IsReadFromTheSonuclarKey()
-    {
-        using var beyin = new SahteBeyin("ok");
-        beyin.Cikti("""{"sonuclar": [{"yol": "notlar/a.md", "baslik": "A", "proje": "p", "alan": null, "alinti": "bir <b>alıntı</b>"}, {"yol": "kisisel/b.md", "baslik": "B"}]}""");
-
-        var yanit = await BeyinOkuma.AraAl("kitap", null, null, beyin.Istemci(), NullLogger.Instance, Ct);
-
-        Assert.True(yanit.Basarili);
-        var hit = Assert.Single(yanit.Veri!);
-        Assert.Equal("notlar/a.md", hit.Yol);
-        Assert.Equal("A", hit.Baslik);
-    }
-
     [Theory]
     [InlineData("a3f09c", false)]
     [InlineData("g:uye-girisi", false)]

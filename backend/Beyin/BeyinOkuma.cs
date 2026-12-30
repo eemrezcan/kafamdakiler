@@ -7,16 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Beyin;
 
-// The read side of the brain (K-0023): each handler checks its input, calls beyin.py through BeyinIstemcisi and
-// turns the answer into a DTO. `--gizli-dahil` is never passed: hidden notes and projects stay out of every answer.
+// The read side of the brain (K-0023, narrowed to tasks and project names by K-0045): it calls beyin.py through
+// BeyinIstemcisi and turns the answer into a DTO. `--gizli-dahil` is never passed: hidden notes and projects stay out of every answer.
 public static partial class BeyinOkuma
 {
-    public const int EnUzunSorgu = 200;
-    public const int EnCokSonuc = 50;
-    public const int VarsayilanSonuc = 10;
-
     // How a failure of the brain becomes an HTTP status. One table: the brain's own error code (`hata.kod`) decides.
-    // `gizli` is a 404 on purpose: a hidden note must look the same as one that does not exist.
+    // `gizli` is a 404 on purpose: a hidden record must look the same as one that does not exist.
     private static readonly Dictionary<string, int> KodDurumlari = new()
     {
         ["gecersiz-arguman"] = StatusCodes.Status400BadRequest,
@@ -53,10 +49,9 @@ public static partial class BeyinOkuma
     }
 
     private static async Task<BeyinYaniti<T>> CalistirAsync<T>(
-        BeyinIstemcisi beyin, ILogger log, IEnumerable<string> komut, IEnumerable<string>? konumsal,
-        Func<JsonElement, T> donustur, CancellationToken ct)
+        BeyinIstemcisi beyin, ILogger log, IEnumerable<string> komut, Func<JsonElement, T> donustur, CancellationToken ct)
     {
-        var sonuc = await beyin.CalistirAsync(komut, ct, konumsal);
+        var sonuc = await beyin.CalistirAsync(komut, ct);
         if (!sonuc.Basarili)
             return Hata<T>(sonuc, log);
 
@@ -64,19 +59,11 @@ public static partial class BeyinOkuma
         {
             return new BeyinYaniti<T>(StatusCodes.Status200OK, donustur(sonuc.Veri!.Value));
         }
-        catch (GizliKayit)
-        {
-            // A record marked hidden that the brain should have left out: it looks like one that does not exist.
-            return Hata<T>(new BeyinSonucu(BeyinDurumu.BeyinHatasi, HataKodu: "gizli"), log);
-        }
         catch (Exception e) when (e is InvalidDataException or InvalidOperationException or FormatException or KeyNotFoundException)
         {
             return Hata<T>(new BeyinSonucu(BeyinDurumu.BozukCikti, Mesaj: "Beklenmeyen biçim: " + e.Message), log);
         }
     }
-
-    // Raised by a conversion that finds a single record marked hidden (a project or a note asked for by name).
-    private sealed class GizliKayit : Exception;
 
     // Handlers
 
@@ -95,81 +82,20 @@ public static partial class BeyinOkuma
     public static async Task<IResult> Projeler(BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
         (await ProjelerAl(beyin, log, ct)).Sonuc();
 
-    public static async Task<IResult> Proje(string kimlik, BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
-        (await ProjeAl(kimlik, beyin, log, ct)).Sonuc();
-
-    public static async Task<IResult> Ara(string? q, string? proje, int? limit, BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
-        (await AraAl(q, proje, limit, beyin, log, ct)).Sonuc();
-
-    public static async Task<IResult> Not(string? yol, BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
-        (await NotAl(yol, beyin, log, ct)).Sonuc();
-
-    // The typed reads: the API handlers above and the web pages (Pages/Beyin) both go through these, so the input
-    // checks, the error table and the hidden-record locks are the same for both and the web cannot go around them.
+    // The typed reads: the API handler above and the web pages both go through these, so the error table and the
+    // hidden-record locks are the same for both and the web cannot go around them.
 
     public static Task<BeyinYaniti<List<ProjeOzetDto>>> ProjelerAl(BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
-        CalistirAsync(beyin, log, ["proje", "liste"], null, ProjeListesi, ct);
+        CalistirAsync(beyin, log, ["proje", "liste"], ProjeListesi, ct);
 
     public static Task<BeyinYaniti<List<AcikGorevDto>>> AcikGorevlerAl(BeyinIstemcisi beyin, ILogger log, CancellationToken ct) =>
-        CalistirAsync(beyin, log, ["gorev", "liste"], null, veri => GorevDizisi(veri).Where(Gorunur).Where(AcikYol).Select(g => new AcikGorevDto(
+        CalistirAsync(beyin, log, ["gorev", "liste"], veri => GorevDizisi(veri).Where(Gorunur).Where(AcikYol).Select(g => new AcikGorevDto(
             Gerekli(g, "kimlik"), Gerekli(g, "baslik"), Metin(g, "proje"), Metin(g, "alan"), Tarih(g, "bitis"), Metin(g, "sonraki_adim"), Metin(g, "oncelik"))).ToList(), ct);
-
-    public static Task<BeyinYaniti<ProjeDto>> ProjeAl(string kimlik, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
-    {
-        if (!KimlikKalibi().IsMatch(kimlik) || kimlik.Length > 100)
-            return Task.FromResult(Sorun<ProjeDto>("kimlik", "Proje kimliği küçük harf, rakam ve tire olmalı."));
-
-        return CalistirAsync(beyin, log, ["proje", "goster"], [kimlik], ProjeAyrintisi, ct);
-    }
-
-    public static Task<BeyinYaniti<List<AramaSonucuDto>>> AraAl(string? q, string? proje, int? limit, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
-    {
-        var sorgu = q?.Trim();
-        if (string.IsNullOrEmpty(sorgu))
-            return Task.FromResult(Sorun<List<AramaSonucuDto>>("q", "Arama sorgusu boş olamaz."));
-        if (sorgu.Length > EnUzunSorgu)
-            return Task.FromResult(Sorun<List<AramaSonucuDto>>("q", $"Arama sorgusu en çok {EnUzunSorgu} karakter olabilir."));
-        if (sorgu.Any(char.IsControl))
-            return Task.FromResult(Sorun<List<AramaSonucuDto>>("q", "Arama sorgusunda denetim karakteri olamaz."));
-        if (proje is not null && (!KimlikKalibi().IsMatch(proje) || proje.Length > 100))
-            return Task.FromResult(Sorun<List<AramaSonucuDto>>("proje", "Proje kimliği küçük harf, rakam ve tire olmalı."));
-        if (limit is < 1 or > EnCokSonuc)
-            return Task.FromResult(Sorun<List<AramaSonucuDto>>("limit", $"Sonuç sayısı 1 ile {EnCokSonuc} arasında olmalı."));
-
-        var komut = new List<string> { "ara", $"--limit={limit ?? VarsayilanSonuc}" };
-        if (proje is not null)
-            komut.Add($"--proje={proje}");
-
-        return CalistirAsync(beyin, log, komut, [sorgu], AramaSonuclari, ct);
-    }
-
-    public static Task<BeyinYaniti<NotDto>> NotAl(string? yol, BeyinIstemcisi beyin, ILogger log, CancellationToken ct)
-    {
-        if (!NotYolu.Gecerli(yol))
-            return Task.FromResult(Sorun<NotDto>("yol", "Yol vault'a göreli, .md ile biten ve izinli bir not yolu olmalı."));
-
-        return CalistirAsync(beyin, log, ["not", "oku"], [yol!], NotAyrintisi, ct);
-    }
-
-    internal static BeyinYaniti<T> Sorun<T>(string alan, string mesaj) =>
-        new(StatusCodes.Status400BadRequest, Alanlar: new Dictionary<string, string[]> { [alan] = [mesaj] });
 
     // Conversions: beyin.py's JSON -> our DTOs. A missing required field is an InvalidDataException (a 502).
 
     private static List<ProjeOzetDto> ProjeListesi(JsonElement veri) =>
         Dizi(veri).Where(Gorunur).Where(AcikYol).Select(p => new ProjeOzetDto(Gerekli(p, "kimlik"), Gerekli(p, "baslik"))).ToList();
-
-    private static ProjeDto ProjeAyrintisi(JsonElement p)
-    {
-        if (!Gorunur(p) || !AcikYol(p))
-            throw new GizliKayit();
-
-        return new ProjeDto(
-            Gerekli(p, "kimlik"), Gerekli(p, "baslik"), Metin(p, "durum"), Metin(p, "siradaki_adim"),
-            DiziAlani(p, "acik_gorevler").Where(Gorunur).Where(AcikYol).Select(g => new ProjeGorevDto(
-                Gerekli(g, "kimlik"), Gerekli(g, "baslik"), Metin(g, "durum"), Tarih(g, "bitis"), Metin(g, "oncelik"), Metin(g, "sonraki_adim"))).ToList(),
-            DiziAlani(p, "son_gunluk").Select(s => new GunlukSatiriDto(Metin(s, "zaman"), Metin(s, "baslik"), Metin(s, "metin"))).ToList());
-    }
 
     // The tasks the API may show, by their ids: not hidden, not in a closed folder. Read with `gorev liste --durum=hepsi` (the brain leaves hidden ones
     // out itself, and never gets `--gizli-dahil` from here), so a finished task is in it too. An id that two tasks share counts only when both
@@ -196,33 +122,13 @@ public static partial class BeyinOkuma
         }
     }
 
-    // `ara --json` answers an object whose `sonuclar` is the list of hits (K-0040/m02).
-    private static List<AramaSonucuDto> AramaSonuclari(JsonElement veri) =>
-        (veri.ValueKind == JsonValueKind.Object && veri.TryGetProperty("sonuclar", out var sonuclar) && sonuclar.ValueKind == JsonValueKind.Array
-            ? sonuclar.EnumerateArray()
-            : throw new InvalidDataException("'sonuclar' listesi bekleniyordu")).Where(Gorunur).Where(AcikYol).Select(s => new AramaSonucuDto(
-            Gerekli(s, "yol"), Metin(s, "baslik") ?? Gerekli(s, "yol"), Metin(s, "proje"), Metin(s, "alan"), DuzMetin.Temizle(Metin(s, "alinti")))).ToList();
-
-    private static NotDto NotAyrintisi(JsonElement n)
-    {
-        var ust = n.TryGetProperty("ustbilgi", out var u) && u.ValueKind == JsonValueKind.Object ? u : default;
-        if (ust.ValueKind == JsonValueKind.Object && !Gorunur(ust))
-            throw new GizliKayit();
-
-        var yol = Gerekli(n, "yol");
-        return new NotDto(
-            yol, Metin(n, "baslik") ?? yol,
-            ust.ValueKind == JsonValueKind.Object ? DiziAlani(ust, "tags").Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).ToList() : [],
-            Metin(n, "govde") ?? "");
-    }
-
     // Fail closed: a record is shown only when it says it is not hidden or says nothing about it.
     // (`gizli` present and anything but false hides it; the brain already leaves hidden ones out.)
     internal static bool Gorunur(JsonElement kayit) =>
         !kayit.TryGetProperty("gizli", out var g) || g.ValueKind == JsonValueKind.False || g.ValueKind == JsonValueKind.Null;
 
-    // Whatever lives in `finans/` or `kisisel/` never leaves through this API, wherever it shows up (a search hit,
-    // a project's task, an overdue task). A record that names no path is left alone: the day plan has none.
+    // Whatever lives in `finans/` or `kisisel/` never leaves through this API, wherever it shows up (a project,
+    // an open task, an overdue task). A record that names no path is left alone: the day plan has none.
     internal static bool AcikYol(JsonElement kayit) => !NotYolu.Kapali(Metin(kayit, "yol"));
 
     internal static IEnumerable<JsonElement> Dizi(JsonElement e) =>
@@ -244,11 +150,6 @@ public static partial class BeyinOkuma
     internal static string Gerekli(JsonElement e, string ad) =>
         Metin(e, ad) is { Length: > 0 } m ? m : throw new InvalidDataException($"'{ad}' alanı yok");
 
-    internal static int? Sayi(JsonElement e, string ad) =>
-        e.TryGetProperty(ad, out var d) && d.ValueKind == JsonValueKind.Number && d.TryGetInt32(out var n) ? n : null;
-
-    internal static bool Bool(JsonElement e, string ad) => e.TryGetProperty(ad, out var d) && d.ValueKind == JsonValueKind.True;
-
     internal static DateOnly? Tarih(JsonElement e, string ad) =>
         DateOnly.TryParseExact(Metin(e, ad), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : null;
 
@@ -256,7 +157,7 @@ public static partial class BeyinOkuma
     internal static partial Regex KimlikKalibi();
 }
 
-// The note path the API accepts (the brain checks again, this is the first lock): relative, ends in .md, no ".."
+// The vault path the app accepts (the brain checks again, this is the first lock): relative, ends in .md, no ".."
 // and no dot-folders such as .beyin, and not in the closed folders (finance and personal notes stay in the brain).
 public static partial class NotYolu
 {

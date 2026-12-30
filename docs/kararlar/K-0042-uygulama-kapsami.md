@@ -137,7 +137,7 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m04
 ```
-test: backend.Tests/BeyinOkumaTests.cs::Ara_ReturnsOnlyTheScreenFields
+testlenemez: hüküm yerini K-0045/m02'ye bıraktı; arama uygulamadan kalktı, kalktığı K-0045/k02 ile sınanır
 
 
 ## k05 - GitHub bağlantısının kalkması
