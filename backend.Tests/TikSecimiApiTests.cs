@@ -1,9 +1,13 @@
 using System.Net;
 using System.Text.Json;
+using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Yapilacaklar;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kafamdakiler.Tests;
 
@@ -265,6 +269,43 @@ public sealed class TikSecimiApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
         Assert.Equal(0, BeyinCagrisi("gorev", "bitir"));
     }
 
+    // The reminders set on the to-do are the person's, not the to-do's: they stay, on the task, and ring at their time.
+    [Fact]
+    public async Task BugundenCikar_KeepsTheRemindersOfTheToDo_OnTheTask_AndTheyStillRing()
+    {
+        var (fabrika, sahip) = await HazirlaAsync();
+        var y = await YapilacakEkleAsync("Formu yaz", gorev: "uye-girisi");
+        var ikisineBagli = await HatirlaticiEkleAsync("İkisine bağlı", BugunGunu, new TimeOnly(16, 0), maddeId: y.Id.ToString(), maddeTarihi: BugunGunu, gorev: "uye-girisi");
+        var yalnizIse = await HatirlaticiEkleAsync("Yalnız işe bağlı", BugunGunu, new TimeOnly(16, 0), maddeId: y.Id.ToString(), maddeTarihi: BugunGunu);
+
+        await TamamAsync(GonderAsync(HttpMethod.Post, $"/api/gun/{BugunMetni}/bugunden-cikar", sahip, fabrika, new { gorevKimligi = "uye-girisi" }));
+
+        Assert.Empty(await YapilacaklarAsync());
+        foreach (var once in new[] { ikisineBagli, yalnizIse })
+        {
+            var sonra = await HatirlaticiOkuAsync(once.Id);
+            Assert.Equal((null, null, "uye-girisi", HatirlaticiDurumu.Acik, once.EtkinAn), (sonra.MaddeId, sonra.MaddeTarihi, sonra.GorevKimligi, sonra.Durum, sonra.EtkinAn));
+        }
+
+        await using (var db = YeniDb())
+        {
+            var kimlik = await db.Users.Where(u => u.Email == UygulamaFabrikasi.SahipEposta).Select(u => u.Id).SingleAsync(Ct);
+            db.BildirimCihazlari.Add(new BildirimCihazi { KullaniciId = kimlik, Token = "telefon-" + Guid.NewGuid().ToString("N") });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        // Push is on when a key file exists; the fake sender never reads it.
+        var anahtar = Path.GetTempFileName();
+        var vaktinde = Fabrika(IstAn(2026, 11, 9, 16, 1), google: false, ek: b =>
+        {
+            b.UseSetting("Firebase:AnahtarDosyasi", anahtar);
+            b.ConfigureTestServices(s => s.AddSingleton<IPushGondericisi>(new SahtePushGondericisi()));
+        });
+        using (var kapsam = vaktinde.Services.CreateScope())
+            Assert.Equal(2, await kapsam.ServiceProvider.GetRequiredService<HatirlaticiBildirimci>().TurAsync(Ct));
+        File.Delete(anahtar);
+    }
+
     [Fact]
     public async Task BugundenCikar_TakesTheOpenToDosOfTheTaskOffTheDay_AndLeavesTheDoneOnes()
     {
@@ -272,7 +313,6 @@ public sealed class TikSecimiApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
         var acik = await YapilacakEkleAsync("Açık", gorev: "uye-girisi");
         var bitmis = await YapilacakEkleAsync("Bitmiş", gorev: "uye-girisi", durum: YapilacakDurumu.Yapildi);
         var yarin = await YapilacakEkleAsync("Yarın", gun: BugunGunu.AddDays(1), gorev: "uye-girisi");
-        await HatirlaticiEkleAsync("İşin hatırlatıcısı", BugunGunu, new TimeOnly(15, 0), maddeId: acik.Id.ToString(), maddeTarihi: BugunGunu);
         var cikarYolu = $"/api/gun/{BugunMetni}/bugunden-cikar";
 
         var ilk = await TamamAsync(GonderAsync(HttpMethod.Post, cikarYolu, sahip, fabrika, new { gorevKimligi = "uye-girisi" }));
@@ -280,8 +320,6 @@ public sealed class TikSecimiApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
 
         Assert.Equal((1, 0), (ilk.GetProperty("silinen").GetInt32(), ikinci.GetProperty("silinen").GetInt32()));
         Assert.Equal(new[] { bitmis.Id, yarin.Id }.Order(), (await YapilacaklarAsync()).Select(y => y.Id).Order());
-        await using var db = YeniDb();
-        Assert.Empty(await db.Hatirlaticilar.ToListAsync(Ct));
         Assert.Equal(0, BeyinCagrisi("gorev", "bitir"));
 
         var asistan = await GirisAsync(UygulamaFabrikasi.AsistanEposta, fabrika);

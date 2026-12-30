@@ -180,14 +180,18 @@ public partial class GunIslemleri
         return YazmaYaniti.Tamam(new YaptimYanitiDto(oge, [], null));
     }
 
-    // "Bugünde" pressed again: the day's open to-dos of the task go, with what is tied to them. Nothing there is nothing to do.
+    // "Bugünde" pressed again: the day's open to-dos of the task go. The reminders set on them are the person's: they stay on the task
+    // and ring at their time (unlike deleting a to-do, which takes its reminders with it). Nothing there is nothing to do.
     public async Task<YazmaYaniti> BugundenCikarAsync(DateOnly gun, string gorevKimligi, CancellationToken ct)
     {
-        var idler = await db.Yapilacaklar.Where(y => y.Gun == gun && y.GorevKimligi == gorevKimligi && y.Durum == YapilacakDurumu.Acik)
-            .Select(y => y.Id).ToListAsync(ct);
-        foreach (var id in idler)
-            await SilAsync(id.ToString(), ct);
+        var yapilacaklar = await db.Yapilacaklar.Where(y => y.Gun == gun && y.GorevKimligi == gorevKimligi && y.Durum == YapilacakDurumu.Acik)
+            .ToListAsync(ct);
+        var maddeIdleri = yapilacaklar.Select(y => y.Id.ToString()).ToList();
+        foreach (var h in await db.Hatirlaticilar.Where(h => maddeIdleri.Contains(h.MaddeId!)).ToListAsync(ct))
+            (h.MaddeId, h.MaddeTarihi, h.GorevKimligi) = (null, null, gorevKimligi);
 
-        return YazmaYaniti.Tamam(new BugundenCikarYanitiDto(gorevKimligi, idler.Count));
+        db.Yapilacaklar.RemoveRange(yapilacaklar);
+        await db.SaveChangesAsync(ct);
+        return YazmaYaniti.Tamam(new BugundenCikarYanitiDto(gorevKimligi, yapilacaklar.Count));
     }
 }

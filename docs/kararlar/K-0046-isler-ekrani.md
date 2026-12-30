@@ -197,6 +197,7 @@ ilgili: m05
 ```
 test: backend.Tests/IslerApiTests.cs::ATaskPutOnTodaysList_SaysSo_UntilItIsTakenOff
 test: backend.Tests/TikSecimiApiTests.cs::BugundenCikar_TakesTheOpenToDosOfTheTaskOffTheDay_AndLeavesTheDoneOnes
+test: backend.Tests/TikSecimiApiTests.cs::BugundenCikar_KeepsTheRemindersOfTheToDo_OnTheTask_AndTheyStillRing
 test: backend.Tests/IslerSayfasiTests.cs::BugunAl_PutsTheTaskOnToday_AndTheSameButtonTakesItOff
 kısmen: sınanmayan kısım mobil ekrandır
 
