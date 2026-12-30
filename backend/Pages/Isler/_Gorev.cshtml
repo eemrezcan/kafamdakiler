@@ -1,10 +1,11 @@
 @using Kafamdakiler.Isler
 @using Kafamdakiler.Pages.Isler
 @model GorevSatiriModeli
-@* One task of a project: title and one grey line; a tap shows the next step and what it waits for. At the right "Bugüne al"; "Bugünde ✓",
+@* One task of a project: title and, when there is something to say (its day, a high priority), one grey line; a tap shows the next step and what it waits for. At the right "Bugüne al"; "Bugünde ✓",
    which takes it off today's list again; or "Bugünde", nothing to press, when only its day puts it there (K-0046/m05). *@
 @{
     var g = Model.Gorev;
+    var oncelik = g.Oncelik == "yuksek" ? "yüksek öncelik" : null;
     var bos = string.IsNullOrWhiteSpace(g.SonrakiAdim) && string.IsNullOrWhiteSpace(g.BeklemeKosulu) && g.Bekledigi.Count == 0;
 }
 <div class="kd-is kd-gorev @(Model.Gecikti ? "is-gecikmis" : null)">
@@ -12,9 +13,12 @@
         <summary class="kd-oge-ac">
             <span class="kd-oge-govde">
                 <span class="kd-oge-baslik">@g.Baslik</span>
-                <span class="kd-oge-alt">
-                    <span class="@(Model.Gecikti ? "kd-oge-gecikme" : null)">@Model.Alt</span>@(g.Oncelik == "yuksek" ? " · yüksek öncelik" : null)
-                </span>
+                @if (Model.Gun is not null || oncelik is not null)
+                {
+                    <span class="kd-oge-alt">
+                        <span class="@(Model.Gecikti ? "kd-oge-gecikme" : null)">@Model.Gun</span>@(Model.Gun is not null && oncelik is not null ? " · " : null)@oncelik
+                    </span>
+                }
             </span>
         </summary>
         <dl class="kd-gorev-bilgi">

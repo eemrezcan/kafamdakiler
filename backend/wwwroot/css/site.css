@@ -4279,7 +4279,13 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 .kd-gorev-bilgi dt { margin-top: 0.4rem; color: var(--kd-text-muted); font-weight: 500; }
 .kd-gorev-bilgi dd { margin: 0; white-space: pre-line; }
 
-.kd-gorev > .kd-satir-islem { padding: 0.375rem 0.55rem 0 0.5rem; }
+/* As tall as a closed row, so the button sits level with a title that stands alone. */
+.kd-gorev > .kd-satir-islem {
+  display: flex;
+  align-items: center;
+  height: 3.5rem;
+  padding: 0 0.55rem 0 0.5rem;
+}
 
 .kd-bugune {
   min-width: 6.5rem;

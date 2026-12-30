@@ -116,6 +116,20 @@ public sealed partial class IslerSayfasiTests(UygulamaFabrikasi uygulama) : GunT
             Assert.Empty(await db.Yapilacaklar.ToListAsync(Ct));
     }
 
+    // Most tasks have no day: the grey line is there only when there is something to say.
+    [Fact]
+    public async Task ATaskWithNoDay_HasNoSecondLine_UnlessItsPriorityIsHigh()
+    {
+        var (_, tarayici) = await HazirlaAsync(gorevler:
+            """[{"kimlik": "sade", "baslik": "Sade iş", "durum": "aktif", "proje": "balkon", "yol": "projects/balkon/gorevler/sade.md", "gizli": false, "bekleyen": []},""" +
+            """ {"kimlik": "acil", "baslik": "Acil iş", "durum": "aktif", "proje": "balkon", "yol": "projects/balkon/gorevler/acil.md", "gizli": false, "oncelik": "yuksek", "bekleyen": []}]""");
+
+        var sayfa = WebUtility.HtmlDecode(Ana(await SayfaAsync(tarayici)));
+
+        Assert.DoesNotContain("Bitiş yok", sayfa);
+        Assert.Equal("yüksek öncelik", Duz(Assert.Single(Regex.Matches(sayfa, "<span class=\"kd-oge-alt\">(.*?)</span>\\s*</span>\\s*</summary>", RegexOptions.Singleline)).Groups[1].Value));
+    }
+
     // A task that is on today only because its day has come says so, and there is nothing to press: no to-do to take off.
     [Fact]
     public async Task ATaskOnTodayByItsDay_SaysBugunde_WithoutAButton()

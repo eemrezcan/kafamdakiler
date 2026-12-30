@@ -7,7 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Kafamdakiler.Pages.Isler;
 
-public record GorevSatiriModeli(IslerGorevDto Gorev, string Anahtar, string Alt, bool Gecikti);
+// `Gun` is what the row says about the task's day; null when it has none.
+public record GorevSatiriModeli(IslerGorevDto Gorev, string Anahtar, string? Gun, bool Gecikti);
 
 // The tasks screen (K-0046). The same reads and writes as the API: IslerServisi, GizliProjeIslemleri, GunIslemleri and the brain's "gorev
 // ekle". Every write comes back to the page with the project it was made in open (`ac`), so it works the same without JavaScript.
@@ -44,11 +45,11 @@ public class IndexModel(
 
     public static string Anahtar(IslerProjeDto p) => p.Kimlik ?? DigerAnahtari;
 
-    // A task as its row shows it: the grey line under the title, red when late.
+    // A task as its row shows it: its day in the grey line under the title, red when late.
     public GorevSatiriModeli Satir(IslerGorevDto g, string anahtar) => new(
         g, anahtar,
         g.GecikmeGun is { } gun ? $"{gun} gün gecikti"
-        : g.Bitis is not { } bitis ? "Bitiş yok"
+        : g.Bitis is not { } bitis ? null
         : bitis == Bugun ? "Bugün bitiyor"
         : bitis.ToString(bitis.Year == Bugun.Year ? "d MMMM" : "d MMMM yyyy", Turkce),
         g.GecikmeGun is not null);
