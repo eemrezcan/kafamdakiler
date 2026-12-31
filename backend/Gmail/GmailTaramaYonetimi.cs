@@ -123,15 +123,7 @@ public class GmailTaramaYonetimi(
         if (dakika is not { } dk || !Secenekler.Contains(dk))
             return false;
 
-        var satir = await db.GmailTaramaAyarlari.FirstOrDefaultAsync(ct);
-        if (satir is null)
-        {
-            satir = new GmailTaramaAyari();
-            db.GmailTaramaAyarlari.Add(satir);
-        }
-
-        satir.AralikDakika = dk;
-        await db.SaveChangesAsync(ct);
+        await db.TekSatiriYazAsync<GmailTaramaAyari>(x => x.AralikDakika = dk, ct);
         return true;
     }
 

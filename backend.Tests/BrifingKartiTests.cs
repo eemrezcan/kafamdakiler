@@ -173,6 +173,18 @@ public sealed partial class BrifingKartiTests(UygulamaFabrikasi uygulama) : ICla
     }
 
     [Fact]
+    public async Task FirstSavesAtOnce_AllSucceed()
+    {
+        var fabrika = await HazirlaAsync();
+        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, fabrika);
+
+        var yanitlar = await Task.WhenAll(Enumerable.Range(6, 8).Select(saat =>
+            GonderAsync(HttpMethod.Put, "/api/ayarlar/brifing", sahip, fabrika, new { acik = true, saat = $"{saat:00}:00" })));
+
+        Assert.All(yanitlar, y => Assert.Equal(HttpStatusCode.OK, y.StatusCode));
+    }
+
+    [Fact]
     public async Task TheSettings_ChooseTheHour_AndTurnTheBriefingOff()
     {
         var fabrika = await HazirlaAsync();

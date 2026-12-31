@@ -44,16 +44,7 @@ public static class BrifingTercihi
         if (s.Hour < GunSiniri.DonusSaati)
             return ("saat", "Saat 05:00 ya da sonrası olmalı: gün 05:00'te döner.");
 
-        var satir = await db.BrifingAyarlari.FirstOrDefaultAsync(ct);
-        if (satir is null)
-        {
-            satir = new BrifingAyarlari();
-            db.BrifingAyarlari.Add(satir);
-        }
-
-        satir.Acik = a;
-        satir.Saat = new TimeOnly(s.Hour, s.Minute);
-        await db.SaveChangesAsync(ct);
+        await db.TekSatiriYazAsync<BrifingAyarlari>(x => (x.Acik, x.Saat) = (a, new TimeOnly(s.Hour, s.Minute)), ct);
         return null;
     }
 }

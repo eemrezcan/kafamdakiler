@@ -25,36 +25,12 @@ public static class HaftalikOzetTercihi
         await db.HaftalikOzetAyarlari.AsNoTracking().FirstOrDefaultAsync(ct) ?? new HaftalikOzetAyarlari();
 
     public static Task BildirimAyarlaAsync(AppDbContext db, bool bildirim, CancellationToken ct) =>
-        DegistirAsync(db, a => a.Bildirim = bildirim, ct);
+        db.TekSatiriYazAsync<HaftalikOzetAyarlari>(a => a.Bildirim = bildirim, ct);
 
     // Opening the same week again writes nothing.
     public static async Task AcildiAsync(AppDbContext db, DateOnly hafta, CancellationToken ct)
     {
         if ((await OkuAsync(db, ct)).SonAcilanHafta != hafta)
-            await DegistirAsync(db, a => a.SonAcilanHafta = hafta, ct);
-    }
-
-    private static async Task DegistirAsync(AppDbContext db, Action<HaftalikOzetAyarlari> degisiklik, CancellationToken ct)
-    {
-        var satir = await db.HaftalikOzetAyarlari.FirstOrDefaultAsync(ct);
-        if (satir is null)
-        {
-            satir = new HaftalikOzetAyarlari();
-            db.HaftalikOzetAyarlari.Add(satir);
-        }
-
-        degisiklik(satir);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException) when (db.Entry(satir).State == EntityState.Added)
-        {
-            // Another request made the row first: change that one.
-            db.Entry(satir).State = EntityState.Detached;
-            var olan = await db.HaftalikOzetAyarlari.FirstAsync(ct);
-            degisiklik(olan);
-            await db.SaveChangesAsync(ct);
-        }
+            await db.TekSatiriYazAsync<HaftalikOzetAyarlari>(a => a.SonAcilanHafta = hafta, ct);
     }
 }
