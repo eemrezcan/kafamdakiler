@@ -17,6 +17,7 @@ import '../models/yakalama.dart';
 import '../services/api_service.dart';
 import '../services/database/app_database.dart';
 import 'gizli_projeler.dart';
+import 'olcum_gonderimi.dart';
 
 /// Offline write queue and its sender.
 ///
@@ -191,6 +192,9 @@ class Esitleyici extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The workout and weight repositories write their own entries (K-0048, [OlcumKuyrugu]); this tells the listeners.
+  void olcumDegisti() => notifyListeners();
+
   /// Sends the queue in order and returns how many entries were marked sent.
   ///
   /// - 2xx (including 200 for "this id already exists"): marked sent.
@@ -217,7 +221,7 @@ class Esitleyici extends ChangeNotifier {
           // A capture entry can be edited or dropped by the user while the
           // queue is being sent (a photo upload takes a while), and a tick
           // can be taken back: read it again.
-          final islem = siradaki.tur == BekleyenTur.gunYaptim
+          final islem = siradaki.tur == BekleyenTur.gunYaptim || olcumTuru(siradaki.tur)
               ? await _tikiAyir(siradaki.id)
               : (_yakalamaTuru(siradaki.tur) ? await _satir(siradaki.id) : siradaki);
           if (islem == null || islem.gonderildi || islem.hata != null) continue;
@@ -234,7 +238,9 @@ class Esitleyici extends ChangeNotifier {
             final kalici = kod != null && kod >= 400 && kod < 500 && kod != 401 && kod != 408 && kod != 429;
             if (!kalici || _gonderiliyor(e)) {
               // No connection was made: the tick can still be dropped without telling the server.
-              if (islem.tur == BekleyenTur.gunYaptim &&
+              // A workout or weighing that may have arrived on an earlier try (no answer) stays marked: rewriting or
+              // dropping it as never sent would lose the change on the server.
+              if ((islem.tur == BekleyenTur.gunYaptim || olcumTuru(islem.tur) && !siradaki.govde.contains('"denendi":true')) &&
                   (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout)) {
                 await _govdeyeYaz(islem.id, {'denendi': null});
               }
@@ -242,7 +248,7 @@ class Esitleyici extends ChangeNotifier {
             }
             await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
                 .write(BekleyenIslemlerCompanion(
-                    hata: Value(_beyinTuru(islem.tur) || _gunTuru(islem.tur) ? _ayrinti(e) : '$kod: ${e.response?.data}')));
+                    hata: Value(_beyinTuru(islem.tur) || _gunTuru(islem.tur) || olcumTuru(islem.tur) ? _ayrinti(e) : '$kod: ${e.response?.data}')));
             // A take back of a refused tick has nothing left to take back.
             if (islem.tur == BekleyenTur.gunYaptim) await _geriAlmalari(islem.id, null);
             degisti = true;
@@ -586,6 +592,7 @@ class Esitleyici extends ChangeNotifier {
   Future<String?> _gonderTek(BekleyenIslemlerData islem) async {
     final govde = jsonDecode(islem.govde) as Map<String, dynamic>;
     if (_beyinTuru(islem.tur)) return _beyinGonder(islem, govde);
+    if (olcumTuru(islem.tur)) return olcumGonder(_api, _db, islem);
     switch (islem.tur) {
       case BekleyenTur.gunYaz:
         await _api.gunYaz(islem.hedefId, tarihCoz(islem.tarih!), GunYaz.fromJson(govde));
@@ -740,6 +747,14 @@ class Esitleyici extends ChangeNotifier {
             BekleyenTur.eskiMaddeNot ||
             BekleyenTur.eskiGunlereBol:
         break; // the inbox and the brain's day plan are gone; the upgrades drop these entries, one that slipped through is skipped
+      case BekleyenTur.antrenmanBaslat || BekleyenTur.antrenmanSet || BekleyenTur.antrenmanSetSil || BekleyenTur.antrenmanHareketSil ||
+            BekleyenTur.antrenmanDuzenle ||
+            BekleyenTur.antrenmanBitir ||
+            BekleyenTur.antrenmanSil ||
+            BekleyenTur.kiloYaz ||
+            BekleyenTur.kiloDuzenle ||
+            BekleyenTur.kiloSil:
+        break; // handled above
     }
     return null;
   }

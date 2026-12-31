@@ -3351,6 +3351,479 @@ class BildirimOnbellekCompanion extends UpdateCompanion<BildirimOnbellekData> {
   }
 }
 
+class $OlcumOnbellekTable extends OlcumOnbellek
+    with TableInfo<$OlcumOnbellekTable, OlcumOnbellekData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OlcumOnbellekTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _anahtarMeta = const VerificationMeta(
+    'anahtar',
+  );
+  @override
+  late final GeneratedColumn<String> anahtar = GeneratedColumn<String>(
+    'anahtar',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _govdeMeta = const VerificationMeta('govde');
+  @override
+  late final GeneratedColumn<String> govde = GeneratedColumn<String>(
+    'govde',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _okunmaMeta = const VerificationMeta('okunma');
+  @override
+  late final GeneratedColumn<DateTime> okunma = GeneratedColumn<DateTime>(
+    'okunma',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [anahtar, govde, okunma];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'olcum_onbellek';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OlcumOnbellekData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('anahtar')) {
+      context.handle(
+        _anahtarMeta,
+        anahtar.isAcceptableOrUnknown(data['anahtar']!, _anahtarMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_anahtarMeta);
+    }
+    if (data.containsKey('govde')) {
+      context.handle(
+        _govdeMeta,
+        govde.isAcceptableOrUnknown(data['govde']!, _govdeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_govdeMeta);
+    }
+    if (data.containsKey('okunma')) {
+      context.handle(
+        _okunmaMeta,
+        okunma.isAcceptableOrUnknown(data['okunma']!, _okunmaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_okunmaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {anahtar};
+  @override
+  OlcumOnbellekData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OlcumOnbellekData(
+      anahtar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}anahtar'],
+      )!,
+      govde: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}govde'],
+      )!,
+      okunma: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}okunma'],
+      )!,
+    );
+  }
+
+  @override
+  $OlcumOnbellekTable createAlias(String alias) {
+    return $OlcumOnbellekTable(attachedDatabase, alias);
+  }
+}
+
+class OlcumOnbellekData extends DataClass
+    implements Insertable<OlcumOnbellekData> {
+  final String anahtar;
+  final String govde;
+  final DateTime okunma;
+  const OlcumOnbellekData({
+    required this.anahtar,
+    required this.govde,
+    required this.okunma,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['anahtar'] = Variable<String>(anahtar);
+    map['govde'] = Variable<String>(govde);
+    map['okunma'] = Variable<DateTime>(okunma);
+    return map;
+  }
+
+  OlcumOnbellekCompanion toCompanion(bool nullToAbsent) {
+    return OlcumOnbellekCompanion(
+      anahtar: Value(anahtar),
+      govde: Value(govde),
+      okunma: Value(okunma),
+    );
+  }
+
+  factory OlcumOnbellekData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OlcumOnbellekData(
+      anahtar: serializer.fromJson<String>(json['anahtar']),
+      govde: serializer.fromJson<String>(json['govde']),
+      okunma: serializer.fromJson<DateTime>(json['okunma']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'anahtar': serializer.toJson<String>(anahtar),
+      'govde': serializer.toJson<String>(govde),
+      'okunma': serializer.toJson<DateTime>(okunma),
+    };
+  }
+
+  OlcumOnbellekData copyWith({
+    String? anahtar,
+    String? govde,
+    DateTime? okunma,
+  }) => OlcumOnbellekData(
+    anahtar: anahtar ?? this.anahtar,
+    govde: govde ?? this.govde,
+    okunma: okunma ?? this.okunma,
+  );
+  OlcumOnbellekData copyWithCompanion(OlcumOnbellekCompanion data) {
+    return OlcumOnbellekData(
+      anahtar: data.anahtar.present ? data.anahtar.value : this.anahtar,
+      govde: data.govde.present ? data.govde.value : this.govde,
+      okunma: data.okunma.present ? data.okunma.value : this.okunma,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OlcumOnbellekData(')
+          ..write('anahtar: $anahtar, ')
+          ..write('govde: $govde, ')
+          ..write('okunma: $okunma')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(anahtar, govde, okunma);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OlcumOnbellekData &&
+          other.anahtar == this.anahtar &&
+          other.govde == this.govde &&
+          other.okunma == this.okunma);
+}
+
+class OlcumOnbellekCompanion extends UpdateCompanion<OlcumOnbellekData> {
+  final Value<String> anahtar;
+  final Value<String> govde;
+  final Value<DateTime> okunma;
+  final Value<int> rowid;
+  const OlcumOnbellekCompanion({
+    this.anahtar = const Value.absent(),
+    this.govde = const Value.absent(),
+    this.okunma = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OlcumOnbellekCompanion.insert({
+    required String anahtar,
+    required String govde,
+    required DateTime okunma,
+    this.rowid = const Value.absent(),
+  }) : anahtar = Value(anahtar),
+       govde = Value(govde),
+       okunma = Value(okunma);
+  static Insertable<OlcumOnbellekData> custom({
+    Expression<String>? anahtar,
+    Expression<String>? govde,
+    Expression<DateTime>? okunma,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (anahtar != null) 'anahtar': anahtar,
+      if (govde != null) 'govde': govde,
+      if (okunma != null) 'okunma': okunma,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OlcumOnbellekCompanion copyWith({
+    Value<String>? anahtar,
+    Value<String>? govde,
+    Value<DateTime>? okunma,
+    Value<int>? rowid,
+  }) {
+    return OlcumOnbellekCompanion(
+      anahtar: anahtar ?? this.anahtar,
+      govde: govde ?? this.govde,
+      okunma: okunma ?? this.okunma,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (anahtar.present) {
+      map['anahtar'] = Variable<String>(anahtar.value);
+    }
+    if (govde.present) {
+      map['govde'] = Variable<String>(govde.value);
+    }
+    if (okunma.present) {
+      map['okunma'] = Variable<DateTime>(okunma.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OlcumOnbellekCompanion(')
+          ..write('anahtar: $anahtar, ')
+          ..write('govde: $govde, ')
+          ..write('okunma: $okunma, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AntrenmanKayitlariTable extends AntrenmanKayitlari
+    with TableInfo<$AntrenmanKayitlariTable, AntrenmanKayitlariData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AntrenmanKayitlariTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _govdeMeta = const VerificationMeta('govde');
+  @override
+  late final GeneratedColumn<String> govde = GeneratedColumn<String>(
+    'govde',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, govde];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'antrenman_kayitlari';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AntrenmanKayitlariData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('govde')) {
+      context.handle(
+        _govdeMeta,
+        govde.isAcceptableOrUnknown(data['govde']!, _govdeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_govdeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AntrenmanKayitlariData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AntrenmanKayitlariData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      govde: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}govde'],
+      )!,
+    );
+  }
+
+  @override
+  $AntrenmanKayitlariTable createAlias(String alias) {
+    return $AntrenmanKayitlariTable(attachedDatabase, alias);
+  }
+}
+
+class AntrenmanKayitlariData extends DataClass
+    implements Insertable<AntrenmanKayitlariData> {
+  final String id;
+  final String govde;
+  const AntrenmanKayitlariData({required this.id, required this.govde});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['govde'] = Variable<String>(govde);
+    return map;
+  }
+
+  AntrenmanKayitlariCompanion toCompanion(bool nullToAbsent) {
+    return AntrenmanKayitlariCompanion(id: Value(id), govde: Value(govde));
+  }
+
+  factory AntrenmanKayitlariData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AntrenmanKayitlariData(
+      id: serializer.fromJson<String>(json['id']),
+      govde: serializer.fromJson<String>(json['govde']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'govde': serializer.toJson<String>(govde),
+    };
+  }
+
+  AntrenmanKayitlariData copyWith({String? id, String? govde}) =>
+      AntrenmanKayitlariData(id: id ?? this.id, govde: govde ?? this.govde);
+  AntrenmanKayitlariData copyWithCompanion(AntrenmanKayitlariCompanion data) {
+    return AntrenmanKayitlariData(
+      id: data.id.present ? data.id.value : this.id,
+      govde: data.govde.present ? data.govde.value : this.govde,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AntrenmanKayitlariData(')
+          ..write('id: $id, ')
+          ..write('govde: $govde')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, govde);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AntrenmanKayitlariData &&
+          other.id == this.id &&
+          other.govde == this.govde);
+}
+
+class AntrenmanKayitlariCompanion
+    extends UpdateCompanion<AntrenmanKayitlariData> {
+  final Value<String> id;
+  final Value<String> govde;
+  final Value<int> rowid;
+  const AntrenmanKayitlariCompanion({
+    this.id = const Value.absent(),
+    this.govde = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AntrenmanKayitlariCompanion.insert({
+    required String id,
+    required String govde,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       govde = Value(govde);
+  static Insertable<AntrenmanKayitlariData> custom({
+    Expression<String>? id,
+    Expression<String>? govde,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (govde != null) 'govde': govde,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AntrenmanKayitlariCompanion copyWith({
+    Value<String>? id,
+    Value<String>? govde,
+    Value<int>? rowid,
+  }) {
+    return AntrenmanKayitlariCompanion(
+      id: id ?? this.id,
+      govde: govde ?? this.govde,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (govde.present) {
+      map['govde'] = Variable<String>(govde.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AntrenmanKayitlariCompanion(')
+          ..write('id: $id, ')
+          ..write('govde: $govde, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3377,6 +3850,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BildirimOnbellekTable bildirimOnbellek = $BildirimOnbellekTable(
     this,
   );
+  late final $OlcumOnbellekTable olcumOnbellek = $OlcumOnbellekTable(this);
+  late final $AntrenmanKayitlariTable antrenmanKayitlari =
+      $AntrenmanKayitlariTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3394,6 +3870,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     gunGorunumOnbellek,
     takvimOnbellek,
     bildirimOnbellek,
+    olcumOnbellek,
+    antrenmanKayitlari,
   ];
 }
 
@@ -5647,6 +6125,343 @@ typedef $$BildirimOnbellekTableProcessedTableManager =
       BildirimOnbellekData,
       PrefetchHooks Function()
     >;
+typedef $$OlcumOnbellekTableCreateCompanionBuilder =
+    OlcumOnbellekCompanion Function({
+      required String anahtar,
+      required String govde,
+      required DateTime okunma,
+      Value<int> rowid,
+    });
+typedef $$OlcumOnbellekTableUpdateCompanionBuilder =
+    OlcumOnbellekCompanion Function({
+      Value<String> anahtar,
+      Value<String> govde,
+      Value<DateTime> okunma,
+      Value<int> rowid,
+    });
+
+class $$OlcumOnbellekTableFilterComposer
+    extends Composer<_$AppDatabase, $OlcumOnbellekTable> {
+  $$OlcumOnbellekTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get anahtar => $composableBuilder(
+    column: $table.anahtar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get govde => $composableBuilder(
+    column: $table.govde,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get okunma => $composableBuilder(
+    column: $table.okunma,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OlcumOnbellekTableOrderingComposer
+    extends Composer<_$AppDatabase, $OlcumOnbellekTable> {
+  $$OlcumOnbellekTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get anahtar => $composableBuilder(
+    column: $table.anahtar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get govde => $composableBuilder(
+    column: $table.govde,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get okunma => $composableBuilder(
+    column: $table.okunma,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OlcumOnbellekTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OlcumOnbellekTable> {
+  $$OlcumOnbellekTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get anahtar =>
+      $composableBuilder(column: $table.anahtar, builder: (column) => column);
+
+  GeneratedColumn<String> get govde =>
+      $composableBuilder(column: $table.govde, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get okunma =>
+      $composableBuilder(column: $table.okunma, builder: (column) => column);
+}
+
+class $$OlcumOnbellekTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OlcumOnbellekTable,
+          OlcumOnbellekData,
+          $$OlcumOnbellekTableFilterComposer,
+          $$OlcumOnbellekTableOrderingComposer,
+          $$OlcumOnbellekTableAnnotationComposer,
+          $$OlcumOnbellekTableCreateCompanionBuilder,
+          $$OlcumOnbellekTableUpdateCompanionBuilder,
+          (
+            OlcumOnbellekData,
+            BaseReferences<
+              _$AppDatabase,
+              $OlcumOnbellekTable,
+              OlcumOnbellekData
+            >,
+          ),
+          OlcumOnbellekData,
+          PrefetchHooks Function()
+        > {
+  $$OlcumOnbellekTableTableManager(_$AppDatabase db, $OlcumOnbellekTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OlcumOnbellekTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OlcumOnbellekTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OlcumOnbellekTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> anahtar = const Value.absent(),
+                Value<String> govde = const Value.absent(),
+                Value<DateTime> okunma = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OlcumOnbellekCompanion(
+                anahtar: anahtar,
+                govde: govde,
+                okunma: okunma,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String anahtar,
+                required String govde,
+                required DateTime okunma,
+                Value<int> rowid = const Value.absent(),
+              }) => OlcumOnbellekCompanion.insert(
+                anahtar: anahtar,
+                govde: govde,
+                okunma: okunma,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OlcumOnbellekTable, OlcumOnbellekData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $OlcumOnbellekTable,
+                    OlcumOnbellekData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OlcumOnbellekTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OlcumOnbellekTable,
+      OlcumOnbellekData,
+      $$OlcumOnbellekTableFilterComposer,
+      $$OlcumOnbellekTableOrderingComposer,
+      $$OlcumOnbellekTableAnnotationComposer,
+      $$OlcumOnbellekTableCreateCompanionBuilder,
+      $$OlcumOnbellekTableUpdateCompanionBuilder,
+      (
+        OlcumOnbellekData,
+        BaseReferences<_$AppDatabase, $OlcumOnbellekTable, OlcumOnbellekData>,
+      ),
+      OlcumOnbellekData,
+      PrefetchHooks Function()
+    >;
+typedef $$AntrenmanKayitlariTableCreateCompanionBuilder =
+    AntrenmanKayitlariCompanion Function({
+      required String id,
+      required String govde,
+      Value<int> rowid,
+    });
+typedef $$AntrenmanKayitlariTableUpdateCompanionBuilder =
+    AntrenmanKayitlariCompanion Function({
+      Value<String> id,
+      Value<String> govde,
+      Value<int> rowid,
+    });
+
+class $$AntrenmanKayitlariTableFilterComposer
+    extends Composer<_$AppDatabase, $AntrenmanKayitlariTable> {
+  $$AntrenmanKayitlariTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get govde => $composableBuilder(
+    column: $table.govde,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AntrenmanKayitlariTableOrderingComposer
+    extends Composer<_$AppDatabase, $AntrenmanKayitlariTable> {
+  $$AntrenmanKayitlariTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get govde => $composableBuilder(
+    column: $table.govde,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AntrenmanKayitlariTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AntrenmanKayitlariTable> {
+  $$AntrenmanKayitlariTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get govde =>
+      $composableBuilder(column: $table.govde, builder: (column) => column);
+}
+
+class $$AntrenmanKayitlariTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AntrenmanKayitlariTable,
+          AntrenmanKayitlariData,
+          $$AntrenmanKayitlariTableFilterComposer,
+          $$AntrenmanKayitlariTableOrderingComposer,
+          $$AntrenmanKayitlariTableAnnotationComposer,
+          $$AntrenmanKayitlariTableCreateCompanionBuilder,
+          $$AntrenmanKayitlariTableUpdateCompanionBuilder,
+          (
+            AntrenmanKayitlariData,
+            BaseReferences<
+              _$AppDatabase,
+              $AntrenmanKayitlariTable,
+              AntrenmanKayitlariData
+            >,
+          ),
+          AntrenmanKayitlariData,
+          PrefetchHooks Function()
+        > {
+  $$AntrenmanKayitlariTableTableManager(
+    _$AppDatabase db,
+    $AntrenmanKayitlariTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AntrenmanKayitlariTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AntrenmanKayitlariTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AntrenmanKayitlariTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> govde = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => AntrenmanKayitlariCompanion(id: id, govde: govde, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String govde,
+                Value<int> rowid = const Value.absent(),
+              }) => AntrenmanKayitlariCompanion.insert(
+                id: id,
+                govde: govde,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AntrenmanKayitlariTable, AntrenmanKayitlariData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AntrenmanKayitlariTable,
+                    AntrenmanKayitlariData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AntrenmanKayitlariTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AntrenmanKayitlariTable,
+      AntrenmanKayitlariData,
+      $$AntrenmanKayitlariTableFilterComposer,
+      $$AntrenmanKayitlariTableOrderingComposer,
+      $$AntrenmanKayitlariTableAnnotationComposer,
+      $$AntrenmanKayitlariTableCreateCompanionBuilder,
+      $$AntrenmanKayitlariTableUpdateCompanionBuilder,
+      (
+        AntrenmanKayitlariData,
+        BaseReferences<
+          _$AppDatabase,
+          $AntrenmanKayitlariTable,
+          AntrenmanKayitlariData
+        >,
+      ),
+      AntrenmanKayitlariData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5675,4 +6490,8 @@ class $AppDatabaseManager {
       $$TakvimOnbellekTableTableManager(_db, _db.takvimOnbellek);
   $$BildirimOnbellekTableTableManager get bildirimOnbellek =>
       $$BildirimOnbellekTableTableManager(_db, _db.bildirimOnbellek);
+  $$OlcumOnbellekTableTableManager get olcumOnbellek =>
+      $$OlcumOnbellekTableTableManager(_db, _db.olcumOnbellek);
+  $$AntrenmanKayitlariTableTableManager get antrenmanKayitlari =>
+      $$AntrenmanKayitlariTableTableManager(_db, _db.antrenmanKayitlari);
 }
