@@ -52,6 +52,7 @@ public sealed class BrifingApiTests(UygulamaFabrikasi uygulama) : IClassFixture<
         await db.BrifingOylari.ExecuteDeleteAsync(Ct);
         await db.Brifingler.ExecuteDeleteAsync(Ct);
         await db.Hatirlaticilar.ExecuteDeleteAsync(Ct);
+        await db.BrifingAyarlari.ExecuteDeleteAsync(Ct);
     }
 
     private async Task<Guid> HatirlaticiEkleAsync(string baslik, DateTimeOffset an)

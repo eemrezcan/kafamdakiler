@@ -7,7 +7,9 @@ namespace Kafamdakiler.Brifing;
 public record BrifingKartDto(int Sira, string Tur, string Baslik, string Metin, List<string> BagliKimlikler, int Oy);
 
 // `Yontem` is "claude" or "hesap" (made by fixed rules). `KalanYenileme` is how many times the Sahip may still ask for a new one today.
-public record BrifingDto(DateOnly Gun, DateTimeOffset UretimAni, BrifingYontemi Yontem, List<BrifingKartDto> Kartlar, int KalanYenileme);
+// `Cumle` is the one sentence of the closed card (null: nothing to say, show no card); `Kapali` is "closed for today".
+public record BrifingDto(
+    DateOnly Gun, DateTimeOffset UretimAni, BrifingYontemi Yontem, List<BrifingKartDto> Kartlar, int KalanYenileme, string? Cumle, bool Kapali);
 
 // 1 for a thumb up, -1 for a thumb down, 0 to take the vote back.
 public record BrifingOyGirdisi(int? Oy);

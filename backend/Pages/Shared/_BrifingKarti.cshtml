@@ -1,0 +1,67 @@
+@using Kafamdakiler.Brifing
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Takvim
+@model Kafamdakiler.Pages.IndexModel
+@* The morning briefing on top of Bugün (K-0049): closed it says the hour and one sentence; a tap opens it in place, one row per
+   card with its one action. No script: a <details>. *@
+@{
+    var b = Model.Brifing!;
+    var g = Model.Gorunum!;
+    var gun = Model.Tarih;
+    var devredilebilir = !g.Kapandi && g.Yuk.AsimDk > 0 && GunMetinleri.DevretAdaylari(g.Ogeler).Count > 0;
+    var kalanVar = Model.Yazilabilir && g.DundenKalanlar.Count > 0;
+}
+<details class="kd-brifing" id="kd-brifing" open="@Model.BrifingAcik">
+    <summary>
+        <span class="kd-brifing-baslik">
+            <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-sun"></use></svg>Sabah brifingi · @TakvimZamani.YerelAn(b.UretimAni).ToString("HH:mm")
+        </span>
+        <span class="kd-brifing-cumle">@b.Cumle</span>
+    </summary>
+
+    <ul class="kd-brifing-satirlar">
+        @foreach (var k in b.Kartlar.Where(k => k.Tur != BrifingTurleri.Bos))
+        {
+            <li>
+                <div class="kd-brifing-metin">
+                    <strong>@k.Baslik</strong>
+                    <span class="kd-muted">@k.Metin</span>
+                </div>
+                @switch (k.Tur)
+                {
+                    case BrifingTurleri.Kapasite when devredilebilir:
+                        <button type="button" class="kd-brifing-is" data-bs-toggle="modal" data-bs-target="#devret-pencere">Taşı</button>
+                        break;
+                    case BrifingTurleri.Kalan when kalanVar:
+                        <a class="kd-brifing-is" href="#kd-dunden-basi">Bak</a>
+                        break;
+                    case BrifingTurleri.Hatirlatici:
+                        if (k.BagliKimlikler is [var tek] && Guid.TryParse(tek, out var hatirlatici))
+                        {
+                            <a class="kd-brifing-is" asp-page="/Hatirlaticilar/Duzenle" asp-route-id="@hatirlatici">Aç</a>
+                        }
+                        else
+                        {
+                            <a class="kd-brifing-is" asp-page="/Hatirlaticilar/Index">Aç</a>
+                        }
+                        break;
+                    case BrifingTurleri.Onay:
+                        <a class="kd-brifing-is" asp-page="/Bildirimler/Index">Öneriler</a>
+                        break;
+                    case BrifingTurleri.Takvim:
+                        <a class="kd-brifing-is" asp-page="/Takvim/Index" asp-route-ay="@gun.ToString("yyyy-MM")" asp-route-gun="@gun.ToString("yyyy-MM-dd")">Aç</a>
+                        break;
+                }
+            </li>
+        }
+    </ul>
+
+    <div class="kd-brifing-alt">
+        <form method="post" asp-page="/Index" asp-page-handler="BrifingYenile" data-kd-tek-basim="Yenileniyor…">
+            <button type="submit" class="btn btn-link" disabled="@(b.KalanYenileme == 0)">Yenile (@b.KalanYenileme hak)</button>
+        </form>
+        <form method="post" asp-page="/Index" asp-page-handler="BrifingKapat">
+            <button type="submit" class="btn btn-outline-primary">Bugünlük kapat</button>
+        </form>
+    </div>
+</details>

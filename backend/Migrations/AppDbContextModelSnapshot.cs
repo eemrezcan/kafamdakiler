@@ -415,6 +415,22 @@ namespace Kafamdakiler.Migrations
                     b.ToTable("BildirimCihazlari");
                 });
 
+            modelBuilder.Entity("Kafamdakiler.Brifing.BrifingAyarlari", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Acik")
+                        .HasColumnType("boolean");
+
+                    b.Property<TimeOnly>("Saat")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BrifingAyarlari");
+                });
+
             modelBuilder.Entity("Kafamdakiler.Brifing.BrifingOyu", b =>
                 {
                     b.Property<DateOnly>("Gun")
@@ -443,6 +459,9 @@ namespace Kafamdakiler.Migrations
                 {
                     b.Property<DateOnly>("Gun")
                         .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("KapatmaAni")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Kartlar")
                         .IsRequired()

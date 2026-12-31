@@ -38,10 +38,17 @@ else
     var yazilabilir = Model.Yazilabilir;
 
     <div class="kd-bugun">
-        <partial name="_GunOzeti" model="new GunOzetiModeli(gorunum, tarih, true, donus)" />
+        @if (Model.BrifingGorunur)
+        {
+            <partial name="_BrifingKarti" model="Model" />
+        }
+
+        @* With a briefing for today, the summary below does not say its first card a second time. *@
+        <partial name="_GunOzeti" model="new GunOzetiModeli(Model.Brifing is null ? gorunum : gorunum with { Ozet = null }, tarih, true, donus)" />
 
         @if (yazilabilir)
         {
+            <span id="kd-dunden-basi"></span>
             @foreach (var madde in gorunum.DundenKalanlar)
             {
                 <div class="kd-dunden">

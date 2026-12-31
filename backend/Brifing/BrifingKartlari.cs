@@ -30,8 +30,9 @@ public static class BrifingTurleri
 }
 
 // One card as it is stored and shown. `BagliKimlikler` are the ids of what the card is about (plan items, reminders,
-// actions); only ids that were in the input are ever kept.
-public record BrifingKarti(string Tur, string Baslik, string Metin, List<string> BagliKimlikler);
+// actions); only ids that were in the input are ever kept. `Adet` is how many things the card stands for, when the server
+// counted them (the ids are capped).
+public record BrifingKarti(string Tur, string Baslik, string Metin, List<string> BagliKimlikler, int? Adet = null);
 
 // What Claude is asked for. The same shape as BrifingKarti, but nothing here is trusted until BrifingKartlari.Denetle has run.
 public record ClaudeBrifingKarti(string Tur, string Baslik, string Metin, List<string> BagliKimlikler);

@@ -15,6 +15,8 @@ public enum BrifingDurumu
     Bulunamadi,
     // A bad input; `Alan` names the field.
     Gecersiz,
+    // The person turned the briefing off.
+    Kapali,
     // The Sahip has asked for a new one the most times a day allows.
     SinirDoldu,
     // The brain is set up but could not be read: nothing was made, nothing was stored.
@@ -58,7 +60,9 @@ public class BrifingHazirlayici(
 
     // The moment a day's briefing is due: the setting's hour on that day, Istanbul time. A day is "after its hour" until it ends,
     // so a request at 03:00 for the day that began yesterday is still after yesterday's 06:30.
-    public DateTimeOffset HazirlikAni(DateOnly gun) => HatirlaticiHesap.An(gun, ayar.Saat);
+    public static DateTimeOffset HazirlikAni(DateOnly gun, TimeOnly hazirlikSaati) => HatirlaticiHesap.An(gun, hazirlikSaati);
+
+    private static readonly BrifingSonucu Kapali = new(BrifingDurumu.Kapali, Mesaj: "Sabah brifingi Ayarlar'dan kapatılmış.");
 
     public Task<GunlukBrifing?> GetirAsync(DateOnly gun, CancellationToken ct) =>
         db.Brifingler.AsNoTracking().FirstOrDefaultAsync(b => b.Gun == gun, ct);
@@ -68,10 +72,13 @@ public class BrifingHazirlayici(
     {
         var an = saat.GetUtcNow();
         var gun = GunSiniri.Bugun(an);
+        var (acik, hazirlikSaati) = await BrifingTercihi.OkuAsync(db, ayar, ct);
+        if (!acik)
+            return Kapali;
         if (await GetirAsync(gun, ct) is { } mevcut)
             return new BrifingSonucu(BrifingDurumu.Tamam, mevcut);
-        if (an < HazirlikAni(gun))
-            return new BrifingSonucu(BrifingDurumu.HenuzHazirDegil, Mesaj: $"Bugünün brifingi saat {ayar.Saat:HH:mm}'de hazırlanır.");
+        if (an < HazirlikAni(gun, hazirlikSaati))
+            return new BrifingSonucu(BrifingDurumu.HenuzHazirDegil, Mesaj: $"Bugünün brifingi saat {hazirlikSaati:HH:mm}'de hazırlanır.");
 
         return await UretAsync(gun, ct);
     }
@@ -122,6 +129,9 @@ public class BrifingHazirlayici(
     // GundeEnCokYenileme times a day. The new one may be a "hesap" one if Claude is not available: the method says so.
     public async Task<BrifingSonucu> YenileAsync(CancellationToken ct)
     {
+        if (!(await BrifingTercihi.OkuAsync(db, ayar, ct)).Acik)
+            return Kapali;
+
         await Kilit.WaitAsync(ct);
         try
         {
@@ -150,6 +160,8 @@ public class BrifingHazirlayici(
             satir.Kartlar = Seri(uretim.Kartlar);
             satir.UretimAni = saat.GetUtcNow();
             satir.Yontem = uretim.Yontem;
+            // A briefing asked for again is one to be seen again.
+            satir.KapatmaAni = null;
             await db.SaveChangesAsync(ct);
             return new BrifingSonucu(BrifingDurumu.Tamam, satir);
         }
@@ -168,7 +180,34 @@ public class BrifingHazirlayici(
             return new Uretim([], BrifingYontemi.Hesap, okuma.Mesaj ?? "Brifingin girdisi okunamadı.");
 
         var (kartlar, yontem) = await KartlariHazirlaAsync(gun, girdi, ct);
-        return new Uretim(kartlar, yontem);
+        return new Uretim(Say(kartlar, girdi), yontem);
+    }
+
+    // The number behind each card, counted from the input: the ids a card links to are capped.
+    private static List<BrifingKarti> Say(List<BrifingKarti> kartlar, BrifingGirdisi girdi) => kartlar.Select(k => k.Tur switch
+    {
+        BrifingTurleri.Plan => k with { Adet = girdi.Plan.Count },
+        BrifingTurleri.Kalan => k with { Adet = girdi.Kalan.Count },
+        BrifingTurleri.Takvim => k with { Adet = girdi.Takvim.Count },
+        BrifingTurleri.Onay => k with { Adet = girdi.OnayBekleyen },
+        _ => k,
+    }).ToList();
+
+    // "Bugünlük kapat": hides today's briefing on the web and on the phone until the next day's is made. Repeating it changes nothing.
+    public async Task<BrifingSonucu> KapatAsync(CancellationToken ct)
+    {
+        var gun = Bugun;
+        var satir = await db.Brifingler.FirstOrDefaultAsync(b => b.Gun == gun, ct);
+        if (satir is null)
+            return new BrifingSonucu(BrifingDurumu.Bulunamadi, Mesaj: "Bugünün brifingi yok.");
+
+        if (satir.KapatmaAni is null)
+        {
+            satir.KapatmaAni = saat.GetUtcNow();
+            await db.SaveChangesAsync(ct);
+        }
+
+        return new BrifingSonucu(BrifingDurumu.Tamam, satir);
     }
 
     private async Task<(List<BrifingKarti>, BrifingYontemi)> KartlariHazirlaAsync(DateOnly gun, BrifingGirdisi girdi, CancellationToken ct)
@@ -324,7 +363,9 @@ public class BrifingHazirlayici(
     public async Task<BrifingDto> DtoYapAsync(GunlukBrifing brifing, CancellationToken ct)
     {
         var oylar = await db.BrifingOylari.AsNoTracking().Where(o => o.Gun == brifing.Gun).ToDictionaryAsync(o => o.Sira, o => o.Oy, ct);
-        var kartlar = KartlariOku(brifing).Select((k, sira) => new BrifingKartDto(sira, k.Tur, k.Baslik, k.Metin, k.BagliKimlikler, oylar.GetValueOrDefault(sira))).ToList();
-        return new BrifingDto(brifing.Gun, brifing.UretimAni, brifing.Yontem, kartlar, Math.Max(0, GundeEnCokYenileme - brifing.YenilemeSayisi));
+        var saklanan = KartlariOku(brifing);
+        var kartlar = saklanan.Select((k, sira) => new BrifingKartDto(sira, k.Tur, k.Baslik, k.Metin, k.BagliKimlikler, oylar.GetValueOrDefault(sira))).ToList();
+        return new BrifingDto(brifing.Gun, brifing.UretimAni, brifing.Yontem, kartlar, Math.Max(0, GundeEnCokYenileme - brifing.YenilemeSayisi),
+            BrifingCumlesi.Kur(saklanan), brifing.KapatmaAni is not null);
     }
 }

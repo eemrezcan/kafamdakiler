@@ -12,7 +12,8 @@
             currentPage.StartsWith("/Aliskanliklar") || currentPage.StartsWith("/Spor") || currentPage.StartsWith("/Kilo")),
     ];
     var yonetimAktif = currentPage.StartsWith("/Yonetim");
-    var ayarAktif = currentPage.StartsWith("/Ayarlar");
+    var kapasiteAktif = currentPage == "/Ayarlar/Gun";
+    var brifingAktif = currentPage == "/Ayarlar/Brifing";
     // Signed-out visitors only see the sign-in page, so the app chrome (top bar, settings, footer) is hidden for them.
     var showChrome = User.Identity?.IsAuthenticated == true;
     var bildirimAktif = currentPage.StartsWith("/Bildirimler");
@@ -87,7 +88,8 @@
                 <ul class="dropdown-menu dropdown-menu-end kd-menu kd-menu--simple">
                     <li><span class="dropdown-item-text kd-drawer-account">@kullaniciAdi</span></li>
                     <li><a class="dropdown-item @(yonetimAktif ? "active" : "")" asp-area="" asp-page="/Yonetim/Index">Yönetim</a></li>
-                    <li><a class="dropdown-item @(ayarAktif ? "active" : "")" asp-area="" asp-page="/Ayarlar/Gun">Gün kapasitesi</a></li>
+                    <li><a class="dropdown-item @(kapasiteAktif ? "active" : "")" asp-area="" asp-page="/Ayarlar/Gun">Gün kapasitesi</a></li>
+                    <li><a class="dropdown-item @(brifingAktif ? "active" : "")" asp-area="" asp-page="/Ayarlar/Brifing">Brifing ve haftalık özet</a></li>
                     <li><a class="dropdown-item" asp-area="" asp-page="/Hesap/Sifre">Şifremi değiştir</a></li>
                     <li><button class="dropdown-item" type="button" data-bs-toggle="offcanvas" data-bs-target="#kd-settings" aria-controls="kd-settings">Görünüm</button></li>
                     <li>
@@ -132,9 +134,13 @@
                     <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#settings"></use></svg>
                     Yönetim
                 </a>
-                <a class="kd-drawer-link @(ayarAktif ? "active" : "")" asp-area="" asp-page="/Ayarlar/Gun">
+                <a class="kd-drawer-link @(kapasiteAktif ? "active" : "")" asp-area="" asp-page="/Ayarlar/Gun">
                     <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-clock"></use></svg>
                     Gün kapasitesi
+                </a>
+                <a class="kd-drawer-link @(brifingAktif ? "active" : "")" asp-area="" asp-page="/Ayarlar/Brifing">
+                    <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-sun"></use></svg>
+                    Brifing ve haftalık özet
                 </a>
             </section>
 
