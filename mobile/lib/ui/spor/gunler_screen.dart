@@ -46,6 +46,8 @@ class GunlerScreen extends StatelessWidget {
   Widget _ok(BuildContext context, AntrenmanGunu g, int i, int yon, bool acik) => IconButton(
         tooltip: '${g.ad} gününü ${yon < 0 ? 'yukarı' : 'aşağı'} taşı',
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        // The row's own icon colour would hide that the first cannot go up.
+        style: IconButton.styleFrom(disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
         icon: Icon(yon < 0 ? LucideIcons.arrowUp : LucideIcons.arrowDown, size: 20),
         onPressed: acik ? () => _tasi(context, i, yon) : null,
       );

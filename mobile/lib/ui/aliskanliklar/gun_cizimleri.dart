@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 import '../../data/models/gun.dart';
 import '../../utils/aliskanlik_gorunum.dart';
@@ -269,7 +269,10 @@ class GrafikCizici extends CustomPainter {
     final en = _degerler.fold<double>(0, math.max);
     if (!sifirdan) return (en + math.max(1, (en - dip) * 0.1)).ceilToDouble();
     if (tamSayi) return math.max(2, (en / 2).ceil() * 2).toDouble();
-    return en <= 0 ? 1 : en;
+    if (en < 100) return en <= 0 ? 1 : en;
+    // Large amounts (the volume of a workout) get a round top, so the middle line is a round number too.
+    final basamak = math.pow(10, (math.log(en) / math.ln10 + 1e-9).floor()).toDouble();
+    return [1, 2, 3, 4, 5, 6, 8, 10].map((k) => k * basamak).firstWhere((v) => v >= en, orElse: () => en);
   }
 
   TextPainter _yazi(String metin) =>
@@ -279,7 +282,7 @@ class GrafikCizici extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final alt0 = dip, ust0 = tavan;
     final aralik = ust0 - alt0 <= 0 ? 1.0 : ust0 - alt0;
-    final eksen = [for (final pay in [0.0, 0.5, 1.0]) _yazi(sayiMetni(double.parse((alt0 + aralik * pay).toStringAsFixed(1))))];
+    final eksen = [for (final pay in [0.0, 0.5, 1.0]) _yazi(NumberFormat('#,##0.#', 'tr').format(alt0 + aralik * pay))];
     final ustYazi = eksen.last;
     final sol = eksen.map((t) => t.width).reduce(math.max) + 8;
     final alt = ustYazi.height + 6;

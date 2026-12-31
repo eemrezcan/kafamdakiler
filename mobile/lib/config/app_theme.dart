@@ -202,6 +202,11 @@ class AppTheme {
         backgroundColor: scheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: scheme.outlineVariant)),
       ),
+      // The card colour alone would not tell a menu from the card under it.
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: cizgiGuclu)),
+      ),
       // Like the web's "Kaydedildi" toast: a light surface with a hairline, not a dark bar.
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
