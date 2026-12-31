@@ -3,7 +3,7 @@
    popovertarget="@Model.Kimlik", and the two answers post that form with `secim`. The native popover: no script, closes with Esc. *@
 <div class="kd-soru" id="@Model.Kimlik" popover role="dialog" aria-labelledby="@Model.Kimlik-baslik">
     <p class="kd-soru-baslik" id="@Model.Kimlik-baslik">Tamamen mi, bugünlük mü?</p>
-    <p class="kd-muted">@Model.Baslik</p>
+    <p class="kd-soru-is">@Model.Baslik</p>
     <button type="submit" name="secim" value="tamamen" class="btn btn-primary">Tamamen: görev de biter</button>
     <button type="submit" name="secim" value="bugunluk" class="btn btn-outline-primary">Bugünlük: görev açık kalır</button>
     <button type="button" class="btn btn-link" popovertarget="@Model.Kimlik" popovertargetaction="hide">Vazgeç</button>
