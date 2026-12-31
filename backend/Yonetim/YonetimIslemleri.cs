@@ -59,9 +59,9 @@ public static class YonetimIslemleri
 
         // Add only when missing, so the table never holds the same permission twice.
         if (acik && !zatenVar)
-            Basarili(await kullanicilar.AddClaimAsync(asistan, claim));
+            Kaydedildi(await kullanicilar.AddClaimAsync(asistan, claim));
         else if (!acik && zatenVar)
-            Basarili(await kullanicilar.RemoveClaimAsync(asistan, claim));
+            Kaydedildi(await kullanicilar.RemoveClaimAsync(asistan, claim));
     }
 
     // One choice of a card (Kapalı / Okur / Okur ve yazar) sets every permission of the group: those it needs open, the rest closed.
@@ -94,6 +94,14 @@ public static class YonetimIslemleri
         return sonuc;
     }
 
+    // Two changes at the same moment (two tabs): Identity refuses the second one. The caller says so instead of failing.
+    private static void Kaydedildi(IdentityResult sonuc)
+    {
+        if (sonuc.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+            throw new EszamanliDegisiklikException();
+        Basarili(sonuc);
+    }
+
     private static void Basarili(IdentityResult sonuc)
     {
         if (!sonuc.Succeeded)
@@ -107,4 +115,10 @@ public static class YonetimIslemleri
         var bekleyen = await db.Yakalamalar.CountAsync(y => y.Durum == YakalamaDurumu.Bekliyor, ct);
         return new BeyinDurumDto(beyin.Bagli, BeyinOkuma.VaultAdi(beyin, ayar), bekleyen);
     }
+}
+
+/// <summary>The Asistan's account was changed by another request at the same moment; this permission was not written.</summary>
+public sealed class EszamanliDegisiklikException() : Exception(Ileti)
+{
+    public const string Ileti = "Aynı anda başka bir değişiklik yapıldı. Şimdiki duruma bakıp yeniden dene.";
 }

@@ -44,6 +44,20 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/", OwnerPolicy);
     options.Conventions.AllowAnonymousToFolder("/Hesap");
     options.Conventions.AllowAnonymousToPage("/Error");
+}).AddMvcOptions(options =>
+{
+    // Sentences for values a form field cannot hold; the framework's own are in English.
+    var iletiler = options.ModelBindingMessageProvider;
+    iletiler.SetAttemptedValueIsInvalidAccessor((deger, _) => $"'{deger}' buraya yazılamaz.");
+    iletiler.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' buraya yazılamaz.");
+    iletiler.SetValueIsInvalidAccessor(deger => $"'{deger}' buraya yazılamaz.");
+    iletiler.SetValueMustBeANumberAccessor(_ => "Bir sayı yaz.");
+    iletiler.SetNonPropertyValueMustBeANumberAccessor(() => "Bir sayı yaz.");
+    iletiler.SetValueMustNotBeNullAccessor(_ => "Bu alan boş bırakılamaz.");
+    iletiler.SetMissingBindRequiredValueAccessor(_ => "Bu alan boş bırakılamaz.");
+    iletiler.SetMissingKeyOrValueAccessor(() => "Bu alan boş bırakılamaz.");
+    iletiler.SetUnknownValueIsInvalidAccessor(_ => "Bu değer geçerli değil.");
+    iletiler.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Bu değer geçerli değil.");
 });
 
 builder.Services.AddAuthorizationBuilder()
@@ -213,6 +227,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 // Empty 4xx API responses (a malformed JSON body, 404) get a ProblemDetails body.
 app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"), api => api.UseStatusCodePages());
+// Pages: an address that leads nowhere says so in the app's own words. The status code stays as it is.
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api"), sayfa => sayfa.UseStatusCodePagesWithReExecute("/Error", "?kod={0}"));
 
 app.UseRouting();
 

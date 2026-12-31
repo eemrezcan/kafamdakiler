@@ -63,7 +63,7 @@
     <h2 class="kd-eyebrow kd-section-title" id="kip-baslik">Asistan'ın önerileri</h2>
     <p class="kd-muted">@(Model.EylemKipleri.Count == 0 ? "Eylem türü yok." : Model.EylemOzeti)</p>
 
-    <details>
+    <details data-kd-acik-kal>
         <summary>Gelişmiş</summary>
 
         <h3 class="kd-eyebrow kd-section-title">Tek tek izinler</h3>
@@ -301,5 +301,27 @@
 </section>
 
 @section Scripts {
+    <script>
+        // Every button here posts and reloads the page. Come back to the same spot with "Gelişmiş" as it was, so one switch after another can be pressed.
+        (function () {
+            var bolum = document.querySelector('[data-kd-acik-kal]');
+            var eski = null;
+            try {
+                eski = JSON.parse(sessionStorage.getItem('kd-yonetim-yer'));
+                sessionStorage.removeItem('kd-yonetim-yer');
+            } catch (e) { }
+            if (eski) {
+                bolum.open = eski.acik;
+                // An error is said at the top of the page; it must not end up above the visible part.
+                if (!document.querySelector('main [role="alert"]')) window.scrollTo({ top: eski.y, behavior: 'instant' });
+            }
+            document.addEventListener('submit', function (olay) {
+                if (olay.defaultPrevented || new URL(olay.target.action).pathname !== window.location.pathname) return;
+                try {
+                    sessionStorage.setItem('kd-yonetim-yer', JSON.stringify({ acik: bolum.open, y: window.scrollY }));
+                } catch (e) { }
+            });
+        })();
+    </script>
     <partial name="_ValidationScriptsPartial" />
 }
