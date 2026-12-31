@@ -129,6 +129,8 @@ builder.Services.AddSingleton<ClaudeIstemcisi>();
 builder.Services.AddEylemler();
 // Voice (K2.4): work out of dictated text, and rewriting it.
 builder.Services.AddSes();
+// Captures (K-0047): a saved one is read by Claude in the background; what it finds waits in the approval queue.
+builder.Services.AddYakalamaOkuma(builder.Configuration);
 // The assistant's single entry and feed (K-0024): what a person says is worked out and applied at once; the feed holds all of it in one list.
 builder.Services.AddAsistan();
 // The morning briefing (K2.7): made once a day at the set hour, by Claude or, failing that, by fixed rules.

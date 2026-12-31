@@ -5,7 +5,7 @@ using Kafamdakiler.Beyin;
 namespace Kafamdakiler.Tests;
 
 // The main menu on the web (K-0043): five tabs in the top bar on a wide screen and the same five in a bottom bar on a narrow one,
-// the two screens that are not built yet, and the addresses of the pages that are gone. Which of the two bars shows is the
+// and the addresses of the pages that are gone. Which of the two bars shows is the
 // stylesheet's work (768px); the page carries both.
 public sealed partial class MenuSayfalariTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaFabrikasi>
 {
@@ -115,24 +115,6 @@ public sealed partial class MenuSayfalariTests(UygulamaFabrikasi uygulama) : ICl
         var ustCubuk = sayfa[sayfa.IndexOf("<header", StringComparison.Ordinal)..sayfa.IndexOf("</header>", StringComparison.Ordinal)];
         Assert.Contains("data-bs-target=\"#kd-settings\"\n", ustCubuk.Replace("\r", ""));
         Assert.DoesNotContain("aria-label=\"Ayarlar\"", ustCubuk);
-    }
-
-    [Theory]
-    [InlineData("/Yakala", "Aklındakiler", "Yakala", "pencil",
-        "Aklına geleni yazıyla, sesle ya da fotoğrafla buraya bırakacaksın. Bu ekran hazırlanıyor.")]
-    public async Task AScreenThatIsNotBuilt_SaysSo_WithNothingToPress(string yol, string ustSatir, string ad, string simge, string cumle)
-    {
-        var sayfa = await SayfaAsync(await SahipAsync(), yol);
-
-        var ana = sayfa[sayfa.IndexOf("<main", StringComparison.Ordinal)..sayfa.IndexOf("</main>", StringComparison.Ordinal)];
-        Assert.Contains($"<p class=\"kd-eyebrow\">{ustSatir}</p>", ana);
-        Assert.Contains($"<h1 class=\"kd-page-title\">{ad}</h1>", ana);
-        Assert.Contains("kd-empty--ekran", ana);
-        Assert.Contains($"#lucide-{simge}\"", ana);
-        Assert.Contains("<h2 class=\"kd-empty-title\">Henüz bir şey yok</h2>", ana);
-        Assert.Contains(cumle, ana);
-        foreach (var yok in new[] { "<a ", "<button", "<form", "<input", "kd-fab" })
-            Assert.DoesNotContain(yok, ana);
     }
 
     public static TheoryData<string, string> EskiAdresler => new()

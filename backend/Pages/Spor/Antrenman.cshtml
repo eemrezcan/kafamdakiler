@@ -69,7 +69,7 @@
             }
             @if (h.Oneri is { } oneri)
             {
-                <form method="post" asp-page-handler="Kalan" asp-route-id="@a.Id" asp-route-satirId="@h.Id" class="kd-oneri">
+                <form method="post" asp-page-handler="Kalan" asp-route-id="@a.Id" asp-route-satirId="@h.Id" class="kd-tarti-oneri">
                     <input type="hidden" name="kilo" value="@Ondalik.Yaz(oneri.Kilo)" />
                     <span>@(oneri.Artir ? "Geçen sefer hepsi tamamdı." : "Üç antrenmandır hedefin altında.")</span>
                     <button type="submit" class="btn btn-outline-primary">@OlcumMetinleri.Kg(oneri.Kilo) dene</button>

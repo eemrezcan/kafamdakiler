@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../data/repositories/esitleyici.dart';
 import '../../data/repositories/bildirim_repository.dart';
+import '../../data/repositories/eylem_repository.dart';
+import '../../data/repositories/kullanici_repository.dart';
+import '../../data/repositories/yakala_taslagi.dart';
 import '../../routing/router.dart';
 import 'bildirim_sayisi_view_model.dart';
 
@@ -19,7 +22,15 @@ class AnaIskele extends StatelessWidget {
   Widget build(BuildContext context) {
     // Back on any tab but Bugün goes to Bugün first; only from Bugün does it leave the app.
     return ChangeNotifierProvider(
-      create: (c) => BildirimSayisiViewModel(repo: c.read<BildirimRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
+      create: (c) {
+        final kullanici = c.read<KullaniciRepository?>();
+        return BildirimSayisiViewModel(
+          repo: c.read<BildirimRepository>(),
+          esitleyici: c.read<Esitleyici>(),
+          eylemler: c.read<EylemRepository?>(),
+          onerileriSay: () => kullanici?.izinVar('eylem.oku') ?? true,
+        )..yukle();
+      },
       child: PopScope(
         canPop: navigationShell.currentIndex == 0,
         onPopInvokedWithResult: (popOldu, _) {
@@ -49,8 +60,11 @@ class AnaIskele extends StatelessWidget {
             ),
           ),
           selectedIndex: navigationShell.currentIndex,
-          // Tapping the current tab goes back to its first screen.
-          onDestinationSelected: (i) => navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex),
+          // Tapping the current tab goes back to its first screen. Yakala's box is ready for writing at once (K-0047/m05).
+          onDestinationSelected: (i) {
+            if (i == Rotalar.sekmeler.indexOf(Rotalar.yakala)) context.read<YakalaTaslagi?>()?.odakIste();
+            navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex);
+          },
           destinations: const [
             NavigationDestination(icon: Icon(LucideIcons.calendarCheck), label: 'Bugün'),
             NavigationDestination(icon: Icon(LucideIcons.calendarDays), label: 'Takvim'),

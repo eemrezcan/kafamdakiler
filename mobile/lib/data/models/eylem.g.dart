@@ -31,6 +31,9 @@ Eylem _$EylemFromJson(Map<String, dynamic> json) => Eylem(
       : DateTime.parse(json['geriAlmaAni'] as String),
   kararVerenId: json['kararVerenId'] as String?,
   geriAlinabilir: json['geriAlinabilir'] as bool? ?? true,
+  yakalamaId: json['yakalamaId'] as String?,
+  yakalamaMetni: json['yakalamaMetni'] as String?,
+  yenidenDenenir: json['yenidenDenenir'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$EylemToJson(Eylem instance) => <String, dynamic>{
@@ -52,6 +55,9 @@ Map<String, dynamic> _$EylemToJson(Eylem instance) => <String, dynamic>{
   'geriAlmaAni': instance.geriAlmaAni?.toIso8601String(),
   'kararVerenId': instance.kararVerenId,
   'geriAlinabilir': instance.geriAlinabilir,
+  'yakalamaId': instance.yakalamaId,
+  'yakalamaMetni': instance.yakalamaMetni,
+  'yenidenDenenir': instance.yenidenDenenir,
 };
 
 const _$EylemDurumuEnumMap = {

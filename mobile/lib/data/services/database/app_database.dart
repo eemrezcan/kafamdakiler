@@ -168,6 +168,14 @@ enum BekleyenTur {
   /// `POST /api/gun/{tarih}/bugunden-cikar` with `{"gorevKimligi"}`; [hedefId] is the task id.
   gunBugundenCikar,
 
+  // The capture screen (K-0047). Appended last.
+
+  /// `POST /api/yakalamalar/{hedefId}/geri-koy`: back from "İşlenenler".
+  yakalamaGeriKoy,
+
+  /// `POST /api/yakalamalar/{hedefId}/yeniden-oku`: another try after "Okunamadı".
+  yakalamaYenidenOku,
+
   // Workouts and weight (K-0048). Appended last. Of the workout kinds [hedefId] is the workout id and the queue id is the
   // entry's own; the ids of the sets and rows travel in the body. `{"ayna": true}` marks an entry that only mirrors the open
   // workout: the finishing request carries everything, so a refusal of such an entry is dropped without a word.

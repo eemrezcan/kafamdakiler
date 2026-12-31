@@ -37,6 +37,9 @@ public class PlanEkleTuru(BeyinIstemcisi beyin, ILogger<PlanEkleTuru> gunluk) : 
 
     public bool GeriAlinabilir => false;
 
+    // The to-do is saved with the action's state; a task it opens first is not.
+    public bool YenidenDenenir(JsonElement yuk) => Coz(yuk, out var y, out _).Basarili && y!.GorevAc is null;
+
     public Sonuc Dogrula(JsonElement yuk) => Coz(yuk, out _, out _);
 
     public async Task<JsonElement> UygulaAsync(JsonElement yuk, EylemBaglami baglam, CancellationToken ct)

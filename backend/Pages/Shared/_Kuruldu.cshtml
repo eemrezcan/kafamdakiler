@@ -1,0 +1,16 @@
+@using Kafamdakiler.Pages
+@model OneriSayfasi
+@* Right after Kur: what was set up, with its "Geri al" when the kind can be taken back. *@
+@if (Model.Kurulan is { } kurulan && Model.KurulanId is { } id)
+{
+    <div class="kd-kuruldu" role="status">
+        <p class="mb-0">Kuruldu: @kurulan</p>
+        @if (Model.KurulanGeriAlinir)
+        {
+            <form method="post" asp-page-handler="GeriAl">
+                <input type="hidden" name="oneri" value="@id" />
+                <button type="submit" class="btn btn-outline-primary">Geri al</button>
+            </form>
+        }
+    </div>
+}

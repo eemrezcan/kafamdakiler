@@ -29,6 +29,10 @@ public class Eylem
 
     public string? Gerekce { get; set; }
 
+    // The capture the suggestion was drawn from; null when it came from elsewhere, or the capture was deleted.
+    public Guid? YakalamaId { get; set; }
+    public Yakalamalar.Yakalama? Yakalama { get; set; }
+
     // 0 to 1, when the source can tell.
     public double? Guven { get; set; }
 

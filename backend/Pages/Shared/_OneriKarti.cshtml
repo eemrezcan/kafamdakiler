@@ -1,0 +1,92 @@
+@using Kafamdakiler.Eylemler
+@using Kafamdakiler.Pages
+@model OneriKarti
+@* One waiting suggestion (K-0044/m02): what it is, where it came from, Kur and Yoksay. "Düzelt" sits inside Kur's form, so what is changed
+   there goes with Kur; "Bir daha önerme" asks first, in a popover (no script needed). *@
+@{
+    var e = Model.Eylem;
+    var metin = OneriDuzeltme.Okunur(e.Ozet);
+    var alanlar = Model.Alanlar();
+    var gerekce = string.IsNullOrWhiteSpace(e.Gerekce) ? default : EylemGorunum.GerekceAyir(e.Gerekce);
+    var id = e.Id.ToString("N");
+}
+<article class="kd-oneri" data-kd-oneri="@e.Id">
+    <div class="kd-oneri-ust">
+        <span class="kd-oneri-simge" title="@Model.TurAdi">
+            <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#@OneriKarti.Simge(e.Tur)"></use></svg>
+            <span class="visually-hidden">@Model.TurAdi: </span>
+        </span>
+        <div class="kd-oneri-govde">
+            <p class="kd-oneri-ozet">@metin</p>
+            @if (Model.Kaynak is not null)
+            {
+                <p class="kd-muted kd-oneri-kaynak">
+                    @Model.Kaynak
+                    @if (gerekce.MailBaglantisi is { } bag)
+                    {
+                        <a href="@bag" target="_blank" rel="noopener noreferrer">Mailde aç</a>
+                    }
+                </p>
+            }
+            @if (EylemGorunum.EminDegil(e))
+            {
+                <p class="kd-muted kd-oneri-kaynak">Claude emin değil; kurmadan önce bak.</p>
+            }
+        </div>
+    </div>
+    <div class="kd-oneri-islem">
+        <form method="post" asp-page-handler="Kur" class="kd-oneri-kur" id="kur-@id">
+            <input type="hidden" name="oneri" value="@e.Id" />
+            <input type="hidden" name="ac" value="@Model.Ac" />
+            @if (alanlar.Var)
+            {
+                <details class="kd-oneri-duzelt" data-kd-acik="duzelt-@id" open="@(Model.Deneme?.Id == e.Id)">
+                    <summary class="btn btn-outline-primary">Düzelt</summary>
+                    <div class="kd-oneri-alanlar">
+                        @if (alanlar.Baslik is not null)
+                        {
+                            <label class="kd-hat-alan kd-oneri-baslik">
+                                <span>Başlık</span>
+                                <input class="form-control" name="baslik" value="@alanlar.Baslik" maxlength="200" />
+                            </label>
+                        }
+                        @if (alanlar.Gun is not null)
+                        {
+                            <label class="kd-hat-alan">
+                                <span>@alanlar.GunEtiketi</span>
+                                <input class="form-control" type="date" name="gun" value="@alanlar.Gun" />
+                            </label>
+                        }
+                        @if (alanlar.Saat is not null)
+                        {
+                            <label class="kd-hat-alan">
+                                <span>Saat</span>
+                                <input class="form-control" type="time" name="saat" value="@alanlar.Saat" />
+                            </label>
+                        }
+                    </div>
+                </details>
+            }
+        </form>
+        <button type="submit" form="kur-@id" class="btn btn-primary kd-oneri-kur-dugme" aria-label="Kur: @metin">Kur</button>
+        <form method="post" asp-page-handler="Yoksay">
+            <input type="hidden" name="oneri" value="@e.Id" />
+            <input type="hidden" name="ac" value="@Model.Ac" />
+            <button type="submit" class="btn btn-outline-primary" aria-label="Yoksay: @metin">Yoksay</button>
+        </form>
+        <button type="button" class="btn btn-link kd-oneri-diger" popovertarget="onerme-@id" aria-label="Diğer: @metin">
+            <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-ellipsis-vertical"></use></svg>
+        </button>
+    </div>
+    <div class="kd-soru" id="onerme-@id" popover role="dialog" aria-labelledby="onerme-@id-baslik">
+        <p class="kd-soru-baslik" id="onerme-@id-baslik">Bir daha önerilmesin mi?</p>
+        <p class="kd-muted">Bu öneri yoksayılır ve “@Model.TurAdi” türünde yeni öneri gelmez. Yönetim sayfasından geri açılır.</p>
+        <form method="post" asp-page-handler="Yoksay">
+            <input type="hidden" name="oneri" value="@e.Id" />
+            <input type="hidden" name="ac" value="@Model.Ac" />
+            <input type="hidden" name="birDaha" value="true" />
+            <button type="submit" class="btn btn-primary">Bir daha önerme</button>
+        </form>
+        <button type="button" class="btn btn-link" popovertarget="onerme-@id" popovertargetaction="hide">Vazgeç</button>
+    </div>
+</article>

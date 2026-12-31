@@ -23,7 +23,9 @@ import 'package:kafamdakiler/data/repositories/spor_repository.dart';
 import 'package:kafamdakiler/data/services/api_service.dart';
 import 'package:kafamdakiler/data/services/token_depo.dart';
 import 'package:kafamdakiler/routing/router.dart';
-import 'package:kafamdakiler/ui/core/widgets.dart';
+import 'package:kafamdakiler/data/repositories/eylem_repository.dart';
+import 'package:kafamdakiler/data/repositories/yakala_taslagi.dart';
+import 'package:kafamdakiler/data/repositories/yakalama_repository.dart';
 import 'package:provider/provider.dart';
 
 import '../data/kuyruk_destek.dart';
@@ -40,7 +42,7 @@ class _SahteDepo implements TokenDepo {
   Future<void> temizle() async {}
 }
 
-/// The real router and the real shell with in-memory data: the five tabs (K-0043), the screen that is not built yet, the
+/// The real router and the real shell with in-memory data: the five tabs (K-0043), the Yakala box, the
 /// addresses of the screens that are gone, the bell and the profile sheet in the top bar and the pages above the tabs.
 void main() {
   late TestOrtami ortam;
@@ -86,6 +88,9 @@ void main() {
           ChangeNotifierProvider<BildirimIzni>.value(value: BildirimIzni(servis: SahteBildirimServisi())),
           ChangeNotifierProvider.value(value: kullanici),
           Provider<ApiService>.value(value: ortam.api),
+          ChangeNotifierProvider<YakalamaRepository>.value(value: ortam.yakalamalar),
+          ChangeNotifierProvider<EylemRepository>.value(value: ortam.eylemler),
+          ChangeNotifierProvider<YakalaTaslagi>(create: (_) => YakalaTaslagi(db: ortam.db)),
           ChangeNotifierProvider<Esitleyici>.value(value: ortam.esitleyici),
           ChangeNotifierProvider<AliskanlikRepository>.value(value: ortam.repo),
           ChangeNotifierProvider<HatirlaticiRepository>.value(value: ortam.hatirlaticilar),
@@ -181,41 +186,41 @@ void main() {
     }
   });
 
-  group('the screens that are not built yet (K-0043/m04)', () {
-    Future<void> bosEkran(WidgetTester tester, {required String ad, required String ustSatir, required IconData ikon, required String cumle}) async {
+  group('the Yakala tab', () {
+    TextField kutu(WidgetTester tester) => tester.widget<TextField>(find.byKey(const ValueKey('yakala-metin')));
+
+    testWidgets('tapping the tab leaves the box ready for writing', (tester) async {
       await uygulamayiAc(tester);
-      await sekme(tester, ad);
 
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text(ustSatir)), findsOneWidget);
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text(ad)), findsOneWidget);
-      expect(find.text('Henüz bir şey yok'), findsOneWidget);
-      expect(find.text(cumle), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsNothing);
-      expect(find.descendant(of: find.byType(BosDurum), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton || w is InkWell)), findsNothing);
-      expect(find.byTooltip('Bildirimler'), findsOneWidget);
-      expect(find.byTooltip('Profil'), findsOneWidget);
+      await sekme(tester, 'Yakala');
 
-      // Icon, title, sentence from top to bottom, in the middle and no wider than 352.
-      final simge = find.descendant(of: find.byType(Center), matching: find.byIcon(ikon)).last;
-      final baslik = find.text('Henüz bir şey yok');
-      expect(tester.getCenter(simge).dy, lessThan(tester.getCenter(baslik).dy));
-      expect(tester.getCenter(baslik).dy, lessThan(tester.getCenter(find.text(cumle)).dy));
-      expect(tester.getCenter(baslik).dx, 200);
-      expect(tester.getSize(find.text(cumle)).width, lessThanOrEqualTo(352));
-    }
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('AKLINDAKİLER')), findsOneWidget);
+      expect(kutu(tester).focusNode!.hasFocus, isTrue);
+      expect(find.text('Burada bekleyen yakalama yok.'), findsOneWidget);
 
-    testWidgets('Yakala says nothing is there yet, with its own sentence', (tester) async {
-      await bosEkran(tester,
-          ad: 'Yakala',
-          ustSatir: 'AKLINDAKİLER',
-          ikon: LucideIcons.pencil,
-          cumle: 'Aklına geleni yazıyla, sesle ya da fotoğrafla buraya bırakacaksın. Bu ekran hazırlanıyor.');
+      // On another tab the box lets go of the keyboard, and takes it again on the way back.
+      await sekme(tester, 'Bugün');
+      await sekme(tester, 'Yakala');
+      expect(kutu(tester).focusNode!.hasFocus, isTrue);
     });
 
-    testWidgets('the Asistan account opens it too: there is nothing on it to protect', (tester) async {
-      await uygulamayiAc(tester, rol: 'Asistan');
+    testWidgets('what was being written is still there after another tab', (tester) async {
+      await uygulamayiAc(tester);
       await sekme(tester, 'Yakala');
-      expect(find.text('Henüz bir şey yok'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('yakala-metin')), 'yarım kalan');
+
+      await sekme(tester, 'Takvim');
+      await sekme(tester, 'Yakala');
+
+      expect(kutu(tester).controller!.text, 'yarım kalan');
+    });
+
+    testWidgets('the Asistan account has a box only when it may write captures', (tester) async {
+      await uygulamayiAc(tester, rol: 'Asistan', izinler: ['yakalama.oku']);
+      await sekme(tester, 'Yakala');
+
+      expect(find.byKey(const ValueKey('yakala-metin')), findsNothing);
+      expect(find.text('Burada bekleyen yakalama yok.'), findsOneWidget);
     });
   });
 

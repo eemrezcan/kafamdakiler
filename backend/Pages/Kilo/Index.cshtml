@@ -197,7 +197,7 @@
                     <li class="kd-kayit" id="o-@o.Id">
                         <span class="kd-kayit-ad">@OlcumMetinleri.Tarih(o.Gun, Model.Bugun)</span>
                         <span class="kd-kayit-deger">@OlcumMetinleri.Kg(o.Kg)</span>
-                        <details class="kd-duzenle" open="@hatali">
+                        <details class="kd-kayit-duzenle" open="@hatali">
                             <summary aria-label="Düzenle: @OlcumMetinleri.Tarih(o.Gun, Model.Bugun)">Düzenle</summary>
                             <form method="post" asp-page-handler="Duzenle" asp-route-id="@o.Id" asp-route-aralik="@Model.AralikKodu" class="kd-olcum-form">
                                 <label class="kd-hat-alan">

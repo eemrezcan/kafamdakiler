@@ -189,15 +189,15 @@ class YerelBildirimServisi implements BildirimServisi {
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _eylemKanalKimligi,
-            'Onay kuyruğu',
-            channelDescription: 'Onayını bekleyen eylem önerileri',
+            'Öneriler',
+            channelDescription: 'Kurmanı ya da yoksaymanı bekleyen öneriler',
             importance: Importance.high,
             priority: Priority.high,
             // The buttons open the app: the decision is written to the queue there, with the app's own database.
             actions: b.eylemler
                 ? const [
-                    AndroidNotificationAction(BildirimEylemi.eylemOnayla, 'Onayla', showsUserInterface: true, cancelNotification: true),
-                    AndroidNotificationAction(BildirimEylemi.eylemReddet, 'Reddet', showsUserInterface: true, cancelNotification: true),
+                    AndroidNotificationAction(BildirimEylemi.eylemOnayla, 'Kur', showsUserInterface: true, cancelNotification: true),
+                    AndroidNotificationAction(BildirimEylemi.eylemReddet, 'Yoksay', showsUserInterface: true, cancelNotification: true),
                   ]
                 : null,
           ),

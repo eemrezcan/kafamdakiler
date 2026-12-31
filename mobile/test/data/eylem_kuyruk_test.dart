@@ -87,12 +87,15 @@ void main() {
     test('a decision only counts when the action is in the state it needs', () async {
       await ortam.eylemler.geriAl('a'); // waiting: nothing to undo
       await ortam.eylemler.uygula('u'); // already applied
-      await ortam.eylemler.reddet('h'); // failed
+      await ortam.eylemler.uygula('h'); // failed, and a second try could leave a second copy
 
       final liste = harita(await ortam.eylemler.yerelListe());
       expect(liste['a']!.durum, EylemDurumu.bekliyor);
       expect(liste['u']!.durum, EylemDurumu.uygulandi);
       expect(liste['h']!.durum, EylemDurumu.hatali);
+
+      await ortam.eylemler.reddet('h'); // a failed one can be dismissed (K-0044/m06)
+      expect(harita(await ortam.eylemler.yerelListe())['h']!.durum, EylemDurumu.reddedildi);
     });
 
     test('approve then undo, in queue order, ends as undone', () async {
@@ -165,7 +168,7 @@ void main() {
 
       final reddedilen = await ortam.esitleyici.reddedilenler();
       expect(reddedilen, hasLength(1));
-      expect(reddedilen.single.hata, startsWith('400'));
+      expect(reddedilen.single.hata, 'Sunucu reddetti (400).');
       expect((await ortam.eylemler.getir('a'))!.durum, EylemDurumu.bekliyor, reason: 'a refused entry is not laid over the list');
     });
 

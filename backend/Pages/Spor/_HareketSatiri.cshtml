@@ -22,7 +22,7 @@
             <span class="kd-muted kd-kayit-ek">@ek</span>
         }
     </span>
-    <details class="kd-duzenle" open="@(yazilan is not null)">
+    <details class="kd-kayit-duzenle" open="@(yazilan is not null)">
         <summary aria-label="Düzenle: @h.Ad">Düzenle</summary>
         <form method="post" asp-page="Hareketler" asp-page-handler="Duzenle" asp-route-id="@h.Id" class="kd-olcum-form">
             <partial name="_HareketAlanlari" model="form" />

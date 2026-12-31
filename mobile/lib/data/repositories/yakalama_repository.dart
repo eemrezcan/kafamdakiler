@@ -77,11 +77,13 @@ class YakalamaRepository extends ChangeNotifier {
   /// Saves a new capture on the phone and queues it. Needs no network.
   /// [fotografKaynagi] is the picked file; a copy goes to the app's folder.
   ///
-  /// [hedef] is the optional project hint (`projects/<kimlik>`).
-  Future<void> yakala({String? metin, String? fotografKaynagi, String? hedef}) async {
+  /// [hedef] is the optional project hint (`projects/<kimlik>`); [claudeBaksin] is the "Claude baksın" switch
+  /// (K-0047/m03), kept with the queued capture.
+  Future<void> yakala({String? metin, String? fotografKaynagi, String? hedef, bool claudeBaksin = true}) async {
     final yol = fotografKaynagi == null ? null : await _fotograflar.kopyala(fotografKaynagi);
     await _esitleyici.yakalamaKuyrugaAl(YakalamaGovde(
-      yaz: YakalamaYaz(id: _uuid.v7(), metin: _bosYap(metin), hedef: _bosYap(hedef), yakalandiAt: _simdi()),
+      yaz: YakalamaYaz(
+          id: _uuid.v7(), metin: _bosYap(metin), hedef: _bosYap(hedef), claudeBaksin: claudeBaksin, yakalandiAt: _simdi()),
       fotografYolu: yol,
     ));
     notifyListeners();
@@ -92,7 +94,7 @@ class YakalamaRepository extends ChangeNotifier {
   ///
   /// The photo is kept unless [yeniFotografKaynagi] replaces it or
   /// [fotografKaldir] removes it. The target is kept unless [hedef] replaces it
-  /// or [hedefKaldir] removes it.
+  /// or [hedefKaldir] removes it, the switch unless [claudeBaksin] is given.
   Future<void> guncelle(
     YakalamaSatiri mevcut, {
     String? metin,
@@ -100,9 +102,12 @@ class YakalamaRepository extends ChangeNotifier {
     bool fotografKaldir = false,
     String? hedef,
     bool hedefKaldir = false,
+    bool? claudeBaksin,
   }) async {
-    String? fotografId = mevcut.fotografId;
-    String? fotografYolu = mevcut.fotografYolu;
+    // The row the screen holds can be older than the queue (sent meanwhile).
+    final satir = await getir(mevcut.id) ?? mevcut;
+    String? fotografId = satir.fotografId;
+    String? fotografYolu = satir.fotografYolu;
     if (yeniFotografKaynagi != null) {
       fotografId = null;
       fotografYolu = await _fotograflar.kopyala(yeniFotografKaynagi);
@@ -110,6 +115,11 @@ class YakalamaRepository extends ChangeNotifier {
       fotografId = null;
       fotografYolu = null;
     }
+    final anahtar = claudeBaksin ?? satir.claudeBaksin;
+    final icerikDegisti = _bosYap(metin) != satir.metin ||
+        yeniFotografKaynagi != null ||
+        (fotografKaldir && (satir.fotografId != null || satir.fotografYolu != null)) ||
+        anahtar != satir.claudeBaksin;
     final eski = await _esitleyici.yakalamaDegistir(
       mevcut.id,
       YakalamaGovde(
@@ -117,13 +127,27 @@ class YakalamaRepository extends ChangeNotifier {
           id: mevcut.id,
           metin: _bosYap(metin),
           fotografId: fotografId,
-          hedef: hedefKaldir ? null : (_bosYap(hedef) ?? mevcut.hedef),
-          yakalandiAt: mevcut.yakalandiAt,
+          hedef: hedefKaldir ? null : (_bosYap(hedef) ?? satir.hedef),
+          claudeBaksin: anahtar,
+          yakalandiAt: satir.yakalandiAt,
         ),
         fotografYolu: fotografYolu,
+        icerikDegisti: icerikDegisti,
       ),
     );
     if (eski?.fotografYolu != fotografYolu) yerelDosyaSil(eski?.fotografYolu);
+    notifyListeners();
+  }
+
+  /// A finished capture goes back to the list ("Geri koy").
+  Future<void> geriKoy(String id) async {
+    await _esitleyici.yakalamaGeriKoyKuyrugaAl(id);
+    notifyListeners();
+  }
+
+  /// Another try of the reading ("Yeniden dene" of "Okunamadı").
+  Future<void> yenidenOku(String id) async {
+    await _esitleyici.yakalamaYenidenOkuKuyrugaAl(id);
     notifyListeners();
   }
 

@@ -331,6 +331,27 @@ void main() {
       expect(ortam.yenidenKurulanlar.single, contains(hatirlaticiId));
     });
 
+    test('the suggestions kept on the phone go: the server cannot be asked which were of the project', () async {
+      ortam.api.eylemler = [ornekEylem(id: 'o1')];
+      await ortam.eylemler.listele();
+
+      await gizle();
+
+      expect(await ortam.eylemler.yerelListe(), isEmpty);
+    });
+
+    test('with the connection, only the suggestions the server no longer answers go', () async {
+      await doldur();
+      ortam.api.eylemler = [ornekEylem(id: 'gizlide'), ornekEylem(id: 'kalan')];
+      await ortam.eylemler.listele();
+      ortam.api.projeGizlendi = () => ortam.api.eylemler = [ornekEylem(id: 'kalan')];
+
+      await ortam.isler.gizle(gizli);
+      ortam.api.cevrimdisi = true;
+
+      expect((await ortam.eylemler.yerelListe()).map((e) => e.id), ['kalan']);
+    });
+
     test('the notification page goes', () async {
       await gizle();
       await expectLater(ortam.bildirimMerkezi.ilkSayfa(), throwsA(isA<DioException>()));

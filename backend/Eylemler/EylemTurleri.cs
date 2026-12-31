@@ -25,6 +25,10 @@ public interface IEylemTuru
     // and the undo is refused (409).
     bool GeriAlinabilir => true;
 
+    // May an action with this payload that failed be applied again? Only when a second try cannot leave a second copy: the first one may
+    // have reached the brain or Google and failed after that. A kind that is sure of it says so.
+    bool YenidenDenenir(JsonElement yuk) => false;
+
     // Puts the effect on the context without saving; the caller saves it together with the status change, so both
     // happen or neither does. Returns what undo needs.
     Task<JsonElement> UygulaAsync(JsonElement yuk, EylemBaglami baglam, CancellationToken ct);

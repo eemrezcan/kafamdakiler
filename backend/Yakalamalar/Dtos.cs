@@ -19,6 +19,10 @@ public class YakalamaYazDto : IValidatableObject
     [RegularExpression(HedefKalibi, ErrorMessage = "Hedef 'projects/proje-adi' biçiminde olmalı.")]
     public string? Hedef { get; set; }
 
+    // "Claude baksın" (K-0047/m03). Left out: on for a new capture, unchanged on an update, so a client that does not know the switch
+    // cannot turn it back on and send what was kept from Claude.
+    public bool? ClaudeBaksin { get; set; }
+
     [Required(ErrorMessage = "Yakalanma zamanı zorunlu.")]
     public DateTimeOffset? YakalandiAt { get; set; }
 
@@ -31,4 +35,5 @@ public class YakalamaYazDto : IValidatableObject
 
 public record YakalamaDto(
     Guid Id, string? Metin, Guid? FotografId, string? FotografUrl, string? Hedef, YakalamaDurumu Durum,
-    DateTimeOffset YakalandiAt, DateTimeOffset Olusturulma, int DenemeSayisi, string? SonHata);
+    DateTimeOffset YakalandiAt, DateTimeOffset Olusturulma, int DenemeSayisi, string? SonHata, bool ClaudeBaksin, YakalamaOkumasi Okuma,
+    int BekleyenOneri, DateTimeOffset? IslendiAt);

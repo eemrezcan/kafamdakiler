@@ -189,17 +189,19 @@ void main() {
     expect(BekleyenTur.gunDundenAl.index, 37);
     expect(BekleyenTur.gunSira.index, 38);
     expect(BekleyenTur.gunBugundenCikar.index, 39);
-    expect(BekleyenTur.antrenmanBaslat.index, 40);
-    expect(BekleyenTur.antrenmanSet.index, 41);
-    expect(BekleyenTur.antrenmanSetSil.index, 42);
-    expect(BekleyenTur.antrenmanHareketSil.index, 43);
-    expect(BekleyenTur.antrenmanDuzenle.index, 44);
-    expect(BekleyenTur.antrenmanBitir.index, 45);
-    expect(BekleyenTur.antrenmanSil.index, 46);
-    expect(BekleyenTur.kiloYaz.index, 47);
-    expect(BekleyenTur.kiloDuzenle.index, 48);
-    expect(BekleyenTur.kiloSil.index, 49);
-    expect(BekleyenTur.values, hasLength(50));
+    expect(BekleyenTur.yakalamaGeriKoy.index, 40);
+    expect(BekleyenTur.yakalamaYenidenOku.index, 41);
+    expect(BekleyenTur.antrenmanBaslat.index, 42);
+    expect(BekleyenTur.antrenmanSet.index, 43);
+    expect(BekleyenTur.antrenmanSetSil.index, 44);
+    expect(BekleyenTur.antrenmanHareketSil.index, 45);
+    expect(BekleyenTur.antrenmanDuzenle.index, 46);
+    expect(BekleyenTur.antrenmanBitir.index, 47);
+    expect(BekleyenTur.antrenmanSil.index, 48);
+    expect(BekleyenTur.kiloYaz.index, 49);
+    expect(BekleyenTur.kiloDuzenle.index, 50);
+    expect(BekleyenTur.kiloSil.index, 51);
+    expect(BekleyenTur.values, hasLength(52));
   });
 
   test('schema 15 -> 17: the workout and weight tables are added and can be written; the queue survives', () async {

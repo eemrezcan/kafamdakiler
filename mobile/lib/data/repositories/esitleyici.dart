@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../utils/aliskanlik_gunu.dart';
 import '../models/asistan.dart';
+import '../models/eylem.dart';
 import '../models/gun_gorunum.dart';
 import '../models/gun.dart';
 import '../models/hatirlatici.dart';
@@ -44,6 +45,12 @@ class Esitleyici extends ChangeNotifier {
 
   /// The row id the last sent tick answered.
   String? _yaptimSonucu;
+
+  /// The capture body the last send carried, to see whether the user edited it while it was on its way.
+  YakalamaGovde? _yakalamaGiden;
+
+  /// Writes the answer of the last send into the phone's copy, so a sent row does not disappear until the next read.
+  Future<void> Function()? _onbellekIsi;
 
   /// Counts the sends that changed server state; screens reload when it moves.
   int _gonderimSayisi = 0;
@@ -97,37 +104,51 @@ class Esitleyici extends ChangeNotifier {
   /// body is replaced instead and its refusal cleared, so it is tried again.
   /// Returns the replaced body, or null when a new entry was queued.
   Future<YakalamaGovde?> yakalamaDegistir(String id, YakalamaGovde govde) async {
-    final eski = await _yakalamaKayitlari(id, [BekleyenTur.yakalamaEkle, BekleyenTur.yakalamaGuncelle]);
-    if (eski.isEmpty) {
+    final YakalamaGovde? onceki = await _db.transaction(() async {
+      final eski = await _yakalamaKayitlari(id, [BekleyenTur.yakalamaEkle, BekleyenTur.yakalamaGuncelle]);
+      if (eski.isEmpty) return null;
+      // Several unsent entries cannot exist (an edit rewrites the first one);
+      // the first in queue order is the one to rewrite.
+      final satir = eski.first;
+      final once = jsonDecode(satir.govde) as Map<String, dynamic>;
+      final yeni = govde.toJson();
+      // What the entry already knows survives the rewrite: that it may have reached the server, that an earlier edit
+      // changed the content, the switch, and the id of a photo that was already uploaded.
+      if (once['denendi'] == true) yeni['denendi'] = true;
+      if (once['icerikDegisti'] == true) yeni['icerikDegisti'] = true;
+      yeni['claudeBaksin'] ??= once['claudeBaksin'];
+      if (yeni['fotografYolu'] != null && yeni['fotografYolu'] == once['fotografYolu']) yeni['fotografId'] ??= once['fotografId'];
+      yeni.removeWhere((_, v) => v == null);
+      await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(satir.id))).write(
+        BekleyenIslemlerCompanion(govde: Value(jsonEncode(yeni)), hata: const Value(null)),
+      );
+      return YakalamaGovde.fromJson(once);
+    });
+    if (onceki == null) {
       await _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.yakalamaGuncelle, hedefId: id, govde: govde.toJson());
       return null;
     }
-    // Several unsent entries cannot exist (an edit rewrites the first one);
-    // the first in queue order is the one to rewrite.
-    final satir = eski.first;
-    await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(satir.id))).write(
-      BekleyenIslemlerCompanion(govde: Value(jsonEncode(govde.toJson())), hata: const Value(null)),
-    );
     notifyListeners();
-    return YakalamaGovde.fromJson(jsonDecode(satir.govde) as Map<String, dynamic>);
+    return onceki;
   }
 
-  /// Queues "delete the capture [id]". A capture that never reached the server
-  /// is just taken out of the queue and nothing is sent. Returns the local
-  /// photo copies of the entries that were dropped, for the caller to delete.
+  /// Queues "delete the capture [id]" and drops its other unsent entries. A capture that never reached the server is
+  /// just taken out of the queue and nothing is sent; one that is being sent (or may have arrived without an answer)
+  /// is deleted there too. Returns the local photo copies of the entries that were dropped, for the caller to delete.
   Future<List<String>> yakalamaSilKuyrugaAl(String id) async {
-    final bekleyen = await _yakalamaKayitlari(id, BekleyenTur.values.where(_yakalamaTuru).toList());
-    final sunucuda = !bekleyen.any((b) => b.tur == BekleyenTur.yakalamaEkle);
     final dosyalar = <String>[];
-    for (final b in bekleyen) {
-      final yol = b.tur == BekleyenTur.yakalamaSil
-          ? null
-          : YakalamaGovde.fromJson(jsonDecode(b.govde) as Map<String, dynamic>).fotografYolu;
-      if (yol != null) dosyalar.add(yol);
-    }
-    await (_db.delete(_db.bekleyenIslemler)
-          ..where((t) => t.id.isIn([for (final b in bekleyen) b.id])))
-        .go();
+    final sunucuda = await _db.transaction(() async {
+      final bekleyen = await _yakalamaKayitlari(id, BekleyenTur.values.where(_yakalamayaAit).toList());
+      var yalnizTelefonda = false;
+      for (final b in bekleyen.where((b) => _yakalamaTuru(b.tur) && b.tur != BekleyenTur.yakalamaSil)) {
+        final govde = jsonDecode(b.govde) as Map<String, dynamic>;
+        final yol = govde['fotografYolu'] as String?;
+        if (yol != null) dosyalar.add(yol);
+        if (b.tur == BekleyenTur.yakalamaEkle && govde['denendi'] != true) yalnizTelefonda = true;
+      }
+      await (_db.delete(_db.bekleyenIslemler)..where((t) => t.id.isIn([for (final b in bekleyen) b.id]))).go();
+      return !yalnizTelefonda;
+    });
     if (sunucuda) {
       await _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.yakalamaSil, hedefId: id, govde: const {});
     } else {
@@ -136,8 +157,24 @@ class Esitleyici extends ChangeNotifier {
     return dosyalar;
   }
 
+  /// Queues "take the finished capture [id] back to the list".
+  Future<String> yakalamaGeriKoyKuyrugaAl(String id) =>
+      _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.yakalamaGeriKoy, hedefId: id, govde: const {});
+
+  /// Queues "read the capture [id] again".
+  Future<String> yakalamaYenidenOkuKuyrugaAl(String id) =>
+      _kuyrugaAl(id: _uuid.v7(), tur: BekleyenTur.yakalamaYenidenOku, hedefId: id, govde: const {});
+
+  /// The entries whose body is a capture ([YakalamaGovde]), and the delete.
   static bool _yakalamaTuru(BekleyenTur t) =>
       t == BekleyenTur.yakalamaEkle || t == BekleyenTur.yakalamaGuncelle || t == BekleyenTur.yakalamaSil;
+
+  /// Every entry of the capture screen.
+  static bool _yakalamayaAit(BekleyenTur t) =>
+      _yakalamaTuru(t) || t == BekleyenTur.yakalamaGeriKoy || t == BekleyenTur.yakalamaYenidenOku;
+
+  static bool _eylemTuru(BekleyenTur t) =>
+      t == BekleyenTur.eylemUygula || t == BekleyenTur.eylemReddet || t == BekleyenTur.eylemGeriAl;
 
   /// Unsent entries (refused ones included) of capture [id], in queue order.
   Future<List<BekleyenIslemlerData>> _yakalamaKayitlari(String id, List<BekleyenTur> turler) {
@@ -220,27 +257,35 @@ class Esitleyici extends ChangeNotifier {
         for (final siradaki in await bekleyenler()) {
           // A capture entry can be edited or dropped by the user while the
           // queue is being sent (a photo upload takes a while), and a tick
-          // can be taken back: read it again.
-          final islem = siradaki.tur == BekleyenTur.gunYaptim || olcumTuru(siradaki.tur)
-              ? await _tikiAyir(siradaki.id)
-              : (_yakalamaTuru(siradaki.tur) ? await _satir(siradaki.id) : siradaki);
+          // can be taken back: read it again. A tick, a new capture and a workout or weighing are
+          // also marked as on their way.
+          final yolaCikan =
+              siradaki.tur == BekleyenTur.gunYaptim || siradaki.tur == BekleyenTur.yakalamaEkle || olcumTuru(siradaki.tur);
+          // An earlier try may have arrived without an answer; its mark stays then.
+          final oncedenDenendi = yolaCikan && (jsonDecode(siradaki.govde) as Map<String, dynamic>)['denendi'] == true;
+          final islem = yolaCikan
+              ? await _yolaCikar(siradaki.id)
+              : (_yakalamayaAit(siradaki.tur) ? await _satir(siradaki.id) : siradaki);
           if (islem == null || islem.gonderildi || islem.hata != null) continue;
+          _yakalamaGiden = null;
+          _onbellekIsi = null;
           String? uyari;
           try {
             uyari = await _gonderTek(islem);
           } on _KaliciHata catch (e) {
             await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
                 .write(BekleyenIslemlerCompanion(hata: Value(e.mesaj)));
+            if (islem.tur == BekleyenTur.yakalamaEkle && !oncedenDenendi) await _govdeyeYaz(islem.id, {'denendi': null});
             degisti = true;
             continue;
           } on DioException catch (e) {
             final kod = e.response?.statusCode;
             final kalici = kod != null && kod >= 400 && kod < 500 && kod != 401 && kod != 408 && kod != 429;
             if (!kalici || _gonderiliyor(e)) {
-              // No connection was made: the tick can still be dropped without telling the server.
-              // A workout or weighing that may have arrived on an earlier try (no answer) stays marked: rewriting or
-              // dropping it as never sent would lose the change on the server.
-              if ((islem.tur == BekleyenTur.gunYaptim || olcumTuru(islem.tur) && !siradaki.govde.contains('"denendi":true')) &&
+              // No connection was made: the entry can still be dropped or rewritten without telling the server. A capture,
+              // workout or weighing that may have arrived on an earlier try stays marked: the server may have it.
+              if (yolaCikan &&
+                  (islem.tur == BekleyenTur.gunYaptim || !oncedenDenendi) &&
                   (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout)) {
                 await _govdeyeYaz(islem.id, {'denendi': null});
               }
@@ -248,13 +293,23 @@ class Esitleyici extends ChangeNotifier {
             }
             await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
                 .write(BekleyenIslemlerCompanion(
-                    hata: Value(_beyinTuru(islem.tur) || _gunTuru(islem.tur) || olcumTuru(islem.tur) ? _ayrinti(e) : '$kod: ${e.response?.data}')));
+                    hata: Value(_beyinTuru(islem.tur) ||
+                            _gunTuru(islem.tur) ||
+                            _yakalamayaAit(islem.tur) ||
+                            _eylemTuru(islem.tur) ||
+                            olcumTuru(islem.tur)
+                        ? _ayrinti(e)
+                        : '$kod: ${e.response?.data}')));
+            // Refused outright: the capture is not on the server, deleting it later needs no request.
+            if (islem.tur == BekleyenTur.yakalamaEkle && !oncedenDenendi) await _govdeyeYaz(islem.id, {'denendi': null});
             // A take back of a refused tick has nothing left to take back.
             if (islem.tur == BekleyenTur.gunYaptim) await _geriAlmalari(islem.id, null);
             degisti = true;
             continue;
           }
-          await _db.transaction(() async {
+          final degismis = await _db.transaction(() async {
+            await _onbellekIsi?.call();
+            if (await _yoldaDuzenlendi(islem)) return true;
             await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
                 .write(BekleyenIslemlerCompanion(gonderildi: const Value(true), uyari: Value(uyari)));
             final govde = jsonDecode(islem.govde) as Map<String, dynamic>;
@@ -263,7 +318,16 @@ class Esitleyici extends ChangeNotifier {
               await _govdeyeYaz(islem.id, {'sonuc': sonuc});
               await _geriAlmalari(islem.id, sonuc);
             }
+            return false;
           });
+          if (degismis) {
+            // The newer content waits under the same entry and goes in the next pass.
+            _tekrarIstendi = true;
+            degisti = true;
+            continue;
+          }
+          // The server has the photo now.
+          yerelDosyaSil(_yakalamaGiden?.fotografYolu);
           if (_hatirlaticiyiEtkiler(islem)) _hatirlaticiGonderimi++;
           gonderilen++;
           degisti = true;
@@ -284,12 +348,59 @@ class Esitleyici extends ChangeNotifier {
     if (_calisiyor) await _suren?.future;
   }
 
-  /// Marks the tick [id] as on its way and returns it; null when it was taken back meanwhile.
-  Future<BekleyenIslemlerData?> _tikiAyir(String id) => _db.transaction(() async {
+  /// Marks the entry [id] (a tick, a new capture) as on its way and returns it; null when it was taken back meanwhile.
+  Future<BekleyenIslemlerData?> _yolaCikar(String id) => _db.transaction(() async {
         if (await _satir(id) == null) return null;
         await _govdeyeYaz(id, {'denendi': true});
         return _satir(id);
       });
+
+  /// Whether the capture entry [islem] was rewritten while its old content was on its way. If so it stays queued: a
+  /// new capture the server now has becomes an edit.
+  Future<bool> _yoldaDuzenlendi(BekleyenIslemlerData islem) async {
+    final giden = _yakalamaGiden;
+    if (giden == null) return false;
+    final satir = await _satir(islem.id);
+    if (satir == null) return false; // deleted meanwhile; its delete waits behind
+    final govde = jsonDecode(satir.govde) as Map<String, dynamic>;
+    final simdiki = YakalamaGovde.fromJson(govde);
+    if (jsonEncode(simdiki.yaz.toJson()) == jsonEncode(giden.yaz.toJson()) && simdiki.fotografYolu == giden.fotografYolu) {
+      return false;
+    }
+    govde.remove('denendi');
+    await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id))).write(
+      BekleyenIslemlerCompanion(tur: const Value(BekleyenTur.yakalamaGuncelle), govde: Value(jsonEncode(govde))),
+    );
+    return true;
+  }
+
+  Future<void> _yakalamaOnbellege(Yakalama y) async {
+    final tablo = _db.yakalamaOnbellek;
+    final eski = await (_db.select(tablo)..where((t) => t.id.equals(y.id))).getSingleOrNull();
+    final ilk = await (_db.select(tablo)
+          ..orderBy([(t) => OrderingTerm.asc(t.sira)])
+          ..limit(1))
+        .getSingleOrNull();
+    await _db.into(tablo).insertOnConflictUpdate(YakalamaOnbellekCompanion.insert(
+          id: y.id,
+          sira: eski?.sira ?? (ilk?.sira ?? 0) - 1,
+          govde: jsonEncode(y.toJson()),
+        ));
+  }
+
+  Future<void> _eylemOnbellege(Eylem e) async {
+    await (_db.update(_db.eylemOnbellek)..where((t) => t.id.equals(e.id)))
+        .write(EylemOnbellekCompanion(govde: Value(jsonEncode(e.toJson()))));
+  }
+
+  /// The server withdrew the suggestions of a capture that was deleted or rewritten: they leave the phone's copy too.
+  Future<void> _onerileriBirak(String yakalamaId) async {
+    for (final s in await _db.select(_db.eylemOnbellek).get()) {
+      final e = Eylem.fromJson(jsonDecode(s.govde) as Map<String, dynamic>);
+      if (e.yakalamaId != yakalamaId || (e.durum != EylemDurumu.bekliyor && e.durum != EylemDurumu.hatali)) continue;
+      await (_db.delete(_db.eylemOnbellek)..where((t) => t.id.equals(s.id))).go();
+    }
+  }
 
   /// Writes [ek] into the body of the entry [id]; a null value removes its key.
   Future<void> _govdeyeYaz(String id, Map<String, dynamic> ek) async {
@@ -612,6 +723,21 @@ class Esitleyici extends ChangeNotifier {
         } on DioException catch (e) {
           if (e.response?.statusCode != 404) rethrow; // already gone
         }
+        _onbellekIsi = () async {
+          await (_db.delete(_db.yakalamaOnbellek)..where((t) => t.id.equals(islem.hedefId))).go();
+          await _onerileriBirak(islem.hedefId);
+        };
+      case BekleyenTur.yakalamaGeriKoy || BekleyenTur.yakalamaYenidenOku:
+        try {
+          final y = islem.tur == BekleyenTur.yakalamaGeriKoy
+              ? await _api.yakalamaGeriKoy(islem.hedefId)
+              : await _api.yakalamaYenidenOku(islem.hedefId);
+          _onbellekIsi = () => _yakalamaOnbellege(y);
+        } on DioException catch (e) {
+          // 404: deleted meanwhile. 409: not in that state any more. Both leave nothing to do.
+          final kod = e.response?.statusCode;
+          if ((kod != 404 && kod != 409) || _gonderiliyor(e)) rethrow;
+        }
       case BekleyenTur.hatirlaticiEkle:
         await _api.hatirlaticiOlustur(HatirlaticiYaz.fromJson(govde));
       case BekleyenTur.hatirlaticiGuncelle:
@@ -637,20 +763,7 @@ class Esitleyici extends ChangeNotifier {
           if (kod != 404 && kod != 409) rethrow;
         }
       case BekleyenTur.eylemUygula || BekleyenTur.eylemReddet || BekleyenTur.eylemGeriAl:
-        try {
-          switch (islem.tur) {
-            case BekleyenTur.eylemUygula:
-              await _api.eylemUygula(islem.hedefId, yuk: govde['yuk'] as Map<String, dynamic>?);
-            case BekleyenTur.eylemReddet:
-              await _api.eylemReddet(islem.hedefId, birDahaOnerme: govde['birDahaOnerme'] as bool? ?? false);
-            default:
-              await _api.eylemGeriAl(islem.hedefId);
-          }
-        } on DioException catch (e) {
-          // 409: already decided (on the web, or this entry was sent once before). Nothing left to do. A 404 or 400
-          // (the corrected payload broke the rules) or 403 is shown as a refused entry on the profile screen.
-          if (e.response?.statusCode != 409) rethrow;
-        }
+        await _eylemGonder(islem, govde);
       case BekleyenTur.gunYaptim:
         final yanit = await _api.gunYaptim(
           islem.tarih!,
@@ -759,6 +872,50 @@ class Esitleyici extends ChangeNotifier {
     return null;
   }
 
+  /// A decision about a suggestion (K-0044).
+  ///
+  /// - 409: already decided (on the web, or this entry was sent once before). Nothing left to do.
+  /// - "Eylem işlenemedi" (a 500 of the approval API): the server ran it and marked the action failed. Sending it again
+  ///   would only hold up the whole queue; the row shows as "Kurulamadı". A failed undo is kept as a refusal.
+  /// - 404: the suggestion is gone; rejecting it is done, anything else is refused.
+  /// - Other 4xx (a corrected payload that broke the rules, 403): refused, shown with its reason.
+  Future<void> _eylemGonder(BekleyenIslemlerData islem, Map<String, dynamic> govde) async {
+    try {
+      final sonuc = switch (islem.tur) {
+        BekleyenTur.eylemUygula => await _api.eylemUygula(islem.hedefId, yuk: govde['yuk'] as Map<String, dynamic>?),
+        BekleyenTur.eylemReddet =>
+          await _api.eylemReddet(islem.hedefId, birDahaOnerme: govde['birDahaOnerme'] as bool? ?? false),
+        _ => await _api.eylemGeriAl(islem.hedefId),
+      };
+      _onbellekIsi = () => _eylemOnbellege(sonuc);
+    } on DioException catch (e) {
+      final kod = e.response?.statusCode;
+      final veri = e.response?.data;
+      if (kod == 500 && veri is Map && veri['title'] == _eylemIslenemedi) {
+        if (islem.tur != BekleyenTur.eylemUygula) throw _KaliciHata(_ayrinti(e));
+        _onbellekIsi = () => _eylemBasarisiz(islem.hedefId, veri['detail'] as String?);
+      } else if (kod == 404) {
+        if (islem.tur != BekleyenTur.eylemReddet) throw const _KaliciHata('Bu öneri artık yok.');
+        _onbellekIsi = () async {
+          await (_db.delete(_db.eylemOnbellek)..where((t) => t.id.equals(islem.hedefId))).go();
+        };
+      } else if (kod != 409) {
+        rethrow;
+      }
+    }
+  }
+
+  Future<void> _eylemBasarisiz(String id, String? mesaj) async {
+    final s = await (_db.select(_db.eylemOnbellek)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (s == null) return;
+    final e = Eylem.fromJson(jsonDecode(s.govde) as Map<String, dynamic>);
+    await _eylemOnbellege(e.copyWith(durum: EylemDurumu.hatali, hataMesaji: mesaj));
+  }
+
+  /// The title of the approval API's answer when running an action (or undoing it) failed
+  /// (backend/Eylemler/EylemEndpoints.cs). A test on the mobile side keeps the words.
+  static const _eylemIslenemedi = 'Eylem işlenemedi';
+
   /// The brain writes. 200 is done; 202 is accepted with a note for the user and are never sent again (the
   /// write may have happened). A 4xx the server means (the item is gone, the day is closed, no permission) is a refusal
   /// kept on the entry; 5xx and "being processed right now" stay queued and are tried again with the same key.
@@ -801,26 +958,62 @@ class Esitleyici extends ChangeNotifier {
 
   /// Uploads the photo first (once), writes the returned id into the queued
   /// body, then sends the capture. A retry after a failed send finds the id in
-  /// the body and does not upload the photo again.
+  /// the body and does not upload the photo again. The body can be rewritten by
+  /// the user while the photo goes up, so it is read again before sending.
   Future<void> _yakalamaGonder(BekleyenIslemlerData islem, YakalamaGovde govde) async {
-    if (govde.yuklenecekFotografVar) {
+    while (govde.yuklenecekFotografVar) {
       final yol = govde.fotografYolu!;
-      if (!File(yol).existsSync()) throw const _KaliciHata('Fotoğraf dosyası telefonda bulunamadı.');
+      if (!File(yol).existsSync()) {
+        // Replaced meanwhile: the old copy is gone and the entry names another one.
+        final guncel = await _govdeOku(islem.id);
+        if (guncel == null) return;
+        if (guncel.fotografYolu == yol) throw const _KaliciHata('Fotoğraf dosyası telefonda bulunamadı.');
+        govde = guncel;
+        continue;
+      }
       final yuklenen = await _api.dosyaYukle(yol);
-      final y = govde.yaz;
-      govde = YakalamaGovde(
-        yaz: YakalamaYaz(id: y.id, metin: y.metin, fotografId: yuklenen.id, hedef: y.hedef, yakalandiAt: y.yakalandiAt),
-        fotografYolu: yol,
-      );
-      await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
-          .write(BekleyenIslemlerCompanion(govde: Value(jsonEncode(govde.toJson()))));
+      final guncel = await _govdeOku(islem.id);
+      if (guncel == null) return; // deleted meanwhile
+      if (guncel.fotografYolu != yol) {
+        govde = guncel;
+        continue;
+      }
+      await _govdeyeYaz(islem.id, {'fotografId': yuklenen.id});
+      govde = YakalamaGovde(yaz: guncel.yaz.kopya(fotografId: yuklenen.id), fotografYolu: yol);
     }
+
+    // A capture queued by an older app has no switch: its writer never saw it, so nothing of it goes to Claude.
+    if (islem.tur == BekleyenTur.yakalamaEkle && govde.yaz.claudeBaksin == null) {
+      await _govdeyeYaz(islem.id, {'claudeBaksin': false});
+      govde = YakalamaGovde(yaz: govde.yaz.kopya(claudeBaksin: false), fotografYolu: govde.fotografYolu);
+    }
+
+    final Yakalama sonuc;
+    final y = govde.yaz;
     if (islem.tur == BekleyenTur.yakalamaEkle) {
-      await _api.yakalamaOlustur(govde.yaz);
+      // "This id already exists" answers with what the server has: an earlier send arrived without its answer and the
+      // capture was edited since, so the edit still has to go.
+      final ilk = await _api.yakalamaOlustur(y);
+      final eskimis = ilk.zatenVardi &&
+          (ilk.kayit.metin != y.metin ||
+              ilk.kayit.fotografId != y.fotografId ||
+              (ilk.kayit.claudeBaksin ?? y.claudeBaksin) != y.claudeBaksin);
+      sonuc = eskimis ? await _api.yakalamaGuncelle(islem.hedefId, y) : ilk.kayit;
     } else {
-      await _api.yakalamaGuncelle(islem.hedefId, govde.yaz);
+      sonuc = await _api.yakalamaGuncelle(islem.hedefId, y);
     }
-    yerelDosyaSil(govde.fotografYolu); // the server has the photo now
+    _yakalamaGiden = govde;
+    final duzenleme = islem.tur == BekleyenTur.yakalamaGuncelle &&
+        (jsonDecode(islem.govde) as Map<String, dynamic>)['icerikDegisti'] == true;
+    _onbellekIsi = () async {
+      await _yakalamaOnbellege(sonuc);
+      if (duzenleme) await _onerileriBirak(sonuc.id);
+    };
+  }
+
+  Future<YakalamaGovde?> _govdeOku(String id) async {
+    final satir = await _satir(id);
+    return satir == null ? null : YakalamaGovde.fromJson(jsonDecode(satir.govde) as Map<String, dynamic>);
   }
 }
 

@@ -44,6 +44,19 @@ class EylemRepository extends ChangeNotifier {
     }
   }
 
+  /// How many suggestions wait, for the bell: the server's answer with the queued decisions on top, or the phone's copy
+  /// when the server cannot be reached.
+  Future<int> bekleyenSayisi() async {
+    List<Eylem> liste;
+    try {
+      liste = await _bekleyenlerleBirlestir(await _api.eylemleriGetir(EylemDurumu.bekliyor));
+    } on DioException catch (e) {
+      if (e.response != null) rethrow;
+      liste = await yerelListe();
+    }
+    return liste.where((e) => e.durum == EylemDurumu.bekliyor).length;
+  }
+
   /// Cache plus queued decisions; no network.
   Future<List<Eylem>> yerelListe() async => _bekleyenlerleBirlestir(await _onbellektenOku());
 

@@ -33,7 +33,8 @@ public class GizliKayit
 // filters below, so a new read cannot leave the filter out; when GizliProjeler cannot be read the query fails and nothing comes out.
 //
 // A to-do or a reminder is hidden by its link (project, task, or a hidden to-do). Stored texts (approval queue, assistant feed, briefing,
-// notifications) may quote a hidden item, so they are hidden when they carry the project's name or one of the hidden ids. The name is
+// notifications) may quote a hidden item, so they are hidden when they carry the project's name or one of the hidden ids. A queue
+// row drawn from a capture is shown with that capture's text, so the text counts as the row's own. The name is
 // found the way GizliAd finds it (`ad` and `desen` below): change them together.
 public static class GizliKayitModeli
 {
@@ -66,8 +67,9 @@ public static class GizliKayitModeli
             UNION SELECT "Kimlik" FROM yapilacak
             UNION SELECT "Kimlik" FROM hatirlatici),
         metin AS (
-            SELECT 'eylem' AS "Tur", "Id"::text AS "Kimlik", NULL::date AS "Gun",
-                concat_ws(' ', "Ozet", "Gerekce", "Yuk"::text, "GeriAlmaBilgisi"::text) AS "Metin" FROM "Eylemler"
+            SELECT 'eylem' AS "Tur", e."Id"::text AS "Kimlik", NULL::date AS "Gun",
+                concat_ws(' ', e."Ozet", e."Gerekce", e."Yuk"::text, e."GeriAlmaBilgisi"::text, y."Metin") AS "Metin"
+                FROM "Eylemler" e LEFT JOIN "Yakalamalar" y ON y."Id" = e."YakalamaId"
             UNION ALL SELECT 'gunluk', "Id"::text, NULL, "Aciklama" FROM "EylemGunlukleri"
             UNION ALL SELECT 'mesaj', "Id"::text, NULL, concat_ws(' ', "Metin", "SonuclarJson"::text, "SoruJson"::text) FROM "AsistanMesajlari"
             UNION ALL SELECT 'brifing', NULL, "Gun", "Kartlar"::text FROM "Brifingler"

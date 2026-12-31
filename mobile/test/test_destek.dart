@@ -618,37 +618,75 @@ class SahteApi extends ApiService {
   /// The captures deleted on the fake server.
   final List<String> silinenYakalamalar = [];
 
+  /// The capture bodies the fake server received, in order.
+  final List<YakalamaYaz> yazilanYakalamalar = [];
+
+  Yakalama _yakalama(String id, YakalamaYaz yaz) => Yakalama(
+        id: id,
+        metin: yaz.metin,
+        fotografId: yaz.fotografId,
+        hedef: yaz.hedef,
+        durum: YakalamaDurumu.bekliyor,
+        yakalandiAt: yaz.yakalandiAt,
+        olusturulma: yaz.yakalandiAt,
+        claudeBaksin: yaz.claudeBaksin ?? true,
+        okuma: yaz.claudeBaksin == false ? YakalamaOkumasi.kapali : YakalamaOkumasi.bekliyor,
+      );
+
   @override
   Future<void> yakalamaSil(String id) async {
     _kontrol('yakalamaSil');
     silinenYakalamalar.add(id);
+    yakalamalar = [for (final y in yakalamalar) if (y.id != id) y];
   }
 
   @override
-  Future<Yakalama> yakalamaOlustur(YakalamaYaz yaz) async {
+  Future<({Yakalama kayit, bool zatenVardi})> yakalamaOlustur(YakalamaYaz yaz) async {
     _kontrol('yakalamaOlustur');
-    return Yakalama(
-      id: yaz.id!,
-      metin: yaz.metin,
-      fotografId: yaz.fotografId,
-      durum: YakalamaDurumu.bekliyor,
-      yakalandiAt: yaz.yakalandiAt,
-      olusturulma: yaz.yakalandiAt,
-    );
+    yazilanYakalamalar.add(yaz);
+    final mevcut = yakalamalar.where((y) => y.id == yaz.id).firstOrNull;
+    if (mevcut != null) return (kayit: mevcut, zatenVardi: true);
+    final yeni = _yakalama(yaz.id!, yaz);
+    yakalamalar = [yeni, ...yakalamalar];
+    return (kayit: yeni, zatenVardi: false);
   }
 
   @override
   Future<Yakalama> yakalamaGuncelle(String id, YakalamaYaz yaz) async {
     _kontrol('yakalamaGuncelle');
-    return Yakalama(
-      id: id,
-      metin: yaz.metin,
-      fotografId: yaz.fotografId,
-      hedef: yaz.hedef,
-      durum: YakalamaDurumu.bekliyor,
-      yakalandiAt: yaz.yakalandiAt,
-      olusturulma: yaz.yakalandiAt,
+    yazilanYakalamalar.add(yaz);
+    final yeni = _yakalama(id, yaz);
+    yakalamalar = [for (final y in yakalamalar) y.id == id ? yeni : y];
+    return yeni;
+  }
+
+  Yakalama _durumDegistir(String id, {required YakalamaDurumu durum, required YakalamaOkumasi okuma}) {
+    final y = yakalamalar.firstWhere((y) => y.id == id);
+    final yeni = Yakalama(
+      id: y.id,
+      metin: y.metin,
+      fotografId: y.fotografId,
+      hedef: y.hedef,
+      durum: durum,
+      yakalandiAt: y.yakalandiAt,
+      olusturulma: y.olusturulma,
+      claudeBaksin: y.claudeBaksin,
+      okuma: okuma,
     );
+    yakalamalar = [for (final e in yakalamalar) e.id == id ? yeni : e];
+    return yeni;
+  }
+
+  @override
+  Future<Yakalama> yakalamaGeriKoy(String id) async {
+    _kontrol('yakalamaGeriKoy:$id');
+    return _durumDegistir(id, durum: YakalamaDurumu.bekliyor, okuma: YakalamaOkumasi.okundu);
+  }
+
+  @override
+  Future<Yakalama> yakalamaYenidenOku(String id) async {
+    _kontrol('yakalamaYenidenOku:$id');
+    return _durumDegistir(id, durum: YakalamaDurumu.bekliyor, okuma: YakalamaOkumasi.bekliyor);
   }
 
   // ---- Management (Sahip only) ----
@@ -761,14 +799,24 @@ Eylem ornekEylem({
   DateTime? createdAt,
   String? kararVerenId,
   bool geriAlinabilir = true,
+  String tur = 'hatirlatici-kur',
+  String kaynak = 'gelen',
+  String? yakalamaId,
+  String? yakalamaMetni,
+  bool yenidenDenenir = false,
+  String? hataMesaji,
 }) {
   return Eylem(
     id: id,
-    tur: 'hatirlatici-kur',
+    tur: tur,
     turAdi: 'Hatırlatıcı kur',
     yuk: yuk ?? {'baslik': ozet, 'gun': '2030-01-01'},
     ozet: ozet,
-    kaynak: 'gelen',
+    kaynak: kaynak,
+    yakalamaId: yakalamaId,
+    yakalamaMetni: yakalamaMetni,
+    yenidenDenenir: yenidenDenenir,
+    hataMesaji: hataMesaji,
     disKaynak: disKaynak,
     gerekce: gerekce,
     guven: guven,

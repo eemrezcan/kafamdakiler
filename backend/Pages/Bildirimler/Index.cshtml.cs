@@ -1,10 +1,11 @@
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Data;
+using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Yakalamalar;
 using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Pages.Bildirimler;
@@ -12,8 +13,26 @@ namespace Kafamdakiler.Pages.Bildirimler;
 // The notification center (K-0024, §6) on the web: the person's own rows, newest first, 30 to a page ("Daha eski" continues from the oldest row
 // shown), unread ones marked, one or all marked read. A reminder's notification offers "Yaptım" and "Ertele" while the reminder is open: they go
 // to the same code as everywhere else (GunIslemleri.YaptimAsync with its chain, HatirlaticiIslemleri.Ertele). Reading marks a row, deletes nothing.
-public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari ayar, TimeProvider saat) : PageModel
+// On top, the suggestions that wait (K-0044/m02): their decisions are in OneriSayfasi.
+public class IndexModel(
+    AppDbContext db, GunIslemleri islemler, HatirlaticiAyari ayar, TimeProvider saat, EylemServisi eylemler, EylemTurleri turler)
+    : OneriSayfasi(eylemler, turler)
 {
+    // How many of the last set up ones can be taken back from here.
+    public const int SonKurulanSayisi = 10;
+
+    // Enough of a capture's text to know which one it was.
+    public const int KaynakMetniEnUzun = 120;
+
+    public List<Eylem> Oneriler { get; private set; } = [];
+
+    // How many wait in all; the list stops at EylemServisi.ListeSiniri.
+    public int OneriSayisi { get; private set; }
+
+    // The ones that could not be set up, wherever they came from: without this list a mail's would show nowhere.
+    public List<Eylem> Kurulamayanlar { get; private set; } = [];
+
+    public List<Eylem> Kurulanlar { get; private set; } = [];
     public const int SayfaBoyu = BildirimEndpoints.VarsayilanSatir;
 
     // `GorevSorusu` is the reminder's title when its tick has to ask first (a one-off reminder of a task, K-0046/m03).
@@ -29,19 +48,16 @@ public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari
     [BindProperty(Name = "donus")]
     public string? Donus { get; set; }
 
-    [TempData]
-    public string? Hata { get; set; }
-
-    // Short success message, shown once as a toast by the layout.
-    [TempData]
-    public string? Bildirim { get; set; }
-
-    private Guid? KullaniciId => BildirimEndpoints.KullaniciId(User);
-
     public async Task<IActionResult> OnGetAsync(DateTimeOffset? once, CancellationToken ct)
     {
         if (KullaniciId is not { } kullanici)
             return Challenge();
+
+        OneriIletileriniOku();
+        Oneriler = await Eylemler.ListeAsync(EylemDurumu.Bekliyor, ct);
+        OneriSayisi = Oneriler.Count < EylemServisi.ListeSiniri ? Oneriler.Count : await db.Eylemler.CountAsync(e => e.Durum == EylemDurumu.Bekliyor, ct);
+        Kurulamayanlar = await Eylemler.ListeAsync(EylemDurumu.Hatali, ct);
+        Kurulanlar = (await Eylemler.ListeAsync(EylemDurumu.Uygulandi, ct)).Take(SonKurulanSayisi).ToList();
 
         var sorgu = db.Bildirimler.AsNoTracking().Where(b => b.KullaniciId == kullanici);
         Okunmamis = await sorgu.CountAsync(b => b.OkunmaAni == null, ct);
@@ -89,6 +105,18 @@ public class IndexModel(AppDbContext db, GunIslemleri islemler, HatirlaticiAyari
             EskiAdresler.GunAdresi(rota["/gun/".Length..], GunSiniri.Bugun(saat.GetUtcNow())),
         _ => Url.Page("/Index"),
     };
+
+    // Where a suggestion came from: the capture it was drawn from, or the name of the source.
+    public static string KaynakMetni(Eylem e)
+    {
+        if (e.Kaynak != YakalamaOkuyucu.Kaynak)
+            return EylemGorunum.KaynakAdi(e.Kaynak);
+        if (e.Yakalama?.Metin is not { } metin)
+            return e.Yakalama is null ? "Yakalama" : "Yakalanan fotoğraf";
+        return $"«{(metin.Length <= KaynakMetniEnUzun ? metin : metin[..KaynakMetniEnUzun].TrimEnd() + "…")}»";
+    }
+
+    protected override IActionResult DonusSonucu(Guid? yakalama) => RedirectToPage("Index");
 
     private IActionResult Don() =>
         Donus is { Length: > 0 } adres && Url.IsLocalUrl(adres) ? LocalRedirect(adres) : RedirectToPage();
