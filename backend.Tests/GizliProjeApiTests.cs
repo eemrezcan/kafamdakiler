@@ -1,7 +1,6 @@
 using System.Data.Common;
 using System.Net;
 using System.Text.Json;
-using Kafamdakiler.Asistan;
 using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Eylemler;
@@ -105,10 +104,6 @@ public sealed class GizliProjeApiTests(UygulamaFabrikasi uygulama) : GunTestTaba
             db.Eylemler.Add(eylem);
             db.Bildirimler.Add(bildirim);
             db.EylemGunlukleri.Add(new EylemGunlugu { EylemId = eylem.Id, Tur = eylem.Tur, Aciklama = "Önerildi: Tansiyon ölç", Zaman = an });
-            db.AsistanMesajlari.Add(new AsistanMesaji
-            {
-                KullaniciId = sahipId, Zaman = an, Tur = AsistanMesajTuru.Kullanici, Metin = "Tansiyon Takibi için bir görev aç", Kaynak = "yazi", GirdiId = Guid.NewGuid(),
-            });
             db.Brifingler.Add(new GunlukBrifing
             {
                 Gun = BugunGunu, UretimAni = an, Yontem = BrifingYontemi.Hesap, Kartlar = """[{"tur": "gorev", "metin": "Tansiyon Takibi gecikti"}]""",
@@ -148,7 +143,6 @@ public sealed class GizliProjeApiTests(UygulamaFabrikasi uygulama) : GunTestTaba
         "/api/zaman-cizelgesi",
         "/api/bildirimler",
         "/api/eylemler",
-        "/api/asistan/akis",
         $"/api/brifing/{BugunMetni}",
     ];
 
@@ -209,12 +203,12 @@ public sealed class GizliProjeApiTests(UygulamaFabrikasi uygulama) : GunTestTaba
     {
         var k = await KurAsync();
         var bildirimSayisi = async () => (await OkuAsync(await GonderAsync(HttpMethod.Get, "/api/bildirimler/sayi", k.Sahip, k.Fabrika))).GetProperty("okunmamis").GetInt32();
-        var asistanSayisi = async () => (await OkuAsync(await GonderAsync(HttpMethod.Get, "/api/asistan/sayi", k.Sahip, k.Fabrika))).GetProperty("bekleyen").GetInt32();
-        Assert.Equal((1, 1), (await bildirimSayisi(), await asistanSayisi()));
+        var bekleyenSayisi = async () => (await OkuAsync(await GonderAsync(HttpMethod.Get, "/api/eylemler", k.Sahip, k.Fabrika))).GetArrayLength();
+        Assert.Equal((1, 1), (await bildirimSayisi(), await bekleyenSayisi()));
 
         await GizleAsync(k);
 
-        Assert.Equal((0, 0), (await bildirimSayisi(), await asistanSayisi()));
+        Assert.Equal((0, 0), (await bildirimSayisi(), await bekleyenSayisi()));
         var istekler = new (HttpMethod Yontem, string Yol, object? Govde)[]
         {
             (HttpMethod.Get, $"/api/hatirlaticilar/{k.HatirlaticiId}", null),
@@ -261,10 +255,7 @@ public sealed class GizliProjeApiTests(UygulamaFabrikasi uygulama) : GunTestTaba
             await db.SaveChangesAsync(Ct);
         }
 
-        // AsistanSiniflandirici (projects, open tasks, today's plan) and IsCikarServisi (projects).
         // What Claude answers does not matter here, only what it was handed.
-        await GonderAsync(HttpMethod.Post, "/api/asistan/girdi", k.Sahip, k.Fabrika, new { id = Guid.NewGuid(), metin = "Yarın raporu bitir", kaynak = "yazi" });
-        await GonderAsync(HttpMethod.Post, "/api/is-cikar", k.Sahip, k.Fabrika, new { metin = "Yarın raporu bitir", bugun = BugunMetni });
         // BrifingGirdiOkuyucu through BrifingHazirlayici.
         var brifing = await GonderAsync(HttpMethod.Post, "/api/brifing/bugun/yenile", k.Sahip, k.Fabrika);
         Assert.True(brifing.IsSuccessStatusCode, await brifing.Content.ReadAsStringAsync(Ct));
@@ -275,7 +266,7 @@ public sealed class GizliProjeApiTests(UygulamaFabrikasi uygulama) : GunTestTaba
         await kapsam.ServiceProvider.GetRequiredService<GmailTarayici>().TurAsync(Ct);
 
         var cagrilar = _claude.Cagrilar();
-        Assert.True(cagrilar.Count >= 4, $"{cagrilar.Count} calls");
+        Assert.True(cagrilar.Count >= 2, $"{cagrilar.Count} calls");
         Assert.All(cagrilar, c => Assert.False(Gorunuyor(c.GetProperty("stdin").GetString()! + string.Join(' ', SahteClaude.Argumanlar(c))), c.GetRawText()));
         // And the visible project did reach them, so the check above looked at real input.
         Assert.Contains(cagrilar, c => string.Join(' ', SahteClaude.Argumanlar(c)).Contains("kitap-kulubu", StringComparison.Ordinal));

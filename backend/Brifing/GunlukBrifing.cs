@@ -24,6 +24,9 @@ public class GunlukBrifing
 
     // How many times the Sahip asked for a new one today; the limit is BrifingHazirlayici.GundeEnCokYenileme.
     public int YenilemeSayisi { get; set; }
+
+    // "Bugünlük kapat": the card is hidden from then until the next day's briefing.
+    public DateTimeOffset? KapatmaAni { get; set; }
 }
 
 // A thumb on one card. Kept apart from the cards so a vote is a single small write; the card kind is copied in, so the

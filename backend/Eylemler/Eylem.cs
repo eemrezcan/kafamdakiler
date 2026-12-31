@@ -2,8 +2,8 @@ namespace Kafamdakiler.Eylemler;
 
 public enum EylemDurumu { Bekliyor, Uygulandi, Reddedildi, GeriAlindi, Hatali }
 
-// What the Asistan may do for a kind of action without asking (K2.6).
-public enum EylemKipi { Sor, KendinYap, Yasak }
+// Whether a kind of action is suggested at all (K-0044/m03): nothing is ever applied by itself.
+public enum EylemKipi { Sor, Yasak }
 
 // One suggested action waiting in the approval queue, or already decided. Claude (or a voice command, a mail...)
 // only ever suggests; nothing happens until the action is applied.
@@ -23,8 +23,7 @@ public class Eylem
     // Where the suggestion came from: "kullanici", "ses", "gmail", "brifing", "asistan"...
     public string Kaynak { get; set; } = "";
 
-    // True when the suggestion was drawn from text someone else wrote (a mail, a web page). Such an action is never
-    // applied by itself, whatever the kind's mode says.
+    // True when the suggestion was drawn from text someone else wrote (a mail, a web page).
     public bool DisKaynak { get; set; }
 
     public string? Gerekce { get; set; }
@@ -45,12 +44,12 @@ public class Eylem
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
-    // When it was approved, rejected or applied by itself.
+    // When it was approved or rejected (older rows: or applied by itself).
     public DateTimeOffset? KararAni { get; set; }
     public DateTimeOffset? UygulamaAni { get; set; }
     public DateTimeOffset? GeriAlmaAni { get; set; }
 
-    // The user who decided; null when the action was applied by itself.
+    // The user who decided; null on older rows that were applied by themselves.
     public Guid? KararVerenId { get; set; }
 }
 
@@ -60,12 +59,13 @@ public class EylemIzni
     public string Tur { get; set; } = "";
     public EylemKipi Kip { get; set; } = EylemKipi.Sor;
 
-    // Rejections of this kind in a row, reset by an approval or by choosing a mode.
+    // Rejections of this kind in a row (K-0044/m06), reset by an approval or by choosing a mode.
     public int ArdArdaRed { get; set; }
 
     public DateTimeOffset GuncellemeAni { get; set; } = DateTimeOffset.UtcNow;
 }
 
+// `OtomatikUygulandi` is only on log rows written before K-0044; nothing writes it now.
 public enum EylemOlayi { Onerildi, YasakAtlandi, Uygulandi, OtomatikUygulandi, Reddedildi, GeriAlindi, Hatali, KipDegisti }
 
 // Every step an action takes, and every mode change. EylemId has no foreign key: a suggestion skipped for a forbidden

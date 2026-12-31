@@ -287,8 +287,8 @@ public class BrifingKurallariTests
         Assert.Contains("1 sa 30 dk fazla", kartlar[0].Metin);
         Assert.Contains("7 sa 30 dk", kartlar[0].Metin);
         Assert.Contains("6 sa", kartlar[0].Metin);
-        Assert.Equal("Bugün saat 14:00 (2026-11-07 Cumartesi).", kartlar[3].Metin);
-        Assert.Equal("2 gün sonra saat 14:00 (2026-11-09 Pazartesi).", kartlar[4].Metin);
+        Assert.Equal("Bugün saat 14:00.", kartlar[3].Metin);
+        Assert.Equal("2 gün sonra saat 14:00 (9 Kasım Pazartesi).", kartlar[4].Metin);
     }
 
     [Fact]

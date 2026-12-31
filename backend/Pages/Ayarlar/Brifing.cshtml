@@ -1,0 +1,43 @@
+@page
+@model Kafamdakiler.Pages.Ayarlar.BrifingModel
+@{
+    ViewData["Title"] = "Brifing ve haftalık özet";
+}
+
+<div class="kd-page-head kd-rise kd-c-violet">
+    <div>
+        <p class="kd-eyebrow">Ayarlar</p>
+        <h1 class="kd-page-title">@ViewData["Title"]</h1>
+    </div>
+</div>
+
+<section class="kd-panel" aria-labelledby="brifing-baslik">
+    <h2 class="kd-eyebrow" id="brifing-baslik">Sabah brifingi</h2>
+    <p class="kd-muted">Bugün sayfasının en üstünde, günün kısa özeti. Hiçbir şeyi değiştirmez, yalnız gösterir.</p>
+
+    <form method="post" class="kd-kapasite-form" novalidate>
+        <label class="kd-anahtar">
+            <input type="checkbox" class="form-check-input" asp-for="Acik" />
+            <span>Brifing hazırlansın</span>
+        </label>
+        <label class="kd-hat-alan">
+            <span>Hazırlanma saati (05:00 ve sonrası)</span>
+            <input class="form-control" type="time" asp-for="Saat" />
+            <span asp-validation-for="Saat" class="kd-field-error"></span>
+        </label>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+    </form>
+</section>
+
+<section class="kd-panel" aria-labelledby="ozet-ayar-baslik">
+    <h2 class="kd-eyebrow" id="ozet-ayar-baslik">Haftalık özet</h2>
+    <p class="kd-muted">Pazar 21:00'de hazır olur; profil menüsündeki "Haftalık özet"ten her zaman açılır.</p>
+
+    <form method="post" asp-page-handler="Ozet" class="kd-kapasite-form">
+        <label class="kd-anahtar">
+            <input type="checkbox" class="form-check-input" asp-for="OzetBildirimi" />
+            <span>Hazır olunca bildirim gelsin</span>
+        </label>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+    </form>
+</section>

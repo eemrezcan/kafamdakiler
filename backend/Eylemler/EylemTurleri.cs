@@ -21,8 +21,7 @@ public interface IEylemTuru
     // stores a suggestion and before it applies one; most kinds need nothing beyond Dogrula.
     Task<Sonuc> DogrulaAsync(JsonElement yuk, CancellationToken ct) => Task.FromResult(Dogrula(yuk));
 
-    // False when the effect cannot be taken back. Such a kind is never applied by itself, whatever its mode says,
-    // and the undo is refused (409).
+    // False when the effect cannot be taken back: the undo is refused (409).
     bool GeriAlinabilir => true;
 
     // May an action with this payload that failed be applied again? Only when a second try cannot leave a second copy: the first one may

@@ -111,7 +111,7 @@ public sealed partial class MenuSayfalariTests(UygulamaFabrikasi uygulama) : ICl
         var sayfa = await SayfaAsync(await SahipAsync(), "/");
 
         var cekmece = sayfa[sayfa.IndexOf("id=\"kd-pages-title\"", StringComparison.Ordinal)..sayfa.IndexOf("id=\"kd-theme-title\"", StringComparison.Ordinal)];
-        Assert.Equal(["Yönetim", "Gün kapasitesi"], BaglantiDeseni().Matches(cekmece).Select(m => EtiketDeseni().Replace(m.Value, "").Trim()));
+        Assert.Equal(["Yönetim", "Haftalık özet", "Gün kapasitesi", "Brifing ve haftalık özet"], BaglantiDeseni().Matches(cekmece).Select(m => EtiketDeseni().Replace(m.Value, "").Trim()));
         var ustCubuk = sayfa[sayfa.IndexOf("<header", StringComparison.Ordinal)..sayfa.IndexOf("</header>", StringComparison.Ordinal)];
         Assert.Contains("data-bs-target=\"#kd-settings\"\n", ustCubuk.Replace("\r", ""));
         Assert.DoesNotContain("aria-label=\"Ayarlar\"", ustCubuk);

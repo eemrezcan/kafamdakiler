@@ -1,7 +1,9 @@
 using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Beyin;
+using Kafamdakiler.Brifing;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Ozet;
 using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +18,7 @@ namespace Kafamdakiler.Pages;
 // drops them.
 public class IndexModel(
     BeyinIstemcisi beyin, ILogger<BeyinIstemcisi> gunluk, GunGorunumuServisi gunServisi, GunIslemleri islemler, AppDbContext db,
-    HatirlaticiAyari hatirlaticiAyari, TimeProvider saat)
+    HatirlaticiAyari hatirlaticiAyari, TimeProvider saat, BrifingHazirlayici brifing, BrifingAyari brifingAyari, HaftalikOzetGorunumu ozet)
     : GunSayfasi(beyin, gunluk, gunServisi, islemler, db, hatirlaticiAyari, saat)
 {
     // Today, by the brain's day-turn rule.
@@ -32,6 +34,18 @@ public class IndexModel(
 
     // The habits planned for today, as the same cards as the habits page (tick, −/+, "Nereye kadar geldin?" work here too).
     public List<AliskanlikDto> BugunkuAliskanliklar { get; private set; } = [];
+
+    // The stored briefing of today (never made here: the page does not wait for Claude); null when there is none.
+    public BrifingDto? Brifing { get; private set; }
+
+    // The card is shown when the briefing is on, was not closed for today and has something to say.
+    public bool BrifingGorunur { get; private set; }
+
+    // Open the card right away: after an action inside it.
+    public bool BrifingAcik { get; private set; }
+
+    // The "Hafta bitti" card (Sunday 21:00 to the end of Monday), until the week's summary is opened.
+    public HaftalikOzetKartiDto? HaftaKarti { get; private set; }
 
     // Forms are offered for an open day only.
     public bool Yazilabilir => Gorunum is { Kapandi: false };
@@ -53,7 +67,58 @@ public class IndexModel(
 
         await BeyinListeleriniYukleAsync(Gorunum, ct);
         await AliskanliklariYukleAsync(ct);
+        await BrifingiYukleAsync(ct);
+        await HaftaKartiniYukleAsync(ct);
+        BrifingAcik = Request.Query["brifing"] == "acik";
         return Page();
+    }
+
+    private async Task BrifingiYukleAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (await brifing.GetirAsync(Tarih, ct) is not { } kayit)
+                return;
+
+            Brifing = await brifing.DtoYapAsync(kayit, ct);
+            BrifingGorunur = Brifing is { Kapali: false, Cumle: not null } && (await BrifingTercihi.OkuAsync(Db, brifingAyari, ct)).Acik;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Gunluk.LogError(e, "The briefing of the home page failed.");
+        }
+    }
+
+    private async Task HaftaKartiniYukleAsync(CancellationToken ct)
+    {
+        try
+        {
+            HaftaKarti = await ozet.KartAsync(KullaniciId, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Gunluk.LogError(e, "The weekly summary card of the home page failed.");
+        }
+    }
+
+    public async Task<IActionResult> OnPostBrifingKapatAsync()
+    {
+        await brifing.KapatAsync(CancellationToken.None);
+        Bildirim = "Bugünlük kapatıldı";
+        return RedirectToPage("/Index");
+    }
+
+    public async Task<IActionResult> OnPostBrifingYenileAsync()
+    {
+        var sonuc = await brifing.YenileAsync(CancellationToken.None);
+        if (!sonuc.Basarili)
+        {
+            YazmaHatasi = sonuc.Mesaj;
+            return RedirectToPage("/Index");
+        }
+
+        Bildirim = "Brifing yenilendi";
+        return RedirectToPage("/Index", new { brifing = "acik" });
     }
 
     private async Task AliskanliklariYukleAsync(CancellationToken ct)

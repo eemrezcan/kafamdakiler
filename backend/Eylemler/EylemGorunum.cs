@@ -23,19 +23,10 @@ public static partial class EylemGorunum
     // Below this a suggestion is marked "not sure".
     public const double GuvenEsigi = 0.7;
 
-    public static string KipAdi(EylemKipi kip) => kip switch
-    {
-        EylemKipi.Sor => "Sor",
-        EylemKipi.KendinYap => "Kendin yap",
-        _ => "Yasak",
-    };
+    public static string KipAdi(EylemKipi kip) => kip == EylemKipi.Sor ? "Öner" : "Önerme";
 
-    public static string KipAciklamasi(EylemKipi kip) => kip switch
-    {
-        EylemKipi.Sor => "Önce onayını bekler.",
-        EylemKipi.KendinYap => "Hemen uygular, geri alınabilir. Dış kaynaklı öneriler yine onay bekler.",
-        _ => "Bu türde öneri hiç kaydedilmez.",
-    };
+    public static string KipAciklamasi(EylemKipi kip) =>
+        kip == EylemKipi.Sor ? "Öneri gelir, onayını bekler." : "Bu türde öneri hiç kaydedilmez.";
 
     public static string DurumAdi(EylemDurumu durum) => durum switch
     {

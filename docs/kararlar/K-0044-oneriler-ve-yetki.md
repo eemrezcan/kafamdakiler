@@ -115,7 +115,7 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m01
 ```
-test: backend.Tests/GmailTarayiciTests.cs::ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNotApplied_EvenWhenTheKindIsSetToKendinYap
+test: backend.Tests/GmailTarayiciTests.cs::ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNeverAppliedByItself
 kısmen: kullanıcının kendi girdisinden çıkan öneriler Yakala ve Öneriler yapılırken bağlanır
 
 
@@ -150,7 +150,8 @@ test: backend.Tests/BildirimOneriSayfasiTests.cs::BirDahaOnerme_AsksFirst_AndFor
 test: backend.Tests/BildirimOneriSayfasiTests.cs::TheLastSetUp_CanBeTakenBack_WhenTheKindAllows
 test: mobile/test/ui/oneriler_test.dart::"Yoksay" rejects it; "Bir daha önerme" asks first
 test: mobile/test/ui/oneriler_test.dart::"Kur" sets it up; it moves to "Son kurulanlar", where "Geri al" takes it back
-kısmen: Kendin yap kipi kodda duruyor, Öneriler yapılırken kalkar
+test: backend.Tests/EylemApiTests.cs::Rejections_AreCounted_AndNeverChangeWhetherAKindIsSuggested
+test: backend.Tests/KendinYapGocTests.cs::StoredKendinYapRows_AskFromNowOn_AndNothingElseChanges
 
 
 ## k04 - Gmail sorgusunun sınanması
@@ -161,7 +162,9 @@ tarih: 2026-12-23
 ilgili: m04
 ```
 test: backend.Tests/GmailTarayiciTests.cs::TheListQuery_AsksForThePrimaryInbox_OfTheLastDays_WithoutTheMailThePersonSent
-kısmen: elle tarama düğmesi henüz yok
+test: backend.Tests/GmailTaramaAyariApiTests.cs::TheClock_FollowsTheChosenInterval_WithoutARestart
+test: backend.Tests/GmailTaramaAyariApiTests.cs::ScanNow_RunsOneRound_AndPressingAgainStartsNoSecondOne
+test: backend.Tests/GmailTaramaAyariApiTests.cs::ThePage_SavesTheInterval_AndStartsARound
 
 
 ## k05 - Israrın sınanması

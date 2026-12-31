@@ -38,10 +38,29 @@ else
     var yazilabilir = Model.Yazilabilir;
 
     <div class="kd-bugun">
-        <partial name="_GunOzeti" model="new GunOzetiModeli(gorunum, tarih, true, donus)" />
+        @if (Model.BrifingGorunur)
+        {
+            <partial name="_BrifingKarti" model="Model" />
+        }
+
+        @if (Model.HaftaKarti is { } hafta)
+        {
+            <a class="kd-hafta-bitti" asp-page="/Ozet" asp-route-hafta="@hafta.Hafta">
+                <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar-check"></use></svg>
+                <span class="kd-hafta-metin">
+                    <strong>Hafta bitti</strong>
+                    <span class="kd-muted">@Kafamdakiler.Pages.OlcumMetinleri.Tarih(hafta.Baslangic, tarih) – @Kafamdakiler.Pages.OlcumMetinleri.Tarih(hafta.Bitis, tarih) özeti hazır</span>
+                </span>
+                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+            </a>
+        }
+
+        @* With a briefing for today, the summary below does not say its first card a second time. *@
+        <partial name="_GunOzeti" model="new GunOzetiModeli(Model.Brifing is null ? gorunum : gorunum with { Ozet = null }, tarih, true, donus)" />
 
         @if (yazilabilir)
         {
+            <span id="kd-dunden-basi"></span>
             @foreach (var madde in gorunum.DundenKalanlar)
             {
                 <div class="kd-dunden">

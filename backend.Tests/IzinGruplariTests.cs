@@ -16,15 +16,14 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
     private static partial Regex TokenDeseni();
 
     [Fact]
-    public void EveryPermission_FallsInExactlyOneCard_OrIsTheAssistantSwitch()
+    public void EveryPermission_FallsInExactlyOneCard()
     {
         var gruptakiler = IzinGruplari.Tumu.SelectMany(g => g.Hepsi).ToList();
 
         Assert.Equal(gruptakiler.Count, gruptakiler.Distinct().Count());
-        Assert.DoesNotContain(IzinGruplari.AsistanAnahtari, gruptakiler);
-        Assert.Equal(
-            Izinler.Tumu.Select(i => i.Ad).Order(),
-            gruptakiler.Append(IzinGruplari.AsistanAnahtari).Order());
+        Assert.Equal(Izinler.Tumu.Select(i => i.Ad).Order(), gruptakiler.Order());
+        // The permission of the removed assistant is not handed out any more.
+        Assert.False(Izinler.Gecerli("asistan.kullan"));
         Assert.Equal(8, IzinGruplari.Tumu.Count);
     }
 
@@ -41,7 +40,6 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
         Assert.Equal("beyin.oku|plan.yaz,gorev.yaz", Izinleri("beyin"));
         Assert.Equal("takvim.oku,brifing.oku|takvim.yaz", Izinleri("takvim"));
         Assert.Equal("eylem.oku|eylem.onayla", Izinleri("eylem"));
-        Assert.Equal("asistan.kullan", IzinGruplari.AsistanAnahtari);
     }
 
     [Fact]
@@ -112,7 +110,7 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
             Assert.Contains("Yakalamalar", sayfa);
             Assert.Contains(">Yazar<", sayfa);
             Assert.Contains("Yazar, okumayı da kapsar", sayfa);
-            Assert.Contains("Asistan Claude'u çağırabilsin", sayfa);
+            Assert.DoesNotContain("Claude'u çağırabilsin", sayfa);
             Assert.Contains("Gelişmiş", sayfa);
             Assert.DoesNotContain("403 alır", sayfa);
             Assert.DoesNotContain("(refresh)", sayfa);

@@ -128,6 +128,13 @@ public class BildirimServisi(AppDbContext db, PushAyari ayar, IPushGondericisi g
             .ToList();
     }
 
+    // The Sahips who have a phone registered: for what is theirs alone.
+    public async Task<List<Guid>> SahipAlicilarAsync(CancellationToken ct) =>
+        await (from ur in db.UserRoles
+               join r in db.Roles on ur.RoleId equals r.Id
+               where r.Name == SeedData.OwnerRole && db.BildirimCihazlari.Any(c => c.KullaniciId == ur.UserId)
+               select ur.UserId).ToListAsync(ct);
+
     // A token that comes again is moved to this user and refreshed, not added twice. One statement (insert, or update on the unique
     // token): two requests with the same new token at once cannot collide, so there is no failed insert to catch and no error to log.
     public async Task<BildirimCihazi> CihazKaydetAsync(Guid kullaniciId, string token, string? cihazAdi, CancellationToken ct)

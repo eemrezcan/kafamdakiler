@@ -94,6 +94,7 @@ public class IndexModel(
         "hatirlatici" when Guid.TryParse(b.HedefKimligi, out var id) => Url.Page("/Hatirlaticilar/Duzenle", new { id }),
         "gorev" or "dogrulama" => Url.Page("/Index"),
         "asistan" => AsistanAdresi(b.Rota),
+        "ozet" => Url.Page("/Ozet", new { hafta = b.HedefKimligi }),
         _ => null,
     };
 

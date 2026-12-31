@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
+using Kafamdakiler.Gmail;
 using Microsoft.AspNetCore.Identity;
 using static Kafamdakiler.Aliskanliklar.AliskanlikEndpoints;
 
@@ -44,14 +45,32 @@ public static class YonetimEndpoints
                 : Results.ValidationProblem(new Dictionary<string, string[]> { ["yeniSifre"] = sonuc.Errors.Select(e => e.Description).ToArray() });
         });
 
-        // The mode of every action kind: sor (ask first, the default), kendinYap (apply at once, undo stays possible) or yasak (never suggest).
+        // The mail scan: how often it runs, what the last round did, and "scan now" (202 started, 200 already running, 409 when
+        // something is missing; the sentences are in `eksikler`).
+        yonetim.MapGet("/gmail", async (GmailTaramaYonetimi gmail, CancellationToken ct) => Results.Ok(await gmail.DurumAsync(ct)));
+
+        yonetim.MapPut("/gmail", async (GmailTaramaAyariYazDto dto, GmailTaramaYonetimi gmail, CancellationToken ct) =>
+            await gmail.AralikAyarlaAsync(dto.AralikDakika, ct)
+                ? Results.Ok(await gmail.DurumAsync(ct))
+                : Sorun("aralikDakika", "Aralık 15, 30, 60 ya da 180 dakika olmalı; kapatmak için 0."));
+
+        yonetim.MapPost("/gmail/tara", async (GmailTaramaYonetimi gmail, CancellationToken ct) =>
+        {
+            var (basladi, eksikler) = await gmail.SimdiTaraAsync(ct);
+            if (eksikler.Count > 0)
+                return Results.Problem(title: "Tarama başlatılamadı", detail: string.Join(" ", eksikler), statusCode: StatusCodes.Status409Conflict);
+
+            return Results.Json(await gmail.DurumAsync(ct), statusCode: basladi ? StatusCodes.Status202Accepted : StatusCodes.Status200OK);
+        });
+
+        // The mode of every action kind: sor (suggest it, the person decides; the default) or yasak (never suggest).
         yonetim.MapGet("/eylem-izinleri", async (EylemServisi servis, CancellationToken ct) =>
             Results.Ok(await servis.KipleriGetirAsync(ct)));
 
         yonetim.MapPut("/eylem-izinleri/{tur}", async (string tur, EylemKipYazDto dto, EylemServisi servis, ClaimsPrincipal kullanici, CancellationToken ct) =>
         {
             if (!Enum.IsDefined(dto.Kip!.Value))
-                return Sorun("kip", "Kip sor, kendinYap ya da yasak olmalı.");
+                return Sorun("kip", "Kip sor ya da yasak olmalı.");
 
             return await servis.KipAyarlaAsync(tur, dto.Kip.Value, EylemEndpoints.KullaniciId(kullanici), ct) is { } kip
                 ? Results.Ok(kip)

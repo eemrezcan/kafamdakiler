@@ -4,7 +4,6 @@ using Kafamdakiler.Brifing;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Kilo;
-using Kafamdakiler.Ses;
 using Kafamdakiler.Spor;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yakalamalar;
@@ -34,7 +33,6 @@ public static class Izinler
         new(BeyinPolicies.GorevYaz, "Görev ekler ve bitirir"),
         new(EylemPolicies.Oku,"Onay kuyruğunu okur: bekleyen ve karara bağlanmış eylemler"),
         new(EylemPolicies.Onayla, "Onay kuyruğundaki eylemi uygular, reddeder, geri alır"),
-        new(SesPolicies.AsistanKullan, "Asistanı kullanır: metinden iş çıkarır, metni özetler ya da maddeler (Claude'u çağırır, kaydetmez)"),
         new(BrifingPolicies.Oku, "Sabah brifingini okur ve kartlarına oy verir (yeniden hazırlatmak yalnız Sahip'in)"),
         new(TakvimPolicies.Oku, "Tek zaman çizelgesini okur: takvim etkinlikleri, hatırlatıcılar ve günün planı (Google'ı bağlamak yalnız Sahip'in)"),
         new(TakvimPolicies.Yaz, "Google Takvim'e etkinlik ekler ve taşır (önce sana sorarak)"),

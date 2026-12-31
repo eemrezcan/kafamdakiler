@@ -162,10 +162,10 @@ public sealed class YakalamaOkumaApiTests(UygulamaFabrikasi uygulama) : TakvimTe
     }
 
     [Fact]
-    public async Task NothingIsAppliedByItself_EvenWhenTheKindIsSetToKendinYap()
+    public async Task NothingIsAppliedByItself_EvenWhenTheKindIsSuggested()
     {
         var o = await HazirlaAsync();
-        var ayar = await GonderAsync(HttpMethod.Put, "/api/yonetim/eylem-izinleri/hatirlatici-kur", o.Sahip, o.Fabrika, new { kip = "kendinYap" });
+        var ayar = await GonderAsync(HttpMethod.Put, "/api/yonetim/eylem-izinleri/hatirlatici-kur", o.Sahip, o.Fabrika, new { kip = "sor" });
         ayar.EnsureSuccessStatusCode();
         Cevap(Hatirlatici("Ali'yi ara"));
         await YakalaAsync(o);

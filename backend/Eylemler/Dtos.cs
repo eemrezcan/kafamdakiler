@@ -29,7 +29,7 @@ public class EylemReddetDto
 
 public class EylemKipYazDto
 {
-    [Required(ErrorMessage = "Kip zorunlu (sor, kendinYap ya da yasak).")]
+    [Required(ErrorMessage = "Kip zorunlu (sor ya da yasak).")]
     public EylemKipi? Kip { get; set; }
 }
 

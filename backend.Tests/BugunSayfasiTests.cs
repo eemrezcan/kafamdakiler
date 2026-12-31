@@ -55,7 +55,7 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
         var ham = await HamAsync(tarayici, "/");
 
         Assert.Equal(["Bugün", "Takvim", "Yakala", "İşler", "Alışkanlıklar"], UstMenu(ham));
-        Assert.Equal(["Yönetim", "Gün kapasitesi", "Şifremi değiştir", "Görünüm", "Çıkış yap"], ProfilMenusu(ham));
+        Assert.Equal(["Yönetim", "Haftalık özet", "Gün kapasitesi", "Brifing ve haftalık özet", "Şifremi değiştir", "Görünüm", "Çıkış yap"], ProfilMenusu(ham));
         // Search and the reminders have no entry of their own, and the old "Daha fazla" menu is long gone.
         Assert.DoesNotContain("kd-search-btn", ham);
         Assert.DoesNotContain("Daha fazla", ham);
@@ -85,6 +85,7 @@ public sealed class BugunSayfasiTests(UygulamaFabrikasi uygulama) : IClassFixtur
     [Theory]
     [InlineData("/Yonetim", "Yönetim")]
     [InlineData("/Ayarlar/Gun", "Gün kapasitesi")]
+    [InlineData("/Ozet", "Haftalık özet")]
     public async Task ThePagesOfTheProfileMenu_LightNoTopEntry_ButTheirOwnMenuItem(string yol, string beklenen)
     {
         var tarayici = await SahipAsync();

@@ -5,6 +5,7 @@ using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Ozet;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -331,11 +332,13 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
 
     // The "gorev-kapat" kind: nothing on the server makes one any more, one from before is still applied and undone.
 
-    private Task<EylemSonucu> KapatAsync(EylemServisi eylemler) => eylemler.OnayliUygulaAsync(
-        new EylemOnerisi(GorevKapatTuru.Anahtar,
+    private async Task<EylemSonucu> KapatAsync(EylemServisi eylemler)
+    {
+        var oneri = await eylemler.OnerAsync(new EylemOnerisi(GorevKapatTuru.Anahtar,
             JsonSerializer.SerializeToElement(new GorevKapatYuku(GorevYolu, "commit:a1b2c3d4e5f6"), JsonSerializerOptions.Web),
-            $"Görev kapatıldı: {Baslik}", "dogrulama", DisKaynak: false, Gerekce: "test", Guven: 1.0),
-        kullanici: null, Ct);
+            $"Görev kapatıldı: {Baslik}", "dogrulama", DisKaynak: false, Gerekce: "test", Guven: 1.0), Ct);
+        return await eylemler.UygulaAsync(oneri.Eylem!.Id, null, kullanici: null, Ct);
+    }
 
     private void BitmisGorev(string kanit) => _beyin.Cikti("gorev liste", JsonSerializer.Serialize(new[]
     {
@@ -418,6 +421,8 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         servisler.AddScoped<BildirimServisi>();
         servisler.AddScoped<HatirlaticiBildirimci>();
         servisler.AddScoped<GorevBildirimci>();
+        servisler.AddScoped<HaftalikOzetGorunumu>();
+        servisler.AddScoped<HaftalikOzetBildirimci>();
         var saglayici = servisler.BuildServiceProvider();
         return new BildirimZamanlayici(saglayici.GetRequiredService<IServiceScopeFactory>(), _ayar, _saat, NullLogger<BildirimZamanlayici>.Instance);
     }

@@ -51,6 +51,8 @@ public static class HaftalikOzetServisleri
     {
         services.AddSingleton(HaftalikOzetAyari.Oku(config));
         services.AddScoped<HaftalikOzetYazici>();
+        services.AddScoped<HaftalikOzetGorunumu>();
+        services.AddScoped<HaftalikOzetBildirimci>();
         services.AddHostedService<HaftalikOzetServisi>();
         return services;
     }

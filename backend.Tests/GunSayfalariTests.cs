@@ -140,7 +140,7 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
         var (_, tarayici) = await HazirlaAsync(kapasiteSaat: "5");
 
         var ilk = Metin(await HamAsync(tarayici, "/Ayarlar/Gun"));
-        Assert.Contains("yapılandırmadaki varsayılan", ilk);
+        Assert.Contains("varsayılan kullanılıyor", ilk);
         Assert.Contains("value=\"300\"", await HamAsync(tarayici, "/Ayarlar/Gun"));
 
         var kotu = await PostAsync(tarayici, "/Ayarlar/Gun", "", new() { ["Input.HaftaIciDk"] = "0", ["Input.HaftaSonuDk"] = "60" });
@@ -158,7 +158,7 @@ public sealed partial class GunSayfalariTests(UygulamaFabrikasi uygulama) : GunT
 
         var sonra = await HamAsync(tarayici, "/Ayarlar/Gun");
         Assert.Contains("value=\"420\"", sonra);
-        Assert.DoesNotContain("yapılandırmadaki varsayılan", Metin(sonra));
+        Assert.DoesNotContain("varsayılan kullanılıyor", Metin(sonra));
     }
 
     [Theory]

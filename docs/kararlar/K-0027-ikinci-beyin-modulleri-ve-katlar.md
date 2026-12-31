@@ -173,9 +173,9 @@ durum: guncel
 tarih: 2026-12-02
 ilgili: m07
 ```
-test: backend.Tests/AsistanGirdiApiTests.cs::Claude_NeverSeesAHiddenProject
+test: backend.Tests/GizliProjeApiTests.cs::Gizle_ClaudeInputsNotificationsAndTheWeeklySummary_NeverCarryTheProject
 test: backend.Tests/ClaudeIstemcisiTests.cs::DailyLimit_StopsTheCall_AndResetsNextDay
-kısmen: sınanmayan kısım 'kendiliğinden gelen veri önce' ve 'her modülden sonra gerçek kullanım' (süreç ilkeleri) ve bütçe sınırının birimi: kodda sınır aylık değil, günlük ve model başına çağrı sayısıdır; gizli not engeli yalnız asistana verilen proje listesi için sınanır
+kısmen: sınanmayan kısım 'kendiliğinden gelen veri önce' ve 'her modülden sonra gerçek kullanım' (süreç ilkeleri) ve bütçe sınırının birimi: kodda sınır aylık değil, günlük ve model başına çağrı sayısıdır; gizli not engeli yalnız uygulamada gizlenen projeler için sınanır
 
 ## k06 - Paylaşımdan yakalama, kısayol, widget ve sürüm uyumu
 ```yaml

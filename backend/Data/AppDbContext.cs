@@ -33,6 +33,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Hatirlatici> Hatirlaticilar => Set<Hatirlatici>();
     public DbSet<HatirlaticiOlayi> HatirlaticiOlaylari => Set<HatirlaticiOlayi>();
     public DbSet<HaftalikOzetKaydi> HaftalikOzetler => Set<HaftalikOzetKaydi>();
+    public DbSet<HaftalikOzetAyarlari> HaftalikOzetAyarlari => Set<HaftalikOzetAyarlari>();
     public DbSet<Eylem> Eylemler => Set<Eylem>();
     public DbSet<EylemIzni> EylemIzinleri => Set<EylemIzni>();
     public DbSet<EylemGunlugu> EylemGunlukleri => Set<EylemGunlugu>();
@@ -49,6 +50,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BirakilanMadde> BirakilanMaddeler => Set<BirakilanMadde>();
     public DbSet<Yapilacak> Yapilacaklar => Set<Yapilacak>();
     public DbSet<GunAyarlari> GunAyarlari => Set<GunAyarlari>();
+    public DbSet<GmailTaramaAyari> GmailTaramaAyarlari => Set<GmailTaramaAyari>();
+    public DbSet<BrifingAyarlari> BrifingAyarlari => Set<BrifingAyarlari>();
     public DbSet<AsistanMesaji> AsistanMesajlari => Set<AsistanMesaji>();
     public DbSet<GizliProje> GizliProjeler => Set<GizliProje>();
     // The hidden rows of the other tables, worked out by one query (GizliKayitModeli).
@@ -153,6 +156,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         });
 
         builder.Entity<HaftalikOzetKaydi>(e => e.HasKey(x => x.Hafta));
+        builder.Entity<HaftalikOzetAyarlari>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+        });
 
         builder.Entity<Eylem>(e =>
         {
@@ -299,6 +307,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             e.HasKey(x => new { x.Tarih, x.MaddeId, x.KullaniciId });
             e.Property(x => x.MaddeId).HasMaxLength(120);
+        });
+
+        builder.Entity<BrifingAyarlari>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+        });
+
+        builder.Entity<GmailTaramaAyari>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
         });
 
         builder.Entity<GunAyarlari>(e =>

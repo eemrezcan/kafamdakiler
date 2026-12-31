@@ -2,11 +2,11 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kafamdakiler.Aliskanliklar;
-using Kafamdakiler.Asistan;
 using Kafamdakiler.Ayarlar;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Brifing;
+using Kafamdakiler.Cikarma;
 using Kafamdakiler.Claude;
 using Kafamdakiler.Data;
 using Kafamdakiler.Dosyalar;
@@ -20,7 +20,6 @@ using Kafamdakiler.Mobil;
 using Kafamdakiler.OpenApi;
 using Kafamdakiler.Ozet;
 using Kafamdakiler.Pages;
-using Kafamdakiler.Ses;
 using Kafamdakiler.Spor;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Uretim;
@@ -88,10 +87,6 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(BeyinPolicies.GorevYaz, policy => IzinPolicy(policy, [BeyinPolicies.GorevYaz], IdentityConstants.BearerScheme))
     .AddPolicy(EylemPolicies.Oku, policy => IzinPolicy(policy, [EylemPolicies.Oku], IdentityConstants.BearerScheme))
     .AddPolicy(EylemPolicies.Onayla, policy => IzinPolicy(policy, [EylemPolicies.Onayla], IdentityConstants.BearerScheme))
-    // Voice and text (K2.4): the Claude calls need `asistan.kullan`; applying what a person chose needs one of the three write permissions
-    // (each suggestion is then checked against the permission of its own kind).
-    .AddPolicy(SesPolicies.AsistanKullan, policy => IzinPolicy(policy, [SesPolicies.AsistanKullan], IdentityConstants.BearerScheme))
-    .AddPolicy(SesPolicies.Uygula, policy => IzinPolicy(policy, [HatirlaticiPolicies.Yaz, BeyinPolicies.PlanYaz, BeyinPolicies.GorevYaz, TakvimPolicies.Yaz], IdentityConstants.BearerScheme))
     // The morning briefing (K2.7): reading it and voting on its cards. Asking for a new one is the Sahip's (YonetimPolicies.Sahip).
     .AddPolicy(BrifingPolicies.Oku, policy => IzinPolicy(policy, [BrifingPolicies.Oku], IdentityConstants.BearerScheme))
     // Google Calendar (K2.3c): the one timeline is read with `takvim.oku`; `takvim.yaz` is the write permission of the calendar action kinds
@@ -127,12 +122,10 @@ builder.Services.AddBeyinYazma(builder.Configuration);
 builder.Services.AddSingleton(ClaudeAyari.Oku(builder.Configuration, builder.Environment.ContentRootPath));
 builder.Services.AddSingleton<ClaudeIstemcisi>();
 builder.Services.AddEylemler();
-// Voice (K2.4): work out of dictated text, and rewriting it.
-builder.Services.AddSes();
+// Turns what Claude found in a capture or a mail into checked suggestions.
+builder.Services.AddScoped<IsCikarServisi>();
 // Captures (K-0047): a saved one is read by Claude in the background; what it finds waits in the approval queue.
 builder.Services.AddYakalamaOkuma(builder.Configuration);
-// The assistant's single entry and feed (K-0024): what a person says is worked out and applied at once; the feed holds all of it in one list.
-builder.Services.AddAsistan();
 // The morning briefing (K2.7): made once a day at the set hour, by Claude or, failing that, by fixed rules.
 builder.Services.AddBrifing(builder.Configuration);
 builder.Services.AddHaftalikOzet(builder.Configuration);
@@ -275,9 +268,8 @@ app.MapYakalamaEndpoints();
 app.MapHatirlaticiEndpoints();
 app.MapBeyinEndpoints();
 app.MapEylemEndpoints();
-app.MapSesEndpoints();
-app.MapAsistanEndpoints();
 app.MapBrifingEndpoints();
+app.MapHaftalikOzetEndpoints();
 app.MapTakvimEndpoints();
 app.MapYonetimEndpoints();
 app.MapMobilEndpoints();

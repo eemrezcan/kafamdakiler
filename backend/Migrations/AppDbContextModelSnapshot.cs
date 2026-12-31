@@ -415,6 +415,22 @@ namespace Kafamdakiler.Migrations
                     b.ToTable("BildirimCihazlari");
                 });
 
+            modelBuilder.Entity("Kafamdakiler.Brifing.BrifingAyarlari", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Acik")
+                        .HasColumnType("boolean");
+
+                    b.Property<TimeOnly>("Saat")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BrifingAyarlari");
+                });
+
             modelBuilder.Entity("Kafamdakiler.Brifing.BrifingOyu", b =>
                 {
                     b.Property<DateOnly>("Gun")
@@ -443,6 +459,9 @@ namespace Kafamdakiler.Migrations
                 {
                     b.Property<DateOnly>("Gun")
                         .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("KapatmaAni")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Kartlar")
                         .IsRequired()
@@ -711,6 +730,19 @@ namespace Kafamdakiler.Migrations
                     b.ToTable("GmailMesajlari");
                 });
 
+            modelBuilder.Entity("Kafamdakiler.Gmail.GmailTaramaAyari", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AralikDakika")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GmailTaramaAyarlari");
+                });
+
             modelBuilder.Entity("Kafamdakiler.Hatirlaticilar.Hatirlatici", b =>
                 {
                     b.Property<Guid>("Id")
@@ -870,6 +902,22 @@ namespace Kafamdakiler.Migrations
                         {
                             t.HasCheckConstraint("CK_KiloOlcumleri_Kg", "\"Kg\" BETWEEN 20 AND 400");
                         });
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Ozet.HaftalikOzetAyarlari", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Bildirim")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("SonAcilanHafta")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HaftalikOzetAyarlari");
                 });
 
             modelBuilder.Entity("Kafamdakiler.Ozet.HaftalikOzetKaydi", b =>
@@ -1362,6 +1410,9 @@ namespace Kafamdakiler.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<int>("ErtelemeSayisi")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("GercekSureDk")
                         .HasColumnType("integer");

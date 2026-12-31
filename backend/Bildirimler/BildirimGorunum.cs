@@ -9,6 +9,7 @@ public static class BildirimGorunum
         "gorev" => "Görev",
         "dogrulama" => "Doğrulama",
         "asistan" => "Asistan",
+        "ozet" => "Haftalık özet",
         "test" => "Deneme",
         _ => kaynakTuru,
     };

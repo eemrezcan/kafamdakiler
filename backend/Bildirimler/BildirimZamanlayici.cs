@@ -1,8 +1,9 @@
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Ozet;
 
 namespace Kafamdakiler.Bildirimler;
 
-// The one timer of the notification line. Every minute: the reminders that came due are sent. At the set hours of the day
+// The one timer of the notification line. Every minute: the reminders that came due are sent, and the weekly summary when it is time. At the set hours of the day
 // (Istanbul): the brain's due tasks are looked at, once for each hour. A late start (the server was down at 09:00) still makes that
 // hour's round if it is within the window; later than that the hour is skipped, not made up.
 public class BildirimZamanlayici(IServiceScopeFactory kapsamlar, BildirimHattiAyari ayar, TimeProvider saat, ILogger<BildirimZamanlayici> log) : BackgroundService
@@ -45,6 +46,10 @@ public class BildirimZamanlayici(IServiceScopeFactory kapsamlar, BildirimHattiAy
                         vakit.Saat, ozet.Aday, ozet.Hatirlatilan);
                 }
             }
+
+            // Last, so that nothing in it can hold back a reminder or a task.
+            if (await kapsam.ServiceProvider.GetRequiredService<HaftalikOzetBildirimci>().TurAsync(ct) > 0)
+                log.LogInformation("The weekly summary was announced.");
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

@@ -67,7 +67,7 @@ services:
       # Blocked senders: comma-separated addresses or domains. The model of each kind of Claude call is Claude__Modeller__<name>;
       # the defaults are in appsettings.json, this one is set here because the Gmail scan is the call most worth tuning.
       Gmail__Acik: ${GMAIL_ACIK:-false}
-      Gmail__AralikDakika: ${GMAIL_ARALIK_DAKIKA:-10}
+      Gmail__AralikDakika: ${GMAIL_ARALIK_DAKIKA:-15}
       Gmail__EngellenenGonderenler: ${GMAIL_ENGELLENEN_GONDERENLER:-}
       Claude__Modeller__gmail-cikar: ${CLAUDE_MODEL_GMAIL:-sonnet}
       Claude__Modeller__gmail-sec: ${CLAUDE_MODEL_GMAIL_SEC:-haiku}
