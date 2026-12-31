@@ -166,6 +166,50 @@ public sealed partial class IslerSayfasiTests(UygulamaFabrikasi uygulama) : GunT
     }
 
     [Fact]
+    public async Task GorevEkle_WithItsNextStepPriorityAndToday_WritesOnce_AndPutsItOnTheDay()
+    {
+        // The list the brain answers after the add has the new task in it.
+        var (_, tarayici) = await HazirlaAsync(gorevler: Gorevler[..^1] +
+            """, {"kimlik": "yeni", "baslik": "Afiş bas", "durum": "gelen", "proje": "kitap-kulubu", "yol": "projects/kitap-kulubu/gorevler/yeni.md", "gizli": false, "oncelik": "yuksek", "bekleyen": []}]""");
+
+        var (_, sonra) = await IzleAsync(tarayici, await PostAsync(tarayici, "/Isler", "GorevEkle",
+            new() { ["ac"] = "kitap-kulubu", ["baslik"] = "Afiş bas", ["adim"] = "Matbaayı ara", ["bugun"] = "true", ["yuksek"] = "true" }));
+
+        Assert.Contains("Görev eklendi, Bugün'de", Duz(sonra));
+        var komut = Assert.Single(Beyin.Cagrilar().Select(SahteBeyin.Argumanlar), a => a[0] == "gorev" && a[1] == "ekle");
+        Assert.Equal(["gorev", "ekle", "--baslik=Afiş bas", "--proje=kitap-kulubu", "--sonraki-adim=Matbaayı ara", "--oncelik=yuksek"], komut.Take(6));
+        await using var db = YeniDb();
+        var y = await db.Yapilacaklar.SingleAsync(Ct);
+        Assert.Equal(("yeni", Oncelik.Yuksek), (y.GorevKimligi, y.Oncelik));
+    }
+
+    [Fact]
+    public async Task GorevEkle_ATaskDueToday_IsNotAddedToTheDayTwice()
+    {
+        var (_, tarayici) = await HazirlaAsync();
+
+        await PostAsync(tarayici, "/Isler", "GorevEkle",
+            new() { ["ac"] = "kitap-kulubu", ["baslik"] = "Afiş bas", ["bitis"] = "2026-11-09", ["bugun"] = "true" });
+
+        Assert.Equal(1, BeyinCagrisi("gorev", "ekle"));
+        await using var db = YeniDb();
+        Assert.Empty(await db.Yapilacaklar.ToListAsync(Ct));
+    }
+
+    // The task is in the brain already: it must not be offered for adding again.
+    [Fact]
+    public async Task GorevEkle_WhenTheDayCannotTakeIt_SaysTheTaskIsThere()
+    {
+        var (_, tarayici) = await HazirlaAsync();
+
+        var (_, sonra) = await IzleAsync(tarayici, await PostAsync(tarayici, "/Isler", "GorevEkle",
+            new() { ["ac"] = "kitap-kulubu", ["baslik"] = "Listede yok", ["bugun"] = "true" }));
+
+        Assert.Contains("Görev eklendi ama Bugün'e alınamadı", Duz(sonra));
+        Assert.DoesNotContain("value=\"Listede yok\"", sonra);
+    }
+
+    [Fact]
     public async Task Gizle_TakesTheProjectOffThePage_AndGizlenenlerBringsItBack()
     {
         var (_, tarayici) = await HazirlaAsync();

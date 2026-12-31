@@ -363,6 +363,32 @@ public partial class GunIslemleri(
     public Task<YazmaYaniti> BugunCekAsync(DateOnly gun, BugunCekGirdisi girdi, CancellationToken ct) =>
         GorevdenYapilacakAsync(girdi.GorevKimligi!.Trim(), gun, girdi.Saat, girdi.TahminDk, girdi.Oncelik, ct);
 
+    // "Görev ekle", and with `BugunAl` the new task goes on that day too. A task whose day has come is on the list by itself, so nothing is
+    // added for it. The task stays written when the day cannot take it: the answer then says so in `BugunHatasi`.
+    public async Task<YazmaYaniti> GorevEkleAsync(GorevEkleGirdi girdi, CancellationToken ct)
+    {
+        var yanit = await BeyinYazma.GorevEkle(girdi, beyin, log, ct);
+        if (!yanit.Basarili || yanit.Veri is not GorevEklendiDto eklenen || string.IsNullOrWhiteSpace(girdi.BugunAl))
+            return yanit;
+
+        _ = BeyinYazma.TarihDenetle(girdi.BugunAl.Trim(), out var gun);
+        if (!string.IsNullOrWhiteSpace(girdi.Bitis) && BeyinYazma.TarihDenetle(girdi.Bitis.Trim(), out var bitis) is null && bitis <= gun)
+            return yanit;
+
+        try
+        {
+            var cekilen = await BugunCekAsync(gun, new BugunCekGirdisi { GorevKimligi = eklenen.Kimlik }, ct);
+            if (cekilen.Basarili)
+                return yanit;
+        }
+        catch (Exception e) when (e is DbUpdateException or InvalidOperationException)
+        {
+            log.LogWarning(e, "A new task could not be put on its day");
+        }
+
+        return YazmaYaniti.Tamam(eklenen with { BugunHatasi = "Görev eklendi ama Bugün'e alınamadı. İşler ekranından “Bugüne al” ile tekrar dene." });
+    }
+
     private async Task<YazmaYaniti> GorevdenYapilacakAsync(string gorevKimligi, DateOnly gun, TimeOnly? yapilacakSaati, int? tahminDk, Oncelik? oncelik, CancellationToken ct)
     {
         var bulunan = await GorevBulAsync(gorevKimligi, ct);

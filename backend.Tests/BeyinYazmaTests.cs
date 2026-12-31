@@ -141,6 +141,13 @@ public class BeyinYazmaTests : IDisposable
         Assert.DoesNotContain("projects/", govde.ToString());
     }
 
+    [Theory]
+    [InlineData("acil", null)]
+    [InlineData("--proje=x", null)]
+    [InlineData(null, "yarın")]
+    public async Task GorevEkle_ABadPriorityOrDay_Is400_BeforeTheBrain(string? oncelik, string? bugunAl) =>
+        Assert.Equal(400, (await Cevap(await BeyinYazma.GorevEkle(new("b", "p", null, null, null, null, oncelik, bugunAl), Kapali(), Gunluk, Ct))).Durum);
+
     [Fact]
     public async Task GorevEkle_AnAreaTask_UsesAlan()
     {
