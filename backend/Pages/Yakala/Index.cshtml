@@ -1,5 +1,6 @@
 @page
 @using Kafamdakiler.Pages
+@model Kafamdakiler.Pages.Yakala.IndexModel
 @{
     ViewData["Title"] = "Yakala";
 }
@@ -11,4 +12,47 @@
     </div>
 </div>
 
-<partial name="_BosEkran" model='new BosEkranModeli("pencil", "Aklına geleni yazıyla, sesle ya da fotoğrafla buraya bırakacaksın. Bu ekran hazırlanıyor.")' />
+@if (Model.Hata is not null)
+{
+    <div class="kd-alert" role="alert">@Model.Hata</div>
+}
+<partial name="_Kuruldu" model="Model" />
+
+<div class="kd-yakala">
+    <form method="post" asp-page-handler="Kaydet" enctype="multipart/form-data" class="kd-yakala-kutu" data-kd-kutu>
+        @* Tells the script to drop its draft. An element, not an attribute: Razor prints an empty data- attribute too. *@
+        @if (TempData["YakalamaKaydedildi"] is true)
+        {
+            <span data-kd-kaydedildi hidden></span>
+        }
+        <input type="hidden" name="id" value="@Model.YeniKimlik" />
+        <div class="kd-alert mb-0" role="alert" data-kd-kutu-hata>@Model.KutuHatasi</div>
+        <textarea class="form-control" name="metin" rows="3" maxlength="5000" aria-label="Aklındakini yaz"
+                  placeholder="Aklındakini yaz…" autofocus="@(Model.Ac is null)">@Model.Metin</textarea>
+        <div class="kd-foto-onizleme" data-kd-onizleme hidden>
+            <img alt="Seçilen fotoğraf" />
+            <button type="button" class="btn btn-outline-primary" data-kd-foto-kaldir>Fotoğrafı kaldır</button>
+        </div>
+        <div class="kd-kutu-alt">
+            <label class="kd-foto-sec">
+                <span class="btn btn-outline-primary" aria-hidden="true">
+                    <svg class="kd-icon"><use href="/img/icons.svg#lucide-image-plus"></use></svg>Fotoğraf
+                </span>
+                <input class="form-control" type="file" name="foto" accept="image/jpeg,image/png,image/webp" aria-label="Fotoğraf seç" />
+            </label>
+            <label class="form-check form-switch kd-anahtar">
+                <input class="form-check-input" type="checkbox" role="switch" name="claudeBaksin" value="true" checked="@Model.ClaudeBaksin" />
+                <span>Claude baksın</span>
+            </label>
+            <button type="submit" class="btn btn-primary kd-kaydet" title="Ctrl+Enter">Kaydet</button>
+        </div>
+    </form>
+
+    <div data-kd-liste data-kd-liste-adresi="@Url.Page("Index", "Liste")">
+        <partial name="_Liste" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/yakala.js" asp-append-version="true"></script>
+}

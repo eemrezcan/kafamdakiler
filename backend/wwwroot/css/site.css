@@ -4523,3 +4523,124 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 }
 
 .kd-soru .btn-link { text-decoration: none; }
+
+/* ---------- Yakala and Öneriler (K-0047, K-0044) ---------- */
+
+.kd-yakala { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-bottom: 2rem; }
+.kd-yakala .kd-empty { margin: 0; }
+
+.kd-yakala-kutu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--kd-line-strong);
+  border-radius: 0.75rem;
+  background: var(--kd-surface-solid);
+}
+
+.kd-yakala-kutu textarea { min-height: 5.5rem; }
+.kd-kutu-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+.kd-kutu-alt .kd-anahtar { min-height: 44px; cursor: pointer; }
+.kd-kaydet { min-width: 7rem; min-height: 44px; margin-left: auto; }
+
+/* Without the script the browser's own file field shows (with the chosen name); with it, a button that stands for the field. */
+.kd-foto-sec { position: relative; display: flex; min-width: 0; max-width: 100%; margin: 0; }
+.kd-foto-sec > .btn { display: none; align-items: center; gap: 0.4rem; min-height: 44px; }
+.kd-foto-sec input { min-height: 44px; }
+.is-betikli .kd-foto-sec > .btn { display: inline-flex; }
+.is-betikli .kd-foto-sec input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.is-betikli .kd-foto-sec:focus-within > .btn { outline: 2px solid var(--kd-violet); outline-offset: 2px; }
+
+.kd-foto-onizleme:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.kd-foto-onizleme img { max-width: 8rem; max-height: 8rem; border-radius: 0.5rem; }
+.kd-foto-onizleme .btn { min-height: 44px; }
+
+.kd-yakalama { scroll-margin-top: 5rem; padding-right: 1rem; }
+.kd-yakalama:hover { border-color: var(--kd-line); }
+.kd-yakalama .btn,
+.kd-oneri .btn,
+.kd-islenenler .btn,
+.kd-kuruldu .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 44px; min-height: 44px; }
+
+/* A long text: its first lines, and all of it when opened. */
+.kd-kisalt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.kd-uzun > summary { display: block; min-height: 44px; list-style: none; cursor: pointer; }
+.kd-uzun > summary::-webkit-details-marker { display: none; }
+.kd-uzun > summary .kd-kisalt { margin-bottom: 0; }
+.kd-uzun-ac { display: inline-block; padding: 0.4rem 0; color: var(--kd-violet); font-size: 0.85rem; }
+.kd-uzun[open] > summary .kd-kisalt { display: none; }
+
+.kd-foto-kucuk { display: block; margin: 0 0 0.5rem; padding: 0; border: 1px solid var(--kd-line); border-radius: 0.5rem; background: none; }
+.kd-foto-kucuk img { display: block; width: 5.5rem; height: 5.5rem; border-radius: 0.5rem; object-fit: cover; }
+.kd-soru.kd-foto-buyuk { width: fit-content; max-width: calc(100vw - 2rem); }
+.kd-foto-buyuk img { justify-self: center; max-width: 100%; max-height: 75vh; }
+
+.kd-durum-okunuyor { color: var(--kd-violet); }
+.kd-durum-hata { color: var(--kd-danger); }
+.kd-yeniden { margin-top: 0.5rem; }
+.kd-kurulamadi { margin-top: 0.5rem; overflow-wrap: anywhere; }
+.kd-kurulamadi p { margin: 0 0 0.4rem; }
+
+.kd-oneri-ac { margin-top: 0.5rem; }
+.kd-oneri-ac > summary { min-height: 44px; padding-inline: 0; color: var(--kd-violet); font-weight: 600; }
+
+.kd-yakalama-islem { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; margin-top: 0.25rem; }
+.kd-yakalama-islem .btn-link,
+.kd-islenenler .btn-link { padding-inline: 0; color: var(--kd-text-muted); text-decoration: none; }
+.kd-duzenle > summary { list-style: none; }
+.kd-duzenle > summary::-webkit-details-marker { display: none; }
+.kd-duzenle[open] { flex: 1 0 100%; }
+.kd-duzenle-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin-bottom: 0.5rem; }
+.kd-duzenle-form .kd-check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.kd-duzenle-form .form-control { min-height: 44px; }
+.kd-duzenle-form > .btn { justify-self: start; }
+
+.kd-oneriler { margin-bottom: 1.5rem; }
+.kd-oneri {
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--kd-line);
+  border-radius: 0.6rem;
+  background: var(--kd-surface-solid);
+}
+.kd-oneri-ust { display: flex; align-items: flex-start; gap: 0.75rem; }
+.kd-oneri-simge { flex: 0 0 auto; color: var(--kd-violet); }
+.kd-oneri-govde { min-width: 0; overflow-wrap: anywhere; }
+.kd-oneri-ozet { margin: 0; font-weight: 600; }
+.kd-oneri-kaynak { margin: 0.2rem 0 0; }
+
+/* One row: Düzelt, Kur, Yoksay, the menu. Opened, the fields take a row of their own above the buttons. */
+.kd-oneri-islem { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+.kd-oneri-islem form { margin: 0; }
+.kd-oneri-kur:not(:has(.kd-oneri-duzelt)) { display: none; }
+.kd-oneri-kur:has(.kd-oneri-duzelt[open]) { flex: 1 0 100%; }
+.kd-oneri-duzelt > summary { list-style: none; }
+.kd-oneri-duzelt > summary::-webkit-details-marker { display: none; }
+.kd-oneri-duzelt[open] > summary { margin-bottom: 0.6rem; }
+.kd-oneri-alanlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; }
+.kd-oneri-alanlar .kd-oneri-baslik { grid-column: 1 / -1; }
+.kd-oneri-alanlar .form-control { min-width: 0; min-height: 44px; }
+.kd-oneri-islem .kd-oneri-diger { margin-left: auto; color: var(--kd-text-muted); }
+
+.kd-islenenler > .kd-acilir { color: var(--kd-text-muted); border-radius: 0.5rem; }
+.kd-islenenler ul { margin: 0.25rem 0 0; padding: 0; list-style: none; }
+.kd-islenenler li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0.8rem; }
+.kd-islenenler li + li { border-top: 1px solid var(--kd-line); }
+.kd-islenenler li > .kd-capture-body { flex: 1 1 12rem; }
+.kd-islenenler .kd-capture-text { margin-bottom: 0.15rem; }
+
+.kd-kuruldu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--kd-ok);
+  border-radius: 0.6rem;
+  background: var(--kd-surface-solid);
+  overflow-wrap: anywhere;
+}
+.kd-kuruldu form { margin: 0; }

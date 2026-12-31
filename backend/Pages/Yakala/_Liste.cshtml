@@ -1,0 +1,49 @@
+@using Kafamdakiler.Yakalamalar
+@model Kafamdakiler.Pages.Yakala.IndexModel
+@* The captures, newest first, and the finished ones folded under them. Also sent alone while Claude reads (handler "Liste"). *@
+
+@if (Model.Satirlar.Count == 0)
+{
+    <div class="kd-empty kd-empty--small">
+        <p class="kd-empty-title">Burada bekleyen yakalama yok.</p>
+        <p class="mb-0">Aklına geleni yukarıya yaz ya da fotoğrafını ekle.</p>
+    </div>
+}
+else
+{
+    <section aria-label="Yakalamalar">
+        @foreach (var satir in Model.Satirlar)
+        {
+            <partial name="_Satir" model="(Model, satir)" />
+        }
+    </section>
+}
+
+@if (Model.IslenenSayisi > 0)
+{
+    <details class="kd-islenenler" data-kd-acik="islenenler">
+        <summary class="kd-acilir">İşlenenler (@Model.IslenenSayisi)</summary>
+        <ul>
+            @foreach (var y in Model.Islenenler)
+            {
+                var id = y.Id.ToString("N");
+                <li>
+                    <div class="kd-capture-body">
+                        <p class="kd-capture-text kd-kisalt">@(y.Metin ?? "Fotoğraf")</p>
+                        <p class="kd-capture-meta"><time>@YakalamaGorunum.Zaman(y.YakalandiAt)</time></p>
+                    </div>
+                    <form method="post" asp-page-handler="GeriKoy">
+                        <input type="hidden" name="id" value="@y.Id" />
+                        <button type="submit" class="btn btn-outline-primary">Geri koy</button>
+                    </form>
+                    <button type="button" class="btn btn-link kd-sil" popovertarget="sil-@id">Sil</button>
+                    <partial name="_Sil" model="y.Id" />
+                </li>
+            }
+        </ul>
+        @if (Model.IslenenSayisi > Model.Islenenler.Count)
+        {
+            <p class="kd-muted">En yeni @Model.Islenenler.Count tanesi gösteriliyor.</p>
+        }
+    </details>
+}

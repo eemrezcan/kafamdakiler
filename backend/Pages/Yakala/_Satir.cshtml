@@ -1,0 +1,130 @@
+@using Kafamdakiler.Aliskanliklar
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Yakalamalar
+@using Kafamdakiler.Pages.Yakala
+@model (IndexModel Sayfa, YakalamaSatiri Satir)
+@{
+    var (sayfa, satir) = Model;
+    var y = satir.Yakalama;
+    var id = y.Id.ToString("N");
+    var metin = y.Metin;
+    var uzun = metin is not null && (metin.Length > IndexModel.KisaMetin || metin.Count(c => c == '\n') >= IndexModel.KisaSatir);
+    var duzenlenen = sayfa.Duzenlenen?.Id == y.Id ? sayfa.Duzenlenen : null;
+    var foto = OgeEndpoints.FotografUrl(y.FotografId);
+}
+<article class="kd-capture kd-yakalama" id="y-@id" data-kd-yakalama="@y.Id">
+    <div class="kd-capture-body">
+        @if (uzun)
+        {
+            <details class="kd-uzun" data-kd-acik="uzun-@id">
+                <summary>
+                    <span class="kd-capture-text kd-kisalt">@metin</span>
+                    <span class="kd-uzun-ac">Tümünü gör</span>
+                </summary>
+                <p class="kd-capture-text">@metin</p>
+            </details>
+        }
+        else if (metin is not null)
+        {
+            <p class="kd-capture-text">@metin</p>
+        }
+
+        @if (foto is not null)
+        {
+            <button type="button" class="kd-foto-kucuk" popovertarget="foto-@id" aria-label="Fotoğrafı büyüt">
+                <img src="@foto" alt="Yakalamanın fotoğrafı" loading="lazy" />
+            </button>
+            <div class="kd-soru kd-foto-buyuk" id="foto-@id" popover role="dialog" aria-label="Fotoğraf">
+                <img src="@foto" alt="Yakalamanın fotoğrafı" loading="lazy" />
+                <button type="button" class="btn btn-outline-primary" popovertarget="foto-@id" popovertargetaction="hide">Kapat</button>
+            </div>
+        }
+
+        <p class="kd-capture-meta">
+            <time>@YakalamaGorunum.Zaman(y.YakalandiAt)</time>
+            @if (y.Durum == YakalamaDurumu.BeyneGitti)
+            {
+                <span>@YakalamaGorunum.DurumAdi(y.Durum)</span>
+            }
+            else if (satir.Okunuyor)
+            {
+                <span class="kd-durum-okunuyor" data-kd-okunuyor>Claude okuyor</span>
+            }
+            else if (y.Okuma == YakalamaOkumasi.Kapali)
+            {
+                <span>Claude'a gitmedi</span>
+            }
+            else if (y.Okuma == YakalamaOkumasi.Okunamadi)
+            {
+                <span class="kd-durum-hata">Okunamadı</span>
+            }
+        </p>
+
+        @if (y.Okuma == YakalamaOkumasi.Okunamadi && y.Durum == YakalamaDurumu.Bekliyor)
+        {
+            <form method="post" asp-page-handler="YenidenOku" class="kd-yeniden">
+                <input type="hidden" name="id" value="@y.Id" />
+                <button type="submit" class="btn btn-outline-primary">Yeniden dene</button>
+            </form>
+        }
+
+        @if (satir.Hatali.Count > 0)
+        {
+            <div class="kd-kurulamadi">
+                @foreach (var e in satir.Hatali)
+                {
+                    <p><strong class="kd-durum-hata">Kurulamadı:</strong> @e.Ozet<br /><span class="kd-muted">@e.HataMesaji</span></p>
+                }
+                @if (y.Durum == YakalamaDurumu.Bekliyor && y.ClaudeBaksin)
+                {
+                    <p class="kd-muted">Metni düzenlersen yeniden okunur.</p>
+                }
+            </div>
+        }
+
+        @if (satir.Bekleyen.Count > 0)
+        {
+            <details class="kd-oneri-ac" data-kd-acik="oneri-@id" open="@(sayfa.Ac == y.Id)">
+                <summary class="kd-acilir">@satir.Bekleyen.Count öneri</summary>
+                @foreach (var e in satir.Bekleyen)
+                {
+                    <partial name="_OneriKarti" model="new OneriKarti(e, sayfa.TurAdi(e.Tur), null, y.Id.ToString(), sayfa.Deneme)" />
+                }
+            </details>
+        }
+
+        @if (y.Durum != YakalamaDurumu.BeyneGitti)
+        {
+            <div class="kd-yakalama-islem">
+                @if (y.Durum == YakalamaDurumu.Bekliyor)
+                {
+                    <details class="kd-duzenle" open="@(duzenlenen is not null)">
+                        <summary class="btn btn-link">Düzenle</summary>
+                        <form method="post" asp-page-handler="Duzenle" enctype="multipart/form-data" class="kd-duzenle-form">
+                            <input type="hidden" name="id" value="@y.Id" />
+                            <textarea class="form-control" name="metin" rows="3" maxlength="5000" aria-label="Metin">@(duzenlenen?.Metin ?? y.Metin)</textarea>
+                            <label class="kd-hat-alan">
+                                <span>@(foto is null ? "Fotoğraf ekle" : "Fotoğrafı değiştir")</span>
+                                <input class="form-control" type="file" name="foto" accept="image/jpeg,image/png,image/webp" />
+                            </label>
+                            @if (foto is not null)
+                            {
+                                <label class="form-check kd-check">
+                                    <input class="form-check-input" type="checkbox" name="fotografKaldir" value="true" />Fotoğrafı kaldır
+                                </label>
+                            }
+                            <label class="form-check form-switch kd-anahtar">
+                                <input class="form-check-input" type="checkbox" role="switch" name="claudeBaksin" value="true"
+                                       checked="@(duzenlenen?.ClaudeBaksin ?? y.ClaudeBaksin)" />
+                                <span>Claude baksın</span>
+                            </label>
+                            <button type="submit" class="btn btn-primary">Kaydet</button>
+                        </form>
+                    </details>
+                }
+                <button type="button" class="btn btn-link kd-sil" popovertarget="sil-@id">Sil</button>
+                <partial name="_Sil" model="y.Id" />
+            </div>
+        }
+    </div>
+</article>
