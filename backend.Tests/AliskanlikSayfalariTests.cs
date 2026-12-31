@@ -206,6 +206,9 @@ public sealed class AliskanlikSayfalariTests(UygulamaFabrikasi uygulama) : IClas
         Assert.Contains(turler, t => t.Contains("value=\"Sayac\""));
         Assert.Contains(turler, t => t.Contains("value=\"Raf\""));
         Assert.DoesNotContain("handler=Sil", form);
+        // Outside the window "Vazgeç" is a plain link: a dismiss attribute there would stop it from going anywhere.
+        Assert.Matches("<a[^>]*href=\"/Aliskanliklar\"[^>]*>Vazgeç", System.Net.WebUtility.HtmlDecode(form));
+        Assert.DoesNotContain("data-bs-dismiss=\"modal\">Vazgeç", System.Net.WebUtility.HtmlDecode(form));
     }
 
     [Fact]
