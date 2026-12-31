@@ -1,0 +1,128 @@
+@page "{id:guid}"
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Spor
+@model Kafamdakiler.Pages.Spor.GunModel
+@{
+    ViewData["Title"] = Model.Gun.Ad;
+    var hareketler = Model.Hareketler.ToDictionary(h => h.Id);
+}
+
+<div class="kd-olcum-sayfa kd-c-violet">
+    <div class="kd-page-head kd-rise">
+        <div>
+            <p class="kd-eyebrow"><a class="kd-back" asp-page="Gunler"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>Antrenman günleri</a></p>
+            <h1 class="kd-page-title">@Model.Gun.Ad</h1>
+            @if (Model.Gun.Arsivlendi)
+            {
+                <p class="kd-page-sub">Arşivde: sırada önerilmez.</p>
+            }
+        </div>
+    </div>
+
+    @if (Model.Hata is not null)
+    {
+        <div class="kd-alert" role="alert">@Model.Hata</div>
+    }
+
+    <form method="post" asp-route-id="@Model.Id" novalidate>
+        @* Enter saves: the first submit button of the form, kept off the screen. *@
+        <button type="submit" name="islem" value="kaydet" class="visually-hidden" tabindex="-1" aria-hidden="true">Kaydet</button>
+        <section class="kd-panel">
+            <label class="kd-hat-alan kd-olcum-form">
+                <span>Günün adı</span>
+                <input class="form-control" name="ad" maxlength="60" autocomplete="off" value="@Model.Ad" />
+            </label>
+        </section>
+
+        @for (var i = 0; i < Model.Satirlar.Count; i++)
+        {
+            var s = Model.Satirlar[i];
+            var h = hareketler.GetValueOrDefault(s.HareketId);
+            var ad = h?.Ad ?? "Hareket";
+            var birim = h?.Tur == HareketTuru.Sure ? "saniye" : "tekrar";
+            <section class="kd-panel kd-gun-satiri" aria-label="@ad">
+                <div class="kd-gun-baslik">
+                    <h2 class="kd-olcum-ad">@ad@(h?.Arsivlendi == true ? " (arşivde)" : "")</h2>
+                    <span class="kd-tasi">
+                        <button type="submit" name="islem" value="yukari:@i" class="btn btn-outline-primary kd-kare" disabled="@(i == 0)" aria-label="@ad yukarı">↑</button>
+                        <button type="submit" name="islem" value="asagi:@i" class="btn btn-outline-primary kd-kare" disabled="@(i == Model.Satirlar.Count - 1)" aria-label="@ad aşağı">↓</button>
+                    </span>
+                </div>
+                <input type="hidden" name="satirlar[@i].Id" value="@s.Id" />
+                <input type="hidden" name="satirlar[@i].HareketId" value="@s.HareketId" />
+                <div class="kd-gun-sayilar">
+                    <label class="kd-hat-alan"><span>Set</span><input class="form-control" name="satirlar[@i].Set" inputmode="numeric" maxlength="4" value="@s.Set" /></label>
+                    <label class="kd-hat-alan"><span>En az @birim</span><input class="form-control" name="satirlar[@i].Alt" inputmode="numeric" maxlength="4" value="@s.Alt" /></label>
+                    <label class="kd-hat-alan"><span>En çok @birim</span><input class="form-control" name="satirlar[@i].Ust" inputmode="numeric" maxlength="4" value="@s.Ust" /></label>
+                    <label class="kd-hat-alan"><span>Isınma seti</span><input class="form-control" name="satirlar[@i].Isinma" inputmode="numeric" maxlength="4" value="@s.Isinma" /></label>
+                </div>
+                <button type="submit" name="islem" value="kaldir:@i" class="btn btn-link kd-sil kd-baglanti">Günden çıkar</button>
+            </section>
+        }
+
+        @if (Model.Satirlar.Count > 0)
+        {
+            <p><button type="submit" name="islem" value="kaydet" class="btn btn-primary kd-buyuk">Günü kaydet</button></p>
+        }
+
+        <section class="kd-panel" aria-labelledby="kd-gun-hareket">
+            <h2 class="kd-eyebrow" id="kd-gun-hareket">Hareket ekle</h2>
+            @if (Model.Hareketler.All(h => h.Arsivlendi))
+            {
+                <p class="kd-olcum-bos">Önce hareket ekle.</p>
+                <a class="btn btn-outline-primary" asp-page="Hareketler">Hareketler</a>
+            }
+            else
+            {
+                <label class="kd-hat-alan kd-olcum-form">
+                    <span>Hareket</span>
+                    <select class="form-select" name="yeni.HareketId">
+                        <option value="">Seç</option>
+                        @foreach (var grup in Model.Hareketler.Where(h => !h.Arsivlendi).GroupBy(h => h.KasGrubu))
+                        {
+                            <optgroup label="@OlcumMetinleri.KasGrubuAdi(grup.Key)">
+                                @foreach (var h in grup)
+                                {
+                                    <option value="@h.Id" selected="@(Model.Yeni.HareketId == h.Id)">@h.Ad@(h.Tur == HareketTuru.Sure ? " (süre)" : "")</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                </label>
+                <div class="kd-gun-sayilar">
+                    <label class="kd-hat-alan"><span>Set</span><input class="form-control" name="yeni.Set" inputmode="numeric" maxlength="4" value="@Model.Yeni.Set" /></label>
+                    <label class="kd-hat-alan"><span>En az</span><input class="form-control" name="yeni.Alt" inputmode="numeric" maxlength="4" value="@Model.Yeni.Alt" /></label>
+                    <label class="kd-hat-alan"><span>En çok</span><input class="form-control" name="yeni.Ust" inputmode="numeric" maxlength="4" value="@Model.Yeni.Ust" /></label>
+                    <label class="kd-hat-alan"><span>Isınma seti</span><input class="form-control" name="yeni.Isinma" inputmode="numeric" maxlength="4" value="@Model.Yeni.Isinma" /></label>
+                </div>
+                <p class="kd-muted">En az ve en çok aynı olabilir. Süre hareketinde sayılar saniyedir.</p>
+                <button type="submit" name="islem" value="ekle" class="btn btn-outline-primary">Güne ekle</button>
+            }
+        </section>
+    </form>
+
+    <div class="kd-satir-islemleri">
+        <form method="post" asp-page-handler="Arsiv" asp-route-id="@Model.Id">
+            <button type="submit" class="btn btn-outline-primary">@(Model.Gun.Arsivlendi ? "Arşivden çıkar" : "Arşivle")</button>
+        </form>
+        @if (!Model.Gun.Kullanildi)
+        {
+            <button type="button" class="btn btn-link kd-sil" popovertarget="sil-gun">Günü sil</button>
+        }
+    </div>
+    @if (!Model.Gun.Kullanildi)
+    {
+        <div class="kd-soru" id="sil-gun" popover role="dialog" aria-labelledby="sil-gun-baslik">
+            <p class="kd-soru-baslik" id="sil-gun-baslik">@Model.Gun.Ad silinsin mi?</p>
+            <p class="kd-muted">Geri alınamaz.</p>
+            <form method="post" asp-page-handler="Sil" asp-route-id="@Model.Id">
+                <button type="submit" class="btn btn-danger">Sil</button>
+            </form>
+            <button type="button" class="btn btn-link" popovertarget="sil-gun" popovertargetaction="hide">Vazgeç</button>
+        </div>
+    }
+    else
+    {
+        <p class="kd-muted kd-olcum-not">Bu günle antrenman yapıldığı için silinmez; arşivleyebilirsin.</p>
+    }
+</div>

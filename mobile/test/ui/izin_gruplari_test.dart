@@ -7,7 +7,7 @@ void main() {
   const sunucuIzinleri = {
     'aliskanlik.oku', 'aliskanlik.yaz', 'yakalama.oku', 'yakalama.yaz', 'hatirlatici.oku', 'hatirlatici.yaz',
     'beyin.oku', 'plan.yaz', 'gorev.yaz', 'eylem.oku', 'eylem.onayla',
-    'asistan.kullan', 'brifing.oku', 'takvim.oku', 'takvim.yaz', //
+    'asistan.kullan', 'brifing.oku', 'takvim.oku', 'takvim.yaz', 'spor.oku', 'spor.yaz', 'kilo.oku', 'kilo.yaz', //
   };
 
   test('every permission is in exactly one group or is the Claude switch', () {

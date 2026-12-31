@@ -388,6 +388,27 @@ class ApiService {
     return YonetimBeyinDurumu.fromJson(yanit.data!);
   }
 
+  // ---- Workouts and weight (/api/spor, /api/kilo, K-0048) ----
+  // Reads answer with the decoded JSON as it came, so it can be kept for offline and read back the same way.
+
+  /// Any read of these two areas; [sorgu] leaves out the empty values.
+  Future<Object?> olcumOku(String yol, {Map<String, dynamic>? sorgu}) async {
+    final yanit = await _dio.get<Object>(yol, queryParameters: sorgu);
+    return yanit.data;
+  }
+
+  Future<Object?> olcumGonder(String yol, Map<String, dynamic> govde) async {
+    final yanit = await _dio.post<Object>(yol, data: govde);
+    return yanit.data;
+  }
+
+  Future<Object?> olcumGuncelle(String yol, Map<String, dynamic> govde) async {
+    final yanit = await _dio.put<Object>(yol, data: govde);
+    return yanit.data;
+  }
+
+  Future<void> olcumSil(String yol) => _dio.delete<void>(yol);
+
   // ---- Files ----
 
   Future<DosyaYaniti> dosyaYukle(String yol, {String? dosyaAdi}) async {

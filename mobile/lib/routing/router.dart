@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../data/models/hatirlatici.dart';
 import '../data/repositories/aliskanlik_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/bildirim_izni.dart';
@@ -12,11 +13,14 @@ import '../data/repositories/gun_repository.dart';
 import '../data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import '../data/repositories/hatirlatici_repository.dart';
 import '../data/repositories/isler_repository.dart';
+import '../data/repositories/kilo_repository.dart';
 import '../data/repositories/kronometre_repository.dart';
 import '../data/repositories/kullanici_repository.dart';
+import '../data/repositories/spor_repository.dart';
 import '../data/repositories/yakala_taslagi.dart';
 import '../data/repositories/yakalama_repository.dart';
 import '../data/services/api_service.dart';
+import '../data/services/ekran_tutucu.dart';
 import '../ui/aliskanliklar/aliskanlik_detay_screen.dart';
 import '../ui/aliskanliklar/aliskanlik_detay_view_model.dart';
 import '../ui/aliskanliklar/aliskanlik_form_screen.dart';
@@ -35,6 +39,9 @@ import '../ui/hatirlaticilar/hatirlatici_form_screen.dart';
 import '../ui/hatirlaticilar/hatirlatici_form_view_model.dart';
 import '../ui/isler/isler_screen.dart';
 import '../ui/isler/isler_view_model.dart';
+import '../ui/kilo/kilo_screen.dart';
+import '../ui/kilo/kilo_view_model.dart';
+import '../ui/olcum/olcum_bolumu.dart';
 import '../ui/giris/giris_view_model.dart';
 import '../ui/oturum/kronometre_view_model.dart';
 import '../ui/oturum/oturum_screen.dart';
@@ -47,6 +54,17 @@ import '../ui/raf/oge_detay_view_model.dart';
 import '../ui/raf/oge_form_screen.dart';
 import '../ui/raf/oge_form_view_model.dart';
 import '../ui/shell/ana_iskele.dart';
+import '../ui/spor/antrenman_gunu_screen.dart';
+import '../ui/spor/antrenman_gunu_view_model.dart';
+import '../ui/spor/antrenman_screen.dart';
+import '../ui/spor/antrenman_view_model.dart';
+import '../ui/spor/gunler_screen.dart';
+import '../ui/spor/gunler_view_model.dart';
+import '../ui/spor/hareket_screen.dart';
+import '../ui/spor/hareketler_screen.dart';
+import '../ui/spor/hareketler_view_model.dart';
+import '../ui/spor/spor_screen.dart';
+import '../ui/spor/spor_view_model.dart';
 import '../ui/oneriler/oneri_view_model.dart';
 import '../ui/yakala/yakala_screen.dart';
 import '../ui/yakala/yakala_view_model.dart';
@@ -78,6 +96,10 @@ abstract final class Rotalar {
 
   /// The Sahip's management screen: opened from the profile sheet, a full-screen page.
   static const yonetim = '/yonetim';
+
+  /// Workouts and weight, under Alışkanlıklar (K-0048): full-screen pages.
+  static const spor = '/spor';
+  static const kilo = '/kilo';
 
   /// "Şifremi değiştir": opened from the profile sheet, a full-screen page for every signed-in user.
   static const sifre = '/sifre';
@@ -150,11 +172,15 @@ final _yonetimRotalari = [
 /// - The forms that create or change content and the
 ///   management screen are for the Sahip role only; the route is blocked, not
 ///   just the button hidden (M07).
-String? yetkiYonlendirme(String konum, {required bool girisYapildi, required bool sahip}) {
+/// - The workout and weight pages need their read permission ([izinVar]).
+String? yetkiYonlendirme(String konum, {required bool girisYapildi, required bool sahip, bool Function(String izin)? izinVar}) {
   final girisEkraninda = konum == Rotalar.giris;
   if (!girisYapildi) return girisEkraninda ? null : Rotalar.giris;
   if (girisEkraninda) return Rotalar.bugun;
   if (!sahip && _yonetimRotalari.any((r) => r.hasMatch(konum))) return Rotalar.aliskanliklar;
+  for (final (kok, izin) in const [(Rotalar.spor, 'spor.oku'), (Rotalar.kilo, 'kilo.oku')]) {
+    if ((konum == kok || konum.startsWith('$kok/')) && !(sahip || (izinVar?.call(izin) ?? false))) return Rotalar.aliskanliklar;
+  }
   return null;
 }
 
@@ -166,6 +192,66 @@ Widget _sayfa<T extends ChangeNotifier>(T Function(BuildContext) olustur, Widget
     child: Builder(builder: (context) => ekran(context.read<T>())),
   );
 }
+
+bool _sporYazar(BuildContext context) => context.watch<KullaniciRepository>().izinVar('spor.yaz');
+
+/// The full-screen pages of workouts and weight (K-0048).
+List<RouteBase> olcumRotalari({EkranTutucu ekran = const WakelockTutucu()}) => [
+    GoRoute(
+      path: Rotalar.kilo,
+      builder: (context, state) => _sayfa(
+        (c) => KiloViewModel(repo: c.read<KiloRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
+        (vm) => Builder(builder: (context) {
+          final kullanici = context.watch<KullaniciRepository>();
+          return KiloScreen(viewModel: vm, yazabilir: kullanici.izinVar('kilo.yaz'), hatirlaticiKurabilir: kullanici.sahip);
+        }),
+      ),
+    ),
+    GoRoute(
+      path: Rotalar.spor,
+      builder: (context, state) => _sayfa(
+        (c) => SporViewModel(repo: c.read<SporRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
+        (vm) => Builder(builder: (context) => SporScreen(viewModel: vm, yazabilir: _sporYazar(context))),
+      ),
+      routes: [
+        GoRoute(
+          path: 'antrenman/:id',
+          builder: (context, state) => _sayfa(
+            (c) => AntrenmanViewModel(repo: c.read<SporRepository>(), id: state.pathParameters['id']!)..yukle(),
+            (vm) => Builder(builder: (context) => AntrenmanScreen(viewModel: vm, yazabilir: _sporYazar(context), ekran: ekran)),
+          ),
+        ),
+        GoRoute(
+          path: 'gunler',
+          builder: (context, state) => _sayfa(
+            (c) => GunlerViewModel(repo: c.read<SporRepository>())..yukle(),
+            (vm) => Builder(builder: (context) => GunlerScreen(viewModel: vm, yazabilir: _sporYazar(context))),
+          ),
+        ),
+        GoRoute(
+          path: 'gun/:id',
+          builder: (context, state) => _sayfa(
+            (c) => AntrenmanGunuViewModel(repo: c.read<SporRepository>(), id: state.pathParameters['id']!)..yukle(),
+            (vm) => Builder(builder: (context) => AntrenmanGunuScreen(viewModel: vm, yazabilir: _sporYazar(context))),
+          ),
+        ),
+        GoRoute(
+          path: 'hareketler',
+          builder: (context, state) => _sayfa(
+            (c) => HareketlerViewModel(repo: c.read<SporRepository>())..yukle(),
+            (vm) => Builder(builder: (context) => HareketlerScreen(viewModel: vm, yazabilir: _sporYazar(context))),
+          ),
+        ),
+        GoRoute(
+          path: 'hareket/:id',
+          builder: (context, state) => _sayfa(
+            (c) => HareketViewModel(repo: c.read<SporRepository>(), id: state.pathParameters['id']!)..yukle(),
+            (vm) => HareketScreen(viewModel: vm),
+          ),
+        ),
+      ],
+    ),
+    ];
 
 /// The suggestions of a screen, with the permissions of the signed-in user.
 OneriViewModel _oneriler(BuildContext c) {
@@ -186,6 +272,7 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
       state.matchedLocation,
       girisYapildi: auth.girisYapildi,
       sahip: kullanici.sahip,
+      izinVar: kullanici.izinVar,
     ),
     routes: [
       GoRoute(
@@ -297,9 +384,25 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: Rotalar.aliskanliklar,
-              builder: (context, state) => _sayfa(
-                (c) => AliskanlikListeViewModel(repo: c.read<AliskanlikRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
-                (vm) => AliskanlikListeScreen(viewModel: vm),
+              builder: (context, state) => MultiProvider(
+                providers: [
+                  ChangeNotifierProvider(
+                    create: (c) => AliskanlikListeViewModel(repo: c.read<AliskanlikRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
+                  ),
+                  ChangeNotifierProvider(
+                    create: (c) => OlcumOzetiViewModel(
+                      spor: c.read<SporRepository>(),
+                      kilo: c.read<KiloRepository>(),
+                      kullanici: c.read<KullaniciRepository>(),
+                    )..yukle(),
+                  ),
+                ],
+                child: Builder(
+                  builder: (context) => AliskanlikListeScreen(
+                    viewModel: context.read<AliskanlikListeViewModel>(),
+                    olcum: context.read<OlcumOzetiViewModel>(),
+                  ),
+                ),
               ),
             ),
           ]),
@@ -350,6 +453,7 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
           (vm) => SifreScreen(viewModel: vm),
         ),
       ),
+      ...olcumRotalari(),
       GoRoute(
         path: '/hatirlatici/yeni',
         builder: (context, state) => _sayfa(
@@ -357,6 +461,9 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
             repo: c.read<HatirlaticiRepository>(),
             esitleyici: c.read<Esitleyici>(),
             bildirim: c.read<HatirlaticiBildirimYoneticisi>(),
+            // "Tartı hatırlatıcısı kur" opens the form filled in.
+            ilkBaslik: state.uri.queryParameters['baslik'],
+            ilkTekrar: Tekrar.values.asNameMap()[state.uri.queryParameters['tekrar']],
           ),
           (vm) => HatirlaticiFormScreen(viewModel: vm),
         ),

@@ -1,0 +1,41 @@
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Spor
+@model Kafamdakiler.Pages.Spor.HareketFormu
+@* The fields of an exercise, in the add form and in each row's edit form. No ids: it is used many times on one page. *@
+<label class="kd-hat-alan">
+    <span>Ad</span>
+    <input class="form-control" name="Ad" value="@Model.Ad" maxlength="100" required />
+</label>
+<label class="kd-hat-alan">
+    <span>Kas grubu</span>
+    <select class="form-select" name="KasGrubu">
+        @foreach (var kas in Enum.GetValues<KasGrubu>())
+        {
+            <option value="@kas" selected="@(kas == Model.KasGrubu)">@OlcumMetinleri.KasGrubuAdi(kas)</option>
+        }
+    </select>
+</label>
+@* Open whenever something under it differs from a new exercise, so a refused value is never hidden. *@
+<details class="kd-ayrinti" open="@(Model.Adim != "2,5" || Model.TekDambil || !string.IsNullOrEmpty(Model.Not) || Model.Tur != default)">
+    <summary>Ayrıntı</summary>
+    <label class="kd-hat-alan">
+        <span>Tür</span>
+        <select class="form-select" name="Tur">
+            @foreach (var tur in Enum.GetValues<HareketTuru>())
+            {
+                <option value="@tur" selected="@(tur == Model.Tur)">@OlcumMetinleri.TurAdi(tur)</option>
+            }
+        </select>
+    </label>
+    <label class="form-check kd-check">
+        <input class="form-check-input" type="checkbox" name="TekDambil" value="true" checked="@Model.TekDambil" />Kilo tek dambılın (hacim iki katı sayılır)
+    </label>
+    <label class="kd-hat-alan">
+        <span>Artış adımı (kg)</span>
+        <input class="form-control" name="Adim" type="text" inputmode="decimal" autocomplete="off" maxlength="6" value="@Model.Adim" />
+    </label>
+    <label class="kd-hat-alan">
+        <span>Not (her antrenmanda görünür)</span>
+        <input class="form-control" name="Not" maxlength="500" value="@Model.Not" />
+    </label>
+</details>

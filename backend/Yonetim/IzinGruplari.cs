@@ -3,7 +3,9 @@ using Kafamdakiler.Beyin;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Kilo;
 using Kafamdakiler.Ses;
+using Kafamdakiler.Spor;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yakalamalar;
 
@@ -18,7 +20,7 @@ public enum GrupKipi
     Ozel,
 }
 
-// The Asistan's permissions grouped by area for the Yönetim screens: six cards with Kapalı / Okur / Okur ve yazar, and the
+// The Asistan's permissions grouped by area for the Yönetim screens: eight cards with Kapalı / Okur / Okur ve yazar, and the
 // assistant switch on its own. Every permission of `Izinler.Tumu` falls in exactly one card, or is the switch (a test checks it).
 // The mobile screen keeps the same table in Dart (mobile/lib/ui/yonetim/); change both together.
 public static class IzinGruplari
@@ -36,6 +38,10 @@ public static class IzinGruplari
     [
         new("aliskanlik", "Alışkanlıklar", "Alışkanlıkları ve kayıtlarını görür, ekler, değiştirir.",
             [AliskanlikPolicies.Oku], [AliskanlikPolicies.Yaz]),
+        new("spor", "Spor", "Spor kayıtlarını görür, ekler, değiştirir.",
+            [SporPolicies.Oku], [SporPolicies.Yaz]),
+        new("kilo", "Kilo", "Kilo ölçümlerini görür, ekler, değiştirir.",
+            [KiloPolicies.Oku], [KiloPolicies.Yaz]),
         new("hatirlatici", "Hatırlatıcılar", "Hatırlatıcıları görür, kurar, yaptım ve ertele işaretler.",
             [HatirlaticiPolicies.Oku], [HatirlaticiPolicies.Yaz]),
         new("yakalama", "Yakalamalar", "Yakalamaları görür, ekler, değiştirir, siler.",

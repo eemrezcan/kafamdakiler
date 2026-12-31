@@ -1,0 +1,110 @@
+@page "{id:guid}"
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Spor
+@model Kafamdakiler.Pages.Spor.HareketModel
+@{
+    var h = Model.Hareket;
+    var g = Model.Grafik;
+    ViewData["Title"] = h.Ad;
+    var etiketler = g.Noktalar.Select(n => g.Adim == "ay" ? OlcumMetinleri.AyAdi(n.Baslangic) : OlcumMetinleri.KisaTarih(n.Baslangic)).ToList();
+    // A timed or bodyweight exercise may have no weight at all: then there is nothing to draw for it.
+    var agirlikVar = g.EnAgir is not null;
+}
+
+<div class="kd-olcum-sayfa kd-c-violet">
+    <div class="kd-page-head kd-rise">
+        <div>
+            <p class="kd-eyebrow"><a class="kd-back" asp-page="Hareketler"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>Hareketler</a></p>
+            <h1 class="kd-page-title">@h.Ad</h1>
+            <p class="kd-page-sub">@OlcumMetinleri.KasGrubuAdi(h.KasGrubu) · @OlcumMetinleri.TurAdi(h.Tur)@(h.TekDambil ? " · tek dambıl" : "")</p>
+        </div>
+    </div>
+
+    @if (h.Not is not null)
+    {
+        <p class="kd-hareket-not">@h.Not</p>
+    }
+
+    <section class="kd-panel" id="grafik" aria-labelledby="kd-hareket-grafik">
+        <h2 class="kd-eyebrow" id="kd-hareket-grafik">Grafik</h2>
+        <partial name="_AralikSecimi" model="Model.Donem.Kod" />
+        <p class="kd-muted">@OlcumMetinleri.Tarih(g.Baslangic, Model.Bugun) – @OlcumMetinleri.Tarih(g.Bitis, Model.Bugun) · @(g.Adim == "ay" ? "aylık" : "haftalık")</p>
+
+        @if (g.SetSayisi == 0)
+        {
+            <p class="kd-olcum-bos">Bu dönemde bu hareket yapılmadı.</p>
+        }
+        else
+        {
+            <dl class="kd-sayilar">
+                <div><dt>Antrenman</dt><dd>@g.AntrenmanSayisi</dd></div>
+                <div><dt>Set</dt><dd>@g.SetSayisi</dd></div>
+                @if (g.EnAgir is { } enAgir)
+                {
+                    <div><dt>En ağır set</dt><dd>@OlcumMetinleri.Kg(enAgir)</dd></div>
+                    <div><dt>Hacim</dt><dd>@OlcumMetinleri.Hacim(g.Hacim)</dd></div>
+                }
+            </dl>
+            @if (agirlikVar)
+            {
+                <p class="kd-grafik-ad">En ağır set (kg)</p>
+                <div class="kd-chart" data-kd-grafik-kutusu hidden>
+                    <canvas id="kd-grafik-agir" data-kd-grafik="line" role="img" aria-label="En ağır set grafiği; sayılar aşağıdaki tabloda"></canvas>
+                </div>
+                <script type="application/json" id="kd-grafik-agir-veri">@Json.Serialize(new { ad = "En ağır set (kg)", etiketler, degerler = g.Noktalar.Select(n => n.EnAgir) })</script>
+                <p class="kd-grafik-ad">Hacim (kg)</p>
+                <div class="kd-chart" data-kd-grafik-kutusu hidden>
+                    <canvas id="kd-grafik-hacim" data-kd-grafik="bar" role="img" aria-label="Hacim grafiği; sayılar aşağıdaki tabloda"></canvas>
+                </div>
+                <script type="application/json" id="kd-grafik-hacim-veri">@Json.Serialize(new { ad = "Hacim (kg)", etiketler, degerler = g.Noktalar.Select(n => n.Hacim) })</script>
+            }
+            <details class="kd-tablo">
+                <summary>Sayıları tablo olarak göster</summary>
+                <table>
+                    <caption class="visually-hidden">@h.Ad grafiğinin sayıları</caption>
+                    <thead>
+                        <tr><th scope="col">@(g.Adim == "ay" ? "Ay" : "Hafta")</th><th scope="col">Set</th><th scope="col">En ağır</th><th scope="col">Hacim</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < g.Noktalar.Count; i++)
+                        {
+                            var n = g.Noktalar[i];
+                            <tr><th scope="row">@etiketler[i]</th><td>@n.SetSayisi</td><td>@(n.EnAgir is { } e ? OlcumMetinleri.Kg(e) : "yok")</td><td>@OlcumMetinleri.Hacim(n.Hacim)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        }
+    </section>
+
+    <section class="kd-panel" aria-labelledby="kd-hareket-gecmis">
+        <h2 class="kd-eyebrow" id="kd-hareket-gecmis">Geçmiş</h2>
+        @if (Model.Gecmis.Count == 0)
+        {
+            <p class="kd-olcum-bos">Bu hareket henüz yapılmadı.</p>
+        }
+        else
+        {
+            <ul class="kd-kayitlar">
+                @foreach (var x in Model.Gecmis)
+                {
+                    <li class="kd-kayit">
+                        <a class="kd-kayit-bag" asp-page="Antrenman" asp-route-id="@x.AntrenmanId">
+                            <span class="kd-kayit-ad">
+                                @OlcumMetinleri.Tarih(x.Gun, Model.Bugun)@(x.GunAdi is null ? "" : $" · {x.GunAdi}")
+                                <span class="kd-muted kd-kayit-ek">@string.Join(" · ", x.Setler.Select(s => (s.Isinma ? "I: " : "") + OlcumMetinleri.Set(h.Tur, s.Kilo, s.Tekrar, s.Saniye)))</span>
+                            </span>
+                            <span class="kd-muted" aria-hidden="true">›</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/aliskanliklar.js" asp-append-version="true"></script>
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script src="~/js/olcum.js" asp-append-version="true"></script>
+}

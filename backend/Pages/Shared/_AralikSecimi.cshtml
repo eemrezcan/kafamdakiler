@@ -1,0 +1,14 @@
+@using Kafamdakiler.Olcum
+@model string
+@* The period of a chart. Links, so it works without JavaScript and stays in the address (the other query values are kept). *@
+<nav class="kd-aralik" aria-label="Grafiğin dönemi">
+    @foreach (var s in Aralik.Secenekler)
+    {
+        var sorgu = Context.Request.Query
+            .Where(q => q.Key != "aralik" && q.Key != "handler")
+            .SelectMany(q => q.Value, (q, v) => KeyValuePair.Create(q.Key, v))
+            .Append(KeyValuePair.Create("aralik", (string?)s.Kod));
+        var adres = Context.Request.PathBase + Context.Request.Path + QueryString.Create(sorgu);
+        <a class="kd-filter-chip @(Model == s.Kod ? "is-active" : "")" href="@adres#grafik" aria-current="@(Model == s.Kod ? "true" : null)">@s.Ad</a>
+    }
+</nav>

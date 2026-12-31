@@ -71,6 +71,19 @@ void main() {
       }
     });
 
+    test('workout and weight screens open only with their read permission (K-0048)', () {
+      for (final (kok, alt, izin) in [('/spor', '/spor/gunler', 'spor.oku'), ('/kilo', '/kilo', 'kilo.oku')]) {
+        for (final rota in [kok, alt]) {
+          String? sonuc({required bool sahip, Set<String> izinler = const {}}) =>
+              yetkiYonlendirme(rota, girisYapildi: true, sahip: sahip, izinVar: izinler.contains);
+          expect(sonuc(sahip: true), isNull, reason: rota);
+          expect(sonuc(sahip: false, izinler: {izin}), isNull, reason: rota);
+          expect(sonuc(sahip: false), '/aliskanliklar', reason: rota);
+          expect(sonuc(sahip: false, izinler: {'aliskanlik.oku'}), '/aliskanliklar', reason: rota);
+        }
+      }
+    });
+
     test('signed-out users only get the login screen', () {
       expect(yetkiYonlendirme('/', girisYapildi: false, sahip: false), '/giris');
       expect(yetkiYonlendirme('/aliskanlik/yeni', girisYapildi: false, sahip: true), '/giris');

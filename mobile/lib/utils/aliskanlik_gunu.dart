@@ -12,6 +12,9 @@ DateTime aliskanlikGunu(DateTime an) {
   return DateTime.utc(kaydirilmis.year, kaydirilmis.month, kaydirilmis.day);
 }
 
+/// The calendar date of [an] as a date-only value, like the ones of the API (a date picker answers in local time).
+DateTime yalnizGun(DateTime an) => DateTime.utc(an.year, an.month, an.day);
+
 /// "2026-10-31" for a date-only value.
 String tarihMetni(DateTime tarih) {
   String iki(int n) => n.toString().padLeft(2, '0');

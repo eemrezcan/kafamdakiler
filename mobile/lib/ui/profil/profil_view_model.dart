@@ -112,6 +112,16 @@ class ProfilViewModel extends ChangeNotifier {
       BekleyenTur.asistanCevap => 'Asistan: soruya cevap',
       BekleyenTur.bildirimOkundu => 'Bildirim: okundu işareti',
       BekleyenTur.bildirimHepsiOkundu => 'Bildirimler: hepsi okundu işareti',
+      BekleyenTur.antrenmanBaslat => 'Antrenman: başlatma',
+      BekleyenTur.antrenmanSet => 'Antrenman: set',
+      BekleyenTur.antrenmanSetSil => 'Antrenman: set silme',
+      BekleyenTur.antrenmanHareketSil => 'Antrenman: hareket çıkarma',
+      BekleyenTur.antrenmanDuzenle => 'Antrenman: gün, saat ve not',
+      BekleyenTur.antrenmanBitir => 'Antrenman: bitirme',
+      BekleyenTur.antrenmanSil => 'Antrenman: silme',
+      BekleyenTur.kiloYaz => 'Kilo: ölçüm (${b.tarih})',
+      BekleyenTur.kiloDuzenle => 'Kilo: düzeltme (${b.tarih})',
+      BekleyenTur.kiloSil => 'Kilo: silme',
     };
   }
 

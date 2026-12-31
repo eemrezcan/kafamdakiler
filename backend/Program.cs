@@ -15,11 +15,13 @@ using Kafamdakiler.Gizlilik;
 using Kafamdakiler.Gmail;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Isler;
+using Kafamdakiler.Kilo;
 using Kafamdakiler.Mobil;
 using Kafamdakiler.OpenApi;
 using Kafamdakiler.Ozet;
 using Kafamdakiler.Pages;
 using Kafamdakiler.Ses;
+using Kafamdakiler.Spor;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Uretim;
 using Kafamdakiler.Yakalamalar;
@@ -73,6 +75,10 @@ builder.Services.AddAuthorizationBuilder()
     // API policies: the Sahip role or the matching `izin` claim (K-0009). Bearer token, so no redirects.
     .AddPolicy(AliskanlikPolicies.Oku, policy => IzinPolicy(policy, [AliskanlikPolicies.Oku], IdentityConstants.BearerScheme))
     .AddPolicy(AliskanlikPolicies.Yaz, policy => IzinPolicy(policy, [AliskanlikPolicies.Yaz], IdentityConstants.BearerScheme))
+    .AddPolicy(SporPolicies.Oku, policy => IzinPolicy(policy, [SporPolicies.Oku], IdentityConstants.BearerScheme))
+    .AddPolicy(SporPolicies.Yaz, policy => IzinPolicy(policy, [SporPolicies.Yaz], IdentityConstants.BearerScheme))
+    .AddPolicy(KiloPolicies.Oku, policy => IzinPolicy(policy, [KiloPolicies.Oku], IdentityConstants.BearerScheme))
+    .AddPolicy(KiloPolicies.Yaz, policy => IzinPolicy(policy, [KiloPolicies.Yaz], IdentityConstants.BearerScheme))
     .AddPolicy(YakalamaPolicies.Oku, policy => IzinPolicy(policy, [YakalamaPolicies.Oku], IdentityConstants.BearerScheme))
     .AddPolicy(YakalamaPolicies.Yaz, policy => IzinPolicy(policy, [YakalamaPolicies.Yaz], IdentityConstants.BearerScheme))
     .AddPolicy(HatirlaticiPolicies.Oku, policy => IzinPolicy(policy, [HatirlaticiPolicies.Oku], IdentityConstants.BearerScheme))
@@ -262,6 +268,8 @@ hesap.AddEndpointFilter(async (context, next) =>
 app.MapBenEndpoints();
 app.MapAliskanlikEndpoints();
 app.MapOgeEndpoints();
+app.MapSporEndpoints();
+app.MapKiloEndpoints();
 app.MapDosyaEndpoints();
 app.MapYakalamaEndpoints();
 app.MapHatirlaticiEndpoints();

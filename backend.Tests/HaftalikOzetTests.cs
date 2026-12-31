@@ -2,6 +2,7 @@ using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Kilo;
 using Kafamdakiler.Ozet;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -177,6 +178,23 @@ public class HaftalikOzetTests : IAsyncLifetime
         Assert.Contains("- Kilo: ilk 82,4 kg (3 Kasım) · son 81,9 kg (8 Kasım) · fark -0,5 kg\n", govde);
         // The weight is not a habit line.
         Assert.Contains("## Alışkanlıklar\n\nkayıt yok\n", govde);
+    }
+
+    [Fact]
+    public async Task Content_Weight_ReadsTheWeighings_AndStillTheOldKgHabit()
+    {
+        var eski = await AliskanlikEkleAsync("Kilo", olcu: Olcu.Sayili, birim: "kg");
+        await KayitEkleAsync(eski, new DateOnly(2026, 11, 6), 80.5m);
+        _vt.Db.KiloOlcumleri.AddRange(
+            new KiloOlcumu { Gun = new DateOnly(2026, 11, 1), Kg = 90 },
+            new KiloOlcumu { Gun = new DateOnly(2026, 11, 7), Kg = 81.25m },
+            new KiloOlcumu { Gun = new DateOnly(2026, 11, 2), Kg = 82 });
+        await _vt.Db.SaveChangesAsync(Ct);
+
+        var govde = await GovdeAsync(Ist(2026, 11, 8, 21, 0));
+
+        // 1 November is the week before.
+        Assert.Contains("## Kilo\n\n- Tartı: ilk 82 kg (2 Kasım) · son 81,25 kg (7 Kasım) · fark -0,75 kg\n- Kilo: tek ölçüm 80,5 kg (6 Kasım)\n", govde);
     }
 
     [Fact]

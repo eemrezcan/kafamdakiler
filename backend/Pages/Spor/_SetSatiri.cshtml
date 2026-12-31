@@ -1,0 +1,59 @@
+@using System.Globalization
+@using Kafamdakiler.Olcum
+@using Kafamdakiler.Pages
+@using Kafamdakiler.Spor
+@model Kafamdakiler.Pages.Spor.SetSatiriModel
+@{
+    var s = Model.Set;
+    var sure = Model.Hareket.Tur == HareketTuru.Sure;
+    var hatali = Model.Yazilan is not null;
+    var kg = hatali ? Model.Yazilan!.Value.Kg : s.Kilo is { } k ? Ondalik.Yaz(k) : null;
+    var sayi = hatali ? Model.Yazilan!.Value.Sayi : (sure ? s.Saniye : s.Tekrar)?.ToString(CultureInfo.InvariantCulture);
+    var ad = $"{Model.Hareket.Ad}, {(s.Isinma ? "ısınma seti" : "set")} {Model.No}";
+    // A done set of an open workout is shown as text; a finished workout is corrected in place.
+    var yazili = s.Onaylandi && !Model.Bitti && !hatali;
+}
+<li id="s-@s.Id">
+    <form method="post" asp-page="Antrenman" asp-page-handler="Set" asp-route-id="@Model.AntrenmanId" asp-route-setId="@s.Id"
+          class="kd-set @(yazili ? "kd-set--bitti" : "") @(Model.Sirada ? "kd-sirada" : "")" novalidate>
+        <span class="kd-set-no" title="@(s.Isinma ? "Isınma" : null)">@(s.Isinma ? "I" : Model.No.ToString(CultureInfo.InvariantCulture))</span>
+        @if (yazili)
+        {
+            <span class="kd-set-deger">@OlcumMetinleri.Set(Model.Hareket.Tur, s.Kilo, s.Tekrar, s.Saniye)</span>
+            <button type="submit" name="islem" value="geri" class="btn btn-primary kd-kare" aria-pressed="true" aria-label="@ad: onayı geri al" title="Onayı geri al">✓</button>
+        }
+        else
+        {
+            <input class="form-control" name="kg" inputmode="decimal" autocomplete="off" maxlength="10" value="@kg" aria-label="@ad: kilo" />
+            <input class="form-control" name="@(sure ? "saniye" : "tekrar")" inputmode="numeric" autocomplete="off" maxlength="4" value="@sayi"
+                   aria-label="@ad: @(sure ? "saniye" : "tekrar")" />
+            if (Model.Bitti)
+            {
+                <button type="submit" name="islem" value="kaydet" class="btn btn-outline-primary kd-kare" aria-label="@ad: kaydet" title="Kaydet">✓</button>
+            }
+            else
+            {
+                <button type="submit" name="islem" value="onayla" class="btn btn-outline-primary kd-kare" aria-pressed="false" aria-label="@ad: yapıldı" title="Yapıldı">✓</button>
+            }
+        }
+        @if (s.Onaylandi)
+        {
+            <button type="button" class="btn btn-link kd-kare kd-sil" popovertarget="sil-@s.Id" aria-label="@ad: sil">×</button>
+        }
+        else
+        {
+            <button type="submit" name="islem" value="sil" class="btn btn-link kd-kare kd-sil" aria-label="@ad: sil">×</button>
+        }
+    </form>
+    @if (s.Onaylandi)
+    {
+        <div class="kd-soru" id="sil-@s.Id" popover role="dialog" aria-labelledby="sil-@s.Id-baslik">
+            <p class="kd-soru-baslik" id="sil-@s.Id-baslik">Set silinsin mi?</p>
+            <p class="kd-muted">@ad: @OlcumMetinleri.Set(Model.Hareket.Tur, s.Kilo, s.Tekrar, s.Saniye). Geri alınamaz.</p>
+            <form method="post" asp-page="Antrenman" asp-page-handler="Set" asp-route-id="@Model.AntrenmanId" asp-route-setId="@s.Id">
+                <button type="submit" name="islem" value="sil" class="btn btn-danger">Sil</button>
+            </form>
+            <button type="button" class="btn btn-link" popovertarget="sil-@s.Id" popovertargetaction="hide">Vazgeç</button>
+        </div>
+    }
+</li>

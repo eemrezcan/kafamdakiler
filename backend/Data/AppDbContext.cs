@@ -9,7 +9,9 @@ using Kafamdakiler.Eylemler;
 using Kafamdakiler.Gizlilik;
 using Kafamdakiler.Gmail;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Kilo;
 using Kafamdakiler.Ozet;
+using Kafamdakiler.Spor;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yapilacaklar;
 using Kafamdakiler.Yakalamalar;
@@ -51,6 +53,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<GizliProje> GizliProjeler => Set<GizliProje>();
     // The hidden rows of the other tables, worked out by one query (GizliKayitModeli).
     public DbSet<GizliKayit> GizliKayitlar => Set<GizliKayit>();
+    public DbSet<Hareket> Hareketler => Set<Hareket>();
+    public DbSet<AntrenmanGunu> AntrenmanGunleri => Set<AntrenmanGunu>();
+    public DbSet<GunHareketi> GunHareketleri => Set<GunHareketi>();
+    public DbSet<Antrenman> Antrenmanlar => Set<Antrenman>();
+    public DbSet<AntrenmanHareketi> AntrenmanHareketleri => Set<AntrenmanHareketi>();
+    public DbSet<AntrenmanSeti> AntrenmanSetleri => Set<AntrenmanSeti>();
+    public DbSet<KiloOlcumu> KiloOlcumleri => Set<KiloOlcumu>();
+    public DbSet<KiloAyari> KiloAyarlari => Set<KiloAyari>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -317,6 +327,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.DiskAdi).HasMaxLength(100);
             e.Property(x => x.IcerikTuru).HasMaxLength(50);
         });
+
+        // Workouts and weight (K-0048).
+        SporModeli.Kur(builder);
+        KiloModeli.Kur(builder);
 
         // Hidden projects (K-0046/m04): the query filters of every table that can hold something of one.
         GizliKayitModeli.Kur(builder, this);

@@ -18,6 +18,7 @@ import '../models/yakalama.dart';
 import '../services/api_service.dart';
 import '../services/database/app_database.dart';
 import 'gizli_projeler.dart';
+import 'olcum_gonderimi.dart';
 
 /// Offline write queue and its sender.
 ///
@@ -228,6 +229,9 @@ class Esitleyici extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The workout and weight repositories write their own entries (K-0048, [OlcumKuyrugu]); this tells the listeners.
+  void olcumDegisti() => notifyListeners();
+
   /// Sends the queue in order and returns how many entries were marked sent.
   ///
   /// - 2xx (including 200 for "this id already exists"): marked sent.
@@ -253,9 +257,10 @@ class Esitleyici extends ChangeNotifier {
         for (final siradaki in await bekleyenler()) {
           // A capture entry can be edited or dropped by the user while the
           // queue is being sent (a photo upload takes a while), and a tick
-          // can be taken back: read it again. A tick and a new capture are
+          // can be taken back: read it again. A tick, a new capture and a workout or weighing are
           // also marked as on their way.
-          final yolaCikan = siradaki.tur == BekleyenTur.gunYaptim || siradaki.tur == BekleyenTur.yakalamaEkle;
+          final yolaCikan =
+              siradaki.tur == BekleyenTur.gunYaptim || siradaki.tur == BekleyenTur.yakalamaEkle || olcumTuru(siradaki.tur);
           // An earlier try may have arrived without an answer; its mark stays then.
           final oncedenDenendi = yolaCikan && (jsonDecode(siradaki.govde) as Map<String, dynamic>)['denendi'] == true;
           final islem = yolaCikan
@@ -277,7 +282,8 @@ class Esitleyici extends ChangeNotifier {
             final kod = e.response?.statusCode;
             final kalici = kod != null && kod >= 400 && kod < 500 && kod != 401 && kod != 408 && kod != 429;
             if (!kalici || _gonderiliyor(e)) {
-              // No connection was made: the tick (or new capture) can still be dropped without telling the server.
+              // No connection was made: the entry can still be dropped or rewritten without telling the server. A capture,
+              // workout or weighing that may have arrived on an earlier try stays marked: the server may have it.
               if (yolaCikan &&
                   (islem.tur == BekleyenTur.gunYaptim || !oncedenDenendi) &&
                   (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout)) {
@@ -287,7 +293,11 @@ class Esitleyici extends ChangeNotifier {
             }
             await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
                 .write(BekleyenIslemlerCompanion(
-                    hata: Value(_beyinTuru(islem.tur) || _gunTuru(islem.tur) || _yakalamayaAit(islem.tur) || _eylemTuru(islem.tur)
+                    hata: Value(_beyinTuru(islem.tur) ||
+                            _gunTuru(islem.tur) ||
+                            _yakalamayaAit(islem.tur) ||
+                            _eylemTuru(islem.tur) ||
+                            olcumTuru(islem.tur)
                         ? _ayrinti(e)
                         : '$kod: ${e.response?.data}')));
             // Refused outright: the capture is not on the server, deleting it later needs no request.
@@ -693,6 +703,7 @@ class Esitleyici extends ChangeNotifier {
   Future<String?> _gonderTek(BekleyenIslemlerData islem) async {
     final govde = jsonDecode(islem.govde) as Map<String, dynamic>;
     if (_beyinTuru(islem.tur)) return _beyinGonder(islem, govde);
+    if (olcumTuru(islem.tur)) return olcumGonder(_api, _db, islem);
     switch (islem.tur) {
       case BekleyenTur.gunYaz:
         await _api.gunYaz(islem.hedefId, tarihCoz(islem.tarih!), GunYaz.fromJson(govde));
@@ -849,6 +860,14 @@ class Esitleyici extends ChangeNotifier {
             BekleyenTur.eskiMaddeNot ||
             BekleyenTur.eskiGunlereBol:
         break; // the inbox and the brain's day plan are gone; the upgrades drop these entries, one that slipped through is skipped
+      case BekleyenTur.antrenmanBaslat || BekleyenTur.antrenmanSet || BekleyenTur.antrenmanSetSil || BekleyenTur.antrenmanHareketSil ||
+            BekleyenTur.antrenmanDuzenle ||
+            BekleyenTur.antrenmanBitir ||
+            BekleyenTur.antrenmanSil ||
+            BekleyenTur.kiloYaz ||
+            BekleyenTur.kiloDuzenle ||
+            BekleyenTur.kiloSil:
+        break; // handled above
     }
     return null;
   }

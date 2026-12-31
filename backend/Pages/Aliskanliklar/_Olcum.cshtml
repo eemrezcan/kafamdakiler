@@ -1,0 +1,58 @@
+@using Kafamdakiler.Pages
+@model Kafamdakiler.Pages.Aliskanliklar.OlcumModeli
+<section class="kd-olcum kd-olcum-sayfa" id="olcum" aria-labelledby="kd-olcum-baslik">
+    <h2 class="kd-eyebrow kd-section-gap" id="kd-olcum-baslik">Ölçüm</h2>
+    <div class="kd-olcum-kartlar">
+        <article class="kd-panel kd-olcum-kart" aria-labelledby="kd-olcum-spor">
+            <h3 class="kd-olcum-ad" id="kd-olcum-spor">Spor</h3>
+            <p class="kd-muted">
+                @(Model.Spor.Son is { } sonAntrenman
+                    ? $"Son: {sonAntrenman.GunAdi ?? "Boş antrenman"} · {OlcumMetinleri.Tarih(sonAntrenman.Gun, Model.Bugun)}"
+                    : "Henüz antrenman yok.")
+                · bu hafta @Model.Spor.BuHafta
+            </p>
+            @if (Model.Spor.Acik is { } acik)
+            {
+                <a class="btn btn-primary" asp-page="/Spor/Antrenman" asp-route-id="@acik.Id">Antrenmana devam et</a>
+            }
+            else if (Model.SiradakiGun is { } gun)
+            {
+                <form method="post" asp-page="/Spor/Index" asp-page-handler="Baslat">
+                    <input type="hidden" name="gunId" value="@gun.Id" />
+                    <button type="submit" class="btn btn-primary">@gun.Ad başlat</button>
+                </form>
+            }
+            <a class="btn btn-link kd-baglanti" asp-page="/Spor/Index">Günler, grafik ve geçmiş</a>
+        </article>
+
+        <article class="kd-panel kd-olcum-kart" aria-labelledby="kd-olcum-kilo">
+            <h3 class="kd-olcum-ad" id="kd-olcum-kilo">Kilo</h3>
+            <p class="kd-muted">
+                @(Model.SonKilo is { } son ? $"Son: {OlcumMetinleri.Kg(son.Kg)} · {OlcumMetinleri.Tarih(son.Gun, Model.Bugun)}" : "Henüz ölçüm yok.")
+            </p>
+            @if (Model.KiloHatasi is not null)
+            {
+                <div class="kd-alert" role="alert">@Model.KiloHatasi</div>
+            }
+            @if (Model.KiloSorusu is not null)
+            {
+                <div class="kd-olcum-soru" role="alert">
+                    <p>@Model.KiloSorusu</p>
+                    <form method="post" asp-page="/Aliskanliklar/Index" asp-page-handler="Kilo">
+                        <input type="hidden" name="kg" value="@Model.YazilanKilo" />
+                        <input type="hidden" name="onay" value="true" />
+                        <button type="submit" class="btn btn-primary">Evet, kaydet</button>
+                    </form>
+                </div>
+            }
+            <form method="post" asp-page="/Aliskanliklar/Index" asp-page-handler="Kilo" class="kd-hizli">
+                <label class="kd-hat-alan">
+                    <span>Bugünkü kilo (kg)</span>
+                    <input class="form-control" name="kg" type="text" inputmode="decimal" autocomplete="off" required maxlength="10" value="@Model.YazilanKilo" />
+                </label>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </form>
+            <a class="btn btn-link kd-baglanti" asp-page="/Kilo/Index">Grafik ve geçmiş</a>
+        </article>
+    </div>
+</section>

@@ -175,6 +175,40 @@ enum BekleyenTur {
 
   /// `POST /api/yakalamalar/{hedefId}/yeniden-oku`: another try after "Okunamadı".
   yakalamaYenidenOku,
+
+  // Workouts and weight (K-0048). Appended last. Of the workout kinds [hedefId] is the workout id and the queue id is the
+  // entry's own; the ids of the sets and rows travel in the body. `{"ayna": true}` marks an entry that only mirrors the open
+  // workout: the finishing request carries everything, so a refusal of such an entry is dropped without a word.
+
+  /// `POST /api/spor/antrenmanlar` with `{"istek"}`: the open workout, its exercises without sets.
+  antrenmanBaslat,
+
+  /// A confirmed set: `PUT /api/spor/setler/{setId}`, or the POST under its exercise (added first when it is not there).
+  antrenmanSet,
+
+  /// `DELETE /api/spor/setler/{setId}`.
+  antrenmanSetSil,
+
+  /// `DELETE /api/spor/antrenmanlar/{hedefId}/hareketler/{satirId}`.
+  antrenmanHareketSil,
+
+  /// `PUT /api/spor/antrenmanlar/{hedefId}` with `{"istek"}`: day, times and note of a finished workout.
+  antrenmanDuzenle,
+
+  /// `POST /api/spor/antrenmanlar` with `{"istek"}`, `bitti: true`: a finished workout written whole in one request.
+  antrenmanBitir,
+
+  /// `DELETE /api/spor/antrenmanlar/{hedefId}`.
+  antrenmanSil,
+
+  /// `POST /api/kilo` with `{"kg"}`; [tarih] is the day, [hedefId] the id the phone made.
+  kiloYaz,
+
+  /// `PUT /api/kilo/{hedefId}` with `{"kg"}`; [tarih] is the day.
+  kiloDuzenle,
+
+  /// `DELETE /api/kilo/{hedefId}`.
+  kiloSil,
 }
 
 /// Cache of `GET /api/yakalamalar` (`YakalamaDto` JSON, newest first), replaced as a whole.
@@ -272,6 +306,26 @@ class KronometreKayitlari extends Table {
   Set<Column> get primaryKey => {hedefId};
 }
 
+/// What the workout and weight screens read, one JSON answer per key ("spor.gunler", "kilo.grafik/1a"), so they show offline.
+class OlcumOnbellek extends Table {
+  TextColumn get anahtar => text()();
+  TextColumn get govde => text()();
+  DateTimeColumn get okunma => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {anahtar};
+}
+
+/// The workouts the phone works on (`Antrenman` JSON): the open one, and finished or corrected ones until the server has
+/// them. Unlike a cache this is the only copy of what is not sent yet.
+class AntrenmanKayitlari extends Table {
+  TextColumn get id => text()();
+  TextColumn get govde => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Offline write queue. [id] is a client Guid v7 (K-0013); for
 /// [BekleyenTur.oturumEkle] it is also the session id sent to the server.
 class BekleyenIslemler extends Table {
@@ -312,13 +366,15 @@ class BekleyenIslemler extends Table {
     GunGorunumOnbellek,
     TakvimOnbellek,
     BildirimOnbellek,
+    OlcumOnbellek,
+    AntrenmanKayitlari,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'kafamdakiler'));
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -379,6 +435,11 @@ class AppDatabase extends _$AppDatabase {
               await m.database.customStatement('DROP TABLE IF EXISTS $tablo');
             }
           }
+          // Version 16 is left to the capture screen's branch, written at the same time.
+          if (from < 17) {
+            await m.createTable(olcumOnbellek);
+            await m.createTable(antrenmanKayitlari);
+          }
         },
       );
 
@@ -396,5 +457,7 @@ class AppDatabase extends _$AppDatabase {
         await delete(gunGorunumOnbellek).go();
         await delete(takvimOnbellek).go();
         await delete(bildirimOnbellek).go();
+        await delete(olcumOnbellek).go();
+        await delete(antrenmanKayitlari).go();
       });
 }

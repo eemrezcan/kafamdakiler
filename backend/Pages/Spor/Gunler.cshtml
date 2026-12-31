@@ -1,0 +1,75 @@
+@page
+@using Kafamdakiler.Pages
+@model Kafamdakiler.Pages.Spor.GunlerModel
+@{
+    ViewData["Title"] = "Antrenman günleri";
+}
+
+<div class="kd-olcum-sayfa kd-c-violet">
+    <div class="kd-page-head kd-rise">
+        <div>
+            <p class="kd-eyebrow"><a class="kd-back" asp-page="Index"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>Spor</a></p>
+            <h1 class="kd-page-title">Antrenman günleri</h1>
+            <p class="kd-page-sub">Günler bu sırayla döner.</p>
+        </div>
+    </div>
+
+    @if (Model.Hata is not null)
+    {
+        <div class="kd-alert" role="alert">@Model.Hata</div>
+    }
+
+    @if (Model.Gunler.Count == 0)
+    {
+        <div class="kd-empty">
+            <p class="kd-empty-title">Henüz gün yok.</p>
+            <p>Ör. “İtiş”, “Çekiş”, “Bacak”. Her güne hareketlerini ve set sayılarını yazarsın.</p>
+        </div>
+    }
+    else
+    {
+        <section class="kd-panel" aria-label="Günler">
+            <ul class="kd-kayitlar">
+                @for (var i = 0; i < Model.Gunler.Count; i++)
+                {
+                    var g = Model.Gunler[i];
+                    <li class="kd-kayit">
+                        <a class="kd-kayit-bag" asp-page="Gun" asp-route-id="@g.Id">
+                            <span class="kd-kayit-ad">@g.Ad<span class="kd-muted kd-kayit-ek">@(g.Hareketler.Count == 0 ? "Henüz hareket yok" : string.Join(", ", g.Hareketler.Select(h => h.HareketAdi)))</span></span>
+                        </a>
+                        <form method="post" asp-page-handler="Tasi" asp-route-id="@g.Id" class="kd-tasi">
+                            <button type="submit" name="yon" value="-1" class="btn btn-outline-primary kd-kare" disabled="@(i == 0)" aria-label="@g.Ad gününü yukarı taşı">↑</button>
+                            <button type="submit" name="yon" value="1" class="btn btn-outline-primary kd-kare" disabled="@(i == Model.Gunler.Count - 1)" aria-label="@g.Ad gününü aşağı taşı">↓</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="kd-panel" aria-labelledby="kd-gun-ekle">
+        <h2 class="kd-eyebrow" id="kd-gun-ekle">Gün ekle</h2>
+        <form method="post" asp-page-handler="Ekle" class="kd-olcum-form">
+            <label class="kd-hat-alan">
+                <span>Ad</span>
+                <input class="form-control" name="ad" required maxlength="60" autocomplete="off" value="@Model.YazilanAd" />
+            </label>
+            <button type="submit" class="btn btn-primary">Ekle</button>
+        </form>
+    </section>
+
+    @if (Model.Arsiv.Count > 0)
+    {
+        <details class="kd-tablo">
+            <summary>Arşiv (@Model.Arsiv.Count)</summary>
+            <ul class="kd-kayitlar">
+                @foreach (var g in Model.Arsiv)
+                {
+                    <li class="kd-kayit">
+                        <a class="kd-kayit-bag" asp-page="Gun" asp-route-id="@g.Id"><span class="kd-kayit-ad">@g.Ad</span></a>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+</div>

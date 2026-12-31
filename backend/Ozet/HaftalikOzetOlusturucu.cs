@@ -4,6 +4,7 @@ using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Spor;
 using Microsoft.EntityFrameworkCore;
 using static Kafamdakiler.Aliskanliklar.AliskanlikEndpoints;
 
@@ -47,18 +48,26 @@ public class HaftalikOzetOlusturucu(AppDbContext db)
         var sayacLar = await db.Aliskanliklar.AsNoTracking()
             .Where(a => a.Tur == AliskanlikTuru.Sayac && !a.Arsivlendi).OrderBy(a => a.Sira).ThenBy(a => a.Ad).ToListAsync(ct);
         var toplamlar = await AliskanlikEndpoints.GunToplamlariAsync(db, sayacLar.Select(a => a.Id).ToList(), ct);
-        var kilolar = sayacLar.Where(Kilo).ToList();
-        var aliskanliklar = sayacLar.Where(a => !Kilo(a)).ToList();
+        var kilolar = sayacLar.Where(KiloSayaci).ToList();
+        var aliskanliklar = sayacLar.Where(a => !KiloSayaci(a)).ToList();
 
         Bolum(metin, "Alışkanlıklar", AliskanlikSatirlari(aliskanliklar, toplamlar, pazartesi, son));
         Bolum(metin, "Kitap", await KitapSatirlariAsync(pazartesi, son, ct));
-        Bolum(metin, "Kilo", KiloSatirlari(kilolar, toplamlar, pazartesi, son));
+        Bolum(metin, "Spor", await SporSatirlariAsync(pazartesi, son, ct));
+        // The weighings of the weight screen, then any counting habit in kg that is still in use.
+        var tartilar = (await db.KiloOlcumleri.AsNoTracking().Where(o => o.Gun >= pazartesi && o.Gun <= son).OrderBy(o => o.Gun)
+            .Select(o => new { o.Gun, o.Kg }).ToListAsync(ct)).Select(o => (o.Gun, o.Kg)).ToList();
+        var kiloSatirlari = new List<string>();
+        if (tartilar.Count > 0)
+            kiloSatirlari.Add(KiloSatiri("Tartı", "kg", tartilar));
+        kiloSatirlari.AddRange(KiloSayaciSatirlari(kilolar, toplamlar, pazartesi, son));
+        Bolum(metin, "Kilo", kiloSatirlari);
         Bolum(metin, "Hatırlatıcılar", await HatirlaticiSatirlariAsync(pazartesi, simdi, ct));
         return metin.ToString().TrimEnd() + "\n";
     }
 
-    // The weight is a counting habit measured in kg (there is no weight module of its own yet).
-    private static bool Kilo(Aliskanlik a) => string.Equals(a.Birim?.Trim(), "kg", StringComparison.OrdinalIgnoreCase);
+    // A counting habit measured in kg: how the weight was kept before it had a screen of its own.
+    private static bool KiloSayaci(Aliskanlik a) => string.Equals(a.Birim?.Trim(), "kg", StringComparison.OrdinalIgnoreCase);
 
     private static void Bolum(StringBuilder metin, string baslik, List<string> satirlar)
     {
@@ -143,31 +152,43 @@ public class HaftalikOzetOlusturucu(AppDbContext db)
         return satirlar;
     }
 
-    private static List<string> KiloSatirlari(
+    // Finished workouts; sets and volume are the confirmed working sets.
+    private async Task<List<string>> SporSatirlariAsync(DateOnly pazartesi, DateOnly son, CancellationToken ct)
+    {
+        var antrenman = await db.Antrenmanlar.CountAsync(a => a.Bitti && a.Gun >= pazartesi && a.Gun <= son, ct);
+        if (antrenman == 0)
+            return [];
+
+        var setler = await SporRaporu.SetlerAsync(db, pazartesi, son, ct);
+        var hacim = SporHesap.Hacim(setler.Select(s => (s.Kilo, s.Tekrar, s.TekDambil)));
+        return [$"Antrenman: {antrenman}", $"Set: {setler.Count}", $"Toplam hacim: {Sayi(hacim)} kg"];
+    }
+
+    private static List<string> KiloSayaciSatirlari(
         List<Aliskanlik> kilolar, Dictionary<Guid, Dictionary<DateOnly, GunToplami>> toplamlar, DateOnly pazartesi, DateOnly son)
     {
         var satirlar = new List<string>();
         foreach (var kilo in kilolar)
         {
             var olcumler = (toplamlar.GetValueOrDefault(kilo.Id) ?? [])
-                .Where(x => x.Key >= pazartesi && x.Key <= son).OrderBy(x => x.Key).ToList();
-            if (olcumler.Count == 0)
-                continue;
-
-            var birim = kilo.Birim!.Trim();
-            var ilk = olcumler[0];
-            var sonOlcum = olcumler[^1];
-            if (olcumler.Count == 1)
-            {
-                satirlar.Add($"{kilo.Ad}: tek ölçüm {Sayi(ilk.Value.Miktar)} {birim} ({Gun(ilk.Key)})");
-                continue;
-            }
-
-            var fark = sonOlcum.Value.Miktar - ilk.Value.Miktar;
-            satirlar.Add($"{kilo.Ad}: ilk {Sayi(ilk.Value.Miktar)} {birim} ({Gun(ilk.Key)}) · son {Sayi(sonOlcum.Value.Miktar)} {birim} ({Gun(sonOlcum.Key)}) · fark {(fark > 0 ? "+" : "")}{Sayi(fark)} {birim}");
+                .Where(x => x.Key >= pazartesi && x.Key <= son).OrderBy(x => x.Key).Select(x => (x.Key, x.Value.Miktar)).ToList();
+            if (olcumler.Count > 0)
+                satirlar.Add(KiloSatiri(kilo.Ad, kilo.Birim!.Trim(), olcumler));
         }
 
         return satirlar;
+    }
+
+    // `olcumler` is not empty and in day order.
+    private static string KiloSatiri(string ad, string birim, List<(DateOnly Gun, decimal Deger)> olcumler)
+    {
+        var ilk = olcumler[0];
+        var sonOlcum = olcumler[^1];
+        if (olcumler.Count == 1)
+            return $"{ad}: tek ölçüm {Sayi(ilk.Deger)} {birim} ({Gun(ilk.Gun)})";
+
+        var fark = sonOlcum.Deger - ilk.Deger;
+        return $"{ad}: ilk {Sayi(ilk.Deger)} {birim} ({Gun(ilk.Gun)}) · son {Sayi(sonOlcum.Deger)} {birim} ({Gun(sonOlcum.Gun)}) · fark {(fark > 0 ? "+" : "")}{Sayi(fark)} {birim}";
     }
 
     private async Task<List<string>> HatirlaticiSatirlariAsync(DateOnly pazartesi, DateTimeOffset simdi, CancellationToken ct)

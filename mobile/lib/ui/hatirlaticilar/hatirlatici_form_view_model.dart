@@ -15,6 +15,8 @@ class HatirlaticiFormViewModel extends ChangeNotifier {
     required this._esitleyici,
     this._bildirim,
     this.duzenlenenId,
+    this.ilkBaslik,
+    this.ilkTekrar,
   });
 
   final HatirlaticiRepository _repo;
@@ -22,6 +24,10 @@ class HatirlaticiFormViewModel extends ChangeNotifier {
 
   /// Asked for the notification permission when the first reminder is created.
   final HatirlaticiBildirimYoneticisi? _bildirim;
+
+  /// What a new form starts with, when another screen opened it ("Tartıl", weekly).
+  final String? ilkBaslik;
+  final Tekrar? ilkTekrar;
 
   /// Reminder being edited (null for a new one).
   final String? duzenlenenId;

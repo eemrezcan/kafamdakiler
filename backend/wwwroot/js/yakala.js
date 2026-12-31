@@ -32,18 +32,6 @@
     } catch (e) { /* a full or closed store only loses the memory of what was open */ }
   }, true);
 
-  // A second press while the first is on its way would answer for the first ("already decided"): a form is sent once.
-  document.addEventListener('submit', function (olay) {
-    var form = olay.target;
-    if (olay.defaultPrevented) return;
-    if (form.hasAttribute('data-kd-gonderildi')) olay.preventDefault();
-    else form.setAttribute('data-kd-gonderildi', '');
-  });
-  // Coming back with the browser's "back" brings the page as it was left.
-  window.addEventListener('pageshow', function () {
-    document.querySelectorAll('[data-kd-gonderildi]').forEach(function (f) { f.removeAttribute('data-kd-gonderildi'); });
-  });
-
   // Ctrl+Enter (Cmd+Enter) in a text box sends its form.
   document.addEventListener('keydown', function (olay) {
     if (olay.key !== 'Enter' || !(olay.ctrlKey || olay.metaKey) || olay.target.tagName !== 'TEXTAREA') return;

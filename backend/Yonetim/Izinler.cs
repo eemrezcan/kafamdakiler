@@ -3,7 +3,9 @@ using Kafamdakiler.Beyin;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Kilo;
 using Kafamdakiler.Ses;
+using Kafamdakiler.Spor;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yakalamalar;
 
@@ -19,6 +21,10 @@ public static class Izinler
     [
         new(AliskanlikPolicies.Oku, "Alışkanlıkları ve kayıtlarını okur"),
         new(AliskanlikPolicies.Yaz, "Alışkanlık, öğe ve kayıt ekler, değiştirir, siler"),
+        new(SporPolicies.Oku, "Antrenmanları, antrenman günlerini ve hareketleri okur"),
+        new(SporPolicies.Yaz, "Antrenman, set, antrenman günü ve hareket ekler, değiştirir, siler"),
+        new(KiloPolicies.Oku, "Kilo ölçümlerini ve eğilimini okur"),
+        new(KiloPolicies.Yaz, "Kilo ölçümü ekler, değiştirir, siler"),
         new(YakalamaPolicies.Oku, "Yakalamaları okur"),
         new(YakalamaPolicies.Yaz, "Yakalama ekler, değiştirir, siler"),
         new(HatirlaticiPolicies.Oku, "Hatırlatıcıları okur"),

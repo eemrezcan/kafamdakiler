@@ -1,0 +1,239 @@
+@page
+@using System.Globalization
+@using Kafamdakiler.Olcum
+@using Kafamdakiler.Pages
+@model Kafamdakiler.Pages.Kilo.IndexModel
+@{
+    ViewData["Title"] = "Kilo";
+    var g = Model.Grafik;
+    var yeniHatali = Model.Hata is not null && Model.HataliOlcum is null;
+    var bugunIso = Model.Bugun.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+<div class="kd-olcum-sayfa kd-c-violet">
+    <div class="kd-page-head kd-rise">
+        <div>
+            <p class="kd-eyebrow"><a class="kd-back" asp-page="/Aliskanliklar/Index" asp-fragment="olcum"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>Alışkanlıklar</a></p>
+            <h1 class="kd-page-title">Kilo</h1>
+            @if (Model.Egilim.GuncelOrtalama is { } ortalama)
+            {
+                <p class="kd-page-sub">
+                    7 günlük ortalama <strong>@OlcumMetinleri.Kg(ortalama)</strong>
+                    @if (Model.Egilim.HaftalikHiz is { } hiz)
+                    {
+                        <text> · haftada @OlcumMetinleri.Fark(hiz)</text>
+                    }
+                </p>
+            }
+        </div>
+    </div>
+
+    @if (Model.Hata is not null)
+    {
+        <div class="kd-alert" role="alert" id="kd-kilo-hata">@Model.Hata</div>
+    }
+
+    <section class="kd-panel" aria-labelledby="kd-kilo-ekle">
+        <h2 class="kd-eyebrow" id="kd-kilo-ekle">Tartı ekle</h2>
+        @if (Model.Soru is not null)
+        {
+            <div class="kd-olcum-soru" role="alert">
+                <p>@Model.Soru</p>
+                <form method="post" asp-page-handler="Ekle" asp-route-aralik="@Model.AralikKodu">
+                    <input type="hidden" name="kg" value="@Model.YazilanKg" />
+                    <input type="hidden" name="gun" value="@Model.YazilanGun" />
+                    <input type="hidden" name="onay" value="true" />
+                    <button type="submit" class="btn btn-primary">Evet, kaydet</button>
+                </form>
+                <p class="kd-muted">Yanlışsa aşağıda düzeltip yeniden kaydet.</p>
+            </div>
+        }
+        <form method="post" asp-page-handler="Ekle" asp-route-aralik="@Model.AralikKodu" class="kd-olcum-form">
+            <label class="kd-hat-alan">
+                <span>Kilo (kg)</span>
+                <input class="form-control" name="kg" type="text" inputmode="decimal" autocomplete="off" required maxlength="10"
+                       value="@(yeniHatali || Model.Soru is not null ? Model.YazilanKg : null)" placeholder="82,5"
+                       aria-describedby="@(yeniHatali ? "kd-kilo-hata" : null)" />
+            </label>
+            <label class="kd-hat-alan">
+                <span>Gün</span>
+                <input class="form-control" name="gun" type="date" max="@bugunIso" value="@(yeniHatali || Model.Soru is not null ? Model.YazilanGun : bugunIso)" />
+            </label>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+        </form>
+        <p class="kd-muted kd-olcum-not">Günde tek ölçüm tutulur; aynı güne yeniden yazarsan üstüne yazılır. İster her gün, ister haftada bir tartıl.</p>
+        <a class="btn btn-link kd-baglanti" asp-page="/Hatirlaticilar/Duzenle" asp-route-baslik="Tartıl" asp-route-tekrar="Haftalik">
+            <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-bell"></use></svg>Tartı hatırlatıcısı kur
+        </a>
+    </section>
+
+    <section class="kd-panel" id="grafik" aria-labelledby="kd-kilo-grafik">
+        <h2 class="kd-eyebrow" id="kd-kilo-grafik">Grafik</h2>
+        <partial name="_AralikSecimi" model="Model.Donem.Kod" />
+        <p class="kd-muted">@OlcumMetinleri.Tarih(g.Baslangic, Model.Bugun) – @OlcumMetinleri.Tarih(g.Bitis, Model.Bugun)@(g.Adim == "hafta" ? " · haftalık ortalama" : "")</p>
+
+        @if (g.OlcumSayisi == 0)
+        {
+            <p class="kd-olcum-bos">Bu dönemde ölçüm yok.</p>
+        }
+        else
+        {
+            <dl class="kd-sayilar">
+                <div><dt>İlk</dt><dd>@OlcumMetinleri.Kg(g.Ilk!.Value)</dd></div>
+                <div><dt>Son</dt><dd>@OlcumMetinleri.Kg(g.Son!.Value)</dd></div>
+                <div><dt>Fark</dt><dd>@(g.Fark is { } fark ? OlcumMetinleri.Fark(fark) : "tek ölçüm")</dd></div>
+                <div><dt>En düşük</dt><dd>@OlcumMetinleri.Kg(g.EnDusuk!.Value)</dd></div>
+                <div><dt>En yüksek</dt><dd>@OlcumMetinleri.Kg(g.EnYuksek!.Value)</dd></div>
+            </dl>
+            <div class="kd-chart" data-kd-grafik-kutusu hidden>
+                <canvas id="kd-grafik-kilo" data-kd-grafik="line" role="img" aria-label="Kilo grafiği; sayılar aşağıdaki tabloda"></canvas>
+            </div>
+            <script type="application/json" id="kd-grafik-kilo-veri">@Json.Serialize(new
+            {
+                ad = g.Adim == "hafta" ? "Haftalık ortalama" : "7 günlük ortalama",
+                etiketler = g.Noktalar.Select(n => OlcumMetinleri.KisaTarih(n.Tarih)),
+                degerler = g.Noktalar.Select(n => n.Ortalama),
+                noktalar = g.Adim == "olcum" ? g.Noktalar.Select(n => n.Kg) : null,
+                noktaAdi = "Tartı",
+                hedef = g.HedefKg,
+            })</script>
+            <p class="kd-muted">
+                @(g.Adim == "hafta" ? "Çizgi haftalık ortalama." : "Çizgi 7 günlük ortalama, soluk noktalar tek tartılar.")
+                @if (g.HedefKg is { } hedefKg)
+                {
+                    <text> Kesik çizgi hedef: @OlcumMetinleri.Kg(hedefKg).</text>
+                }
+            </p>
+            <details class="kd-tablo">
+                <summary>Sayıları tablo olarak göster</summary>
+                <table>
+                    <caption class="visually-hidden">Kilo grafiğinin sayıları</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">@(g.Adim == "hafta" ? "Hafta" : "Gün")</th>
+                            @if (g.Adim == "olcum")
+                            {
+                                <th scope="col">Tartı</th>
+                            }
+                            <th scope="col">@(g.Adim == "hafta" ? "Ortalama" : "7 günlük ortalama")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var n in g.Noktalar)
+                        {
+                            <tr>
+                                <th scope="row">@(n.Tarih == n.Bitis ? OlcumMetinleri.Tarih(n.Tarih, Model.Bugun) : $"{OlcumMetinleri.Tarih(n.Tarih, Model.Bugun)} – {OlcumMetinleri.Tarih(n.Bitis, Model.Bugun)}")</th>
+                                @if (g.Adim == "olcum")
+                                {
+                                    <td>@(n.Kg is { } kg ? OlcumMetinleri.Kg(kg) : "ölçüm yok")</td>
+                                }
+                                <td>@(n.Ortalama is { } ort ? OlcumMetinleri.Kg(ort) : "ölçüm yok")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        }
+    </section>
+
+    <section class="kd-panel" aria-labelledby="kd-kilo-hedef">
+        <h2 class="kd-eyebrow" id="kd-kilo-hedef">Hedef kilo (isteğe bağlı)</h2>
+        @if (Model.HedefHatasi is not null)
+        {
+            <div class="kd-alert" role="alert">@Model.HedefHatasi</div>
+        }
+        <form method="post" asp-page-handler="Hedef" asp-route-aralik="@Model.AralikKodu" class="kd-olcum-form">
+            <label class="kd-hat-alan">
+                <span>Hedef (kg); boş bırakırsan kalkar</span>
+                <input class="form-control" name="hedef" type="text" inputmode="decimal" autocomplete="off" maxlength="10"
+                       value="@(Model.HedefHatasi is not null ? Model.YazilanHedef : Model.HedefKg is { } h0 ? Ondalik.Yaz(h0) : null)" />
+            </label>
+            <button type="submit" class="btn btn-outline-primary">Hedefi kaydet</button>
+        </form>
+    </section>
+
+    @* The four-week trend (K-0042/m06) sits beside the one-month view. *@
+    @if (Model.Donem.Kod == Aralik.Varsayilan)
+    {
+        var e = Model.Egilim;
+        <section class="kd-panel" aria-labelledby="kd-kilo-egilim">
+            <h2 class="kd-eyebrow" id="kd-kilo-egilim">Son dört hafta</h2>
+            @if (!e.Yeterli)
+            {
+                <p class="kd-olcum-bos">Yetersiz kayıt: eğilim için dört haftanın en az ikisinde ölçüm gerekir.</p>
+            }
+            else
+            {
+                <dl class="kd-sayilar">
+                    <div><dt>Ortalama</dt><dd>@OlcumMetinleri.Kg(e.Ortalama!.Value)</dd></div>
+                    <div><dt>Fark</dt><dd>@OlcumMetinleri.Fark(e.Fark!.Value)</dd></div>
+                </dl>
+            }
+            <ul class="kd-kayitlar">
+                @foreach (var h in e.Haftalar)
+                {
+                    <li class="kd-kayit kd-kayit--sade">
+                        <span class="kd-muted">@OlcumMetinleri.KisaTarih(h.Baslangic) – @OlcumMetinleri.KisaTarih(h.Bitis)</span>
+                        <span class="kd-kayit-deger">@(h.Ortalama is { } ort ? OlcumMetinleri.Kg(ort) : "ölçüm yok")</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="kd-panel" aria-labelledby="kd-kilo-liste">
+        <h2 class="kd-eyebrow" id="kd-kilo-liste">Ölçümler</h2>
+        @if (Model.Olcumler.Count == 0)
+        {
+            <p class="kd-olcum-bos">Henüz ölçüm yok. İlk tartını yukarıdan ekle.</p>
+        }
+        else
+        {
+            <ul class="kd-kayitlar">
+                @foreach (var o in Model.Olcumler)
+                {
+                    var hatali = Model.HataliOlcum == o.Id;
+                    var iso = o.Gun.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    <li class="kd-kayit" id="o-@o.Id">
+                        <span class="kd-kayit-ad">@OlcumMetinleri.Tarih(o.Gun, Model.Bugun)</span>
+                        <span class="kd-kayit-deger">@OlcumMetinleri.Kg(o.Kg)</span>
+                        <details class="kd-kayit-duzenle" open="@hatali">
+                            <summary aria-label="Düzenle: @OlcumMetinleri.Tarih(o.Gun, Model.Bugun)">Düzenle</summary>
+                            <form method="post" asp-page-handler="Duzenle" asp-route-id="@o.Id" asp-route-aralik="@Model.AralikKodu" class="kd-olcum-form">
+                                <label class="kd-hat-alan">
+                                    <span>Kilo (kg)</span>
+                                    <input class="form-control" name="kg" type="text" inputmode="decimal" autocomplete="off" required maxlength="10"
+                                           value="@(hatali ? Model.YazilanKg : Ondalik.Yaz(o.Kg))" />
+                                </label>
+                                <label class="kd-hat-alan">
+                                    <span>Gün</span>
+                                    <input class="form-control" name="gun" type="date" max="@bugunIso" value="@(hatali ? Model.YazilanGun : iso)" />
+                                </label>
+                                <button type="submit" class="btn btn-primary">Kaydet</button>
+                                <button type="button" class="btn btn-link kd-sil" popovertarget="sil-@o.Id">Sil</button>
+                            </form>
+                        </details>
+                        <div class="kd-soru" id="sil-@o.Id" popover role="dialog" aria-labelledby="sil-@o.Id-baslik">
+                            <p class="kd-soru-baslik" id="sil-@o.Id-baslik">Ölçüm silinsin mi?</p>
+                            <p class="kd-muted">@OlcumMetinleri.Tarih(o.Gun, Model.Bugun): @OlcumMetinleri.Kg(o.Kg). Geri alınamaz.</p>
+                            <form method="post" asp-page-handler="Sil" asp-route-id="@o.Id" asp-route-aralik="@Model.AralikKodu">
+                                <button type="submit" class="btn btn-danger">Sil</button>
+                            </form>
+                            <button type="button" class="btn btn-link" popovertarget="sil-@o.Id" popovertargetaction="hide">Vazgeç</button>
+                        </div>
+                    </li>
+                }
+            </ul>
+            @if (Model.DahaVar)
+            {
+                <a class="btn btn-outline-primary" asp-page="Index" asp-route-aralik="@Model.AralikKodu" asp-route-hepsi="true">Tümünü göster</a>
+            }
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/aliskanliklar.js" asp-append-version="true"></script>
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script src="~/js/olcum.js" asp-append-version="true"></script>
+}

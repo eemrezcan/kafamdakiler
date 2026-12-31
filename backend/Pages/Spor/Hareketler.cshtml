@@ -1,0 +1,69 @@
+@page
+@using Kafamdakiler.Pages
+@model Kafamdakiler.Pages.Spor.HareketlerModel
+@{
+    ViewData["Title"] = "Hareketler";
+    var yeniHatali = Model.Hata is not null && Model.HataliHareket is null;
+    var yeni = yeniHatali ? Model.Yazilan! : new Kafamdakiler.Pages.Spor.HareketFormu { Adim = "2,5" };
+}
+
+<div class="kd-olcum-sayfa">
+    <div class="kd-page-head kd-rise">
+        <div>
+            <p class="kd-eyebrow"><a class="kd-back" asp-page="Index"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>Spor</a></p>
+            <h1 class="kd-page-title">Hareketler</h1>
+        </div>
+    </div>
+
+    @if (Model.Hata is not null)
+    {
+        <div class="kd-alert" role="alert">@Model.Hata</div>
+    }
+
+    <section class="kd-panel" aria-labelledby="kd-hareket-ekle">
+        <h2 class="kd-eyebrow" id="kd-hareket-ekle">Hareket ekle</h2>
+        <form method="post" asp-page-handler="Ekle" class="kd-olcum-form">
+            <partial name="_HareketAlanlari" model="yeni" />
+            <button type="submit" class="btn btn-primary">Ekle</button>
+        </form>
+    </section>
+
+    @if (Model.Hareketler.Count == 0)
+    {
+        <div class="kd-empty">
+            <p class="kd-empty-title">Henüz hareket yok.</p>
+            <p>Kendin ekle ya da yaygın hareketlerden kısa bir listeyle başla.</p>
+            <form method="post" asp-page-handler="Ornekler">
+                <button type="submit" class="btn btn-outline-primary">Örnek hareketleri ekle</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        foreach (var grup in Model.Hareketler.GroupBy(h => h.KasGrubu))
+        {
+            <section class="kd-panel">
+                <h2 class="kd-eyebrow">@OlcumMetinleri.KasGrubuAdi(grup.Key)</h2>
+                <ul class="kd-kayitlar">
+                    @foreach (var h in grup)
+                    {
+                        <partial name="_HareketSatiri" model="(h, Model.HataliHareket == h.Id ? Model.Yazilan : null)" />
+                    }
+                </ul>
+            </section>
+        }
+    }
+
+    @if (Model.Arsiv.Count > 0)
+    {
+        <details class="kd-tablo" open="@(Model.Arsiv.Any(a => a.Id == Model.HataliHareket))">
+            <summary>Arşiv (@Model.Arsiv.Count)</summary>
+            <ul class="kd-kayitlar">
+                @foreach (var h in Model.Arsiv)
+                {
+                    <partial name="_HareketSatiri" model="(h, Model.HataliHareket == h.Id ? Model.Yazilan : null)" />
+                }
+            </ul>
+        </details>
+    }
+</div>
