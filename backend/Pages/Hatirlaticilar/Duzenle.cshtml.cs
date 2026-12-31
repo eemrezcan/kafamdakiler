@@ -20,11 +20,16 @@ public class DuzenleModel(AppDbContext db, HatirlaticiAyari ayar, TimeProvider s
     [TempData]
     public string? Bildirim { get; set; }
 
-    public async Task<IActionResult> OnGetAsync(Guid? id, CancellationToken ct)
+    // A new reminder can be opened with its title and repeat filled in (`?baslik=…&tekrar=haftalik`), e.g. from the weight screen.
+    public async Task<IActionResult> OnGetAsync(Guid? id, CancellationToken ct, string? baslik = null, Tekrar? tekrar = null)
     {
         if (id is null)
         {
             Input = new HatirlaticiYazDto { Gun = HatirlaticiHesap.IstanbulGunu(saat.GetUtcNow()) };
+            if (baslik is { Length: <= 200 })
+                Input.Baslik = baslik;
+            if (tekrar is { } t && Enum.IsDefined(t))
+                Input.Tekrar = t;
             return Page();
         }
 

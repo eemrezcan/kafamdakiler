@@ -8,7 +8,8 @@
         ("Takvim", "calendar-days", "/Takvim/Index", currentPage.StartsWith("/Takvim") || currentPage.StartsWith("/Hatirlaticilar")),
         ("Yakala", "pencil", "/Yakala/Index", currentPage.StartsWith("/Yakala")),
         ("İşler", "list-todo", "/Isler/Index", currentPage.StartsWith("/Isler")),
-        ("Alışkanlıklar", "target", "/Aliskanliklar/Index", currentPage.StartsWith("/Aliskanliklar")),
+        ("Alışkanlıklar", "target", "/Aliskanliklar/Index",
+            currentPage.StartsWith("/Aliskanliklar") || currentPage.StartsWith("/Spor") || currentPage.StartsWith("/Kilo")),
     ];
     var yonetimAktif = currentPage.StartsWith("/Yonetim");
     var ayarAktif = currentPage.StartsWith("/Ayarlar");

@@ -25,7 +25,7 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
         Assert.Equal(
             Izinler.Tumu.Select(i => i.Ad).Order(),
             gruptakiler.Append(IzinGruplari.AsistanAnahtari).Order());
-        Assert.Equal(6, IzinGruplari.Tumu.Count);
+        Assert.Equal(8, IzinGruplari.Tumu.Count);
     }
 
     [Fact]
@@ -34,6 +34,8 @@ public sealed partial class IzinGruplariTests(UygulamaFabrikasi uygulama) : ICla
         string Izinleri(string anahtar) => string.Join(",", IzinGruplari.Bul(anahtar)!.Okur) + "|" + string.Join(",", IzinGruplari.Bul(anahtar)!.Yazar);
 
         Assert.Equal("aliskanlik.oku|aliskanlik.yaz", Izinleri("aliskanlik"));
+        Assert.Equal("spor.oku|spor.yaz", Izinleri("spor"));
+        Assert.Equal("kilo.oku|kilo.yaz", Izinleri("kilo"));
         Assert.Equal("hatirlatici.oku|hatirlatici.yaz", Izinleri("hatirlatici"));
         Assert.Equal("yakalama.oku|yakalama.yaz", Izinleri("yakalama"));
         Assert.Equal("beyin.oku|plan.yaz,gorev.yaz", Izinleri("beyin"));

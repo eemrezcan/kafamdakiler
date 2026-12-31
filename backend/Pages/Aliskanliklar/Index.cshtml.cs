@@ -1,5 +1,7 @@
 using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Data;
+using Kafamdakiler.Kilo;
+using Kafamdakiler.Olcum;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -7,8 +9,22 @@ using Microsoft.EntityFrameworkCore;
 namespace Kafamdakiler.Pages.Aliskanliklar;
 
 // The habit panel: today's habits as cards, and the archive. (The briefing and the timeline are on the home page.)
-public class IndexModel(AppDbContext db) : PageModel
+public class IndexModel(AppDbContext db, TimeProvider saat) : PageModel
 {
+    // The "Ölçüm" section under the habits (K-0048).
+    public OlcumModeli Olcum { get; private set; } = null!;
+
+    // What was typed into the quick weight entry when it was refused.
+    [TempData]
+    public string? KiloHatasi { get; set; }
+
+    [TempData]
+    public string? YazilanKilo { get; set; }
+
+    // The number looked wrong and nothing was written yet: the question, with the number to confirm in `YazilanKilo`.
+    [TempData]
+    public string? KiloSorusu { get; set; }
+
     // Habits planned for today first; the rest are shown dimmed below.
     public List<AliskanlikDto> Planli { get; private set; } = [];
     public List<AliskanlikDto> Diger { get; private set; } = [];
@@ -37,6 +53,39 @@ public class IndexModel(AppDbContext db) : PageModel
         BugunTarihi = AliskanlikIslemleri.Bugun();
         Planli = dtolar.Where(a => a.Bugun.Planli).ToList();
         Diger = dtolar.Where(a => !a.Bugun.Planli).ToList();
+
+        if (!Arsiv)
+        {
+            var bugun = KiloIslemleri.Bugun(saat.GetUtcNow());
+            var sonKilo = (await KiloIslemleri.ListeAsync(db, null, null, 1, ct)).FirstOrDefault();
+            Olcum = new OlcumModeli(bugun, sonKilo, KiloHatasi, YazilanKilo, KiloSorusu);
+        }
+    }
+
+    // The quick entry of today's weight on the "Ölçüm" card. The same rules as the weight page.
+    public async Task<IActionResult> OnPostKiloAsync(string? kg, bool onay, CancellationToken ct)
+    {
+        var simdi = saat.GetUtcNow();
+        var bugun = KiloIslemleri.Bugun(simdi);
+        var hata = Ondalik.Oku(kg, "Kilo", KiloYazDto.EnAzKg, KiloYazDto.EnCokKg, out var deger);
+        if (hata is null && !onay && await KiloIslemleri.SapanOncekiAsync(db, bugun, deger, ct) is { } onceki)
+        {
+            (KiloSorusu, YazilanKilo) = ($"{Ondalik.Yaz(onceki)} yerine {Ondalik.Yaz(deger)} yazdın, doğru mu?", kg);
+        }
+        else if (hata is null)
+        {
+            var yazma = await KiloIslemleri.YazAsync(db, new KiloYazDto { Kg = deger }, simdi, ct);
+            if (yazma.Sonuc.Basarili)
+                Bildirim = OlcumMetinleri.KiloYazildi(yazma, bugun);
+            else
+                (KiloHatasi, YazilanKilo) = (yazma.Sonuc.Mesaj, kg);
+        }
+        else
+        {
+            (KiloHatasi, YazilanKilo) = (hata, kg);
+        }
+
+        return RedirectToPage("/Aliskanliklar/Index", null, null, "olcum");
     }
 
     public record SiraIstegi(List<Guid>? Kimlikler);

@@ -1,0 +1,46 @@
+@using Kafamdakiler.Olcum
+@using Kafamdakiler.Pages
+@model (Kafamdakiler.Spor.HareketDto Hareket, Kafamdakiler.Pages.Spor.HareketFormu? Yazilan)
+@{
+    var (h, yazilan) = Model;
+    var form = yazilan ?? new Kafamdakiler.Pages.Spor.HareketFormu
+    {
+        Ad = h.Ad, KasGrubu = h.KasGrubu, Tur = h.Tur, TekDambil = h.TekDambil, Adim = Ondalik.Yaz(h.ArtisAdimi), Not = h.Not,
+    };
+    var ek = string.Join(" · ", new[]
+    {
+        h.Tur == Kafamdakiler.Spor.HareketTuru.Agirlik ? null : OlcumMetinleri.TurAdi(h.Tur),
+        h.TekDambil ? "tek dambıl" : null,
+        h.Not,
+    }.Where(x => x is not null));
+}
+<li class="kd-kayit" id="h-@h.Id">
+    <span class="kd-kayit-ad">
+        @h.Ad
+        @if (ek.Length > 0)
+        {
+            <span class="kd-muted kd-kayit-ek">@ek</span>
+        }
+    </span>
+    <details class="kd-duzenle" open="@(yazilan is not null)">
+        <summary aria-label="Düzenle: @h.Ad">Düzenle</summary>
+        <form method="post" asp-page="Hareketler" asp-page-handler="Duzenle" asp-route-id="@h.Id" class="kd-olcum-form">
+            <partial name="_HareketAlanlari" model="form" />
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+        </form>
+        <div class="kd-satir-islemleri">
+            <form method="post" asp-page="Hareketler" asp-page-handler="Arsiv" asp-route-id="@h.Id">
+                <button type="submit" class="btn btn-outline-primary">@(h.Arsivlendi ? "Arşivden çıkar" : "Arşivle")</button>
+            </form>
+            <button type="button" class="btn btn-link kd-sil" popovertarget="sil-@h.Id">Sil</button>
+        </div>
+    </details>
+    <div class="kd-soru" id="sil-@h.Id" popover role="dialog" aria-labelledby="sil-@h.Id-baslik">
+        <p class="kd-soru-baslik" id="sil-@h.Id-baslik">@h.Ad silinsin mi?</p>
+        <p class="kd-muted">Geri alınamaz. Listeden kaldırıp saklamak istiyorsan arşivle.</p>
+        <form method="post" asp-page="Hareketler" asp-page-handler="Sil" asp-route-id="@h.Id">
+            <button type="submit" class="btn btn-danger">Sil</button>
+        </form>
+        <button type="button" class="btn btn-link" popovertarget="sil-@h.Id" popovertargetaction="hide">Vazgeç</button>
+    </div>
+</li>
