@@ -3,6 +3,10 @@ namespace Kafamdakiler.Yakalamalar;
 // Bekliyor -> BeyneGitti -> Islendi. Stored as text; only Bekliyor is produced for now.
 public enum YakalamaDurumu { Bekliyor, BeyneGitti, Islendi }
 
+// What Claude has done with a capture (K-0047). Stored as text. Bekliyor: to be read. Kapali: the person switched Claude off (or the
+// capture is older than the reading), nothing of it goes to Claude. Okunamadi: every try failed, the person may ask again.
+public enum YakalamaOkumasi { Bekliyor, Okundu, Kapali, Okunamadi }
+
 // A quick capture: a thought or a photo that the brain sorts out later.
 public class Yakalama
 {
@@ -23,6 +27,15 @@ public class Yakalama
     public int DenemeSayisi { get; set; }
     public DateTimeOffset? SonDenemeAt { get; set; }
     public string? SonHata { get; set; }
+
+    // "Claude baksın" (K-0047/m03).
+    public bool ClaudeBaksin { get; set; } = true;
+    public YakalamaOkumasi Okuma { get; set; } = YakalamaOkumasi.Bekliyor;
+    // Failed tries of the reading, and when the next one may start (null: now).
+    public int OkumaDenemesi { get; set; }
+    public DateTimeOffset? SonrakiOkumaAni { get; set; }
+    // When it moved to "İşlenenler" (Durum = Islendi).
+    public DateTimeOffset? IslendiAt { get; set; }
 
     public Dosyalar.Dosya? Fotograf { get; set; }
 }

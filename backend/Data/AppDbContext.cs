@@ -111,6 +111,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             // PostgreSQL's row version: an edit loaded before the sender took the capture cannot overwrite it silently.
             e.Property<uint>("xmin").IsRowVersion();
 
+            e.Property(x => x.Okuma).HasConversion<string>().HasMaxLength(20);
+            // The reader looks for what is waiting to be read.
+            e.HasIndex(x => new { x.Okuma, x.SonrakiOkumaAni });
             e.HasOne(x => x.Fotograf).WithMany().HasForeignKey(x => x.FotografId).OnDelete(DeleteBehavior.SetNull);
         });
 
@@ -152,6 +155,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.HataMesaji).HasMaxLength(500);
             e.Property(x => x.Durum).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(x => new { x.Durum, x.CreatedAt });
+            e.HasOne(x => x.Yakalama).WithMany().HasForeignKey(x => x.YakalamaId).OnDelete(DeleteBehavior.SetNull);
             // PostgreSQL's row version: two approvals of the same action at once cannot both apply it.
             e.Property<uint>("xmin").IsRowVersion();
         });

@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../utils/aliskanlik_gunu.dart';
+import '../models/eylem.dart';
 import '../models/gun_gorunum.dart';
 import '../models/hatirlatici.dart';
 import '../models/isler.dart';
@@ -248,6 +249,17 @@ class IslerRepository extends ChangeNotifier {
       sunucudaki = null;
     }
 
+    // Nor the hidden suggestions (the phone's copy does not know their project).
+    Set<String>? sunucudakiOneriler;
+    try {
+      sunucudakiOneriler = {
+        for (final durum in const [EylemDurumu.bekliyor, EylemDurumu.uygulandi, EylemDurumu.hatali])
+          for (final e in await _api.eylemleriGetir(durum)) e.id,
+      };
+    } on DioException {
+      sunucudakiOneriler = null;
+    }
+
     final gunler = await _db.select(_db.gunGorunumOnbellek).get();
     final araliklar = await _db.select(_db.takvimOnbellek).get();
     final cozulenGunler = [for (final s in gunler) (s, GunGorunum.fromJson(jsonDecode(s.govde) as Map<String, dynamic>))];
@@ -303,6 +315,11 @@ class IslerRepository extends ChangeNotifier {
         await (_db.update(_db.takvimOnbellek)..where((t) => t.aralik.equals(s.aralik)))
             .write(TakvimOnbellekCompanion(govde: Value(jsonEncode(temiz.toJson()))));
       }
+      // When the server cannot say which suggestions are still shown, the copy goes as a whole.
+      final oneriler = _db.delete(_db.eylemOnbellek);
+      final kalanlar = sunucudakiOneriler;
+      if (kalanlar != null) oneriler.where((t) => t.id.isNotIn(kalanlar));
+      await oneriler.go();
       // A notification's text is the server's and can name the project anywhere: the kept page goes as a whole.
       await _bildirimler.kopyayiSil();
       if (kopya != null) {

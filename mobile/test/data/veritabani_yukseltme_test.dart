@@ -189,7 +189,9 @@ void main() {
     expect(BekleyenTur.gunDundenAl.index, 37);
     expect(BekleyenTur.gunSira.index, 38);
     expect(BekleyenTur.gunBugundenCikar.index, 39);
-    expect(BekleyenTur.values, hasLength(40));
+    expect(BekleyenTur.yakalamaGeriKoy.index, 40);
+    expect(BekleyenTur.yakalamaYenidenOku.index, 41);
+    expect(BekleyenTur.values, hasLength(42));
   });
 
   test('schema 7 -> 15: the queued day plan write and the day plan cache are dropped', () async {

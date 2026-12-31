@@ -48,11 +48,15 @@ public class SokumGocTests : IAsyncLifetime
             await db.Database.EnsureDeletedAsync(Ct);
             await db.Database.GetService<IMigrator>().MigrateAsync(Onceki, Ct);
 
-            // The tables both versions share are written with the model; the two that go, with SQL.
+            // The tables both versions share are written with the model; the two that go, and the actions (which have gained a
+            // column since), with SQL.
             db.Users.Add(new IdentityUser<Guid> { Id = kisi, UserName = "goc@test" });
             foreach (var tur in new[] { "yerlestir", "is-ac", "hatirlatici-kur" })
             {
-                db.Eylemler.Add(new Eylem { Tur = tur, Yuk = "{}", Ozet = tur, Kaynak = "yazi" });
+                await db.Database.ExecuteSqlAsync($$"""
+                    INSERT INTO "Eylemler" ("Id", "Tur", "Yuk", "Ozet", "Kaynak", "DisKaynak", "Durum", "CreatedAt")
+                    VALUES ({{Guid.CreateVersion7()}}, {{tur}}, '{}', {{tur}}, 'yazi', FALSE, 'Bekliyor', now())
+                    """, Ct);
                 db.EylemIzinleri.Add(new EylemIzni { Tur = tur });
             }
 

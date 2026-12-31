@@ -71,14 +71,16 @@ class ProfilViewModel extends ChangeNotifier {
       BekleyenTur.yakalamaEkle => 'Yakalama: yeni kayıt',
       BekleyenTur.yakalamaGuncelle => 'Yakalama: değişiklik',
       BekleyenTur.yakalamaSil => 'Yakalama: silme',
+      BekleyenTur.yakalamaGeriKoy => 'Yakalama: geri koyma',
+      BekleyenTur.yakalamaYenidenOku => 'Yakalama: yeniden okutma',
       BekleyenTur.hatirlaticiEkle => 'Hatırlatıcı: yeni kayıt',
       BekleyenTur.hatirlaticiGuncelle => 'Hatırlatıcı: değişiklik',
       BekleyenTur.hatirlaticiSil => 'Hatırlatıcı: silme',
       BekleyenTur.hatirlaticiYaptim => 'Hatırlatıcı: yaptım',
       BekleyenTur.hatirlaticiErtele => 'Hatırlatıcı: erteleme',
-      BekleyenTur.eylemUygula => 'Onay kuyruğu: uygulama',
-      BekleyenTur.eylemReddet => 'Onay kuyruğu: reddetme',
-      BekleyenTur.eylemGeriAl => 'Onay kuyruğu: geri alma',
+      BekleyenTur.eylemUygula => 'Öneri: kurma',
+      BekleyenTur.eylemReddet => 'Öneri: yoksayma',
+      BekleyenTur.eylemGeriAl => 'Öneri: geri alma',
       BekleyenTur.eskiMaddeEkle ||
       BekleyenTur.eskiMaddeIsaretle ||
       BekleyenTur.eskiMaddeDevret ||

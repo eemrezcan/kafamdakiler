@@ -30,6 +30,8 @@ public sealed class UygulamaFabrikasi : WebApplicationFactory<Program>, IAsyncLi
         builder.UseSetting("Dosyalar:Klasor", _veritabani.Klasor);
         // The notification timer would wake up in the middle of a test; the tests run its rounds by hand when they want one.
         builder.UseSetting("BildirimHatti:IlkGecikmeSaniye", "3600");
+        // The capture reader would use up a test's fake Claude on its own; the tests run its rounds by hand (one turns it on).
+        builder.UseSetting("Yakalama:ArkaPlandaOku", "false");
         builder.UseSetting("Seed:SahipEmail", SahipEposta);
         builder.UseSetting("Seed:SahipPassword", Parola);
         builder.UseSetting("Seed:AsistanEmail", AsistanEposta);

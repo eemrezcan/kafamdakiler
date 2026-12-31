@@ -15,19 +15,25 @@
     // Signed-out visitors only see the sign-in page, so the app chrome (top bar, settings, footer) is hidden for them.
     var showChrome = User.Identity?.IsAuthenticated == true;
     var bildirimAktif = currentPage.StartsWith("/Bildirimler");
-    // The bell: this person's unread notifications. A failing count only leaves the number out.
+    // The bell: this person's unread notifications and the suggestions that wait (hidden ones left out by the query filter). A failing
+    // count only leaves the number out.
     var okunmamis = 0;
+    var bekleyenOneri = 0;
     if (showChrome && Kafamdakiler.Bildirimler.BildirimEndpoints.KullaniciId(User) is { } kullaniciKimligi)
     {
         try
         {
             okunmamis = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(
                 KayitDb.Bildirimler, b => b.KullaniciId == kullaniciKimligi && b.OkunmaAni == null, Context.RequestAborted);
+            bekleyenOneri = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(
+                KayitDb.Eylemler, e => e.Durum == Kafamdakiler.Eylemler.EylemDurumu.Bekliyor, Context.RequestAborted);
         }
         catch (Exception)
         {
         }
     }
+    var zilSayisi = okunmamis + bekleyenOneri;
+    var zilEtiketi = "Bildirimler" + (okunmamis > 0 ? $", {okunmamis} okunmamış" : "") + (bekleyenOneri > 0 ? $", {bekleyenOneri} öneri" : "");
     var kullaniciAdi = User.Identity?.Name ?? "";
     var bas = kullaniciAdi.Length > 0 ? char.ToUpperInvariant(kullaniciAdi[0]).ToString() : "?";
 }
@@ -64,11 +70,11 @@
                 }
             </div>
 
-            <a class="kd-icon-btn kd-zil @(bildirimAktif ? "active" : "")" asp-area="" asp-page="/Bildirimler/Index" aria-label="Bildirimler@(okunmamis > 0 ? $", {okunmamis} okunmamış" : "")" title="Bildirimler">
+            <a class="kd-icon-btn kd-zil @(bildirimAktif ? "active" : "")" asp-area="" asp-page="/Bildirimler/Index" aria-label="@zilEtiketi" title="Bildirimler">
                 <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-bell"></use></svg>
-                @if (okunmamis > 0)
+                @if (zilSayisi > 0)
                 {
-                    <span class="kd-zil-sayi" data-kd-zil-sayi>@(okunmamis > 99 ? "99+" : okunmamis.ToString())</span>
+                    <span class="kd-zil-sayi" data-kd-zil-sayi>@(zilSayisi > 99 ? "99+" : zilSayisi.ToString())</span>
                 }
             </a>
 

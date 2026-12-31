@@ -24,6 +24,9 @@ public class TakvimTasiTuru(TakvimAyari ayar, GoogleErisimi erisim, IGoogleTakvi
 
     public string GorunenAd => "Takvim etkinliğini taşı";
 
+    // Moving to the same time twice ends in the same place.
+    public bool YenidenDenenir(JsonElement yuk) => true;
+
     public Sonuc Dogrula(JsonElement yuk) => Coz(yuk, out _, out _, out _, out _);
 
     public async Task<JsonElement> UygulaAsync(JsonElement yuk, EylemBaglami baglam, CancellationToken ct)

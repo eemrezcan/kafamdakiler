@@ -1,0 +1,13 @@
+@model Guid
+@{
+    var id = Model.ToString("N");
+}
+<div class="kd-soru" id="sil-@id" popover role="dialog" aria-labelledby="sil-@id-baslik">
+    <p class="kd-soru-baslik" id="sil-@id-baslik">Bu yakalama silinsin mi?</p>
+    <p class="kd-muted">Fotoğrafı ve bekleyen önerileri de silinir. Kurulmuş olanlar kalır.</p>
+    <form method="post" asp-page-handler="Sil">
+        <input type="hidden" name="id" value="@Model" />
+        <button type="submit" class="btn btn-primary">Sil</button>
+    </form>
+    <button type="button" class="btn btn-link" popovertarget="sil-@id" popovertargetaction="hide">Vazgeç</button>
+</div>

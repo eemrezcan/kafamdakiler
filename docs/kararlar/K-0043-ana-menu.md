@@ -114,8 +114,7 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m04
 ```
-test: backend.Tests/MenuSayfalariTests.cs::AScreenThatIsNotBuilt_SaysSo_WithNothingToPress
-test: mobile/test/routing/gezinme_test.dart::Yakala says nothing is there yet, with its own sentence
+testlenemez: web'de ve telefonda hazır olmayan sekme kalmadı; bir sekme yeniden boş açılırsa testi bağlanır
 
 
 ## k05 - Eski adresler

@@ -6,7 +6,7 @@ namespace Kafamdakiler.Tests;
 
 // A fake `claude`: an executable Python script in a temp folder, so the client starts a real child process with its
 // real arguments and stdin. It logs every call (arguments, working folder and what is in it, stdin, start and end
-// times) to log.jsonl and then behaves as mod.txt says: ok | uyku | yavas | cikti. No real Claude is ever called.
+// times) to log.jsonl and then behaves as mod.txt says: ok | uyku | yavas | bekle | cikti. No real Claude is ever called.
 public sealed class SahteClaude : IDisposable
 {
     private const string Betik = """
@@ -22,6 +22,12 @@ public sealed class SahteClaude : IDisposable
             time.sleep(60)
         if mod == "yavas":
             time.sleep(1)
+        if mod == "bekle":
+            open(os.path.join(d, "basladi"), "w").close()
+            for _ in range(600):
+                if os.path.exists(os.path.join(d, "devam")):
+                    break
+                time.sleep(0.05)
         kayit["bitis"] = time.time()
         with open(os.path.join(d, "log.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(kayit) + "\n")
@@ -59,6 +65,16 @@ public sealed class SahteClaude : IDisposable
     public string Komut { get; }
 
     public void Mod(string mod) => File.WriteAllText(Path.Combine(Klasor, "mod.txt"), mod);
+
+    // Mode "bekle": the call says it has started and then waits for Devam, so a test can act while Claude is "reading".
+    public async Task BaslamasiniBekleAsync(CancellationToken ct)
+    {
+        for (var i = 0; i < 400 && !File.Exists(Path.Combine(Klasor, "basladi")); i++)
+            await Task.Delay(50, ct);
+        Assert.True(File.Exists(Path.Combine(Klasor, "basladi")), "The fake claude was never called.");
+    }
+
+    public void Devam() => File.WriteAllText(Path.Combine(Klasor, "devam"), "1");
 
     // The envelope `claude -p --output-format json` prints, with a checked answer in structured_output.
     public void YapiliYanit(string structuredOutput, int girdiToken = 10, int cikisToken = 5) => Cikti(

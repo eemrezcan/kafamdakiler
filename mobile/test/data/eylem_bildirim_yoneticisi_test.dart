@@ -8,8 +8,8 @@ import 'package:kafamdakiler/utils/bildirim_plani.dart';
 
 import '../test_destek.dart';
 
-// New waiting actions are announced with a local notification (Onayla / Reddet buttons); a button writes the decision to
-// the offline queue. The suggestions that need a look first never get the Onayla button.
+// New waiting actions are announced with a local notification (Kur / Yoksay buttons); a button writes the decision to
+// the offline queue. The suggestions that need a look first never get the Kur button.
 
 void main() {
   late TestOrtami ortam;
@@ -44,7 +44,7 @@ void main() {
       expect(servis.eylemBildirimleri, hasLength(1));
       final b = servis.eylemBildirimleri.single;
       expect(b.baslik, 'Ali\'yi ara');
-      expect(b.govde, 'Hatırlatıcı kur · onayını bekliyor');
+      expect(b.govde, 'Hatırlatıcı kur · kurmanı bekliyor');
       expect(b.eylemId, 'a');
       expect(b.eylemler, isTrue);
 
@@ -73,7 +73,7 @@ void main() {
       expect(servis.eylemBildirimleri, isEmpty);
     });
 
-    test('an action from outside text, or one the source is unsure of, gets no Onayla button', () async {
+    test('an action from outside text, or one the source is unsure of, gets no Kur button', () async {
       ortam.api.eylemler = [
         ornekEylem(id: 'd', ozet: 'Mailden gelen', disKaynak: true),
         ornekEylem(id: 'e', ozet: 'Belki', guven: 0.3),
@@ -96,7 +96,7 @@ void main() {
       await yonetici.esitleVeBildir();
 
       final b = servis.eylemBildirimleri.single;
-      expect(b.baslik, '5 eylem onay bekliyor');
+      expect(b.baslik, '5 öneri bekliyor');
       expect(b.eylemId, isNull);
       expect(b.eylemler, isFalse);
       expect(b.id, eylemOzetBildirimKimligi);

@@ -11,14 +11,21 @@ import '../../utils/metin.dart';
 import '../../utils/push_hedefi.dart';
 import '../core/tik_sorusu.dart';
 import '../core/widgets.dart';
+import '../oneriler/oneri_view_model.dart';
+import '../oneriler/oneriler_bolumu.dart';
 import 'bildirimler_view_model.dart';
 
 /// The notification page (K-0024, sözleşme §6): the list under "Bugün", "Dün" and "Daha önce" headings, a dot on what is unread,
 /// "Tümü okundu", "Yaptım" and "1 saat ertele" on a reminder, and a tap that reads the notification and opens what it is about.
+/// With [oneriler], the suggestions that wait sit on top (K-0044/m02).
 class BildirimlerScreen extends StatelessWidget {
-  const BildirimlerScreen({super.key, required this.viewModel, this.yazabilir = true});
+  const BildirimlerScreen({super.key, required this.viewModel, this.yazabilir = true, this.oneriler, this.yakalamaOkuyabilir = true});
 
   final BildirimlerViewModel viewModel;
+  final OneriViewModel? oneriler;
+
+  /// The `yakalama.oku` permission: whether a suggestion's capture can be named.
+  final bool yakalamaOkuyabilir;
 
   /// False (the Asistan account) hides "Yaptım" and "Ertele": they write.
   final bool yazabilir;
@@ -29,44 +36,66 @@ class BildirimlerScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Bildirimler'),
         actions: [
-          ListenableBuilder(
-            listenable: viewModel,
-            builder: (context, _) => TextButton(
-              key: const ValueKey('bildirim-hepsi-okundu'),
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: viewModel.okunmamis == 0 ? null : viewModel.hepsiOkundu,
-              child: const Text('Tümü okundu'),
+          // Grows no further than the title does (the app bar caps it at 1.34), or a small screen with large text loses the title.
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.34,
+            child: ListenableBuilder(
+              listenable: viewModel,
+              builder: (context, _) => TextButton(
+                key: const ValueKey('bildirim-hepsi-okundu'),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: viewModel.okunmamis == 0 ? null : viewModel.hepsiOkundu,
+                child: const Text('Tümü okundu'),
+              ),
             ),
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: ListenableBuilder(
-        listenable: viewModel,
+        listenable: Listenable.merge([viewModel, oneriler]),
         builder: (context, _) {
           final liste = viewModel.liste;
-          if (liste == null) {
-            if (viewModel.yukleniyor) return const YuklemeIskeleti(yukseklik: 72);
-            return BosDurum(metin: viewModel.hata ?? 'Bildirimler alınamadı.', dugme: 'Tekrar dene', onPressed: viewModel.yukle);
+          final oneriler = this.oneriler;
+          // With suggestions on top the notifications below them say their own empty and error states.
+          final bolum = oneriler != null && oneriler.okuyabilir()
+              ? OnerilerBolumu(viewModel: oneriler, yakalamaOkuyabilir: yakalamaOkuyabilir)
+              : null;
+          if (bolum == null) {
+            if (liste == null) {
+              if (viewModel.yukleniyor) return const YuklemeIskeleti(yukseklik: 72);
+              return BosDurum(metin: viewModel.hata ?? 'Bildirimler alınamadı.', dugme: 'Tekrar dene', onPressed: viewModel.yukle);
+            }
+            if (liste.isEmpty) {
+              return RefreshIndicator(
+                onRefresh: _tazele,
+                child: const BosDurum(ikon: LucideIcons.bell, metin: 'Henüz bildirim yok.'),
+              );
+            }
           }
           return RefreshIndicator(
-            onRefresh: viewModel.yukle,
-            child: liste.isEmpty
-                ? const BosDurum(ikon: LucideIcons.bell, metin: 'Henüz bildirim yok.')
-                : OrtaGenislik(child: _Liste(viewModel: viewModel, liste: liste, yazabilir: yazabilir)),
+            onRefresh: _tazele,
+            child: OrtaGenislik(child: _Liste(viewModel: viewModel, liste: liste, yazabilir: yazabilir, ust: bolum)),
           );
         },
       ),
     );
   }
+
+  Future<void> _tazele() => Future.wait([viewModel.yukle(), ?oneriler?.yukle()]);
 }
 
 class _Liste extends StatelessWidget {
-  const _Liste({required this.viewModel, required this.liste, required this.yazabilir});
+  const _Liste({required this.viewModel, required this.liste, required this.yazabilir, this.ust});
 
   final BildirimlerViewModel viewModel;
-  final List<BildirimOgesi> liste;
+
+  /// Null while they could not be read (or are on their way).
+  final List<BildirimOgesi>? liste;
   final bool yazabilir;
+
+  /// The suggestions above the notifications.
+  final Widget? ust;
 
   static const _basliklar = {
     BildirimGunu.bugun: 'Bugün',
@@ -79,7 +108,7 @@ class _Liste extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final gruplar = <BildirimGunu, List<BildirimOgesi>>{};
-    for (final b in liste) {
+    for (final b in liste ?? const <BildirimOgesi>[]) {
       // A notification without a time sits with the old ones.
       var g = bildirimGunu(b.zaman, viewModel.simdi);
       if (g == BildirimGunu.zamansiz) g = BildirimGunu.once;
@@ -89,6 +118,21 @@ class _Liste extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
+        ?ust,
+        if (ust != null && liste == null && !viewModel.yukleniyor) ...[
+          const SizedBox(height: 16),
+          Text(viewModel.hata ?? 'Bildirimler alınamadı.', style: TextStyle(color: tema.colorScheme.onSurfaceVariant)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: viewModel.yukle, child: const Text('Tekrar dene')),
+          ),
+        ],
+        if (ust != null && liste != null && liste!.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text('Henüz bildirim yok.',
+                textAlign: TextAlign.center, style: TextStyle(color: tema.colorScheme.onSurfaceVariant)),
+          ),
         if (viewModel.cevrimdisi)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
