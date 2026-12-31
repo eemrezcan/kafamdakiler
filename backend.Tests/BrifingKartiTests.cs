@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -225,6 +226,33 @@ public sealed partial class BrifingKartiTests(UygulamaFabrikasi uygulama) : ICla
         var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, fabrika);
 
         Assert.Equal("Bugün onay bekleyen 14 öneri var.", (await OkuAsync(await Bugun(sahip, fabrika))).GetProperty("cumle").GetString());
+    }
+
+    [Fact]
+    public async Task AToDoTheSahipLetGoOf_IsNotCountedAsLeftOver()
+    {
+        var fabrika = await HazirlaAsync(hatirlatici: false);
+        var kalan = new Yapilacak { Baslik = "Kalan iş", Gun = new DateOnly(2026, 11, 6), Durum = YapilacakDurumu.Acik };
+        var birakilan = new Yapilacak { Baslik = "Bırakılan iş", Gun = new DateOnly(2026, 11, 6), Durum = YapilacakDurumu.Acik };
+        await using (var db = uygulama.YeniDb())
+        {
+            await db.Yapilacaklar.ExecuteDeleteAsync(Ct);
+            db.Yapilacaklar.AddRange(kalan, birakilan);
+            await db.SaveChangesAsync(Ct);
+            var sahipId = await db.Users.Where(u => u.Email == UygulamaFabrikasi.SahipEposta).Select(u => u.Id).SingleAsync(Ct);
+            db.BirakilanMaddeler.Add(new BirakilanMadde
+            {
+                Tarih = new DateOnly(2026, 11, 7), MaddeId = birakilan.Id.ToString(), KullaniciId = sahipId, BirakmaAni = _saat.Simdi,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var brifing = await OkuAsync(await Bugun(await GirisAsync(UygulamaFabrikasi.SahipEposta, fabrika), fabrika));
+        await using (var db = uygulama.YeniDb())
+            await db.Yapilacaklar.ExecuteDeleteAsync(Ct);
+
+        Assert.Equal("Bugün dünden kalan 1 iş var.", brifing.GetProperty("cumle").GetString());
+        Assert.DoesNotContain("Bırakılan iş", brifing.GetRawText());
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
