@@ -4557,6 +4557,7 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 
 .kd-olcum-sayfa .btn {
   display: inline-flex;
+  min-width: 44px;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
@@ -4659,7 +4660,8 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 /* The edit form opens under its row, across the whole width. */
 .kd-duzenle > summary { color: var(--kd-violet); }
 .kd-duzenle[open] { width: 100%; padding-bottom: 0.75rem; }
-.kd-ayrinti[open] { display: grid; gap: 0.6rem; }
+/* A margin, not a gap: the content of an open <details> sits in its own slot, where the parent's gap does not reach. */
+.kd-olcum-sayfa .kd-ayrinti > :not(summary) { margin-top: 0.6rem; }
 .kd-ayrinti > summary { color: var(--kd-violet); }
 
 .kd-satir-islemleri {
@@ -4672,6 +4674,7 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 
 .kd-satir-islemleri form { margin: 0; }
 .kd-olcum-sayfa .btn.kd-sil { color: var(--kd-danger); }
+.kd-olcum-sayfa .btn-outline-primary { --bs-btn-disabled-color: var(--kd-text-faint); --bs-btn-disabled-border-color: var(--kd-line); }
 
 /* Workouts: a set is one row (number, weight, reps, done, delete), usable with a thumb. */
 .kd-olcum-ad { overflow-wrap: anywhere; }
@@ -4697,7 +4700,7 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
   gap: 0.5rem;
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   max-width: 30rem;
-  margin-bottom: 0.5rem;
+  margin: 0.6rem 0 0.5rem;
 }
 
 .kd-gun-sayilar .kd-hat-alan { justify-content: flex-end; min-width: 0; }
@@ -4753,7 +4756,7 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 .kd-set.kd-sirada { border-color: var(--kd-violet); }
 
 .kd-menu { margin-top: 0.5rem; }
-.kd-menu[open] { gap: 0.9rem; }
+.kd-olcum-sayfa .kd-menu > :not(summary) { margin-top: 0.9rem; }
 .kd-secim { display: grid; gap: 0.25rem; margin: 0 0 0.75rem; }
 .kd-secim legend { font-size: 1rem; }
 .kd-bitir { margin-bottom: 1rem; scroll-margin-top: 5rem; }
