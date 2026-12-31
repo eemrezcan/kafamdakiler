@@ -44,9 +44,6 @@ class IzinGrubu {
       };
 }
 
-/// The permission behind the "Asistan can call Claude" switch; it is in no group.
-const asistanKullanIzni = 'asistan.kullan';
-
 const izinGruplari = [
   IzinGrubu(
     id: 'aliskanlik',

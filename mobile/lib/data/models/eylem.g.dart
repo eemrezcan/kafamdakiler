@@ -72,7 +72,11 @@ EylemKipDurumu _$EylemKipDurumuFromJson(Map<String, dynamic> json) =>
     EylemKipDurumu(
       tur: json['tur'] as String,
       turAdi: json['turAdi'] as String,
-      kip: $enumDecode(_$EylemKipiEnumMap, json['kip']),
+      kip: $enumDecode(
+        _$EylemKipiEnumMap,
+        json['kip'],
+        unknownValue: EylemKipi.sor,
+      ),
       ardArdaRed: (json['ardArdaRed'] as num?)?.toInt() ?? 0,
     );
 
@@ -84,8 +88,4 @@ Map<String, dynamic> _$EylemKipDurumuToJson(EylemKipDurumu instance) =>
       'ardArdaRed': instance.ardArdaRed,
     };
 
-const _$EylemKipiEnumMap = {
-  EylemKipi.sor: 'sor',
-  EylemKipi.kendinYap: 'kendinYap',
-  EylemKipi.yasak: 'yasak',
-};
+const _$EylemKipiEnumMap = {EylemKipi.sor: 'sor', EylemKipi.yasak: 'yasak'};

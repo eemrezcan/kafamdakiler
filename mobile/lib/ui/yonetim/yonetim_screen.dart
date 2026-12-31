@@ -3,8 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/models/eylem.dart';
-import '../../utils/eylem_gorunum.dart';
 import '../../data/models/yonetim.dart';
+import '../../utils/eylem_gorunum.dart';
 import '../core/widgets.dart';
 import 'asistan_sifre_dialog.dart';
 import 'izin_gruplari.dart';
@@ -32,16 +32,6 @@ class YonetimScreen extends StatelessWidget {
       builder: (context) => AsistanSifreDialog(gonder: viewModel.asistanSifresiniYenile),
     );
     if (yenilendi == true) _bildir(messenger, 'Asistan\'ın şifresi değişti, oturumları kapatıldı.');
-  }
-
-  /// One line for the modes of all kinds of action, e.g. "5 eylem türü: 4 Sor, 1 Yasak".
-  static String _kipOzeti(List<EylemKipDurumu> kipler) {
-    if (kipler.isEmpty) return 'Tanımlı eylem türü yok';
-    final parcalar = [
-      for (final kip in EylemKipi.values)
-        if (kipler.any((k) => k.kip == kip)) '${kipler.where((k) => k.kip == kip).length} ${eylemKipAdi(kip)}',
-    ];
-    return '${kipler.length} eylem türü: ${parcalar.join(', ')}';
   }
 
   @override
@@ -81,21 +71,21 @@ class YonetimScreen extends StatelessWidget {
                         _bildir(messenger, await viewModel.grupAyarla(grup, seviye));
                       },
                     ),
-                  Card(
-                    child: SwitchListTile(
-                      key: const ValueKey('anahtar-$asistanKullanIzni'),
-                      title: const Text('Asistan Claude\'u çağırabilsin'),
-                      subtitle: const Text('Metinden iş çıkarma, özetleme ve maddeleme için. Kendi başına bir şey kaydetmez.'),
-                      value: viewModel.acikIzinler.contains(asistanKullanIzni),
-                      onChanged: viewModel.izinMesgulMu(asistanKullanIzni)
-                          ? null
-                          : (acik) async {
-                              final messenger = ScaffoldMessenger.of(context);
-                              final izin = viewModel.izinler.where((i) => i.izin == asistanKullanIzni).firstOrNull;
-                              if (izin != null) _bildir(messenger, await viewModel.izinDegistir(izin, acik));
-                            },
-                    ),
+                  const _Baslik(
+                    'Öneriler',
+                    ipucu: 'Hiçbir öneri kendiliğinden uygulanmaz. Bir türden öneri istemiyorsan "Önerme" seç; istediğin zaman buradan geri açarsın.',
                   ),
+                  if (viewModel.eylemKipleri.isEmpty)
+                    const Padding(padding: EdgeInsets.all(8), child: Text('Tanımlı eylem türü yok.')),
+                  for (final k in viewModel.eylemKipleri)
+                    _KipKarti(
+                      kayit: k,
+                      mesgul: viewModel.kipMesgulMu(k.tur),
+                      onSec: (kip) async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        _bildir(messenger, await viewModel.kipDegistir(k, kip));
+                      },
+                    ),
                   const _Baslik('Google'),
                   _GoogleKarti(
                     viewModel: viewModel,
@@ -104,19 +94,11 @@ class YonetimScreen extends StatelessWidget {
                       _bildir(messenger, await viewModel.simdiEsitle());
                     },
                   ),
-                  const _Baslik('Eylem kipleri'),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(LucideIcons.listChecks),
-                      title: Text(_kipOzeti(viewModel.eylemKipleri)),
-                      subtitle: const Text('Ayrıntılar aşağıdaki "Gelişmiş" bölümünde.'),
-                    ),
-                  ),
                   Card(
                     child: ExpansionTile(
                       key: const ValueKey('gelismis'),
                       title: const Text('Gelişmiş'),
-                      subtitle: const Text('Tek tek izinler ve eylem kipleri'),
+                      subtitle: const Text('Tek tek izinler'),
                       shape: const Border(),
                       collapsedShape: const Border(),
                       childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -133,21 +115,6 @@ class YonetimScreen extends StatelessWidget {
                                     final messenger = ScaffoldMessenger.of(context);
                                     _bildir(messenger, await viewModel.izinDegistir(izin, acik));
                                   },
-                          ),
-                        const _Baslik(
-                          'Asistan\'ın eylem kipleri',
-                          ipucu: 'Kendin yap seçilse bile başkasının yazdığı metinden çıkan öneriler onay bekler.',
-                        ),
-                        if (viewModel.eylemKipleri.isEmpty)
-                          const Padding(padding: EdgeInsets.all(8), child: Text('Tanımlı eylem türü yok.')),
-                        for (final k in viewModel.eylemKipleri)
-                          _KipKarti(
-                            kayit: k,
-                            mesgul: viewModel.kipMesgulMu(k.tur),
-                            onSec: (kip) async {
-                              final messenger = ScaffoldMessenger.of(context);
-                              _bildir(messenger, await viewModel.kipDegistir(k, kip));
-                            },
                           ),
                       ],
                     ),
@@ -321,7 +288,7 @@ class _GoogleKarti extends StatelessWidget {
   }
 }
 
-/// One kind of action with its three modes as a segmented choice, and what the chosen mode means.
+/// One kind of action with its two modes as a segmented choice, and what the chosen mode means.
 class _KipKarti extends StatelessWidget {
   const _KipKarti({required this.kayit, required this.mesgul, required this.onSec});
 

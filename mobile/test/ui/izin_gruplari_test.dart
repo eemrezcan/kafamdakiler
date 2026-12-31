@@ -2,16 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kafamdakiler/ui/yonetim/izin_gruplari.dart';
 
 void main() {
-  // The permissions of backend/Yonetim/Izinler.cs. If a permission is added there, it must land in a group or be the
-  // Claude switch, and this list (and the web's IzinGruplari) must follow.
+  // The permissions backend/Yonetim/Izinler.cs lists. If a permission is added there, it must land in a group, and this list
+  // (and the web's IzinGruplari) must follow.
   const sunucuIzinleri = {
     'aliskanlik.oku', 'aliskanlik.yaz', 'yakalama.oku', 'yakalama.yaz', 'hatirlatici.oku', 'hatirlatici.yaz',
     'beyin.oku', 'plan.yaz', 'gorev.yaz', 'eylem.oku', 'eylem.onayla',
-    'asistan.kullan', 'brifing.oku', 'takvim.oku', 'takvim.yaz', 'spor.oku', 'spor.yaz', 'kilo.oku', 'kilo.yaz', //
+    'brifing.oku', 'takvim.oku', 'takvim.yaz', 'spor.oku', 'spor.yaz', 'kilo.oku', 'kilo.yaz', //
   };
 
-  test('every permission is in exactly one group or is the Claude switch', () {
-    final hepsi = [...izinGruplari.expand((g) => g.tumu), asistanKullanIzni];
+  test('every permission is in exactly one group', () {
+    final hepsi = [...izinGruplari.expand((g) => g.tumu)];
 
     expect(hepsi.toSet(), sunucuIzinleri);
     expect(hepsi, hasLength(sunucuIzinleri.length), reason: 'no permission in two places');

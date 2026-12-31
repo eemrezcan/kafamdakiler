@@ -9,9 +9,9 @@ import 'package:kafamdakiler/ui/yonetim/yonetim_view_model.dart';
 
 import '../test_destek.dart';
 
-/// Every permission the server lists (the groups' ones and the Claude switch); only [acik] are open.
+/// Every permission the server lists; only [acik] are open.
 List<Izin> tumIzinler({Set<String> acik = const {}}) => [
-      for (final k in [...izinGruplari.expand((g) => g.tumu), asistanKullanIzni]) Izin(izin: k, aciklama: '$k açıklaması', acik: acik.contains(k)),
+      for (final k in izinGruplari.expand((g) => g.tumu)) Izin(izin: k, aciklama: '$k açıklaması', acik: acik.contains(k)),
     ];
 
 void main() {
@@ -50,17 +50,21 @@ void main() {
     return vm;
   }
 
-  testWidgets('shows six cards, the Claude switch and a one-line summary; the raw keys wait in "Gelişmiş"', (tester) async {
+  testWidgets('shows the group cards and the suggestion kinds; the raw keys wait in "Gelişmiş"', (tester) async {
     await goster(tester);
 
     for (final grup in izinGruplari) {
       expect(find.byKey(ValueKey('grup-${grup.id}')), findsOneWidget);
     }
-    expect(find.text('Asistan Claude\'u çağırabilsin'), findsOneWidget);
-    expect(find.text('3 eylem türü: 2 Sor, 1 Yasak'), findsOneWidget);
-    // Collapsed: neither the keys nor the per-kind modes are built.
+    expect(find.text('Asistan Claude\'u çağırabilsin'), findsNothing);
+    // One kind of suggestion, two choices: it is offered or it is not.
+    expect(find.text('Öneriler'), findsOneWidget);
+    expect(find.byKey(const ValueKey('kip-plan-ekle')), findsOneWidget);
+    expect(find.text('Öner'), findsNWidgets(3));
+    expect(find.text('Önerme'), findsNWidgets(3));
+    expect(find.text('Kendin yap'), findsNothing);
+    // Collapsed: the keys are not built.
     expect(find.text('beyin.oku'), findsNothing);
-    expect(find.byKey(const ValueKey('kip-plan-ekle')), findsNothing);
     // Words an ordinary person does not need.
     expect(find.textContaining('403'), findsNothing);
     expect(find.textContaining('refresh token'), findsNothing);
@@ -71,7 +75,25 @@ void main() {
     expect(find.text('yakalama.oku'), findsOneWidget);
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('izin-beyin.oku'))).value, isFalse);
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('izin-yakalama.oku'))).value, isTrue);
-    expect(find.byKey(const ValueKey('kip-plan-ekle')), findsOneWidget);
+  });
+
+  testWidgets('"Önerme" turns a kind off and "Öner" turns it back on', (tester) async {
+    await goster(tester);
+    Finder dugme(String ad) => find.descendant(of: find.byKey(const ValueKey('kip-plan-ekle')), matching: find.text(ad));
+
+    await tester.tap(dugme('Önerme'));
+    await tester.pumpAndSettle();
+    expect(ortam.api.cagrilar, contains('eylemKipiAyarla:plan-ekle:yasak'));
+    expect(find.descendant(of: find.byKey(const ValueKey('kip-plan-ekle')), matching: find.text('Bu türde öneri hiç kaydedilmez.')), findsOneWidget);
+
+    await tester.tap(dugme('Öner'));
+    await tester.pumpAndSettle();
+    expect(ortam.api.cagrilar, contains('eylemKipiAyarla:plan-ekle:sor'));
+  });
+
+  test('a mode this version does not know reads as "Öner" instead of crashing', () {
+    final kayit = EylemKipDurumu.fromJson({'tur': 'x', 'turAdi': 'X', 'kip': 'kendinYap', 'ardArdaRed': 0});
+    expect(kayit.kip, EylemKipi.sor);
   });
 
   testWidgets('shows the brain; there is no send queue any more', (tester) async {
@@ -201,17 +223,6 @@ void main() {
       expect(find.textContaining('Sunucu hata verdi'), findsOneWidget);
       expect(izinCagrilari(), hasLength(1), reason: 'the rest are not sent after the first failure');
       expect(secili(tester, 'beyin'), {IzinSeviyesi.kapali});
-    });
-
-    testWidgets('the Claude switch is its own permission', (tester) async {
-      await goster(tester);
-
-      await tester.tap(find.byKey(const ValueKey('anahtar-asistan.kullan')));
-      await tester.pump();
-      await tester.pump();
-
-      expect(ortam.api.cagrilar, contains('izinAyarla:asistan.kullan:true'));
-      expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('anahtar-asistan.kullan'))).value, isTrue);
     });
   });
 
