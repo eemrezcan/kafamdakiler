@@ -124,8 +124,16 @@ public class IndexModel(
         if (!Izinler.Gecerli(izin))
             return BadRequest();
 
-        await YonetimIslemleri.IzinAyarlaAsync(kullanicilar, izin, acik);
-        Bildirim = acik ? "İzin açıldı" : "İzin kapatıldı";
+        try
+        {
+            await YonetimIslemleri.IzinAyarlaAsync(kullanicilar, izin, acik);
+            Bildirim = acik ? "İzin açıldı" : "İzin kapatıldı";
+        }
+        catch (EszamanliDegisiklikException hata)
+        {
+            Hata = hata.Message;
+        }
+
         return RedirectToPage();
     }
 
@@ -136,8 +144,16 @@ public class IndexModel(
             || !Enum.TryParse<GrupKipi>(kip, ignoreCase: true, out var yeniKip) || yeniKip == GrupKipi.Ozel || !Enum.IsDefined(yeniKip))
             return BadRequest();
 
-        await YonetimIslemleri.GrupAyarlaAsync(kullanicilar, bulunan, yeniKip);
-        Bildirim = "İzinler kaydedildi";
+        try
+        {
+            await YonetimIslemleri.GrupAyarlaAsync(kullanicilar, bulunan, yeniKip);
+            Bildirim = "İzinler kaydedildi";
+        }
+        catch (EszamanliDegisiklikException hata)
+        {
+            Hata = hata.Message;
+        }
+
         return RedirectToPage();
     }
 
