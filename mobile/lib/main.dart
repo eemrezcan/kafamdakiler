@@ -248,6 +248,9 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
     },
   );
   late final EsitlemeTetikleyici _tetikleyici = EsitlemeTetikleyici(
+    donus: () {
+      if (widget.auth.girisYapildi) widget.esitleyici.tazele();
+    },
     gonder: () async {
       // At start, on return to the foreground and when connectivity comes back.
       unawaited(widget.surum.kontrolEt());

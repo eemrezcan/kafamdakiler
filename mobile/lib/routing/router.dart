@@ -345,6 +345,7 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
                       return BugunKartlariViewModel(
                         brifingRepo: c.read<BrifingRepository>(),
                         ozetRepo: c.read<OzetRepository>(),
+                        esitleyici: c.read<Esitleyici>(),
                         okuyabilir: () => kullanici.brifingOkuyabilir,
                         sahip: () => kullanici.sahip,
                       )..yukle();
@@ -452,6 +453,7 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
                       spor: c.read<SporRepository>(),
                       kilo: c.read<KiloRepository>(),
                       kullanici: c.read<KullaniciRepository>(),
+                      esitleyici: c.read<Esitleyici>(),
                     )..yukle(),
                   ),
                 ],

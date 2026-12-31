@@ -22,6 +22,7 @@ class SporGorunumu {
     this.gecmis = const [],
     this.buHafta = 0,
     this.cevrimdisi = false,
+    this.bilinmiyor = false,
   });
 
   /// The unfinished workout on the phone.
@@ -35,6 +36,9 @@ class SporGorunumu {
   final List<AntrenmanOzeti> gecmis;
   final int buHafta;
   final bool cevrimdisi;
+
+  /// The phone never read the server's list, and has nothing of its own to show either.
+  final bool bilinmiyor;
 
   AntrenmanOzeti? get son => gecmis.firstOrNull;
   AntrenmanGunu? get siradaki => gunler.where((g) => g.id == siradakiGunId).firstOrNull;
@@ -262,6 +266,7 @@ class SporRepository extends ChangeNotifier {
       gecmis: gecmis,
       buHafta: gecmis.where((a) => !a.gun.isBefore(pazartesi)).length,
       cevrimdisi: cevrimdisi,
+      bilinmiyor: gecmis.isEmpty && await _onbellek.oku('spor.ozetler') == null,
     );
   }
 

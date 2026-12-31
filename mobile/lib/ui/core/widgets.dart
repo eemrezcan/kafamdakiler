@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -13,10 +15,25 @@ class OrtaGenislik extends StatelessWidget {
   final double maxGenislik;
 
   @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxGenislik), child: child),
-      );
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, kisit) {
+        // The empty side already clears a camera cut-out; without this a ListTile adds the cut-out's width once more
+        // and its row starts further in than the rest of the card.
+        final yan = kisit.maxWidth.isFinite ? math.max(0.0, (kisit.maxWidth - maxGenislik) / 2) : 0.0;
+        final veri = MediaQuery.of(context);
+        final pay = veri.padding;
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxGenislik),
+            child: MediaQuery(
+              data: veri.copyWith(
+                padding: pay.copyWith(left: math.max(0, pay.left - yan), right: math.max(0, pay.right - yan)),
+              ),
+              child: child,
+            ),
+          ),
+        );
+      });
 }
 
 /// The height of the floating "Yakala" button (an extended FAB) and the gap it keeps from the bottom bar.

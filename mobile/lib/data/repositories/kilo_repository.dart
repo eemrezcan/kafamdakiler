@@ -15,13 +15,16 @@ import 'olcum_onbellek.dart';
 
 /// What the weight screens show.
 class KiloGorunumu {
-  const KiloGorunumu({this.olcumler = const [], this.hedefKg, this.egilim, this.cevrimdisi = false});
+  const KiloGorunumu({this.olcumler = const [], this.hedefKg, this.egilim, this.cevrimdisi = false, this.bilinmiyor = false});
 
   /// Newest first, with the writes that still wait laid over.
   final List<KiloOlcumu> olcumler;
   final double? hedefKg;
   final KiloEgilimi? egilim;
   final bool cevrimdisi;
+
+  /// The phone never read the server's list, and has nothing of its own to show either.
+  final bool bilinmiyor;
 
   KiloOlcumu? get son => olcumler.firstOrNull;
 }
@@ -113,6 +116,7 @@ class KiloRepository extends ChangeNotifier {
       hedefKg: (hedef?['kg'] as num?)?.toDouble(),
       egilim: egilim == null ? null : KiloEgilimi.fromJson(Map<String, dynamic>.from(egilim)),
       cevrimdisi: cevrimdisi,
+      bilinmiyor: liste.isEmpty && await _onbellek.oku(kiloListeAnahtari) == null,
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../data/models/brifing.dart';
 import '../../data/models/ozet.dart';
 import '../../data/repositories/brifing_repository.dart';
+import '../../data/repositories/esitleyici.dart';
 import '../../data/repositories/ozet_repository.dart';
 import '../core/hata_metni.dart';
 
@@ -15,9 +16,11 @@ class BugunKartlariViewModel extends ChangeNotifier {
     required this._okuyabilir,
     required this._sahip,
     this._ozetRepo,
+    this._esitleyici,
     bool donusteYenile = true,
-  }) {
+  }) : _gorulenTazeleme = _esitleyici?.tazelemeSayisi ?? 0 {
     _ozetRepo?.addListener(_haftayiOku);
+    _esitleyici?.addListener(_kuyrukDegisti);
     // The app can stay in memory past midnight: the cards are read again when it comes back.
     if (donusteYenile) _donus = AppLifecycleListener(onResume: yukle);
   }
@@ -26,6 +29,15 @@ class BugunKartlariViewModel extends ChangeNotifier {
 
   /// Without it there is no "Hafta bitti" card.
   final OzetRepository? _ozetRepo;
+  final Esitleyici? _esitleyici;
+  int _gorulenTazeleme;
+
+  void _kuyrukDegisti() {
+    final sayi = _esitleyici!.tazelemeSayisi;
+    if (sayi == _gorulenTazeleme) return;
+    _gorulenTazeleme = sayi;
+    yukle();
+  }
 
   HaftaKarti? _hafta;
   HaftaKarti? get hafta => _hafta;
@@ -108,6 +120,7 @@ class BugunKartlariViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _atildi = true;
+    _esitleyici?.removeListener(_kuyrukDegisti);
     _ozetRepo?.removeListener(_haftayiOku);
     _donus?.dispose();
     super.dispose();

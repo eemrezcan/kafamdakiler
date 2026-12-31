@@ -55,6 +55,18 @@ class Esitleyici extends ChangeNotifier {
   int _gonderimSayisi = 0;
   int get gonderimSayisi => _gonderimSayisi;
 
+  /// Counts the calls of [tazele], for the screens that read more than what they send.
+  int _tazelemeSayisi = 0;
+  int get tazelemeSayisi => _tazelemeSayisi;
+
+  /// The connection or the app is back: the open screens read the server again, so nobody has to pull down to be rid of
+  /// "Çevrimdışısın" or of yesterday's list.
+  void tazele() {
+    _tazelemeSayisi++;
+    _gonderimSayisi++;
+    notifyListeners();
+  }
+
   /// Queues "the total of [tarih] is [govde]" for a Sayac habit.
   Future<String> gunYazKuyrugaAl(String aliskanlikId, DateTime tarih, GunYaz govde) {
     return _kuyrugaAl(

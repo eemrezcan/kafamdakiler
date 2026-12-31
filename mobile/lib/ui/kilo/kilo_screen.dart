@@ -286,7 +286,7 @@ class _KiloScreenState extends State<KiloScreen> {
       baslik: 'Ölçümler',
       children: [
         if (veri.olcumler.isEmpty)
-          Soluk(widget.yazabilir ? 'Henüz ölçüm yok. İlk tartını yukarıdan ekle.' : 'Henüz ölçüm yok.'),
+          Soluk(veri.bilinmiyor ? olcumBilinmiyor : widget.yazabilir ? 'Henüz ölçüm yok. İlk tartını yukarıdan ekle.' : 'Henüz ölçüm yok.'),
         for (final o in gosterilen)
           ListTile(
             key: ValueKey('olcum-${o.id}'),

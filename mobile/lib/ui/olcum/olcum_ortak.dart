@@ -12,6 +12,9 @@ import '../../utils/olcum_metinleri.dart';
 import '../core/hata_metni.dart';
 import '../core/widgets.dart';
 
+/// Instead of "Henüz … yok" while the phone has never read the server's records: they may well be there.
+const olcumBilinmiyor = 'Kayıtların henüz telefona alınamadı; bağlantı gelince görünür.';
+
 /// A message for a failed write of these screens: the server's own sentence where it gives one.
 String olcumHataMetni(Object hata) {
   if (hata is SporHatasi) return hata.mesaj;

@@ -20,6 +20,7 @@ import 'package:kafamdakiler/routing/router.dart';
 import 'package:kafamdakiler/ui/aliskanliklar/aliskanlik_liste_screen.dart';
 import 'package:kafamdakiler/ui/aliskanliklar/aliskanlik_liste_view_model.dart';
 import 'package:kafamdakiler/ui/olcum/olcum_bolumu.dart';
+import 'package:kafamdakiler/ui/olcum/olcum_ortak.dart';
 import 'package:provider/provider.dart';
 
 import '../data/sahte_olcum.dart';
@@ -655,6 +656,27 @@ void main() {
       await tester.tap(find.byType(BackButton).last);
       await bekle(tester);
       expect(find.text('Antrenmana devam et'), findsOneWidget);
+      ozet.dispose();
+      await kapat(tester);
+    });
+
+    testWidgets('records the phone never read are not called absent, and come when the connection does', (tester) async {
+      gecmisKilolar();
+      sunucu.cevrimdisi = true;
+      await ac(tester, null, kok: (context) {
+        ozet = OlcumOzetiViewModel(spor: spor, kilo: kilo, kullanici: kullanici, esitleyici: esitleyici)..yukle();
+        return Scaffold(body: ListView(children: [OlcumBolumu(viewModel: ozet)]));
+      });
+
+      expect(find.text(olcumBilinmiyor), findsNWidgets(2));
+      expect(find.textContaining('Henüz antrenman yok'), findsNothing);
+      expect(find.textContaining('Henüz ölçüm yok'), findsNothing);
+
+      sunucu.cevrimdisi = false;
+      esitleyici.tazele();
+      await bekle(tester);
+      expect(find.text('Son: 82 kg · 30 Aralık'), findsOneWidget);
+      expect(find.text(olcumBilinmiyor), findsNothing);
       ozet.dispose();
       await kapat(tester);
     });
