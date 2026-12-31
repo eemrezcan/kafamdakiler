@@ -704,6 +704,38 @@ class SahteApi extends ApiService {
     return googleDurum;
   }
 
+  /// What `GET /api/yonetim/gmail` answers; `gmailTara` turns it into a running round.
+  GmailTarama gmail = const GmailTarama(aralikDakika: 15);
+
+  /// When set, "Şimdi tara" is refused with 409 and this sentence.
+  String? gmailEksik;
+
+  @override
+  Future<GmailTarama> gmailDurumu() async {
+    _kontrol('gmailDurumu');
+    return gmail;
+  }
+
+  @override
+  Future<GmailTarama> gmailAraligiAyarla(int dakika) async {
+    _kontrol('gmailAraligiAyarla:$dakika');
+    return gmail = GmailTarama(aralikDakika: dakika, secenekler: gmail.secenekler, okunanMail: gmail.okunanMail);
+  }
+
+  @override
+  Future<GmailTarama> gmailTara() async {
+    _kontrol('gmailTara');
+    if (gmailEksik != null) {
+      final istek = RequestOptions(path: 'gmail/tara');
+      throw DioException.badResponse(
+        statusCode: 409,
+        requestOptions: istek,
+        response: Response(requestOptions: istek, statusCode: 409, data: {'detail': gmailEksik}),
+      );
+    }
+    return gmail = GmailTarama(aralikDakika: gmail.aralikDakika, suruyor: true, okunanMail: gmail.okunanMail);
+  }
+
   @override
   Future<GoogleEsitlemeOzeti> googleEsitle() async {
     _kontrol('googleEsitle');

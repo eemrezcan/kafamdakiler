@@ -446,6 +446,24 @@ class ApiService {
     return GoogleEsitlemeOzeti.fromJson(yanit.data!);
   }
 
+  // ---- Mail scan (Sahip only, /api/yonetim/gmail) ----
+
+  Future<GmailTarama> gmailDurumu() async {
+    final yanit = await _dio.get<Map<String, dynamic>>('/api/yonetim/gmail');
+    return GmailTarama.fromJson(yanit.data!);
+  }
+
+  Future<GmailTarama> gmailAraligiAyarla(int dakika) async {
+    final yanit = await _dio.put<Map<String, dynamic>>('/api/yonetim/gmail', data: {'aralikDakika': dakika});
+    return GmailTarama.fromJson(yanit.data!);
+  }
+
+  /// Starts a round (202), or answers that one already runs (200). 409 when something is missing (`detail`).
+  Future<GmailTarama> gmailTara() async {
+    final yanit = await _dio.post<Map<String, dynamic>>('/api/yonetim/gmail/tara');
+    return GmailTarama.fromJson(yanit.data!);
+  }
+
   // ---- Day view, calendar and settings of the UI revision (K-0024, docs-yerel/planlar/ui-revizyon/sozlesme.md) ----
 
   /// `GET /api/gun/{tarih}`: [tarih] is `yyyy-MM-dd` or `bugun`.

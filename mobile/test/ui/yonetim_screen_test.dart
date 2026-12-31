@@ -256,8 +256,6 @@ void main() {
       await goster(tester);
       expect(find.textContaining('Henüz eşitlenmedi'), findsOneWidget);
       expect(find.textContaining('5 dakikada bir kendiliğinden'), findsOneWidget);
-      expect(find.byKey(const ValueKey('gmail-satiri')), findsNothing, reason: 'Gmail off on the server: no line');
-
       await tester.tap(find.text('Şimdi eşitle'));
       await tester.pump();
       await tester.pump();
@@ -265,24 +263,6 @@ void main() {
       expect(ortam.api.cagrilar, contains('googleEsitle'));
       expect(find.text('Takvim eşitlendi: 2 yeni, 1 silinen.'), findsOneWidget);
       expect(find.textContaining('Son eşitleme: 8 Kasım'), findsOneWidget);
-    });
-
-    testWidgets('Gmail on the same connection: on with its last scan, or waiting for the permission', (tester) async {
-      ortam.api.googleDurum = GoogleDurum(
-        durum: GoogleDurumu.bagli,
-        gmail: 'acik',
-        gmailSonTarama: DateTime.utc(2026, 11, 8, 12, 40),
-        gmailIslenen: 7,
-      );
-      await goster(tester);
-      expect(find.text('Gmail açık'), findsOneWidget);
-      expect(find.textContaining('7 mail'), findsOneWidget);
-      expect(find.textContaining('sen onaylamadan hiçbir şey yapılmaz'), findsOneWidget);
-
-      ortam.api.googleDurum = const GoogleDurum(durum: GoogleDurumu.bagli, gmail: 'izinYok');
-      await goster(tester);
-      expect(find.text('Gmail izni yok'), findsOneWidget);
-      expect(find.textContaining('Gmail için yeniden bağla'), findsOneWidget);
     });
 
     testWidgets('a sync Google refuses says to connect again on the web', (tester) async {
@@ -304,6 +284,66 @@ void main() {
       expect(find.text('Google Takvim durumu okunamadı'), findsOneWidget);
       expect(find.byKey(const ValueKey('grup-beyin')), findsOneWidget);
       expect(find.text('Beyin bağlı'), findsOneWidget);
+    });
+  });
+
+  group('Gmail', () {
+    testWidgets('shows the last scan and the numbers, only those', (tester) async {
+      ortam.api.gmail = GmailTarama.fromJson({
+        'aralikDakika': 60,
+        'secenekler': [15, 30, 60, 180, 0],
+        'sonTarama': '2026-11-08T12:40:00Z',
+        'sonSayilar': {'gelen': 9, 'elenen': 4, 'secmeyeGiden': 5, 'onemli': 2, 'cikarmayaGiden': 2},
+        'okunanMail': 70,
+        'eksikler': <String>[],
+      });
+      await goster(tester);
+
+      expect(find.textContaining('8 Kasım'), findsOneWidget);
+      for (final metin in ['Toplam okunan mail', '70', 'Son turda gelen', '9', 'Önemli bulunan', '2']) {
+        expect(find.text(metin), findsOneWidget);
+      }
+      expect(find.text('4'), findsNothing, reason: 'the filtered count is not shown');
+      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('gmail-aralik-60'))).selected, isTrue);
+      expect(find.text('3 sa'), findsOneWidget);
+      expect(find.text('Kapalı'), findsWidgets);
+      expect(tester.getSize(find.byKey(const ValueKey('gmail-aralik-15'))).height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('choosing an interval and "Şimdi tara" ask the server; a running round offers no second start', (tester) async {
+      await goster(tester);
+      expect(find.text('Sunucu açıldığından beri taranmadı'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('gmail-aralik-0')));
+      await tester.pumpAndSettle();
+      expect(ortam.api.cagrilar, contains('gmailAraligiAyarla:0'));
+      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('gmail-aralik-0'))).selected, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('gmail-tara')));
+      await tester.pumpAndSettle();
+      expect(ortam.api.cagrilar.where((c) => c == 'gmailTara'), hasLength(1));
+      expect(find.text('Tarama sürüyor.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gmail-tara')), findsNothing);
+      expect(find.text('Durumu yenile'), findsOneWidget);
+    });
+
+    testWidgets('what is missing is said instead of the button', (tester) async {
+      ortam.api.gmail = const GmailTarama(aralikDakika: 15, eksikler: ['Claude bağlı değil.'], yenidenBaglanmali: true);
+      await goster(tester);
+
+      expect(find.text('Tarama için eksik olan: Claude bağlı değil.'), findsOneWidget);
+      expect(find.textContaining('Gmail için yeniden bağla'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gmail-tara')), findsNothing);
+    });
+
+    testWidgets('a refused "Şimdi tara" shows the server\'s sentence', (tester) async {
+      await goster(tester);
+      ortam.api.gmailEksik = 'Google hesabı bağlı değil.';
+
+      await tester.tap(find.byKey(const ValueKey('gmail-tara')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Google hesabı bağlı değil.'), findsOneWidget);
     });
   });
 

@@ -94,6 +94,8 @@ class YonetimScreen extends StatelessWidget {
                       _bildir(messenger, await viewModel.simdiEsitle());
                     },
                   ),
+                  const _Baslik('Gmail', ipucu: 'Gelen maillerden öneri çıkar. Öneriler onayını bekler; sen onaylamadan hiçbir şey yapılmaz.'),
+                  _GmailKarti(viewModel: viewModel),
                   Card(
                     child: ExpansionTile(
                       key: const ValueKey('gelismis'),
@@ -261,29 +263,105 @@ class _GoogleKarti extends StatelessWidget {
         subtitle: const Text('Bağlamak için web\'deki Yönetim sayfasını aç.'),
       );
     }
-    final gmail = google?.bagli == true && google!.gmail != 'kapali' ? _gmailSatiri(google) : null;
-    return Card(child: gmail == null ? satir : Column(mainAxisSize: MainAxisSize.min, children: [satir, const Divider(height: 1), gmail]));
+    return Card(child: satir);
+  }
+}
+
+/// The mail scan (the web's "Gmail" section): how often, the last scan, what it read, and "Şimdi tara".
+class _GmailKarti extends StatelessWidget {
+  const _GmailKarti({required this.viewModel});
+
+  final YonetimViewModel viewModel;
+
+  static String _aralikAdi(int dakika) => switch (dakika) {
+        0 => 'Kapalı',
+        < 60 => '$dakika dk',
+        _ => '${dakika ~/ 60} sa',
+      };
+
+  Future<void> _calistir(BuildContext context, Future<String?> Function() islem) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final mesaj = await islem();
+    if (mesaj == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(mesaj)));
   }
 
-  // Gmail rides on the same Google connection: on, or waiting for the permission (granted by connecting again on the web).
-  static Widget _gmailSatiri(GoogleDurum g) {
-    if (g.gmail == 'acik') {
-      final son = g.gmailSonTarama;
-      return ListTile(
-        key: const ValueKey('gmail-satiri'),
-        leading: const Icon(LucideIcons.mail),
-        title: const Text('Gmail açık'),
-        subtitle: Text(
-          '${son == null ? 'İlk tarama bekleniyor' : 'Son tarama: ${tarihSaatMetni(son)}'} · ${g.gmailIslenen} mail. '
-          'Mailden çıkan öneriler onay kuyruğuna düşer; sen onaylamadan hiçbir şey yapılmaz.',
+  Widget _bilgi(TextTheme yazi, String ad, String deger) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(ad, style: yazi.bodyMedium)),
+            const SizedBox(width: 12),
+            Flexible(child: Text(deger, textAlign: TextAlign.end, style: yazi.titleSmall)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final gmail = viewModel.gmail;
+    if (gmail == null) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(LucideIcons.mail),
+          title: Text(viewModel.gmailOkunamadi ? 'Gmail durumu okunamadı' : 'Gmail durumu okunuyor'),
+          subtitle: const Text('Ekranı aşağı çekip yenile.'),
         ),
       );
     }
-    return const ListTile(
-      key: ValueKey('gmail-satiri'),
-      leading: Icon(LucideIcons.mailWarning),
-      title: Text('Gmail izni yok'),
-      subtitle: Text('Web\'deki Yönetim sayfasından "Gmail için yeniden bağla" de.'),
+    final soluk = tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
+    return Card(
+      key: const ValueKey('gmail-bolumu'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Ne sıklıkla taransın?${gmail.secenekler.contains(gmail.aralikDakika) ? '' : ' (şu an ${gmail.aralikDakika} dakikada bir)'}', style: soluk),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final dakika in gmail.secenekler)
+                  ChoiceChip(
+                    key: ValueKey('gmail-aralik-$dakika'),
+                    label: Text(_aralikAdi(dakika)),
+                    selected: gmail.aralikDakika == dakika,
+                    onSelected: viewModel.gmailMesgul ? null : (_) => _calistir(context, () => viewModel.gmailAraligiSec(dakika)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _bilgi(tema.textTheme, 'Son tarama', gmail.sonTarama == null ? 'Sunucu açıldığından beri taranmadı' : tarihSaatMetni(gmail.sonTarama!)),
+            _bilgi(tema.textTheme, 'Toplam okunan mail', '${gmail.okunanMail}'),
+            if (gmail.gelen != null) _bilgi(tema.textTheme, 'Son turda gelen', '${gmail.gelen}'),
+            if (gmail.onemli != null) _bilgi(tema.textTheme, 'Önemli bulunan', '${gmail.onemli}'),
+            if (gmail.uyari != null) Text(gmail.uyari!, style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.error)),
+            const SizedBox(height: 8),
+            if (gmail.eksikler.isNotEmpty) ...[
+              Text('Tarama için eksik olan: ${gmail.eksikler.join(' ')}', key: const ValueKey('gmail-eksik')),
+              if (gmail.yenidenBaglanmali) Text('Web\'deki Yönetim sayfasından "Gmail için yeniden bağla" de.', style: soluk),
+            ] else if (gmail.suruyor) ...[
+              const Text('Tarama sürüyor.'),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: viewModel.gmailYenile,
+                child: const Text('Durumu yenile'),
+              ),
+            ] else
+              FilledButton(
+                key: const ValueKey('gmail-tara'),
+                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: viewModel.gmailMesgul ? null : () => _calistir(context, viewModel.gmailSimdiTara),
+                child: const Text('Şimdi tara'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
