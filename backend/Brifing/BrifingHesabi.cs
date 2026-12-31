@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Kafamdakiler.Brifing;
 
 // The briefing made by fixed rules (yöntem "hesap"): the same card kinds and the same shape as Claude's, so nothing downstream
@@ -38,7 +40,7 @@ public static class BrifingHesabi
             var baslik = BrifingGirdisi.Satir(h.Baslik);
             kartlar.Add(new BrifingKarti(BrifingTurleri.Hatirlatici,
                 baslik.Length <= BrifingKartlari.BaslikEnUzun ? baslik : baslik[..BrifingKartlari.BaslikEnUzun].TrimEnd(),
-                $"{char.ToUpperInvariant(ne[0])}{ne[1..]} saat {h.Saat} ({h.Gun:yyyy-MM-dd} {BrifingGirdisi.GunAdi(h.Gun)}).", [h.Kimlik]));
+                $"{char.ToUpperInvariant(ne[0])}{ne[1..]} saat {h.Saat}{(h.KalanGun == 0 ? "" : $" ({h.Gun.ToString("d MMMM", CultureInfo.GetCultureInfo("tr-TR"))} {BrifingGirdisi.GunAdi(h.Gun)})")}.", [h.Kimlik]));
         }
 
         if (g.Onaylar.Count > 0)
