@@ -59,7 +59,7 @@ void main() {
     ornekYapilacak(kimlik: 'm:aa11bb', baslik: 'E-kampüsü kontrol et', saat: '14:00', tahminDk: 15),
   ];
 
-  testWidgets('the box of a row that hangs on a task asks "Tamamen mi, bugünlük mü?" here too', (tester) async {
+  testWidgets('Takvim asks the same question on a row that hangs on a task', (tester) async {
     ortam.api.gunGorunumleri['2026-10-31'] = ornekGun(ogeler: [ornekYapilacak(kimlik: 'g:rapor', baslik: 'Raporu yaz')]);
     await goster(tester);
 

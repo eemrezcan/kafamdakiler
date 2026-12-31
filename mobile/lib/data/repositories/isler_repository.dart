@@ -263,7 +263,7 @@ class IslerRepository extends ChangeNotifier {
           tarih: gun.tarih,
           bugun: gun.bugun,
           kapandi: gun.kapandi,
-          // The assistant's sentence may name the project.
+          // No `ozet`: the assistant's sentence may name the project.
           yuk: gun.yuk.yenidenHesapla(
             acikTahminDk: yuk.fold<int>(0, (t, o) => t + (o.tahminDk ?? 0)),
             tahminsizSayi: yuk.where((o) => o.tahminDk == null).length,

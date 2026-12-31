@@ -179,7 +179,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('"Vazgeç" or a tap outside writes nothing and leaves the box open', (tester) async {
+    testWidgets('cancel or a tap outside writes nothing and leaves the box open', (tester) async {
       await goster(tester, gun: ornekGun(ogeler: gorevSatiri));
 
       await kutu(tester, 'g:rapor');

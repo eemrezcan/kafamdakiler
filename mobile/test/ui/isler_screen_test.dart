@@ -68,7 +68,7 @@ void main() {
   }
 
   group('the list', () {
-    testWidgets('projects in the server\'s order, closed, with what is late and open; "Diğer" last', (tester) async {
+    testWidgets('projects come in the order of the server, closed, with what is late and open, Diğer last', (tester) async {
       await goster(tester);
 
       final yerler = [for (final k in ['kitap-kulubu', 'staj-hazirligi', '_diger']) tester.getTopLeft(anahtar('proje-$k')).dy];
@@ -221,7 +221,7 @@ void main() {
       expect(anahtar('proje-kitap-kulubu'), findsOneWidget);
     });
 
-    testWidgets('confirmed: the project goes under "Gizlenenler" and comes back from there', (tester) async {
+    testWidgets('confirmed: the project goes under Gizlenenler and comes back from there', (tester) async {
       await goster(tester);
       await bas(tester, 'proje-baslik-kitap-kulubu');
       await bas(tester, 'gizle-kitap-kulubu');

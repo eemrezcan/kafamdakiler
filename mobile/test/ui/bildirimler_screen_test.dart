@@ -178,7 +178,7 @@ void main() {
       expect(find.byKey(const ValueKey('bildirim-yaptim-1')), findsNothing, reason: 'read: the buttons go');
     });
 
-    testWidgets('a one-off reminder of a task asks first; "Vazgeç" leaves the notification unread', (tester) async {
+    testWidgets('a one-off reminder of a task asks first, cancelling leaves the notification unread', (tester) async {
       ortam.api.bildirimler = karisik;
       ortam.api.hatirlaticilar = [Hatirlatici.fromJson({...ornekHatirlatici().toJson(), 'gorevKimligi': 'rapor'})];
       await tester.runAsync(ortam.hatirlaticilar.listele);

@@ -147,7 +147,8 @@ ilgili: m01
 ```
 test: backend.Tests/IslerApiTests.cs::Projects_LateOnesFirst_ThenByWhatIsOpen_WithUnassignedTasksUnderDiger
 test: backend.Tests/IslerSayfasiTests.cs::ThePage_ListsTheProjectsClosed_LateFirst_WithTheirTasksInside
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/isler_screen_test.dart::projects come in the order of the server, closed, with what is late and open, Diğer last
+test: mobile/test/ui/isler_screen_test.dart::what is open stays open when the app is opened again
 
 ## k02 - Bölümler
 ```yaml
@@ -157,7 +158,7 @@ tarih: 2026-12-30
 ilgili: m02
 ```
 test: backend.Tests/IslerApiTests.cs::AProject_HasOpenWaitingAndDoneApart_AndNoCancelledTask
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/isler_screen_test.dart::a tap opens the tasks, the waiting and done ones stay closed; a tap on a task says what comes next and what it waits for
 
 ## k03 - Tikteki soru
 ```yaml
@@ -173,7 +174,14 @@ test: backend.Tests/TikSecimiApiTests.cs::Bugunluk_AfterTheTaskWasTakenOnAgain_C
 test: backend.Tests/IslerSayfasiTests.cs::Bugun_AsksOnlyOnWhatHangsOnATask_AndTheAnswerGoesThrough
 test: backend.Tests/IslerSayfasiTests.cs::Hatirlaticilar_AsksOnAOneOffTaskReminder
 test: backend.Tests/IslerSayfasiTests.cs::Bildirimler_AsksOnAOneOffTaskReminder
-kısmen: sınanmayan kısım mobil ekrandaki sorudur
+test: mobile/test/ui/bugun_screen_test.dart::cancel or a tap outside writes nothing and leaves the box open
+test: mobile/test/ui/bugun_screen_test.dart::two quick taps ask once and write once
+test: mobile/test/ui/bugun_screen_test.dart::a repeating reminder of a task is not asked, a one-off one is
+test: mobile/test/ui/takvim_screen_test.dart::Takvim asks the same question on a row that hangs on a task
+test: mobile/test/ui/bildirimler_screen_test.dart::a one-off reminder of a task asks first, cancelling leaves the notification unread
+test: mobile/test/data/isler_test.dart::both answers written offline are sent with their answer after the app is closed and opened again
+test: mobile/test/data/isler_test.dart::sent: the take back goes with the m: id the server answered
+test: mobile/test/data/isler_test.dart::pressed while it is being sent: it follows with the id of the answer
 
 ## k04 - Gizleme
 ```yaml
@@ -189,7 +197,14 @@ test: backend.Tests/GizliAdTests.cs::TheBrainsAnswer_MasksTheName
 test: backend.Tests/GizliAdTests.cs::AStoredTextWithTheName_IsNotReadBack
 test: backend.Tests/IslerSayfasiTests.cs::Gizle_TakesTheProjectOffThePage_AndGizlenenlerBringsItBack
 test: backend.Tests/GercekBeyinOkumaTests.cs::AProjectHiddenInTheApp_LeavesEveryReadOfTheRealBrain_AndComesBack
-kısmen: sınanmayan kısım mobil ekranlar ve telefonda önceden kurulmuş bildirimlerdir
+test: mobile/test/ui/isler_screen_test.dart::confirmed: the project goes under Gizlenenler and comes back from there
+test: mobile/test/ui/isler_screen_test.dart::offline it says its own sentence and hides nothing
+test: mobile/test/data/isler_test.dart::every kept day, with its load and what was left from yesterday
+test: mobile/test/data/isler_test.dart::the reminders, and their notifications are planned again
+test: mobile/test/data/isler_test.dart::hidden on the web: the next sync does the same
+test: mobile/test/data/isler_test.dart::a write that could not be sent is kept and goes later, but is not shown
+test: mobile/test/data/hatirlatici_bildirim_yoneticisi_test.dart::a hidden project: the shown notifications of its reminders are taken down and the plan leaves them out
+kısmen: sınanmayan kısım gerçek cihazdır: telefonda kurulu bildirimin kalkması ve bildirim çubuğunda duran sunucu bildirimi
 
 ## k05 - Bugüne alma
 ```yaml
@@ -204,7 +219,9 @@ test: backend.Tests/TikSecimiApiTests.cs::BugundenCikar_KeepsTheRemindersOfTheTo
 test: backend.Tests/IslerApiTests.cs::ATaskWhoseDayHasCome_IsOnTodayWithoutAToDo_UnlessAToDoStandsForIt
 test: backend.Tests/IslerSayfasiTests.cs::ATaskOnTodayByItsDay_SaysBugunde_WithoutAButton
 test: backend.Tests/IslerSayfasiTests.cs::BugunAl_PutsTheTaskOnToday_AndTheSameButtonTakesItOff
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/isler_screen_test.dart::the three states: take, take off, and only its day put it there
+test: mobile/test/ui/isler_screen_test.dart::pressed: the row says it at once, also offline; pressed again: it comes off
+test: mobile/test/data/isler_test.dart::two presses before the first is written queue one write
 
 ## k06 - Bildirimdeki tik
 ```yaml

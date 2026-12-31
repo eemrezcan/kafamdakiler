@@ -104,7 +104,7 @@ ilgili: m03
 ```
 test: backend.Tests/IslerSayfasiTests.cs::ThePage_ListsTheProjectsClosed_LateFirst_WithTheirTasksInside
 test: backend.Tests/IslerSayfasiTests.cs::BugunAl_PutsTheTaskOnToday_AndTheSameButtonTakesItOff
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/routing/gezinme_test.dart::İşler is a tab with its own screen, for the Asistan too
 
 
 ## k04 - Boş ekranlar
@@ -116,7 +116,6 @@ ilgili: m04
 ```
 test: backend.Tests/MenuSayfalariTests.cs::AScreenThatIsNotBuilt_SaysSo_WithNothingToPress
 test: mobile/test/routing/gezinme_test.dart::Yakala says nothing is there yet, with its own sentence
-test: mobile/test/routing/gezinme_test.dart::İşler says nothing is there yet, with its own sentence
 
 
 ## k05 - Eski adresler
