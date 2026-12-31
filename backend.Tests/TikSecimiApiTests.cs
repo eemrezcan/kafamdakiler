@@ -273,6 +273,10 @@ public sealed class TikSecimiApiTests(UygulamaFabrikasi uygulama) : GunTestTaban
 
         // "gorev.yaz" alone does not put anything on the day.
         Assert.Equal(HttpStatusCode.Forbidden, (await TikAsync(fabrika, asistan, "g:uye-girisi")).StatusCode);
+        // Nor does it with a new task: refused before the brain is asked, so no half of it is written.
+        var yeni = await GonderAsync(HttpMethod.Post, "/api/beyin/gorevler", asistan, fabrika, new { baslik = "Yeni", proje = "kitap-kulubu", bugunAl = BugunMetni });
+        Assert.Equal(HttpStatusCode.Forbidden, yeni.StatusCode);
+        Assert.Equal(0, BeyinCagrisi("gorev", "ekle"));
 
         await IzinKapatAsync(sahip, "gorev.yaz", fabrika);
         await IzinAsync(sahip, "plan.yaz", fabrika);
