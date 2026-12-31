@@ -1,0 +1,120 @@
+### Workout scenario (K-0048; VS Code REST Client or Rider HTTP Client). Run top to bottom on an empty workout data set.
+### Fill the seed account values from user-secrets: Seed:SahipEmail / Seed:SahipPassword
+### (and Seed:AsistanEmail / Seed:AsistanPassword for the 403 example). Do not commit real values. The numbers are made up.
+
+@host = http://localhost:5051
+@sahipEmail = <Seed:SahipEmail>
+@sahipSifre = <Seed:SahipPassword>
+@asistanEmail = <Seed:AsistanEmail>
+@asistanSifre = <Seed:AsistanPassword>
+# Client-made ids, so every POST below can be repeated safely.
+@hareketId = 019e0000-0000-7000-8000-0000000000b1
+@gunId = 019e0000-0000-7000-8000-0000000000b2
+@antrenmanId = 019e0000-0000-7000-8000-0000000000b3
+@cevrimdisiId = 019e0000-0000-7000-8000-0000000000b4
+
+### 1. Log in as Sahip
+# @name login
+POST {{host}}/api/hesap/login
+Content-Type: application/json
+
+{ "email": "{{sahipEmail}}", "password": "{{sahipSifre}}" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### 2. An exercise (tur: agirlik, vucutAgirligi, sure)
+POST {{host}}/api/spor/hareketler
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{hareketId}}", "ad": "Bench press", "kasGrubu": "gogus", "tur": "agirlik", "artisAdimi": 2.5 }
+
+### 3. A planned day with its exercises, set counts and targets
+POST {{host}}/api/spor/gunler
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{gunId}}", "ad": "Push", "hareketler": [ { "hareketId": "{{hareketId}}", "setSayisi": 3, "tekrarAlt": 8, "tekrarUst": 10, "isinmaSayisi": 1 } ] }
+
+### 4. Whose turn it is, the open workout and this week's count
+GET {{host}}/api/spor/durum
+Authorization: Bearer {{token}}
+
+### 5. Start the day: every set comes ready, filled from the history. A second open workout -> 409 with acikId
+# @name antrenman
+POST {{host}}/api/spor/antrenmanlar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{antrenmanId}}", "gunId": "{{gunId}}" }
+
+###
+@satirId = {{antrenman.response.body.hareketler[0].id}}
+@setId = {{antrenman.response.body.hareketler[0].setler[1].id}}
+
+### 6. Confirm a working set; a new weight goes on to the later unconfirmed ones
+PUT {{host}}/api/spor/setler/{{setId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "kilo": 60, "tekrar": 10, "onaylandi": true }
+
+### 7. One more set
+POST {{host}}/api/spor/antrenmanlar/{{antrenmanId}}/hareketler/{{satirId}}/setler
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ }
+
+### 8. Finish: unconfirmed sets are dropped; "gunuGuncelle" writes the changed set counts back to the day
+POST {{host}}/api/spor/antrenmanlar/{{antrenmanId}}/bitir
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "gunuGuncelle": false }
+
+### 9. A workout done and finished without a connection, in one request (send the whole plan; only confirmed sets stay)
+POST {{host}}/api/spor/antrenmanlar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "id": "{{cevrimdisiId}}", "gunId": "{{gunId}}", "bitti": true,
+  "baslangic": "2026-12-28T17:00:00Z", "bitis": "2026-12-28T18:00:00Z",
+  "hareketler": [ {
+    "hareketId": "{{hareketId}}", "hedefSet": 3, "tekrarAlt": 8, "tekrarUst": 10,
+    "setler": [ { "kilo": 60, "tekrar": 9, "onaylandi": true, "onayAni": "2026-12-28T17:55:00Z" }, { "kilo": 60, "tekrar": 8 } ]
+  } ]
+}
+
+### 10. History, one workout, one exercise over time
+GET {{host}}/api/spor/antrenmanlar?adet=10
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/spor/antrenmanlar/{{antrenmanId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/spor/hareketler/{{hareketId}}/gecmis
+Authorization: Bearer {{token}}
+
+### 11. Charts: 1a (default), 3a, 6a, 1y; "hareket" narrows to one exercise
+GET {{host}}/api/spor/grafik?aralik=3a&hareket={{hareketId}}
+Authorization: Bearer {{token}}
+
+### 12. A used exercise cannot be deleted -> 409
+DELETE {{host}}/api/spor/hareketler/{{hareketId}}
+Authorization: Bearer {{token}}
+
+### 13. The Asistan without spor.oku -> 403
+# @name asistan
+POST {{host}}/api/hesap/login
+Content-Type: application/json
+
+{ "email": "{{asistanEmail}}", "password": "{{asistanSifre}}" }
+
+###
+GET {{host}}/api/spor/durum
+Authorization: Bearer {{asistan.response.body.accessToken}}

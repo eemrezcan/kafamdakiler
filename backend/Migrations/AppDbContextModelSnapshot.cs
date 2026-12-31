@@ -639,7 +639,7 @@ namespace Kafamdakiler.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToSqlQuery("WITH proje AS (SELECT \"Kimlik\", \"Ad\" FROM \"GizliProjeler\"),\ngorev AS (SELECT unnest(\"Gorevler\") AS \"Kimlik\" FROM \"GizliProjeler\"),\nyapilacak AS (\n    SELECT y.\"Id\"::text AS \"Kimlik\" FROM \"Yapilacaklar\" y\n    WHERE y.\"Proje\" IN (SELECT \"Kimlik\" FROM proje) OR y.\"GorevKimligi\" IN (SELECT \"Kimlik\" FROM gorev)),\nhatirlatici AS (\n    SELECT h.\"Id\"::text AS \"Kimlik\" FROM \"Hatirlaticilar\" h\n    WHERE h.\"GorevKimligi\" IN (SELECT \"Kimlik\" FROM gorev) OR h.\"MaddeId\" IN (SELECT \"Kimlik\" FROM yapilacak)),\niz AS (\n    SELECT lower(\"Ad\") AS \"Iz\" FROM proje\n    UNION SELECT '\"' || \"Kimlik\" || '\"' FROM proje\n    UNION SELECT 'projects/' || \"Kimlik\" || '/' FROM proje\n    UNION SELECT '\"' || \"Kimlik\" || '\"' FROM gorev\n    UNION SELECT 'g:' || \"Kimlik\" || '\"' FROM gorev\n    UNION SELECT 'görev: ' || \"Kimlik\" FROM gorev\n    UNION SELECT '/gorevler/' || \"Kimlik\" || '.md' FROM gorev\n    UNION SELECT \"Kimlik\" FROM yapilacak\n    UNION SELECT \"Kimlik\" FROM hatirlatici),\nmetin AS (\n    SELECT 'eylem' AS \"Tur\", \"Id\"::text AS \"Kimlik\", NULL::date AS \"Gun\",\n        concat_ws(' ', \"Ozet\", \"Gerekce\", \"Yuk\"::text, \"GeriAlmaBilgisi\"::text) AS \"Metin\" FROM \"Eylemler\"\n    UNION ALL SELECT 'gunluk', \"Id\"::text, NULL, \"Aciklama\" FROM \"EylemGunlukleri\"\n    UNION ALL SELECT 'mesaj', \"Id\"::text, NULL, concat_ws(' ', \"Metin\", \"SonuclarJson\"::text, \"SoruJson\"::text) FROM \"AsistanMesajlari\"\n    UNION ALL SELECT 'brifing', NULL, \"Gun\", \"Kartlar\"::text FROM \"Brifingler\"\n    UNION ALL SELECT 'bildirim', \"Id\"::text, NULL,\n        concat_ws(' ', \"Baslik\", \"Metin\", '\"' || \"HedefKimligi\" || '\"', \"Anahtar\", \"Rota\") FROM \"Bildirimler\")\nSELECT 'yapilacak' AS \"Tur\", \"Kimlik\", NULL::date AS \"Gun\" FROM yapilacak\nUNION ALL SELECT 'hatirlatici', \"Kimlik\", NULL FROM hatirlatici\nUNION ALL SELECT m.\"Tur\", m.\"Kimlik\", m.\"Gun\" FROM metin m WHERE EXISTS (SELECT 1 FROM iz WHERE strpos(lower(m.\"Metin\"), iz.\"Iz\") > 0)");
+                    b.ToSqlQuery("WITH proje AS (SELECT \"Kimlik\", \"Ad\" FROM \"GizliProjeler\"),\ngorev AS (SELECT unnest(\"Gorevler\") AS \"Kimlik\" FROM \"GizliProjeler\"),\nyapilacak AS (\n    SELECT y.\"Id\"::text AS \"Kimlik\" FROM \"Yapilacaklar\" y\n    WHERE y.\"Proje\" IN (SELECT \"Kimlik\" FROM proje) OR y.\"GorevKimligi\" IN (SELECT \"Kimlik\" FROM gorev)),\nhatirlatici AS (\n    SELECT h.\"Id\"::text AS \"Kimlik\" FROM \"Hatirlaticilar\" h\n    WHERE h.\"GorevKimligi\" IN (SELECT \"Kimlik\" FROM gorev) OR h.\"MaddeId\" IN (SELECT \"Kimlik\" FROM yapilacak)),\nad AS (\n    SELECT lower(translate(btrim(\"Ad\"), 'İIÇĞÖŞÜ', 'iıçğöşü')) AS \"Ad\" FROM proje WHERE btrim(\"Ad\") <> ''\n    UNION SELECT lower(translate(btrim(\"Ad\"), 'İÇĞÖŞÜ', 'içğöşü')) FROM proje WHERE btrim(\"Ad\") <> ''),\ndesen AS (\n    SELECT '(^|[^[:alnum:]])' || CASE\n        WHEN \"Ad\" ~ '[aeıioöuü][^ ]*[aeıioöuü][^ aeıioöuü]*[kptç]$'\n        THEN regexp_replace(left(\"Ad\", -1), '([^[:alnum:]])', '\\\\\\1', 'g')\n            || '(' || right(\"Ad\", 1) || '|' || translate(right(\"Ad\", 1), 'kptç', 'ğbdc') || '[aeıioöuü])'\n        ELSE regexp_replace(\"Ad\", '([^[:alnum:]])', '\\\\\\1', 'g') END AS \"Desen\"\n    FROM ad),\niz AS (\n    SELECT '\"' || \"Kimlik\" || '\"' AS \"Iz\" FROM proje\n    UNION SELECT 'projects/' || \"Kimlik\" || '/' FROM proje\n    UNION SELECT '\"' || \"Kimlik\" || '\"' FROM gorev\n    UNION SELECT 'g:' || \"Kimlik\" || '\"' FROM gorev\n    UNION SELECT 'görev: ' || \"Kimlik\" FROM gorev\n    UNION SELECT '/gorevler/' || \"Kimlik\" || '.md' FROM gorev\n    UNION SELECT \"Kimlik\" FROM yapilacak\n    UNION SELECT \"Kimlik\" FROM hatirlatici),\nmetin AS (\n    SELECT 'eylem' AS \"Tur\", \"Id\"::text AS \"Kimlik\", NULL::date AS \"Gun\",\n        concat_ws(' ', \"Ozet\", \"Gerekce\", \"Yuk\"::text, \"GeriAlmaBilgisi\"::text) AS \"Metin\" FROM \"Eylemler\"\n    UNION ALL SELECT 'gunluk', \"Id\"::text, NULL, \"Aciklama\" FROM \"EylemGunlukleri\"\n    UNION ALL SELECT 'mesaj', \"Id\"::text, NULL, concat_ws(' ', \"Metin\", \"SonuclarJson\"::text, \"SoruJson\"::text) FROM \"AsistanMesajlari\"\n    UNION ALL SELECT 'brifing', NULL, \"Gun\", \"Kartlar\"::text FROM \"Brifingler\"\n    UNION ALL SELECT 'bildirim', \"Id\"::text, NULL,\n        concat_ws(' ', \"Baslik\", \"Metin\", '\"' || \"HedefKimligi\" || '\"', \"Anahtar\", \"Rota\") FROM \"Bildirimler\"),\n-- A JSON column writes a line break as a backslash and a letter, which would glue the letter to the next word.\nsatir AS (SELECT \"Tur\", \"Kimlik\", \"Gun\", regexp_replace(\"Metin\", '\\\\[bfnrt]', ' ', 'g') AS \"Metin\" FROM metin),\nokunan AS (\n    SELECT \"Tur\", \"Kimlik\", \"Gun\",\n        lower(translate(\"Metin\", 'İIÇĞÖŞÜ', 'iıçğöşü')) AS \"Turkce\",\n        lower(translate(\"Metin\", 'İÇĞÖŞÜ', 'içğöşü')) AS \"Duz\"\n    FROM satir)\nSELECT 'yapilacak' AS \"Tur\", \"Kimlik\", NULL::date AS \"Gun\" FROM yapilacak\nUNION ALL SELECT 'hatirlatici', \"Kimlik\", NULL FROM hatirlatici\nUNION ALL SELECT m.\"Tur\", m.\"Kimlik\", m.\"Gun\" FROM okunan m\n    WHERE EXISTS (SELECT 1 FROM iz WHERE strpos(m.\"Duz\", iz.\"Iz\") > 0)\n        OR EXISTS (SELECT 1 FROM desen d WHERE m.\"Turkce\" ~ d.\"Desen\" OR m.\"Duz\" ~ d.\"Desen\")");
                 });
 
             modelBuilder.Entity("Kafamdakiler.Gizlilik.GizliProje", b =>
@@ -826,6 +826,47 @@ namespace Kafamdakiler.Migrations
                     b.ToTable("HatirlaticiOlaylari");
                 });
 
+            modelBuilder.Entity("Kafamdakiler.Kilo.KiloAyari", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("HedefKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("KiloAyarlari");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Kilo.KiloOlcumu", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Gun")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Kg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Gun")
+                        .IsUnique();
+
+                    b.ToTable("KiloOlcumleri", t =>
+                        {
+                            t.HasCheckConstraint("CK_KiloOlcumleri_Kg", "\"Kg\" BETWEEN 20 AND 400");
+                        });
+                });
+
             modelBuilder.Entity("Kafamdakiler.Ozet.HaftalikOzetKaydi", b =>
                 {
                     b.Property<DateOnly>("Hafta")
@@ -837,6 +878,237 @@ namespace Kafamdakiler.Migrations
                     b.HasKey("Hafta");
 
                     b.ToTable("HaftalikOzetler");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.Antrenman", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("Baslangic")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("Bitis")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Bitti")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Gun")
+                        .HasColumnType("date");
+
+                    b.Property<string>("GunAdi")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid?>("GunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Bitti")
+                        .IsUnique()
+                        .HasFilter("\"Bitti\" = false");
+
+                    b.HasIndex("Gun");
+
+                    b.HasIndex("GunId");
+
+                    b.ToTable("Antrenmanlar");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.AntrenmanGunu", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<bool>("Arsivlendi")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AntrenmanGunleri");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.AntrenmanHareketi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AntrenmanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Atlandi")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("HareketId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("HedefSet")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TekrarAlt")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TekrarUst")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AntrenmanId");
+
+                    b.HasIndex("HareketId");
+
+                    b.ToTable("AntrenmanHareketleri");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.AntrenmanSeti", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AntrenmanHareketiId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Isinma")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("Kilo")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<DateTimeOffset?>("OnayAni")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Saniye")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Tekrar")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AntrenmanHareketiId");
+
+                    b.ToTable("AntrenmanSetleri");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.GunHareketi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HareketId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("IsinmaSayisi")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SetSayisi")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TekrarAlt")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TekrarUst")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GunId");
+
+                    b.HasIndex("HareketId");
+
+                    b.ToTable("GunHareketleri");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.Hareket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("AdAnahtari")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("Arsivlendi")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("ArtisAdimi")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("KasGrubu")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("TekDambil")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdAnahtari")
+                        .IsUnique();
+
+                    b.ToTable("Hareketler");
                 });
 
             modelBuilder.Entity("Kafamdakiler.Takvim.GoogleBaglantisi", b =>
@@ -1361,6 +1633,57 @@ namespace Kafamdakiler.Migrations
                     b.Navigation("Oge");
                 });
 
+            modelBuilder.Entity("Kafamdakiler.Spor.Antrenman", b =>
+                {
+                    b.HasOne("Kafamdakiler.Spor.AntrenmanGunu", null)
+                        .WithMany()
+                        .HasForeignKey("GunId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.AntrenmanHareketi", b =>
+                {
+                    b.HasOne("Kafamdakiler.Spor.Antrenman", null)
+                        .WithMany("Hareketler")
+                        .HasForeignKey("AntrenmanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Kafamdakiler.Spor.Hareket", "Hareket")
+                        .WithMany()
+                        .HasForeignKey("HareketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Hareket");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.AntrenmanSeti", b =>
+                {
+                    b.HasOne("Kafamdakiler.Spor.AntrenmanHareketi", null)
+                        .WithMany("Setler")
+                        .HasForeignKey("AntrenmanHareketiId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.GunHareketi", b =>
+                {
+                    b.HasOne("Kafamdakiler.Spor.AntrenmanGunu", null)
+                        .WithMany("Hareketler")
+                        .HasForeignKey("GunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Kafamdakiler.Spor.Hareket", "Hareket")
+                        .WithMany()
+                        .HasForeignKey("HareketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Hareket");
+                });
+
             modelBuilder.Entity("Kafamdakiler.Yakalamalar.Yakalama", b =>
                 {
                     b.HasOne("Kafamdakiler.Dosyalar.Dosya", "Fotograf")
@@ -1432,6 +1755,21 @@ namespace Kafamdakiler.Migrations
             modelBuilder.Entity("Kafamdakiler.Aliskanliklar.Oge", b =>
                 {
                     b.Navigation("Oturumlar");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.Antrenman", b =>
+                {
+                    b.Navigation("Hareketler");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.AntrenmanGunu", b =>
+                {
+                    b.Navigation("Hareketler");
+                });
+
+            modelBuilder.Entity("Kafamdakiler.Spor.AntrenmanHareketi", b =>
+                {
+                    b.Navigation("Setler");
                 });
 #pragma warning restore 612, 618
         }
