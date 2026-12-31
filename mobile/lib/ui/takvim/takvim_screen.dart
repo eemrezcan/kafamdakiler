@@ -346,9 +346,12 @@ class _Noktalar extends StatelessWidget {
           : Center(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 2),
+                // Wider than one dot: a lone violet one would look like a hole in the violet cell.
+                constraints: secili ? const BoxConstraints(minWidth: 20) : null,
                 decoration: secili ? BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(5)) : null,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [for (final t in turler) _nokta(t.renk, key: ValueKey('nokta-${t.ad}'))],
                 ),
               ),
