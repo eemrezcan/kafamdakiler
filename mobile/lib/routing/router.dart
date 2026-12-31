@@ -7,12 +7,15 @@ import '../data/repositories/auth_repository.dart';
 import '../data/repositories/bildirim_izni.dart';
 import '../data/repositories/bildirim_repository.dart';
 import '../data/repositories/esitleyici.dart';
+import '../data/repositories/eylem_repository.dart';
 import '../data/repositories/gun_repository.dart';
 import '../data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import '../data/repositories/hatirlatici_repository.dart';
 import '../data/repositories/isler_repository.dart';
 import '../data/repositories/kronometre_repository.dart';
 import '../data/repositories/kullanici_repository.dart';
+import '../data/repositories/yakala_taslagi.dart';
+import '../data/repositories/yakalama_repository.dart';
 import '../data/services/api_service.dart';
 import '../ui/aliskanliklar/aliskanlik_detay_screen.dart';
 import '../ui/aliskanliklar/aliskanlik_detay_view_model.dart';
@@ -44,7 +47,9 @@ import '../ui/raf/oge_detay_view_model.dart';
 import '../ui/raf/oge_form_screen.dart';
 import '../ui/raf/oge_form_view_model.dart';
 import '../ui/shell/ana_iskele.dart';
+import '../ui/oneriler/oneri_view_model.dart';
 import '../ui/yakala/yakala_screen.dart';
+import '../ui/yakala/yakala_view_model.dart';
 import '../ui/yonetim/yonetim_screen.dart';
 import '../ui/yonetim/yonetim_view_model.dart';
 
@@ -162,6 +167,17 @@ Widget _sayfa<T extends ChangeNotifier>(T Function(BuildContext) olustur, Widget
   );
 }
 
+/// The suggestions of a screen, with the permissions of the signed-in user.
+OneriViewModel _oneriler(BuildContext c) {
+  final kullanici = c.read<KullaniciRepository>();
+  return OneriViewModel(
+    repo: c.read<EylemRepository>(),
+    esitleyici: c.read<Esitleyici>(),
+    okuyabilir: () => kullanici.izinVar('eylem.oku'),
+    onaylayabilir: () => kullanici.izinVar('eylem.onayla'),
+  );
+}
+
 GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
   return GoRouter(
     initialLocation: Rotalar.bugun,
@@ -229,7 +245,32 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
           ]),
           // Yakala
           StatefulShellBranch(routes: [
-            GoRoute(path: Rotalar.yakala, builder: (context, state) => const YakalaScreen()),
+            GoRoute(
+              path: Rotalar.yakala,
+              builder: (context, state) => MultiProvider(
+                providers: [
+                  ChangeNotifierProvider(create: (c) => _oneriler(c)),
+                  ChangeNotifierProvider(
+                    create: (c) {
+                      final kullanici = c.read<KullaniciRepository>();
+                      return YakalaViewModel(
+                        repo: c.read<YakalamaRepository>(),
+                        esitleyici: c.read<Esitleyici>(),
+                        taslak: c.read<YakalaTaslagi>(),
+                        oneriler: c.read<OneriViewModel>(),
+                        okuyabilir: () => kullanici.izinVar('yakalama.oku'),
+                        yazabilir: () => kullanici.izinVar('yakalama.yaz'),
+                      );
+                    },
+                  ),
+                ],
+                // Permissions can arrive after the first frame (`/api/ben`).
+                child: Builder(builder: (context) {
+                  context.watch<KullaniciRepository>();
+                  return YakalaScreen(viewModel: context.read<YakalaViewModel>());
+                }),
+              ),
+            ),
           ]),
           // İşler
           StatefulShellBranch(routes: [
@@ -268,13 +309,26 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
       for (final yol in [...eskiYollar.keys, '/gun/:tarih']) GoRoute(path: yol, redirect: (_, state) => guncelRota(state.uri.toString())),
       GoRoute(
         path: Rotalar.bildirimler,
-        builder: (context, state) => _sayfa(
-          (c) => BildirimlerViewModel(
-            repo: c.read<BildirimRepository>(),
-            hatirlaticilar: c.read<HatirlaticiRepository>(),
-            esitleyici: c.read<Esitleyici>(),
-          )..yukle(),
-          (vm) => BildirimlerScreen(viewModel: vm, yazabilir: kullanici.sahip),
+        builder: (context, state) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (c) => BildirimlerViewModel(
+                repo: c.read<BildirimRepository>(),
+                hatirlaticilar: c.read<HatirlaticiRepository>(),
+                esitleyici: c.read<Esitleyici>(),
+              )..yukle(),
+            ),
+            ChangeNotifierProvider(create: (c) => _oneriler(c)..yukle()),
+          ],
+          child: Builder(builder: (context) {
+            final kullanici = context.watch<KullaniciRepository>();
+            return BildirimlerScreen(
+              viewModel: context.read<BildirimlerViewModel>(),
+              yazabilir: kullanici.sahip,
+              oneriler: context.read<OneriViewModel>(),
+              yakalamaOkuyabilir: kullanici.izinVar('yakalama.oku'),
+            );
+          }),
         ),
       ),
       // Full-screen pages above the tabs. `yeni` must come before `:id`.

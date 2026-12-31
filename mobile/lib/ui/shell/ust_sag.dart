@@ -46,9 +46,11 @@ class _Zil extends StatelessWidget {
   Widget build(BuildContext context) {
     // The shell provides the count; a tab shown without it (a widget test) simply has no badge.
     final vm = context.watch<BildirimSayisiViewModel?>();
-    final sayi = vm?.okunmamis ?? 0;
+    final okunmamis = vm?.okunmamis ?? 0;
+    final oneri = vm?.oneri ?? 0;
+    final sayi = vm?.toplam ?? 0;
     return IconButton(
-      tooltip: sayi > 0 ? 'Bildirimler, $sayi okunmamış' : 'Bildirimler',
+      tooltip: 'Bildirimler${okunmamis > 0 ? ', $okunmamis okunmamış' : ''}${oneri > 0 ? ', $oneri öneri' : ''}',
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       icon: Badge(
         isLabelVisible: sayi > 0,

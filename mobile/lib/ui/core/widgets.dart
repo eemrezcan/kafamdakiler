@@ -45,6 +45,37 @@ class KartBasligi extends StatelessWidget {
       Text(metin, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600));
 }
 
+/// The section header that opens and closes what is under it ("2 öneri", "İşlenenler (3)").
+class Acilir extends StatelessWidget {
+  const Acilir({super.key, required this.ad, required this.acik, required this.onTap});
+
+  final String ad;
+  final bool acik;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final renk = Theme.of(context).colorScheme.primary;
+    return Semantics(
+      button: true,
+      expanded: acik,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              Icon(acik ? LucideIcons.chevronDown : LucideIcons.chevronRight, size: 18, color: renk),
+              const SizedBox(width: 8),
+              Expanded(child: Text(ad, style: TextStyle(color: renk, fontWeight: FontWeight.w500))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// An empty state that lives inside a list, as a card: a sentence, and when [onTap] is given the whole card is a button.
 class BosKart extends StatelessWidget {
   const BosKart({super.key, required this.metin, this.onTap, this.ikon});

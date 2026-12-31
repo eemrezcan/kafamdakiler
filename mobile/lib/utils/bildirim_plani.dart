@@ -36,7 +36,7 @@ class EylemBildirimi {
   final String baslik;
   final String govde;
 
-  /// Whether the Onayla / Reddet buttons are offered.
+  /// Whether the Kur / Yoksay buttons are offered.
   final bool eylemler;
 }
 
@@ -49,8 +49,8 @@ int eylemBildirimKimligi(String eylemId) => bildirimKimligi('$eylemBildirimOneki
 /// The id of the summary notification (a stable small number, apart from the reminders' ids).
 const eylemOzetBildirimKimligi = 7;
 
-/// The notifications for waiting actions that were not announced yet. A suggestion drawn from outside text, or one
-/// the source is unsure about, never gets the Onayla button: approving it takes a look at the screen first.
+/// The notifications for waiting suggestions that were not announced yet. A suggestion drawn from outside text, or one
+/// the source is unsure about, never gets the Kur button: setting it up takes a look at the screen first.
 /// [eylemler] is false for users who cannot decide (the buttons are left out).
 List<EylemBildirimi> eylemBildirimleriPlanla(List<Eylem> yeniler, {bool eylemler = true}) {
   if (yeniler.isEmpty) return const [];
@@ -59,8 +59,8 @@ List<EylemBildirimi> eylemBildirimleriPlanla(List<Eylem> yeniler, {bool eylemler
       EylemBildirimi(
         id: eylemOzetBildirimKimligi,
         eylemId: null,
-        baslik: '${yeniler.length} eylem onay bekliyor',
-        govde: 'Onay kuyruğunu açıp tek tek bak.',
+        baslik: '${yeniler.length} öneri bekliyor',
+        govde: 'Bildirimler ekranını açıp tek tek bak.',
         eylemler: false,
       ),
     ];
@@ -71,7 +71,7 @@ List<EylemBildirimi> eylemBildirimleriPlanla(List<Eylem> yeniler, {bool eylemler
         id: eylemBildirimKimligi(e.id),
         eylemId: e.id,
         baslik: e.ozet,
-        govde: [e.turAdi, if (e.disKaynak) 'dış kaynak', if (e.eminDegil) 'emin değil', 'onayını bekliyor'].join(' · '),
+        govde: [e.turAdi, if (e.disKaynak) 'dış kaynak', if (e.eminDegil) 'emin değil', 'kurmanı bekliyor'].join(' · '),
         eylemler: eylemler && !e.disKaynak && !e.eminDegil,
       ),
   ];

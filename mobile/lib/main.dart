@@ -27,6 +27,7 @@ import 'data/repositories/kullanici_repository.dart';
 import 'data/repositories/push_mesaj_isleyici.dart';
 import 'data/repositories/push_yoneticisi.dart';
 import 'data/repositories/surum_denetcisi.dart';
+import 'data/repositories/yakala_taslagi.dart';
 import 'data/repositories/yakala_yonlendirici.dart';
 import 'data/repositories/yakalama_repository.dart';
 import 'data/services/api_service.dart';
@@ -60,6 +61,7 @@ Future<void> main() async {
   final esitleyici = Esitleyici(api: api, db: db);
   final aliskanliklar = AliskanlikRepository(api: api, db: db, esitleyici: esitleyici);
   final yakalamalar = YakalamaRepository(api: api, db: db, esitleyici: esitleyici);
+  final yakalaTaslagi = YakalaTaslagi(db: db);
   final hatirlaticilar = HatirlaticiRepository(api: api, db: db, esitleyici: esitleyici);
   final eylemler = EylemRepository(api: api, db: db, esitleyici: esitleyici);
   final kullanici = KullaniciRepository(api: api, db: db);
@@ -110,6 +112,7 @@ Future<void> main() async {
     // Explicit sign-out: the user confirmed losing unsent entries.
     cikistaTemizle: () async {
       await yakalamalar.yerelFotograflariSil();
+      await yakalaTaslagi.temizle();
       await db.hepsiniTemizle();
       await bildirimler.temizle();
       bildirimIzni.sifirla();
@@ -144,6 +147,7 @@ Future<void> main() async {
     esitleyici: esitleyici,
     aliskanliklar: aliskanliklar,
     yakalamalar: yakalamalar,
+    yakalaTaslagi: yakalaTaslagi,
     hatirlaticilar: hatirlaticilar,
     eylemler: eylemler,
     bildirimler: bildirimler,
@@ -169,6 +173,7 @@ class KafamdakilerApp extends StatefulWidget {
     required this.esitleyici,
     required this.aliskanliklar,
     required this.yakalamalar,
+    required this.yakalaTaslagi,
     required this.hatirlaticilar,
     required this.eylemler,
     required this.bildirimler,
@@ -190,6 +195,7 @@ class KafamdakilerApp extends StatefulWidget {
   final Esitleyici esitleyici;
   final AliskanlikRepository aliskanliklar;
   final YakalamaRepository yakalamalar;
+  final YakalaTaslagi yakalaTaslagi;
   final HatirlaticiRepository hatirlaticilar;
   final EylemRepository eylemler;
   final HatirlaticiBildirimYoneticisi bildirimler;
@@ -217,9 +223,11 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
     girisYapildi: () => widget.auth.girisYapildi,
     // After a sign-in the router first goes to the start page; wait for that.
     hazir: () => _router.routeInformationProvider.value.uri.path != Rotalar.giris,
-    // The widget and the shortcut land on the Yakala tab. The share menu entry is out of the manifest until that screen can
-    // take what is shared.
-    ac: (_) => _router.go(Rotalar.yakala),
+    // The share menu, the widget and the shortcut land on the Yakala tab, with what was shared added to the box.
+    ac: (girdi) {
+      unawaited(widget.yakalaTaslagi.paylasilan(girdi));
+      _router.go(Rotalar.yakala);
+    },
   );
   late final EsitlemeTetikleyici _tetikleyici = EsitlemeTetikleyici(
     gonder: () async {
@@ -252,8 +260,8 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         .baslat(listeyiAc: () {
           if (widget.auth.girisYapildi) _router.go(Rotalar.takvim);
         }, kuyruguAc: () {
-          // The approval queue has no screen: a tap on an old notification of it opens Bugün.
-          if (widget.auth.girisYapildi) _router.go(Rotalar.bugun);
+          // A tap on a suggestion's notification: the waiting ones are on top of Bildirimler.
+          if (widget.auth.girisYapildi) rotayiAc(_router, Rotalar.bildirimler);
         }, brifingiAc: () {
           if (widget.auth.girisYapildi) _router.go(Rotalar.bugun);
         }, rotayiAc: (rota) {
@@ -283,6 +291,7 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         ChangeNotifierProvider.value(value: widget.esitleyici),
         ChangeNotifierProvider.value(value: widget.aliskanliklar),
         ChangeNotifierProvider.value(value: widget.yakalamalar),
+        ChangeNotifierProvider.value(value: widget.yakalaTaslagi),
         ChangeNotifierProvider.value(value: widget.hatirlaticilar),
         ChangeNotifierProvider.value(value: widget.eylemler),
         Provider.value(value: widget.bildirimler),
