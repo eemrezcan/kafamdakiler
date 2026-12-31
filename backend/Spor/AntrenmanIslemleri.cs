@@ -12,6 +12,9 @@ public static class AntrenmanIslemleri
 
     public static DateOnly Bugun(TimeProvider time) => Beyin.GunSiniri.Bugun(time.GetUtcNow());
 
+    // Five minutes of slack for a client whose clock runs ahead.
+    private static bool Gelecekte(TimeProvider time, DateTimeOffset? an) => an > time.GetUtcNow().AddMinutes(5);
+
     // The confirmed sets of finished workouts for the given exercises: the only history there is.
     public static async Task<List<SetKaydi>> GecmisAsync(AppDbContext db, IReadOnlyCollection<Guid> hareketler, CancellationToken ct)
     {
@@ -98,7 +101,7 @@ public static class AntrenmanIslemleri
 
         var simdi = time.GetUtcNow();
         var an = dto.Bitis?.ToUniversalTime() ?? simdi;
-        if (an > simdi.AddMinutes(5))
+        if (Gelecekte(time, an))
             return (Sonuc.Gecersiz("bitis", "Bitiş anı gelecekte olamaz."), default, null, false);
 
         var gun = dto.Gun ?? (dto.Baslangic is { } b ? Beyin.GunSiniri.Bugun(b) : Bugun(time));
@@ -157,6 +160,8 @@ public static class AntrenmanIslemleri
     {
         if (gun > Bugun(time))
             return (Sonuc.Gecersiz("gun", "Gelecek bir güne antrenman yazılamaz."), null);
+        if (Gelecekte(time, baslangic))
+            return (Sonuc.Gecersiz("baslangic", "Başlangıç anı gelecekte olamaz."), null);
         if (dto.Not is { Length: > 500 })
             return (Sonuc.Gecersiz("not", "Not en çok 500 karakter olabilir."), null);
 
@@ -572,6 +577,11 @@ public static class AntrenmanIslemleri
             return Sonuc.Gecersiz("gun", "Gelecek bir güne antrenman yazılamaz.");
         if (dto.Baslangic is { } bas && dto.Bitis is { } son && son < bas)
             return Sonuc.Gecersiz("bitis", "Bitiş, başlangıçtan önce olamaz.");
+        // A time ahead of now would drop the workout out of "last time" and the suggestion.
+        if (Gelecekte(time, dto.Baslangic))
+            return Sonuc.Gecersiz("baslangic", "Başlangıç anı gelecekte olamaz.");
+        if (Gelecekte(time, dto.Bitis))
+            return Sonuc.Gecersiz("bitis", "Bitiş anı gelecekte olamaz.");
         if (dto.Not is { Length: > 500 })
             return Sonuc.Gecersiz("not", "Not en çok 500 karakter olabilir.");
 
@@ -613,7 +623,7 @@ public static class AntrenmanIslemleri
 
         var simdi = time.GetUtcNow();
         var an = dto.An?.ToUniversalTime() ?? simdi;
-        if (an > simdi.AddMinutes(5))
+        if (Gelecekte(time, an))
             return (Sonuc.Gecersiz("an", "Bitiş anı gelecekte olamaz."), false, 0, false);
 
         var atilan = antrenman.Hareketler.Where(h => !h.Atlandi).Sum(h => h.Setler.Count(s => s.OnayAni is null));

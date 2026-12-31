@@ -499,6 +499,18 @@ public sealed class SporApiTests(UygulamaFabrikasi uygulama) : OlcumTestTabani(u
     }
 
     [Fact]
+    public async Task ATimeAheadOfNow_IsRefused_AtStartAndWhenCorrected()
+    {
+        await HazirlaAsync();
+        var ileri = DateTimeOffset.UtcNow.AddHours(2);
+
+        await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", new { gun = Tarih(0), baslangic = ileri }, HttpStatusCode.BadRequest);
+
+        var id = Id(await BaslatAsync());
+        await IsteAsync(HttpMethod.Put, $"/api/spor/antrenmanlar/{id}", new { gun = Tarih(0), baslangic = ileri }, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task TheDaysTakeTurns_InTheStateOfTheDay()
     {
         await HazirlaAsync();
