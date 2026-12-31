@@ -137,6 +137,13 @@ enum YapilacakTuru {
   etkinlik,
 }
 
+/// The answer to "Tamamen mi, bugünlük mü?" on a tick of something that hangs on a task (K-0046/m03). The names are the wire values.
+enum TikSecimi { tamamen, bugunluk }
+
+/// Whether a tick asks first: an open item on a task, and not a repeating reminder (that one never finishes its task).
+bool tikSorulur(Yapilacak o) =>
+    !o.yapildi && o.gorevKimligi != null && (o.tur != YapilacakTuru.hatirlatici || o.hatirlatici?.tekrar == Tekrar.yok);
+
 /// `YapilacakDto`: one row of the day list. [kimlik] is typed by a prefix: `m:` plan item, `g:` task, `h:` reminder, `e:`
 /// event (and, on the phone only, [yerelOnek] for an item added offline that has no id yet).
 @JsonSerializable()

@@ -10,6 +10,7 @@ import '../models/eylem.dart';
 import '../models/gun_gorunum.dart';
 import '../models/gun.dart';
 import '../models/hatirlatici.dart';
+import '../models/isler.dart';
 import '../../utils/hatirlatici_islemleri.dart';
 import '../models/yakalama.dart';
 import '../services/database/app_database.dart';
@@ -214,7 +215,7 @@ List<Eylem> eylemlereBekleyenleriUygula(List<Eylem> sunucu, List<BekleyenIslemle
 /// ([BekleyenIslemlerData.olusturulma]). [bekleyenler] holds the unsent entries without the refused ones.
 List<Hatirlatici> hatirlaticilaraBekleyenleriUygula(List<Hatirlatici> sunucu, List<BekleyenIslemlerData> bekleyenler) {
   final harita = <String, Hatirlatici>{for (final h in sunucu) h.id: h};
-  for (final b in bekleyenler) {
+  for (final b in geriAlinanlariAyikla(bekleyenler)) {
     final govde = jsonDecode(b.govde) as Map<String, dynamic>;
     final mevcut = harita[b.hedefId];
     switch (b.tur) {
@@ -228,11 +229,47 @@ List<Hatirlatici> hatirlaticilaraBekleyenleriUygula(List<Hatirlatici> sunucu, Li
         harita[b.hedefId] = hatirlaticiYaptim(mevcut, b.olusturulma);
       case BekleyenTur.hatirlaticiErtele when mevcut != null:
         harita[b.hedefId] = hatirlaticiErtele(mevcut, govde['sure'] as String, b.olusturulma);
+      case BekleyenTur.gunYaptim when govde['secim'] != null:
+        _tikiHatirlaticilaraUygula(harita, b, govde);
       default:
         break;
     }
   }
   return harita.values.toList();
+}
+
+/// What an answered tick does to the reminders of the item (K-0046/m03), as the server does it: "bugünlük" quiets today (a one-off
+/// waits for tomorrow, a repeating one counts today's turn), "tamamen" closes the one-offs.
+void _tikiHatirlaticilaraUygula(Map<String, Hatirlatici> harita, BekleyenIslemlerData b, Map<String, dynamic> govde) {
+  final kimlik = b.hedefId.substring(2);
+  final gorev = govde['gorev'] as String?;
+  final bugunluk = govde['secim'] == TikSecimi.bugunluk.name;
+  for (final h in [...harita.values]) {
+    final ilgili = h.id == kimlik || h.maddeId == kimlik || (gorev != null && h.gorevKimligi == gorev);
+    if (!ilgili || h.durum != HatirlaticiDurumu.acik) continue;
+    if (bugunluk) {
+      if (aliskanlikGunu(h.etkinAn).isAfter(aliskanlikGunu(b.olusturulma))) continue;
+      harita[h.id] = h.tekrar == Tekrar.yok
+          ? hatirlaticiErtele(h, ErteleSuresi.yarin, b.olusturulma)
+          : hatirlaticiYaptim(h, b.olusturulma);
+    } else if (h.tekrar == Tekrar.yok) {
+      harita[h.id] = hatirlaticiYaptim(h, b.olusturulma);
+    }
+  }
+}
+
+/// The queue without the ticks that were taken back and their take backs, while both still wait.
+List<BekleyenIslemlerData> geriAlinanlariAyikla(List<BekleyenIslemlerData> bekleyenler) {
+  final asillar = <String>{};
+  final geriAlmalar = <String>{};
+  for (final b in bekleyenler) {
+    if (b.tur != BekleyenTur.gunYaptim) continue;
+    final asil = (jsonDecode(b.govde) as Map<String, dynamic>)['asil'] as String?;
+    if (asil == null || !bekleyenler.any((x) => x.id == asil)) continue;
+    asillar.add(asil);
+    geriAlmalar.add(b.id);
+  }
+  return [for (final b in bekleyenler) if (!asillar.contains(b.id) && !geriAlmalar.contains(b.id)) b];
 }
 
 /// Lays the queued day-view writes over one day of the day view (optimistic update), in queue order, so a tick, a new row,
@@ -274,6 +311,10 @@ GunGorunum gunGorunumuneBekleyenleriUygula(GunGorunum gun, List<BekleyenIslemler
         degistir(b.hedefId, (o) => o.copyWith(durum: geri ? 'acik' : 'yapildi', sureDk: sure));
       case BekleyenTur.beyinGorevBitir:
         degistir('g:${b.hedefId}', (o) => o.copyWith(durum: 'yapildi'));
+      case BekleyenTur.gunBugundenCikar when b.tarih == tarih:
+        final once = ogeler.length;
+        ogeler.removeWhere((o) => o.tur == YapilacakTuru.plan && o.gorevKimligi == b.hedefId && !o.yapildi);
+        degisti |= ogeler.length != once;
       case BekleyenTur.gunOgeEkle when b.tarih == tarih:
         final y = YeniOgeYaz.fromJson(govde);
         ogeler.add(Yapilacak(
@@ -387,4 +428,85 @@ GunGorunum gunGorunumuneBekleyenleriUygula(GunGorunum gun, List<BekleyenIslemler
       tahminsizSayi: yukluler.where((o) => o.tahminDk == null).length,
     ),
   );
+}
+
+/// Lays the queued writes over İşler (optimistic update): a task taken to or off today's list, a finished or closed-for-today one and
+/// a new task. [bekleyenler] holds the unsent entries without the refused ones, hidden projects and taken back ticks; [bugun] is
+/// today, the only day whose list the screen speaks of.
+Isler islereBekleyenleriUygula(Isler isler, List<BekleyenIslemlerData> bekleyenler, DateTime bugun) {
+  final tarih = tarihMetni(bugun);
+  final haller = <String, BugundeHali>{};
+  final bitenler = <String>{};
+  final yeniler = <String, List<IslerGorev>>{};
+  // A task whose day came is on today's list by itself, with or without a to-do.
+  final vakti = {
+    for (final p in isler.projeler)
+      for (final g in p.gorevler)
+        if (g.bitis != null && !g.bitis!.isAfter(bugun)) g.kimlik,
+  };
+  BugundeHali bosta(String gorev) => vakti.contains(gorev) ? BugundeHali.vakti : BugundeHali.yok;
+
+  for (final b in bekleyenler) {
+    final govde = jsonDecode(b.govde) as Map<String, dynamic>;
+    switch (b.tur) {
+      case BekleyenTur.gunBugunCek when b.tarih == tarih:
+        haller[govde['gorevKimligi'] as String] = BugundeHali.yapilacak;
+      case BekleyenTur.gunOgeEkle when b.tarih == tarih && govde['gorevKimligi'] != null:
+        haller[govde['gorevKimligi'] as String] = BugundeHali.yapilacak;
+      case BekleyenTur.gunBugundenCikar when b.tarih == tarih:
+        haller[b.hedefId] = bosta(b.hedefId);
+      case BekleyenTur.gunYaptim when govde['geri'] != true:
+        // A task row names its task itself; a to-do or reminder row only when the tick asked.
+        final gorev = b.hedefId.startsWith('g:') ? b.hedefId.substring(2) : govde['gorev'] as String?;
+        if (gorev == null) break;
+        if (govde['secim'] == TikSecimi.bugunluk.name) {
+          if (b.tarih == tarih) haller[gorev] = BugundeHali.yok;
+        } else {
+          bitenler.add(gorev);
+        }
+      case BekleyenTur.beyinGorevEkle:
+        final istek = govde['istek'] as Map<String, dynamic>;
+        final bitis = istek['bitis'] == null ? null : tarihCoz(istek['bitis'] as String);
+        (yeniler[istek['proje'] as String? ?? ''] ??= []).add(IslerGorev(
+          kimlik: '${IslerGorev.yerelOnek}${b.id}',
+          baslik: istek['baslik'] as String,
+          durum: 'gelen',
+          bitis: bitis,
+          gecikmeGun: bitis != null && bitis.isBefore(bugun) ? bugun.difference(bitis).inDays : null,
+        ));
+      default:
+        break;
+    }
+  }
+  // A copy of another day says what was on that day's list: of today only the due dates are known.
+  final eskiGun = isler.tarih != bugun;
+  if (!eskiGun && haller.isEmpty && bitenler.isEmpty && yeniler.isEmpty) return isler;
+
+  IslerGorev uygula(IslerGorev g) {
+    final hal = haller[g.kimlik] ?? (eskiGun ? bosta(g.kimlik) : null);
+    return hal == null ? g : g.bugundeOlarak(hal);
+  }
+
+  IslerProje proje(IslerProje p) {
+    final acik = [
+      for (final g in p.acik) if (!bitenler.contains(g.kimlik)) uygula(g),
+      ...?yeniler[p.kimlik],
+    ];
+    final bekleyen = [for (final g in p.bekleyen) if (!bitenler.contains(g.kimlik)) uygula(g)];
+    final yapilan = [
+      ...p.yapilan,
+      for (final g in [...p.acik, ...p.bekleyen]) if (bitenler.contains(g.kimlik)) g.bugundeOlarak(BugundeHali.yok),
+    ];
+    return IslerProje(
+      kimlik: p.kimlik,
+      ad: p.ad,
+      acikSayisi: acik.length + bekleyen.length,
+      gecikenSayisi: [...acik, ...bekleyen].where((g) => g.gecikmeGun != null).length,
+      acik: acik,
+      bekleyen: bekleyen,
+      yapilan: yapilan,
+    );
+  }
+
+  return Isler(tarih: isler.tarih, projeler: [for (final p in isler.projeler) proje(p)]);
 }

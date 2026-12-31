@@ -3,10 +3,13 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/models/bildirim_ogesi.dart';
+import '../../data/models/gun_gorunum.dart';
+import '../../data/models/hatirlatici.dart';
 import '../../routing/router.dart';
 import '../../utils/hatirlatici_hesap.dart';
 import '../../utils/metin.dart';
 import '../../utils/push_hedefi.dart';
+import '../core/tik_sorusu.dart';
 import '../core/widgets.dart';
 import 'bildirimler_view_model.dart';
 
@@ -160,6 +163,35 @@ class _Satir extends StatelessWidget {
     };
   }
 
+  /// "Yaptım": a one-off tied to a task asks first (K-0046/m03).
+  Future<void> _yaptim(BuildContext context) async {
+    final mesaj = ScaffoldMessenger.of(context);
+    void soyle(String metin, {VoidCallback? geriAl}) => mesaj
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(metin),
+        action: geriAl == null ? null : SnackBarAction(label: 'Geri al', onPressed: geriAl),
+        persist: false,
+      ));
+
+    final bulunan = await viewModel.hatirlaticiBul(b);
+    if (bulunan.bilinmiyor) {
+      soyle('Hatırlatıcı telefonda yok; internete bağlanınca tekrar dene.');
+      return;
+    }
+    final h = bulunan.hatirlatici;
+    if (h?.gorevKimligi == null || h!.tekrar != Tekrar.yok) {
+      await viewModel.yaptim(b);
+      return;
+    }
+    if (!context.mounted) return;
+    final secim = await tikSorusu(context, h.baslik);
+    if (secim == null) return;
+    final kayit = await viewModel.yaptim(b, hatirlatici: h, secim: secim);
+    final bugunluk = secim == TikSecimi.bugunluk;
+    soyle(bugunluk ? 'Bugünlük kapandı; görev açık' : 'Yapıldı', geriAl: bugunluk && kayit != null ? () => viewModel.yaptimGeriAl(kayit) : null);
+  }
+
   /// Where a tap goes: the route the notification names (resolved like a notification tap), or nowhere.
   void _ac(BuildContext context) {
     viewModel.okundu(b);
@@ -223,7 +255,7 @@ class _Satir extends StatelessWidget {
                             FilledButton(
                               key: ValueKey('bildirim-yaptim-${b.id}'),
                               style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                              onPressed: () => viewModel.yaptim(b),
+                              onPressed: () => _yaptim(context),
                               child: const Text('Yaptım'),
                             ),
                             OutlinedButton(

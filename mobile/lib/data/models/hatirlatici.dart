@@ -104,6 +104,8 @@ class Hatirlatici {
     this.israrEnCok = 3,
     this.acil = false,
     this.gunler,
+    this.maddeId,
+    this.gorevKimligi,
   });
 
   final String id;
@@ -136,6 +138,10 @@ class Hatirlatici {
 
   /// The weekdays of a weekly repeat (UI revision, sözleşme §2); empty or null means the weekday of [gun].
   final List<HaftaGunu>? gunler;
+
+  /// The to-do and the brain task the reminder is tied to (K-0037); null for a reminder of its own.
+  final String? maddeId;
+  final String? gorevKimligi;
 
   /// The hour the rule fires at: its own, or the default morning hour.
   Saat get kuralSaati => saat ?? varsayilanHatirlaticiSaati;
@@ -186,6 +192,8 @@ class Hatirlatici {
         israrEnCok: israrEnCok ?? this.israrEnCok,
         acil: acil ?? this.acil,
         gunler: gunler,
+        maddeId: maddeId,
+        gorevKimligi: gorevKimligi,
       );
 
   factory Hatirlatici.fromJson(Map<String, dynamic> json) => _$HatirlaticiFromJson(json);

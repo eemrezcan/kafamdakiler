@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kafamdakiler/data/models/bildirim_ogesi.dart';
+import 'package:kafamdakiler/data/models/hatirlatici.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
 import 'package:kafamdakiler/ui/bildirimler/bildirimler_screen.dart';
 import 'package:kafamdakiler/ui/bildirimler/bildirimler_view_model.dart';
@@ -164,6 +165,8 @@ void main() {
   group('actions on a row', () {
     testWidgets('a reminder\'s notification has "Yaptım": the reminder is done and the notification read', (tester) async {
       ortam.api.bildirimler = karisik;
+      ortam.api.hatirlaticilar = [ornekHatirlatici()];
+      await tester.runAsync(ortam.hatirlaticilar.listele);
       await goster(tester, cevrimdisi: true);
 
       await tester.tap(find.byKey(const ValueKey('bildirim-yaptim-1')));
@@ -173,6 +176,48 @@ void main() {
       expect(turler, contains((BekleyenTur.hatirlaticiYaptim, 'h1')));
       expect(turler, contains((BekleyenTur.bildirimOkundu, '1')));
       expect(find.byKey(const ValueKey('bildirim-yaptim-1')), findsNothing, reason: 'read: the buttons go');
+    });
+
+    testWidgets('a one-off reminder of a task asks first; "Vazgeç" leaves the notification unread', (tester) async {
+      ortam.api.bildirimler = karisik;
+      ortam.api.hatirlaticilar = [Hatirlatici.fromJson({...ornekHatirlatici().toJson(), 'gorevKimligi': 'rapor'})];
+      await tester.runAsync(ortam.hatirlaticilar.listele);
+      await goster(tester, cevrimdisi: true);
+
+      await tester.tap(find.byKey(const ValueKey('bildirim-yaptim-1')));
+      await bekle(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tik-vazgec')));
+      await tester.pumpAndSettle();
+      expect(await kuyruk(tester), isEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('bildirim-yaptim-1')));
+      await bekle(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tik-bugunluk')));
+      await bekle(tester);
+      await tester.pumpAndSettle();
+
+      final satirlar = await kuyruk(tester);
+      final tik = satirlar.singleWhere((s) => s.tur == BekleyenTur.gunYaptim);
+      expect(tik.hedefId, 'h:h1');
+      expect(tik.govde, contains('"secim":"bugunluk"'));
+      expect(satirlar.map((s) => s.tur), isNot(contains(BekleyenTur.hatirlaticiYaptim)));
+      expect(satirlar.map((s) => s.tur), contains(BekleyenTur.bildirimOkundu));
+      expect(find.text('Bugünlük kapandı; görev açık'), findsOneWidget);
+      expect(find.text('Geri al'), findsOneWidget);
+    });
+
+    testWidgets('offline with the reminder not on the phone: nothing is written and it says why', (tester) async {
+      ortam.api.bildirimler = karisik;
+      await goster(tester, cevrimdisi: true);
+
+      await tester.tap(find.byKey(const ValueKey('bildirim-yaptim-1')));
+      await bekle(tester);
+      await tester.pumpAndSettle();
+
+      expect(await kuyruk(tester), isEmpty);
+      expect(find.text('Hatırlatıcı telefonda yok; internete bağlanınca tekrar dene.'), findsOneWidget);
     });
 
     testWidgets('"1 saat ertele" snoozes the reminder for an hour and reads the notification', (tester) async {

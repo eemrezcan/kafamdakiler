@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/models/oturum.dart';
 import '../../data/repositories/aliskanlik_repository.dart';
 import '../../data/repositories/esitleyici.dart';
+import '../../data/repositories/gizli_projeler.dart';
 import '../../data/services/database/app_database.dart';
 import '../../utils/dogrulama.dart';
 
@@ -49,12 +50,14 @@ class ProfilViewModel extends ChangeNotifier {
   Future<void> yukle() async {
     final adlar = {for (final a in await _repo.yerelListe()) a.id: a.ad};
     _bekleyen = (await _esitleyici.bekleyenler()).length;
+    final gizliler = await _esitleyici.gizliler();
+    String ad(BekleyenIslemlerData b) => gizliKayit(b, gizliler) ? 'Gizlenen projenin kaydı' : _baslik(b, adlar);
     _gonderilemeyenler = [
       for (final b in await _esitleyici.reddedilenler())
-        GonderilemeyenKayit(id: b.id, baslik: _baslik(b, adlar), hata: b.hata ?? ''),
+        GonderilemeyenKayit(id: b.id, baslik: ad(b), hata: b.hata ?? ''),
     ];
     _uyarilar = [
-      for (final b in await _esitleyici.uyarilar()) UyariKaydi(id: b.id, baslik: _baslik(b, adlar), metin: b.uyari ?? ''),
+      for (final b in await _esitleyici.uyarilar()) UyariKaydi(id: b.id, baslik: ad(b), metin: b.uyari ?? ''),
     ];
     notifyListeners();
   }
@@ -81,11 +84,16 @@ class ProfilViewModel extends ChangeNotifier {
       BekleyenTur.eskiMaddeDevret ||
       BekleyenTur.eskiMaddeNot ||
       BekleyenTur.eskiGunlereBol => 'Eski gün planı yazısı',
-      BekleyenTur.beyinGorevEkle => 'Görev: ekleme',
+      BekleyenTur.beyinGorevEkle => 'Görev ekleme${_ad((_govde(b)['istek'] as Map?)?['baslik'])}',
       BekleyenTur.beyinGorevBitir => 'Görev: bitirme',
       BekleyenTur.gelenIsle => 'Gelen kutusu: yerleştirme',
       BekleyenTur.gelenSil => 'Gelen kutusu: silme',
-      BekleyenTur.gunYaptim => 'Yapılacak: yaptım (${b.tarih})',
+      BekleyenTur.gunYaptim => switch (_govde(b)) {
+        {'geri': true} => 'Geri alma${_ad(_govde(b)['baslik'])} (${b.tarih})',
+        {'secim': 'bugunluk'} => 'Bugünlük kapatma${_ad(_govde(b)['baslik'])} (${b.tarih})',
+        {'secim': 'tamamen'} => 'Görevi bitirme${_ad(_govde(b)['baslik'])} (${b.tarih})',
+        _ => 'Yapılacak: yaptım (${b.tarih})',
+      },
       BekleyenTur.gunOgeEkle => 'Yapılacak: yeni kayıt (${b.tarih})',
       BekleyenTur.ogeHatirlaticiYaz => 'Yapılacak: hatırlatıcı (${b.tarih})',
       BekleyenTur.ogeHatirlaticiSil => 'Yapılacak: hatırlatıcıyı kaldırma (${b.tarih})',
@@ -94,7 +102,8 @@ class ProfilViewModel extends ChangeNotifier {
       BekleyenTur.gunDevret => 'Yapılacak: devretme (${b.tarih})',
       BekleyenTur.gunOgeDuzenle => 'Yapılacak: düzenleme (${b.tarih})',
       BekleyenTur.gunOgeSil => 'Yapılacak: silme (${b.tarih})',
-      BekleyenTur.gunBugunCek => 'Yapılacak: görevi bugüne çekme (${b.tarih})',
+      BekleyenTur.gunBugunCek => 'Bugüne alma${_ad(_govde(b)['baslik'])} (${b.tarih})',
+      BekleyenTur.gunBugundenCikar => 'Bugün\'den çıkarma${_ad(_govde(b)['baslik'])} (${b.tarih})',
       BekleyenTur.gunDundenAl => 'Dünden kalan: bugüne alma',
       BekleyenTur.gunSira => 'Yapılacak: sıra (${b.tarih})',
       BekleyenTur.asistanGirdi => 'Asistan: girdi',
@@ -103,6 +112,11 @@ class ProfilViewModel extends ChangeNotifier {
       BekleyenTur.bildirimHepsiOkundu => 'Bildirimler: hepsi okundu işareti',
     };
   }
+
+  static Map<String, dynamic> _govde(BekleyenIslemlerData b) => jsonDecode(b.govde) as Map<String, dynamic>;
+
+  /// ": <title>" when the entry kept one.
+  static String _ad(Object? baslik) => baslik == null ? '' : ': $baslik';
 
   Future<void> kaydiSil(String id) => _esitleyici.sil(id);
 

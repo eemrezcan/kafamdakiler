@@ -22,8 +22,11 @@ class KullaniciRepository extends ChangeNotifier {
   /// Only the Sahip role sees and may open the management screens (M07).
   bool get sahip => _ben?.sahip ?? false;
 
-  /// The morning briefing (K2.7) is read with the `brifing.oku` permission; the Sahip always may.
-  bool get brifingOkuyabilir => sahip || (_ben?.izinler.contains(brifingIzni) ?? false);
+  /// Whether the user has the permission [izin] (K-0009); the Sahip has them all.
+  bool izinVar(String izin) => sahip || (_ben?.izinler.contains(izin) ?? false);
+
+  /// The morning briefing (K2.7) is read with the `brifing.oku` permission.
+  bool get brifingOkuyabilir => izinVar(brifingIzni);
 
   static const brifingIzni = 'brifing.oku';
 

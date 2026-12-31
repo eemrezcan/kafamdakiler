@@ -9,6 +9,7 @@ import '../core/renkler.dart';
 import '../core/widgets.dart';
 import '../gun/oge_sheet.dart';
 import '../gun/saat_cizelgesi.dart';
+import '../gun/tik.dart';
 import '../gun/yapilacak_formu.dart';
 import '../gun/yapilacak_satiri.dart';
 import '../shell/ust_sag.dart';
@@ -184,7 +185,7 @@ class TakvimScreen extends StatelessWidget {
             sliver: GunListesiSliver(
               ogeler: gun.ogeler,
               onAc: (o) => ogeAc(context, viewModel: vm, oge: o, yazabilir: yazabilir),
-              onYaptim: yazabilir ? (o) => vm.yaptim(o) : null,
+              onYaptim: yazabilir ? (o) => tikAt(context, vm, o) : null,
               onYerDegistir: yazabilir ? vm.yerDegistir : null,
             ),
           ),

@@ -15,6 +15,7 @@ import '../models/oturum.dart';
 import '../models/yakalama.dart';
 import '../services/api_service.dart';
 import '../services/database/app_database.dart';
+import 'gizli_projeler.dart';
 
 /// Offline write queue and its sender.
 ///
@@ -35,6 +36,9 @@ class Esitleyici extends ChangeNotifier {
   final DateTime Function() _simdi;
   bool _calisiyor = false;
   bool _tekrarIstendi = false;
+
+  /// The row id the last sent tick answered.
+  String? _yaptimSonucu;
 
   /// Counts the sends that changed server state; screens reload when it moves.
   int _gonderimSayisi = 0;
@@ -174,6 +178,9 @@ class Esitleyici extends ChangeNotifier {
         .get();
   }
 
+  /// The hidden projects the phone knows of.
+  Future<Map<String, Set<String>>> gizliler() => gizlileriOku(_db);
+
   /// Removes one queue entry (the user dismissed a refused one).
   Future<void> sil(String id) async {
     await (_db.delete(_db.bekleyenIslemler)..where((t) => t.id.equals(id))).go();
@@ -203,8 +210,11 @@ class Esitleyici extends ChangeNotifier {
         _tekrarIstendi = false;
         for (final siradaki in await bekleyenler()) {
           // A capture entry can be edited or dropped by the user while the
-          // queue is being sent (a photo upload takes a while): read it again.
-          final islem = _yakalamaTuru(siradaki.tur) ? await _satir(siradaki.id) : siradaki;
+          // queue is being sent (a photo upload takes a while), and a tick
+          // can be taken back: read it again.
+          final islem = siradaki.tur == BekleyenTur.gunYaptim
+              ? await _tikiAyir(siradaki.id)
+              : (_yakalamaTuru(siradaki.tur) ? await _satir(siradaki.id) : siradaki);
           if (islem == null || islem.gonderildi || islem.hata != null) continue;
           String? uyari;
           try {
@@ -217,15 +227,33 @@ class Esitleyici extends ChangeNotifier {
           } on DioException catch (e) {
             final kod = e.response?.statusCode;
             final kalici = kod != null && kod >= 400 && kod < 500 && kod != 401 && kod != 408 && kod != 429;
-            if (!kalici || _gonderiliyor(e)) break;
+            if (!kalici || _gonderiliyor(e)) {
+              // No connection was made: the tick can still be dropped without telling the server.
+              if (islem.tur == BekleyenTur.gunYaptim &&
+                  (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout)) {
+                await _govdeyeYaz(islem.id, {'denendi': null});
+              }
+              break;
+            }
             await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
                 .write(BekleyenIslemlerCompanion(
                     hata: Value(_beyinTuru(islem.tur) || _gunTuru(islem.tur) ? _ayrinti(e) : '$kod: ${e.response?.data}')));
+            // A take back of a refused tick has nothing left to take back.
+            if (islem.tur == BekleyenTur.gunYaptim) await _geriAlmalari(islem.id, null);
             degisti = true;
             continue;
           }
-          await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
-              .write(BekleyenIslemlerCompanion(gonderildi: const Value(true), uyari: Value(uyari)));
+          await _db.transaction(() async {
+            await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
+                .write(BekleyenIslemlerCompanion(gonderildi: const Value(true), uyari: Value(uyari)));
+            final govde = jsonDecode(islem.govde) as Map<String, dynamic>;
+            if (islem.tur == BekleyenTur.gunYaptim && govde['secim'] != null) {
+              final sonuc = _yaptimSonucu;
+              await _govdeyeYaz(islem.id, {'sonuc': sonuc});
+              await _geriAlmalari(islem.id, sonuc);
+            }
+          });
+          if (_hatirlaticiyiEtkiler(islem)) _hatirlaticiGonderimi++;
           gonderilen++;
           degisti = true;
         }
@@ -236,6 +264,51 @@ class Esitleyici extends ChangeNotifier {
     if (gonderilen > 0) _gonderimSayisi++;
     if (degisti) notifyListeners();
     return gonderilen;
+  }
+
+  /// Marks the tick [id] as on its way and returns it; null when it was taken back meanwhile.
+  Future<BekleyenIslemlerData?> _tikiAyir(String id) => _db.transaction(() async {
+        if (await _satir(id) == null) return null;
+        await _govdeyeYaz(id, {'denendi': true});
+        return _satir(id);
+      });
+
+  /// Writes [ek] into the body of the entry [id]; a null value removes its key.
+  Future<void> _govdeyeYaz(String id, Map<String, dynamic> ek) async {
+    final satir = await _satir(id);
+    if (satir == null) return;
+    final govde = {...jsonDecode(satir.govde) as Map<String, dynamic>, ...ek}..removeWhere((_, v) => v == null);
+    await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(id))).write(BekleyenIslemlerCompanion(govde: Value(jsonEncode(govde))));
+  }
+
+  /// The take backs waiting behind the tick [asilId]: they get the id the server answered ([sonuc]), or go when the tick was refused.
+  Future<void> _geriAlmalari(String asilId, String? sonuc) async {
+    final sirada = await (_db.select(_db.bekleyenIslemler)..where((t) => t.gonderildi.equals(false) & t.tur.equals(BekleyenTur.gunYaptim.index))).get();
+    for (final b in sirada) {
+      if ((jsonDecode(b.govde) as Map<String, dynamic>)['asil'] != asilId) continue;
+      final satir = _db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(b.id));
+      if (sonuc == null) {
+        await (_db.delete(_db.bekleyenIslemler)..where((t) => t.id.equals(b.id))).go();
+      } else {
+        await satir.write(BekleyenIslemlerCompanion(hedefId: Value(sonuc)));
+      }
+    }
+  }
+
+  /// Counts the answered ticks made or taken back on the phone.
+  int _tikDegisimi = 0;
+  int get tikDegisimi => _tikDegisimi;
+
+  /// Counts the sent writes that move reminders on the server (a tick with an answer to the question, a task taken off the day), so
+  /// the phone's notifications are planned again from fresh reminders.
+  int _hatirlaticiGonderimi = 0;
+  int get hatirlaticiGonderimi => _hatirlaticiGonderimi;
+
+  static bool _hatirlaticiyiEtkiler(BekleyenIslemlerData b) {
+    if (b.tur == BekleyenTur.gunBugundenCikar) return true;
+    if (b.tur != BekleyenTur.gunYaptim) return false;
+    final govde = jsonDecode(b.govde) as Map<String, dynamic>;
+    return govde['secim'] != null || govde['asil'] != null;
   }
 
   // Reminders. Every write is queued as its own entry and sent in order (the server knows the client id, so a
@@ -277,14 +350,77 @@ class Esitleyici extends ChangeNotifier {
   // screens need to show the write before it is sent ([gunGorunumuneBekleyenleriUygula]).
 
   /// Queues "done" (or, with [geri], "not done") for the row [kimlik] of [tarih].
-  /// [sureDk] is the real time entered with it.
-  Future<String> gunYaptimKuyrugaAl(DateTime tarih, String kimlik, {bool geri = false, int? sureDk}) => _kuyrugaAl(
+  /// [sureDk] is the real time entered with it and [secim] the answer to "Tamamen mi, bugünlük mü?": it is kept with the entry, so a
+  /// send after the app was closed does not finish the task by mistake. [gorev] and [baslik] are only for the phone's own screens.
+  /// The same tick again while the first still waits queues nothing and returns the first one's id.
+  Future<String> gunYaptimKuyrugaAl(DateTime tarih, String kimlik, {bool geri = false, int? sureDk, TikSecimi? secim, String? gorev, String? baslik}) async {
+    final son = await sonGunYaptim(tarih, kimlik);
+    if (son != null && secim != null && !geri) {
+      final eski = jsonDecode(son.govde) as Map<String, dynamic>;
+      if (eski['geri'] != true && eski['secim'] == secim.name) return son.id;
+    }
+    if (secim != null) _tikDegisimi++;
+    return _kuyrugaAl(
+      id: _uuid.v7(),
+      tur: BekleyenTur.gunYaptim,
+      hedefId: kimlik,
+      tarih: tarihMetni(tarih),
+      govde: {'geri': geri, 'sureDk': ?sureDk, 'secim': ?secim?.name, 'gorev': ?gorev, 'baslik': ?baslik},
+    );
+  }
+
+  /// The last tick of the row [kimlik] of [tarih] that still waits to be sent (refused ones left out).
+  Future<BekleyenIslemlerData?> sonGunYaptim(DateTime tarih, String kimlik) async => (await bekleyenler())
+      .where((b) => b.tur == BekleyenTur.gunYaptim && b.hedefId == kimlik && b.tarih == tarihMetni(tarih))
+      .lastOrNull;
+
+  /// Takes back the "bugünlük" tick queued as [kayitId] (K-0046/m03).
+  ///
+  /// - It never reached the server: the entry is removed and nothing is sent.
+  /// - It was sent: the take back is queued with the `m:` id the server answered.
+  /// - It is being sent (or may have reached the server without an answer): the take back is queued behind it and gets that id when
+  ///   the answer arrives.
+  Future<void> gunYaptimGeriAl(String kayitId) async {
+    _tikDegisimi++;
+    await _db.transaction(() async {
+      final asil = await _satir(kayitId);
+      if (asil == null || asil.hata != null) return;
+      final govde = jsonDecode(asil.govde) as Map<String, dynamic>;
+      if (govde['geri'] == true || govde['secim'] != TikSecimi.bugunluk.name) return;
+      if (!asil.gonderildi && govde['denendi'] != true) {
+        await (_db.delete(_db.bekleyenIslemler)..where((t) => t.id.equals(kayitId))).go();
+        return;
+      }
+      final sirada = await (_db.select(_db.bekleyenIslemler)..where((t) => t.gonderildi.equals(false) & t.tur.equals(BekleyenTur.gunYaptim.index))).get();
+      if (sirada.any((b) => (jsonDecode(b.govde) as Map<String, dynamic>)['asil'] == kayitId)) return;
+      await _db.into(_db.bekleyenIslemler).insert(BekleyenIslemlerCompanion.insert(
+            id: _uuid.v7(),
+            tur: BekleyenTur.gunYaptim,
+            hedefId: govde['sonuc'] as String? ?? asil.hedefId,
+            tarih: Value(asil.tarih),
+            govde: jsonEncode({'geri': true, 'asil': kayitId, 'gorev': ?govde['gorev'], 'baslik': ?govde['baslik']}),
+            olusturulma: _simdi(),
+          ));
+    });
+    notifyListeners();
+  }
+
+  /// Queues "take the task [gorevKimligi] off [tarih]'s list" ("Bugünde" pressed again).
+  Future<String> gunBugundenCikarKuyrugaAl(DateTime tarih, String gorevKimligi, {String? baslik}) => _kuyrugaAl(
         id: _uuid.v7(),
-        tur: BekleyenTur.gunYaptim,
-        hedefId: kimlik,
+        tur: BekleyenTur.gunBugundenCikar,
+        hedefId: gorevKimligi,
         tarih: tarihMetni(tarih),
-        govde: {'geri': geri, 'sureDk': ?sureDk},
+        govde: {'baslik': ?baslik},
       );
+
+  /// Queues a new task of the project [proje] in the brain; [bitis] is "2027-01-10".
+  Future<String> gorevEkleKuyrugaAl({required String baslik, required String proje, String? bitis}) {
+    final id = _uuid.v7();
+    return _kuyrugaAl(id: id, tur: BekleyenTur.beyinGorevEkle, hedefId: id, govde: {
+      'istek': {'baslik': baslik, 'proje': proje, 'bitis': ?bitis},
+    });
+  }
 
   /// Queues "change the to-do [kimlik] of [tarih] to [duzenle]".
   Future<String> gunOgeDuzenleKuyrugaAl(DateTime tarih, String kimlik, OgeDuzenle duzenle) =>
@@ -392,6 +528,7 @@ class Esitleyici extends ChangeNotifier {
         BekleyenTur.gunBugunCek ||
         BekleyenTur.gunDundenAl ||
         BekleyenTur.gunSira ||
+        BekleyenTur.gunBugundenCikar ||
         BekleyenTur.asistanGirdi ||
         BekleyenTur.asistanCevap ||
         BekleyenTur.bildirimOkundu ||
@@ -481,7 +618,17 @@ class Esitleyici extends ChangeNotifier {
           if (e.response?.statusCode != 409) rethrow;
         }
       case BekleyenTur.gunYaptim:
-        await _api.gunYaptim(islem.tarih!, islem.hedefId, geri: govde['geri'] == true, sureDk: govde['sureDk'] as int?, anahtar: islem.id);
+        final yanit = await _api.gunYaptim(
+          islem.tarih!,
+          islem.hedefId,
+          geri: govde['geri'] == true,
+          sureDk: govde['sureDk'] as int?,
+          secim: TikSecimi.values.asNameMap()[govde['secim']],
+          anahtar: islem.id,
+        );
+        _yaptimSonucu = yanit.oge.kimlik;
+      case BekleyenTur.gunBugundenCikar:
+        await _api.gunBugundenCikar(islem.tarih!, islem.hedefId, anahtar: islem.id);
       case BekleyenTur.gunOgeEkle:
         await _api.gunOgeEkle(islem.tarih!, YeniOgeYaz.fromJson(govde), anahtar: islem.id);
       case BekleyenTur.ogeHatirlaticiYaz:

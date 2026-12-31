@@ -14,6 +14,7 @@ import '../models/eylem.dart';
 import '../models/gun_gorunum.dart';
 import '../models/giris.dart';
 import '../models/hatirlatici.dart';
+import '../models/isler.dart';
 import '../models/gun.dart';
 import '../models/oge.dart';
 import '../models/oturum.dart';
@@ -323,6 +324,24 @@ class ApiService {
     return _liste(yanit, AcikGorev.fromJson);
   }
 
+  // ---- Tasks screen (/api/isler, K-0046) ----
+
+  /// `GET /api/isler`: the projects with their tasks. 403 without `beyin.oku`, 503 brain not set up, 502/504 not readable.
+  Future<Isler> isler() async {
+    final yanit = await _dio.get<Map<String, dynamic>>('/api/isler');
+    return Isler.fromJson(yanit.data!);
+  }
+
+  /// The hidden projects (Sahip only, as are the two writes).
+  Future<List<GizliProje>> gizlenenler() async {
+    final yanit = await _dio.get<List<dynamic>>('/api/isler/gizlenenler');
+    return _liste(yanit, GizliProje.fromJson);
+  }
+
+  Future<void> projeGizle(String kimlik) => _dio.put<void>('/api/isler/gizlenenler/${Uri.encodeComponent(kimlik)}');
+
+  Future<void> projeGeriAc(String kimlik) => _dio.delete<void>('/api/isler/gizlenenler/${Uri.encodeComponent(kimlik)}');
+
   // ---- Management (Sahip only, /api/yonetim) ----
 
   Future<List<Izin>> izinleriGetir() async {
@@ -405,10 +424,10 @@ class ApiService {
 
   /// `POST /api/gun/{tarih}/yaptim`: the one "done" for any kind of row. [anahtar] is the `Idempotency-Key`.
   /// [sureDk] is the real time of a to-do ticked now.
-  Future<YaptimYaniti> gunYaptim(String tarih, String kimlik, {bool geri = false, int? sureDk, required String anahtar}) async {
+  Future<YaptimYaniti> gunYaptim(String tarih, String kimlik, {bool geri = false, int? sureDk, TikSecimi? secim, required String anahtar}) async {
     final yanit = await _dio.post<Map<String, dynamic>>(
       '/api/gun/$tarih/yaptim',
-      data: {'kimlik': kimlik, 'geri': geri, 'sureDk': ?sureDk},
+      data: {'kimlik': kimlik, 'geri': geri, 'sureDk': ?sureDk, 'secim': ?secim?.name},
       options: Options(headers: {'Idempotency-Key': anahtar}),
     );
     return YaptimYaniti.fromJson(yanit.data!);
@@ -441,6 +460,13 @@ class ApiService {
     );
     return Yapilacak.fromJson((yanit.data!['oge'] ?? yanit.data!) as Map<String, dynamic>);
   }
+
+  /// `POST /api/gun/{tarih}/bugunden-cikar`: the day's open to-dos of the task go; the task stays in the brain.
+  Future<void> gunBugundenCikar(String tarih, String gorevKimligi, {required String anahtar}) => _dio.post<void>(
+        '/api/gun/$tarih/bugunden-cikar',
+        data: {'gorevKimligi': gorevKimligi},
+        options: Options(headers: {'Idempotency-Key': anahtar}),
+      );
 
   /// `PUT /api/gun/{tarih}/sira`: the day's to-dos without an hour, first to last (`m:<guid>`).
   Future<void> gunSira(String tarih, List<String> kimlikler) => _dio.put<void>('/api/gun/$tarih/sira', data: {'kimlikler': kimlikler});

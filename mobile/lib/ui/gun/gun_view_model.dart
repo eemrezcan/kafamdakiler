@@ -33,7 +33,8 @@ List<String>? siraHesapla(List<Yapilacak> ogeler, int eski, int yeni) {
 class GunViewModel extends ChangeNotifier {
   GunViewModel({required this._repo, required this._esitleyici, DateTime? tarih})
       : _tarih = tarih ?? _repo.bugun,
-        _gorulenGonderim = _esitleyici.gonderimSayisi {
+        _gorulenGonderim = _esitleyici.gonderimSayisi,
+        _gorulenSurum = _repo.sunucuSurumu {
     _repo.addListener(_yerelYenile);
     _esitleyici.addListener(_kuyrukDegisti);
   }
@@ -41,6 +42,7 @@ class GunViewModel extends ChangeNotifier {
   final GunRepository _repo;
   final Esitleyici _esitleyici;
   int _gorulenGonderim;
+  int _gorulenSurum;
   var _kapandi = false;
 
   DateTime _tarih;
@@ -123,23 +125,40 @@ class GunViewModel extends ChangeNotifier {
       _gun = yerel;
       notifyListeners();
     }
+    if (_repo.sunucuSurumu != _gorulenSurum) {
+      _gorulenSurum = _repo.sunucuSurumu;
+      await yukle();
+    }
   }
 
+  var _gorulenTik = 0;
+
   void _kuyrukDegisti() {
-    if (_esitleyici.gonderimSayisi == _gorulenGonderim) return;
-    _gorulenGonderim = _esitleyici.gonderimSayisi;
-    yukle();
+    final tik = _esitleyici.tikDegisimi;
+    // An answered tick made on another screen (the notification list) shows here at once, offline too.
+    final tikDegisti = tik != _gorulenTik;
+    _gorulenTik = tik;
+    if (_esitleyici.gonderimSayisi != _gorulenGonderim) {
+      _gorulenGonderim = _esitleyici.gonderimSayisi;
+      yukle();
+    } else if (tikDegisti) {
+      unawaited(_yerelYenile());
+    }
   }
 
   // Writes.
 
-  /// "Yaptım" on [oge] (or taking it back). Returns false for a row that has none (an event, a row not sent yet). [sureDk] is the
-  /// real time entered with the tick.
-  Future<bool> yaptim(Yapilacak oge, {int? sureDk}) async {
-    if (!oge.yapilabilir || oge.yerel) return false;
-    await _repo.yaptim(_tarih, oge, sureDk: sureDk);
+  /// "Yaptım" on [oge] (or taking it back); see [GunRepository.yaptim]. [sureDk] is the real time entered with the tick.
+  Future<String?> yaptim(Yapilacak oge, {int? sureDk, TikSecimi? secim}) async {
+    final kayit = await _repo.yaptim(_tarih, oge, sureDk: sureDk, secim: secim);
     unawaited(_esitleyici.gonder());
-    return true;
+    return kayit;
+  }
+
+  /// "Geri al" of a "bugünlük" tick.
+  Future<void> yaptimGeriAl(String kayitId) async {
+    await _repo.yaptimGeriAl(kayitId);
+    unawaited(_esitleyici.gonder());
   }
 
   /// A new row on [tarih] (the shown day when none is given).
