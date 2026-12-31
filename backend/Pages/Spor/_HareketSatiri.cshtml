@@ -16,7 +16,7 @@
 }
 <li class="kd-kayit" id="h-@h.Id">
     <span class="kd-kayit-ad">
-        @h.Ad
+        <a class="kd-hareket-bag" asp-page="Hareket" asp-route-id="@h.Id">@h.Ad</a>
         @if (ek.Length > 0)
         {
             <span class="kd-muted kd-kayit-ek">@ek</span>

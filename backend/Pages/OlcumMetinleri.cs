@@ -43,6 +43,44 @@ public static class OlcumMetinleri
         _ => "Ağırlık + tekrar",
     };
 
+    // "4.250 kg": the volume of a workout or a period.
+    public static string Hacim(decimal kg) => kg.ToString("#,0.##", Tr) + " kg";
+
+    // One set as it reads: "60 kg × 10", "10 tekrar", "+5 kg × 10" (added to the body), "45 sn", "45 sn · 10 kg".
+    public static string Set(HareketTuru tur, decimal? kilo, int? tekrar, int? saniye)
+    {
+        if (tur == HareketTuru.Sure)
+            return $"{saniye} sn" + (kilo is { } ek ? $" · {Kg(ek)}" : "");
+        if (kilo is not { } agirlik)
+            return $"{tekrar} tekrar";
+        return $"{(tur == HareketTuru.VucutAgirligi ? "+" : "")}{Kg(agirlik)} × {tekrar}";
+    }
+
+    // "3 × 8-10", "2 × 30-45 sn".
+    public static string Hedef(HareketTuru tur, int set, int alt, int ust) =>
+        $"{set} × {(alt == ust ? alt.ToString(Tr) : $"{alt}-{ust}")}{(tur == HareketTuru.Sure ? " sn" : "")}";
+
+    public static string Saat(DateTimeOffset an) =>
+        Kafamdakiler.Hatirlaticilar.HatirlaticiHesap.IstanbulSaati(an).ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    // "55 dk", "1 sa 10 dk"; null without both times.
+    public static string? Sure(DateTimeOffset? baslangic, DateTimeOffset? bitis)
+    {
+        if (baslangic is not { } b || bitis is not { } s || s < b)
+            return null;
+
+        var dakika = (int)Math.Round((s - b).TotalMinutes);
+        return dakika < 60 ? $"{dakika} dk" : dakika % 60 == 0 ? $"{dakika / 60} sa" : $"{dakika / 60} sa {dakika % 60} dk";
+    }
+
+    // The line of a workout in a list: "12 set · 4.250 kg · 55 dk".
+    public static string Ozet(AntrenmanOzetDto a) => string.Join(" · ", new[]
+    {
+        $"{a.SetSayisi} set",
+        a.Hacim > 0 ? Hacim(a.Hacim) : null,
+        Sure(a.Baslangic, a.Bitis),
+    }.Where(x => x is not null));
+
     // What a saved weight says: a second entry of the day tells that it replaced the first.
     public static string KiloYazildi(KiloIslemleri.Yazma yazma, DateOnly bugun)
     {

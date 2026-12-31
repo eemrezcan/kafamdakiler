@@ -2,6 +2,7 @@ using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Data;
 using Kafamdakiler.Kilo;
 using Kafamdakiler.Olcum;
+using Kafamdakiler.Spor;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +59,9 @@ public class IndexModel(AppDbContext db, TimeProvider saat) : PageModel
         {
             var bugun = KiloIslemleri.Bugun(saat.GetUtcNow());
             var sonKilo = (await KiloIslemleri.ListeAsync(db, null, null, 1, ct)).FirstOrDefault();
-            Olcum = new OlcumModeli(bugun, sonKilo, KiloHatasi, YazilanKilo, KiloSorusu);
+            var spor = await SporRaporu.DurumAsync(db, saat, ct);
+            var siradaki = spor.SiradakiGunId is { } gunId ? await AntrenmanGunuIslemleri.GunAsync(db, gunId, ct) : null;
+            Olcum = new OlcumModeli(bugun, spor, siradaki, sonKilo, KiloHatasi, YazilanKilo, KiloSorusu);
         }
     }
 

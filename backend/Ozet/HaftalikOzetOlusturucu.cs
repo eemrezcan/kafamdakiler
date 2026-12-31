@@ -4,6 +4,7 @@ using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Spor;
 using Microsoft.EntityFrameworkCore;
 using static Kafamdakiler.Aliskanliklar.AliskanlikEndpoints;
 
@@ -52,6 +53,7 @@ public class HaftalikOzetOlusturucu(AppDbContext db)
 
         Bolum(metin, "Alışkanlıklar", AliskanlikSatirlari(aliskanliklar, toplamlar, pazartesi, son));
         Bolum(metin, "Kitap", await KitapSatirlariAsync(pazartesi, son, ct));
+        Bolum(metin, "Spor", await SporSatirlariAsync(pazartesi, son, ct));
         // The weighings of the weight screen, then any counting habit in kg that is still in use.
         var tartilar = (await db.KiloOlcumleri.AsNoTracking().Where(o => o.Gun >= pazartesi && o.Gun <= son).OrderBy(o => o.Gun)
             .Select(o => new { o.Gun, o.Kg }).ToListAsync(ct)).Select(o => (o.Gun, o.Kg)).ToList();
@@ -148,6 +150,18 @@ public class HaftalikOzetOlusturucu(AppDbContext db)
         }
 
         return satirlar;
+    }
+
+    // Finished workouts; sets and volume are the confirmed working sets.
+    private async Task<List<string>> SporSatirlariAsync(DateOnly pazartesi, DateOnly son, CancellationToken ct)
+    {
+        var antrenman = await db.Antrenmanlar.CountAsync(a => a.Bitti && a.Gun >= pazartesi && a.Gun <= son, ct);
+        if (antrenman == 0)
+            return [];
+
+        var setler = await SporRaporu.SetlerAsync(db, pazartesi, son, ct);
+        var hacim = SporHesap.Hacim(setler.Select(s => (s.Kilo, s.Tekrar, s.TekDambil)));
+        return [$"Antrenman: {antrenman}", $"Set: {setler.Count}", $"Toplam hacim: {Sayi(hacim)} kg"];
     }
 
     private static List<string> KiloSayaciSatirlari(

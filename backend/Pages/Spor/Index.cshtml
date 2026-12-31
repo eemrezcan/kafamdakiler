@@ -1,0 +1,185 @@
+@page
+@using System.Globalization
+@using Kafamdakiler.Olcum
+@using Kafamdakiler.Pages
+@model Kafamdakiler.Pages.Spor.IndexModel
+@{
+    ViewData["Title"] = "Spor";
+    var g = Model.Grafik;
+    var bugunIso = Model.Bugun.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var digerGunler = Model.Gunler.Where(x => x.Id != Model.Siradaki?.Id).ToList();
+    string Liste(Kafamdakiler.Spor.GunDto gun) => string.Join(", ", gun.Hareketler.Where(h => !h.HareketArsivlendi)
+        .Select(h => $"{h.HareketAdi} {OlcumMetinleri.Hedef(h.Tur, h.SetSayisi, h.TekrarAlt, h.TekrarUst)}"));
+}
+
+<div class="kd-olcum-sayfa kd-c-violet">
+    <div class="kd-page-head kd-rise">
+        <div>
+            <p class="kd-eyebrow"><a class="kd-back" asp-page="/Aliskanliklar/Index" asp-fragment="olcum"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>Alışkanlıklar</a></p>
+            <h1 class="kd-page-title">Spor</h1>
+            <p class="kd-page-sub">Bu hafta @Model.Durum.BuHafta antrenman</p>
+        </div>
+    </div>
+
+    @if (Model.Hata is not null)
+    {
+        <div class="kd-alert" role="alert">@Model.Hata</div>
+    }
+
+    @if (Model.Durum.Acik is { } acik)
+    {
+        <section class="kd-panel" aria-labelledby="kd-spor-acik">
+            <h2 class="kd-eyebrow" id="kd-spor-acik">Yarım kalan antrenman</h2>
+            <p class="kd-olcum-ad">@(acik.GunAdi ?? "Boş antrenman")</p>
+            <p class="kd-muted">@OlcumMetinleri.Tarih(acik.Gun, Model.Bugun)@(acik.Baslangic is { } b ? $" · {OlcumMetinleri.Saat(b)}" : "") · @acik.SetSayisi set yapıldı</p>
+            <a class="btn btn-primary kd-buyuk" asp-page="Antrenman" asp-route-id="@acik.Id">Devam et</a>
+        </section>
+    }
+    else
+    {
+        <section class="kd-panel" aria-labelledby="kd-spor-basla">
+            <h2 class="kd-eyebrow" id="kd-spor-basla">@(Model.Siradaki is null ? "Antrenman" : "Sıradaki gün")</h2>
+            @if (Model.Siradaki is { } siradaki)
+            {
+                <p class="kd-olcum-ad">@siradaki.Ad</p>
+                <p class="kd-muted">@Liste(siradaki)</p>
+                <form method="post" asp-page-handler="Baslat">
+                    <input type="hidden" name="gunId" value="@siradaki.Id" />
+                    <button type="submit" class="btn btn-primary kd-buyuk">Başlat</button>
+                </form>
+            }
+            else
+            {
+                <p class="kd-olcum-bos">Henüz antrenman günü yok. Bir gün kurarsan antrenman hareketleri ve setleriyle hazır gelir.</p>
+                <a class="btn btn-primary" asp-page="Gunler">Gün kur</a>
+            }
+            <details class="kd-ayrinti">
+                <summary>@(digerGunler.Count > 0 ? "Başka gün ya da boş antrenman" : "Boş antrenman")</summary>
+                @foreach (var gun in digerGunler)
+                {
+                    <form method="post" asp-page-handler="Baslat">
+                        <input type="hidden" name="gunId" value="@gun.Id" />
+                        <button type="submit" class="btn btn-outline-primary">@gun.Ad başlat</button>
+                    </form>
+                }
+                <form method="post" asp-page-handler="Baslat">
+                    <button type="submit" class="btn btn-outline-primary">Boş antrenman başlat</button>
+                </form>
+            </details>
+            <details class="kd-ayrinti" open="@(Model.YazilanGun is not null)">
+                <summary>Geçmiş tarihli antrenman ekle</summary>
+                <form method="post" asp-page-handler="Baslat" class="kd-olcum-form">
+                    <label class="kd-hat-alan">
+                        <span>Tarih</span>
+                        <input class="form-control" type="date" name="gun" required max="@bugunIso" value="@Model.YazilanGun" />
+                    </label>
+                    <label class="kd-hat-alan">
+                        <span>Gün</span>
+                        <select class="form-select" name="gunId">
+                            <option value="">Boş antrenman</option>
+                            @foreach (var gun in Model.Gunler)
+                            {
+                                <option value="@gun.Id" selected="@(Model.YazilanGunId == gun.Id)">@gun.Ad</option>
+                            }
+                        </select>
+                    </label>
+                    <button type="submit" class="btn btn-outline-primary">Ekle</button>
+                </form>
+            </details>
+        </section>
+    }
+
+    <div class="kd-satir-islemleri kd-gecisler">
+        <a class="btn btn-outline-primary" asp-page="Gunler">Antrenman günleri</a>
+        <a class="btn btn-outline-primary" asp-page="Hareketler">Hareketler</a>
+    </div>
+
+    <section class="kd-panel" id="grafik" aria-labelledby="kd-spor-grafik">
+        <h2 class="kd-eyebrow" id="kd-spor-grafik">Grafik</h2>
+        <partial name="_AralikSecimi" model="Model.Donem.Kod" />
+        <p class="kd-muted">@OlcumMetinleri.Tarih(g.Baslangic, Model.Bugun) – @OlcumMetinleri.Tarih(g.Bitis, Model.Bugun) · @(g.Adim == "ay" ? "aylık" : "haftalık")</p>
+
+        @if (g.AntrenmanSayisi == 0)
+        {
+            <p class="kd-olcum-bos">Bu dönemde antrenman yok.</p>
+        }
+        else
+        {
+            var etiketler = g.Noktalar.Select(n => g.Adim == "ay" ? OlcumMetinleri.AyAdi(n.Baslangic) : OlcumMetinleri.KisaTarih(n.Baslangic)).ToList();
+            <dl class="kd-sayilar">
+                <div><dt>Antrenman</dt><dd>@g.AntrenmanSayisi</dd></div>
+                <div><dt>Set</dt><dd>@g.SetSayisi</dd></div>
+                <div><dt>Hacim</dt><dd>@OlcumMetinleri.Hacim(g.Hacim)</dd></div>
+            </dl>
+            <p class="kd-grafik-ad">Antrenman sayısı</p>
+            <div class="kd-chart kd-chart--kisa" data-kd-grafik-kutusu hidden>
+                <canvas id="kd-grafik-sayi" data-kd-grafik="bar" role="img" aria-label="Antrenman sayısı grafiği; sayılar aşağıdaki tabloda"></canvas>
+            </div>
+            <script type="application/json" id="kd-grafik-sayi-veri">@Json.Serialize(new { ad = "Antrenman", etiketler, degerler = g.Noktalar.Select(n => n.AntrenmanSayisi) })</script>
+            <p class="kd-grafik-ad">Hacim (kg)</p>
+            <div class="kd-chart" data-kd-grafik-kutusu hidden>
+                <canvas id="kd-grafik-hacim" data-kd-grafik="bar" role="img" aria-label="Hacim grafiği; sayılar aşağıdaki tabloda"></canvas>
+            </div>
+            <script type="application/json" id="kd-grafik-hacim-veri">@Json.Serialize(new { ad = "Hacim (kg)", etiketler, degerler = g.Noktalar.Select(n => n.Hacim) })</script>
+            <details class="kd-tablo">
+                <summary>Sayıları tablo olarak göster</summary>
+                <table>
+                    <caption class="visually-hidden">Antrenman grafiğinin sayıları</caption>
+                    <thead>
+                        <tr><th scope="col">@(g.Adim == "ay" ? "Ay" : "Hafta")</th><th scope="col">Antrenman</th><th scope="col">Set</th><th scope="col">Hacim</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < g.Noktalar.Count; i++)
+                        {
+                            var n = g.Noktalar[i];
+                            <tr><th scope="row">@etiketler[i]</th><td>@n.AntrenmanSayisi</td><td>@n.SetSayisi</td><td>@OlcumMetinleri.Hacim(n.Hacim)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+
+            <h3 class="kd-grafik-ad">Kas grubu başına set</h3>
+            <ul class="kd-kayitlar">
+                @foreach (var k in g.KasGruplari)
+                {
+                    <li class="kd-kayit kd-kayit--sade">
+                        <span>@OlcumMetinleri.KasGrubuAdi(k.KasGrubu)</span>
+                        <span class="kd-muted">haftada ortalama <span class="kd-kayit-deger">@Ondalik.Yaz(k.HaftalikOrtalama)</span> · bu hafta <span class="kd-kayit-deger">@k.BuHafta</span></span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="kd-panel" aria-labelledby="kd-spor-gecmis">
+        <h2 class="kd-eyebrow" id="kd-spor-gecmis">Geçmiş</h2>
+        @if (Model.Gecmis.Count == 0)
+        {
+            <p class="kd-olcum-bos">Henüz biten antrenman yok.</p>
+        }
+        else
+        {
+            <ul class="kd-kayitlar">
+                @foreach (var a in Model.Gecmis)
+                {
+                    <li class="kd-kayit">
+                        <a class="kd-kayit-bag" asp-page="Antrenman" asp-route-id="@a.Id">
+                            <span class="kd-kayit-ad">@(a.GunAdi ?? "Boş antrenman")<span class="kd-muted kd-kayit-ek">@OlcumMetinleri.Tarih(a.Gun, Model.Bugun) · @OlcumMetinleri.Ozet(a)</span></span>
+                            <span class="kd-muted" aria-hidden="true">›</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            @if (Model.DahaVar)
+            {
+                <a class="btn btn-outline-primary" asp-page="Index" asp-route-aralik="@Model.AralikKodu" asp-route-hepsi="true">Tümünü göster</a>
+            }
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/aliskanliklar.js" asp-append-version="true"></script>
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script src="~/js/olcum.js" asp-append-version="true"></script>
+}

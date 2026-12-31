@@ -21,8 +21,8 @@ public static class Izinler
     [
         new(AliskanlikPolicies.Oku, "Alışkanlıkları ve kayıtlarını okur"),
         new(AliskanlikPolicies.Yaz, "Alışkanlık, öğe ve kayıt ekler, değiştirir, siler"),
-        new(SporPolicies.Oku, "Spor hareketlerini okur"),
-        new(SporPolicies.Yaz, "Spor hareketi ekler, değiştirir, siler"),
+        new(SporPolicies.Oku, "Antrenmanları, antrenman günlerini ve hareketleri okur"),
+        new(SporPolicies.Yaz, "Antrenman, set, antrenman günü ve hareket ekler, değiştirir, siler"),
         new(KiloPolicies.Oku, "Kilo ölçümlerini ve eğilimini okur"),
         new(KiloPolicies.Yaz, "Kilo ölçümü ekler, değiştirir, siler"),
         new(YakalamaPolicies.Oku, "Yakalamaları okur"),

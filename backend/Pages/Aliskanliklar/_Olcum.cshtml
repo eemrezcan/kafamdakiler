@@ -5,8 +5,24 @@
     <div class="kd-olcum-kartlar">
         <article class="kd-panel kd-olcum-kart" aria-labelledby="kd-olcum-spor">
             <h3 class="kd-olcum-ad" id="kd-olcum-spor">Spor</h3>
-            <p class="kd-muted">Antrenmanda kullandığın hareketler.</p>
-            <a class="btn btn-outline-primary" asp-page="/Spor/Hareketler">Hareketler</a>
+            <p class="kd-muted">
+                @(Model.Spor.Son is { } sonAntrenman
+                    ? $"Son: {sonAntrenman.GunAdi ?? "Boş antrenman"} · {OlcumMetinleri.Tarih(sonAntrenman.Gun, Model.Bugun)}"
+                    : "Henüz antrenman yok.")
+                · bu hafta @Model.Spor.BuHafta
+            </p>
+            @if (Model.Spor.Acik is { } acik)
+            {
+                <a class="btn btn-primary" asp-page="/Spor/Antrenman" asp-route-id="@acik.Id">Antrenmana devam et</a>
+            }
+            else if (Model.SiradakiGun is { } gun)
+            {
+                <form method="post" asp-page="/Spor/Index" asp-page-handler="Baslat">
+                    <input type="hidden" name="gunId" value="@gun.Id" />
+                    <button type="submit" class="btn btn-primary">@gun.Ad başlat</button>
+                </form>
+            }
+            <a class="btn btn-link kd-baglanti" asp-page="/Spor/Index">Günler, grafik ve geçmiş</a>
         </article>
 
         <article class="kd-panel kd-olcum-kart" aria-labelledby="kd-olcum-kilo">

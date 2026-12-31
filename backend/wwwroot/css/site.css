@@ -4672,3 +4672,88 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 
 .kd-satir-islemleri form { margin: 0; }
 .kd-olcum-sayfa .btn.kd-sil { color: var(--kd-danger); }
+
+/* Workouts: a set is one row (number, weight, reps, done, delete), usable with a thumb. */
+.kd-olcum-ad { overflow-wrap: anywhere; }
+.kd-buyuk { width: 100%; max-width: 26rem; }
+.kd-olcum-kart form { margin: 0; }
+.kd-ayrinti form { margin: 0; }
+.kd-gecisler { margin: 0 0 1rem; }
+.kd-hareket { scroll-margin-top: 5rem; }
+
+.kd-gun-baslik {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.kd-gun-baslik h2 { min-width: 0; }
+
+.kd-gun-sayilar {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  max-width: 30rem;
+  margin-bottom: 0.5rem;
+}
+
+.kd-gun-sayilar .kd-hat-alan { justify-content: flex-end; min-width: 0; }
+
+.kd-tasi { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+.kd-olcum-sayfa .btn.kd-kare { width: 2.75rem; min-width: 2.75rem; padding: 0; }
+
+.kd-kayit-bag {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.kd-hareket-bag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.kd-hareket-not { margin: 0 0 0.5rem; white-space: pre-line; overflow-wrap: anywhere; }
+.kd-gecen { margin: 0 0 0.5rem; }
+.kd-oneri { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 0.75rem; }
+.kd-grafik-ad { margin: 0.75rem 0 0.25rem; font-size: 0.85rem; font-weight: 600; }
+.kd-chart--kisa { height: 9rem; }
+
+.kd-setler { margin: 0; padding: 0; list-style: none; }
+.kd-setler li { scroll-margin-top: 6rem; }
+
+.kd-set {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem 2.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 30rem;
+  margin: 0;
+  padding: 0.25rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+}
+
+.kd-set--baslik { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kd-text-muted); }
+.kd-set-no { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kd-set .form-control { min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.kd-set-deger { grid-column: span 2; min-height: 2.75rem; align-content: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kd-set--bitti { color: var(--kd-text-muted); }
+.kd-set.kd-sirada { border-color: var(--kd-violet); }
+
+.kd-menu { margin-top: 0.5rem; }
+.kd-menu[open] { gap: 0.9rem; }
+.kd-secim { display: grid; gap: 0.25rem; margin: 0 0 0.75rem; }
+.kd-secim legend { font-size: 1rem; }
+.kd-bitir { margin-bottom: 1rem; scroll-margin-top: 5rem; }
