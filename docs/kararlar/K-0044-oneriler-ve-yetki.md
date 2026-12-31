@@ -130,7 +130,11 @@ test: backend.Tests/BildirimOneriSayfasiTests.cs::TheSection_IsOnTop_WithWhereEa
 test: backend.Tests/BildirimOneriSayfasiTests.cs::Duzelt_ChangesTitleDayAndTime_BeforeKur
 test: backend.Tests/BildirimOneriSayfasiTests.cs::KurTwice_FromTwoTabs_SetsItUpOnce_AndSaysSo
 test: backend.Tests/BildirimOneriSayfasiTests.cs::AHiddenProject_HasNoSuggestionAnywhere_AndItsIdDecidesNothing
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/oneriler_test.dart::counts the waiting ones and says where each came from
+test: mobile/test/ui/oneriler_test.dart::what "Düzelt" holds goes with "Kur"; untouched it sends no payload
+test: mobile/test/ui/oneriler_test.dart::offline "Kur" waits in the queue and is sent once
+test: mobile/test/ui/oneriler_test.dart::counts the unread and the waiting suggestions, and follows a decision
+test: mobile/test/data/isler_test.dart::with the connection, only the suggestions the server no longer answers go
 
 
 ## k03 - Bir daha önerme ve geri alma
@@ -144,6 +148,8 @@ test: backend.Tests/EylemApiTests.cs::Reject_WithNeverAgain_MakesTheKindYasak_Fo
 test: backend.Tests/EylemApiTests.cs::Undo_ArchivesTheReminder_AndOnlyAnAppliedActionCanBeUndone
 test: backend.Tests/BildirimOneriSayfasiTests.cs::BirDahaOnerme_AsksFirst_AndForbidsTheKind
 test: backend.Tests/BildirimOneriSayfasiTests.cs::TheLastSetUp_CanBeTakenBack_WhenTheKindAllows
+test: mobile/test/ui/oneriler_test.dart::"Yoksay" rejects it; "Bir daha önerme" asks first
+test: mobile/test/ui/oneriler_test.dart::"Kur" sets it up; it moves to "Son kurulanlar", where "Geri al" takes it back
 kısmen: Kendin yap kipi kodda duruyor, Öneriler yapılırken kalkar
 
 
@@ -178,4 +184,5 @@ ilgili: m06
 test: backend.Tests/BildirimOneriSayfasiTests.cs::OneThatFailed_IsListed_AndYoksay_ClearsIt_WithoutCountingAgainstItsKind
 test: backend.Tests/BildirimOneriSayfasiTests.cs::OneThatMayHaveLeftARecordOutside_IsNotTriedAgain
 test: backend.Tests/YakalaSayfasiTests.cs::ASuggestionThatFailed_CanBeTriedAgain_AndTheCaptureIsThenDone
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/oneriler_test.dart::one that could not be set up says why; "Yeniden dene" only where it is safe
+test: mobile/test/ui/yakala_screen_test.dart::one that could not be set up says why, on its row

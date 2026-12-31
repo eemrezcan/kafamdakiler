@@ -419,6 +419,15 @@ void main() {
       expect(find.text('vazgeçeceğim'), findsNothing);
     });
 
+    testWidgets('the box is on top and the list under it, newest first', (tester) async {
+      api.yakalamalar = [_kayit('yeni', once: 1), _kayit('eski', once: 2)];
+      await goster(tester);
+      double ust(Finder ne) => tester.getTopLeft(ne).dy;
+
+      expect(ust(anahtar('yakala-metin')), lessThan(ust(find.text('yeni'))));
+      expect(ust(find.text('yeni')), lessThan(ust(find.text('eski'))));
+    });
+
     testWidgets('a long text is folded until "Tümünü gör"', (tester) async {
       api.yakalamalar = [_kayit('uzun', metin: List.filled(12, 'satır').join('\n'))];
       await goster(tester);

@@ -146,7 +146,7 @@ ilgili: m02
 ```
 test: mobile/test/data/yakalama_kuyruk_test.dart::is written to the phone while offline and sent later with the same id
 test: backend.Tests/GizlilikApiTests.cs::Day_LeavesOutTheLateTasksOfHiddenAndClosedFolders
-kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi; Gelen kutusunun sunucu ve web yüzü K-0042 ile, mobil Yakala, Gelen kutusu ve Projeler ekranları K-0043 ile kaldırıldı
+kısmen: sınanmayan kısım ses kaydının yazıya çevrilip temizlenmesi, uygulama kısayolu, projeye hızlı not, haftalık özet ve Beynime sor; Yakala için ilk açılışın klavyesi; Gelen kutusunun sunucu ve web yüzü K-0042 ile, mobil Gelen kutusu ve Projeler ekranları K-0043 ile kaldırıldı
 
 ## k03 - Haftalık bölmenin kalkması sınanamaz
 ```yaml
@@ -186,9 +186,11 @@ ilgili: m08
 ```
 test: mobile/test/data/yakala_girdisi_test.dart::text becomes the text field
 test: mobile/test/data/yakala_girdisi_test.dart::a plain request (widget, shortcut) opens the tab, every time
+test: mobile/test/data/yakala_taslagi_test.dart::shared words go after what is being written and the box is asked to take the keyboard
+test: mobile/test/ui/yakala_screen_test.dart::what is shared is added after what is being written, and the box takes the keyboard
 test: mobile/test/data/surum_denetcisi_test.dart::older build number blocks
 test: backend.Tests/SurumUcuTests.cs::Deger_ayardan_okunur
-kısmen: sınanmayan kısım uygulama kısayolu ve ana ekran widget'ı (Android yerel bileşenleri; çalıştırmak için cihaz ya da emülatör gerekir, testlerde yok) ve eski uygulamanın 'güncelle' yazısının görünüşü; paylaşım menüsü girdisi Yakala ekranı yapılana kadar uygulamada yok (K-0043)
+kısmen: sınanmayan kısım uygulama kısayolu ve ana ekran widget'ı (Android yerel bileşenleri; çalıştırmak için cihaz ya da emülatör gerekir, testlerde yok) ve eski uygulamanın 'güncelle' yazısının görünüşü; paylaşım menüsünün Android girdisi de cihazsız sınanamaz
 
 ## d01 - Konum, ilgili notlar, kaydırarak ayıklama ve cihaz oturumları havuzda kalır
 ```yaml

@@ -149,7 +149,8 @@ test: backend.Tests/YakalamaOkumaApiTests.cs::WithoutClaude_TheCaptureJustWaits
 test: backend.Tests/YakalamaOkumaApiTests.cs::AFailedReading_IsTriedAgainLaterEachTime_AndEndsAsOkunamadi
 test: backend.Tests/YakalaSayfasiTests.cs::AnUnreadableOne_CanBeTriedAgain
 test: backend.Tests/YakalaSayfasiTests.cs::TheListAlone_IsWhatTheRefreshGets_AndNothingIsMarkedOnceAllIsRead
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/yakala_screen_test.dart::while Claude reads the list is read again, and not once the screen is left
+test: mobile/test/ui/yakala_screen_test.dart::"Yeniden dene" asks for another reading
 
 ## k02 - İşlenenler ve geri alma
 ```yaml
@@ -163,7 +164,8 @@ test: backend.Tests/YakalamaOkumaApiTests.cs::Yoksay_KeepsTheCaptureInTheList_Un
 test: backend.Tests/YakalamaOkumaApiTests.cs::Undo_BringsTheCaptureBack_AndItIsNotReadAgain
 test: backend.Tests/YakalamaOkumaApiTests.cs::IslendiAndGeriKoy_SayTheSameTwice_AndAPutBackCaptureIsNotReadAgain
 test: backend.Tests/YakalaSayfasiTests.cs::Kur_OnTheRow_MovesTheCaptureToIslenenler_AndItComesBack
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/yakala_screen_test.dart::a finished one comes back with "Geri koy"
+test: mobile/test/data/yakalama_gonderim_test.dart::work offline, show at once and are sent in order
 
 ## k03 - Fotoğraf ve "Claude baksın" anahtarı
 ```yaml
@@ -177,7 +179,10 @@ test: backend.Tests/YakalamaOkumaApiTests.cs::APhotoThatCannotBeOpened_LeavesThe
 test: backend.Tests/YakalamaOkumaApiTests.cs::TheSwitchOff_NothingEverGoesToClaude
 test: backend.Tests/YakalaSayfasiTests.cs::Save_PutsItAtTheTop_AndSaysWhetherClaudeGetsIt
 test: backend.Tests/YakalaSayfasiTests.cs::APhoto_ShowsSmallAndBig_AndCanBeTakenOff
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/yakala_screen_test.dart::a photo from the gallery is shown, kept offline and uploaded once
+test: mobile/test/ui/yakala_screen_test.dart::with "Claude baksın" off it is sent so, and the switch is on again afterwards
+test: mobile/test/data/yakalama_gonderim_test.dart::is queued with the capture and sent with it, on and off
+kısmen: sınanmayan kısım telefonun gerçek kamerası ve galerisidir (platform eklentisi; testte seçici taklit edilir)
 
 ## k04 - Sesin telefonda yazıya dönmesi
 ```yaml
@@ -186,7 +191,9 @@ durum: guncel
 tarih: 2026-12-31
 ilgili: m04
 ```
-testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+test: mobile/test/ui/yakala_screen_test.dart::the words are added to what is written; typing stops the listening
+test: mobile/test/ui/yakala_screen_test.dart::a refused microphone is said and the text can still be saved
+kısmen: sınanmayan kısım gerçek mikrofon ve telefonun konuşma tanımasıdır (platform eklentisi; testte taklit dikte kullanılır)
 
 ## k05 - Kutunun üstte, listenin altta olması
 ```yaml
@@ -196,4 +203,5 @@ tarih: 2026-12-31
 ilgili: m05
 ```
 test: backend.Tests/YakalaSayfasiTests.cs::TheScreen_HasTheBoxFirst_WithTheCursorInIt_AndSaysWhenThereIsNothing
-kısmen: sınanmayan kısım mobil ekrandır
+test: mobile/test/ui/yakala_screen_test.dart::the box is on top and the list under it, newest first
+test: mobile/test/routing/gezinme_test.dart::tapping the tab leaves the box ready for writing
