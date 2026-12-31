@@ -96,6 +96,7 @@ class YonetimScreen extends StatelessWidget {
                   ),
                   const _Baslik('Gmail', ipucu: 'Gelen maillerden öneri çıkar. Öneriler onayını bekler; sen onaylamadan hiçbir şey yapılmaz.'),
                   _GmailKarti(viewModel: viewModel),
+                  const SizedBox(height: 8),
                   Card(
                     child: ExpansionTile(
                       key: const ValueKey('gelismis'),
@@ -295,7 +296,7 @@ class _GmailKarti extends StatelessWidget {
           children: [
             Expanded(child: Text(ad, style: yazi.bodyMedium)),
             const SizedBox(width: 12),
-            Flexible(child: Text(deger, textAlign: TextAlign.end, style: yazi.titleSmall)),
+            Expanded(child: Text(deger, textAlign: TextAlign.end, style: yazi.titleSmall)),
           ],
         ),
       );
