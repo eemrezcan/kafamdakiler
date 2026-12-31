@@ -5,6 +5,7 @@ using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Ozet;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -420,6 +421,8 @@ public sealed class TekBildirimHattiTests : IAsyncLifetime
         servisler.AddScoped<BildirimServisi>();
         servisler.AddScoped<HatirlaticiBildirimci>();
         servisler.AddScoped<GorevBildirimci>();
+        servisler.AddScoped<HaftalikOzetGorunumu>();
+        servisler.AddScoped<HaftalikOzetBildirimci>();
         var saglayici = servisler.BuildServiceProvider();
         return new BildirimZamanlayici(saglayici.GetRequiredService<IServiceScopeFactory>(), _ayar, _saat, NullLogger<BildirimZamanlayici>.Instance);
     }

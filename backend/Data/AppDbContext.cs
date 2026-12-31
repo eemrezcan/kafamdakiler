@@ -33,6 +33,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Hatirlatici> Hatirlaticilar => Set<Hatirlatici>();
     public DbSet<HatirlaticiOlayi> HatirlaticiOlaylari => Set<HatirlaticiOlayi>();
     public DbSet<HaftalikOzetKaydi> HaftalikOzetler => Set<HaftalikOzetKaydi>();
+    public DbSet<HaftalikOzetAyarlari> HaftalikOzetAyarlari => Set<HaftalikOzetAyarlari>();
     public DbSet<Eylem> Eylemler => Set<Eylem>();
     public DbSet<EylemIzni> EylemIzinleri => Set<EylemIzni>();
     public DbSet<EylemGunlugu> EylemGunlukleri => Set<EylemGunlugu>();
@@ -155,6 +156,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         });
 
         builder.Entity<HaftalikOzetKaydi>(e => e.HasKey(x => x.Hafta));
+        builder.Entity<HaftalikOzetAyarlari>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+        });
 
         builder.Entity<Eylem>(e =>
         {

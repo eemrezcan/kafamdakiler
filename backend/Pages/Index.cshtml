@@ -43,6 +43,18 @@ else
             <partial name="_BrifingKarti" model="Model" />
         }
 
+        @if (Model.HaftaKarti is { } hafta)
+        {
+            <a class="kd-hafta-bitti" asp-page="/Ozet" asp-route-hafta="@hafta.Hafta">
+                <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar-check"></use></svg>
+                <span class="kd-ozet-metin">
+                    <strong>Hafta bitti</strong>
+                    <span class="kd-muted">@Kafamdakiler.Pages.OlcumMetinleri.Tarih(hafta.Baslangic, tarih) – @Kafamdakiler.Pages.OlcumMetinleri.Tarih(hafta.Bitis, tarih) özeti hazır</span>
+                </span>
+                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+            </a>
+        }
+
         @* With a briefing for today, the summary below does not say its first card a second time. *@
         <partial name="_GunOzeti" model="new GunOzetiModeli(Model.Brifing is null ? gorunum : gorunum with { Ozet = null }, tarih, true, donus)" />
 

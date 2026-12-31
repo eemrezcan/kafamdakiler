@@ -270,6 +270,7 @@ app.MapHatirlaticiEndpoints();
 app.MapBeyinEndpoints();
 app.MapEylemEndpoints();
 app.MapBrifingEndpoints();
+app.MapHaftalikOzetEndpoints();
 app.MapTakvimEndpoints();
 app.MapYonetimEndpoints();
 app.MapMobilEndpoints();

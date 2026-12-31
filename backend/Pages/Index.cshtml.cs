@@ -3,6 +3,7 @@ using Kafamdakiler.Beyin;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Ozet;
 using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,7 @@ namespace Kafamdakiler.Pages;
 // drops them.
 public class IndexModel(
     BeyinIstemcisi beyin, ILogger<BeyinIstemcisi> gunluk, GunGorunumuServisi gunServisi, GunIslemleri islemler, AppDbContext db,
-    HatirlaticiAyari hatirlaticiAyari, TimeProvider saat, BrifingHazirlayici brifing, BrifingAyari brifingAyari)
+    HatirlaticiAyari hatirlaticiAyari, TimeProvider saat, BrifingHazirlayici brifing, BrifingAyari brifingAyari, HaftalikOzetGorunumu ozet)
     : GunSayfasi(beyin, gunluk, gunServisi, islemler, db, hatirlaticiAyari, saat)
 {
     // Today, by the brain's day-turn rule.
@@ -43,6 +44,9 @@ public class IndexModel(
     // Open the card right away: after an action inside it.
     public bool BrifingAcik { get; private set; }
 
+    // The "Hafta bitti" card (Sunday 21:00 to the end of Monday), until the week's summary is opened.
+    public HaftalikOzetKartiDto? HaftaKarti { get; private set; }
+
     // Forms are offered for an open day only.
     public bool Yazilabilir => Gorunum is { Kapandi: false };
 
@@ -64,6 +68,7 @@ public class IndexModel(
         await BeyinListeleriniYukleAsync(Gorunum, ct);
         await AliskanliklariYukleAsync(ct);
         await BrifingiYukleAsync(ct);
+        await HaftaKartiniYukleAsync(ct);
         BrifingAcik = Request.Query["brifing"] == "acik";
         return Page();
     }
@@ -81,6 +86,18 @@ public class IndexModel(
         catch (Exception e) when (e is not OperationCanceledException)
         {
             Gunluk.LogError(e, "The briefing of the home page failed.");
+        }
+    }
+
+    private async Task HaftaKartiniYukleAsync(CancellationToken ct)
+    {
+        try
+        {
+            HaftaKarti = await ozet.KartAsync(KullaniciId, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Gunluk.LogError(e, "The weekly summary card of the home page failed.");
         }
     }
 

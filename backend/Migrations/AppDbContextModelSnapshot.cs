@@ -904,6 +904,22 @@ namespace Kafamdakiler.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Kafamdakiler.Ozet.HaftalikOzetAyarlari", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Bildirim")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("SonAcilanHafta")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HaftalikOzetAyarlari");
+                });
+
             modelBuilder.Entity("Kafamdakiler.Ozet.HaftalikOzetKaydi", b =>
                 {
                     b.Property<DateOnly>("Hafta")
@@ -1394,6 +1410,9 @@ namespace Kafamdakiler.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<int>("ErtelemeSayisi")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("GercekSureDk")
                         .HasColumnType("integer");

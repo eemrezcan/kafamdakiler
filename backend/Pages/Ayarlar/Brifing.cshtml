@@ -28,3 +28,16 @@
         <button type="submit" class="btn btn-primary">Kaydet</button>
     </form>
 </section>
+
+<section class="kd-panel" aria-labelledby="ozet-ayar-baslik">
+    <h2 class="kd-eyebrow" id="ozet-ayar-baslik">Haftalık özet</h2>
+    <p class="kd-muted">Pazar 21:00'de hazır olur; <a asp-page="/Ozet">özet sayfasından</a> her zaman açılır.</p>
+
+    <form method="post" asp-page-handler="Ozet" class="kd-kapasite-form">
+        <label class="kd-anahtar">
+            <input type="checkbox" class="form-check-input" asp-for="OzetBildirimi" />
+            <span>Hazır olunca bildirim gelsin</span>
+        </label>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+    </form>
+</section>

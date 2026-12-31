@@ -509,6 +509,8 @@ public partial class GunIslemleri(
 
     private async Task GuneTasiAsync(Yapilacak y, DateOnly hedef, DateTimeOffset simdi, CancellationToken ct)
     {
+        if (hedef > y.Gun)
+            y.ErtelemeSayisi++;
         y.Gun = hedef;
         y.Sira = await SiradakiSiraAsync(hedef, ct);
         y.UpdatedAt = simdi;
