@@ -112,6 +112,17 @@
                                     <span>Bitiş (isteğe bağlı)</span>
                                     <input class="form-control" id="bitis-@anahtar" type="date" name="bitis" value="@(eklenemeyen ? Model.EklenemeyenBitis : null)" />
                                 </label>
+                                <details class="kd-gorev-ayrinti" open="@(eklenemeyen && Model.EklenemeyenAdim is not null)">
+                                    <summary>Ayrıntı ekle</summary>
+                                    <label class="kd-hat-alan" for="adim-@anahtar">
+                                        <span>Sonraki adım (isteğe bağlı)</span>
+                                        <input class="form-control" id="adim-@anahtar" name="adim" value="@(eklenemeyen ? Model.EklenemeyenAdim : null)" maxlength="300" placeholder="İlk yapılacak küçük iş" />
+                                    </label>
+                                </details>
+                                <span class="kd-gorev-secenek">
+                                    <label class="form-check kd-check"><input class="form-check-input" type="checkbox" name="bugun" value="true" checked="@(eklenemeyen && Model.EklenemeyenBugun)" />Bugüne de al</label>
+                                    <label class="form-check kd-check"><input class="form-check-input" type="checkbox" name="yuksek" value="true" checked="@(eklenemeyen && Model.EklenemeyenYuksek)" />Yüksek öncelik</label>
+                                </span>
                                 <span class="kd-gorev-ekle-islem">
                                     <button type="submit" class="btn btn-primary">Ekle</button>
                                     <button type="button" class="btn btn-outline-primary" data-kd-vazgec hidden>Vazgeç</button>

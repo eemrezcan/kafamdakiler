@@ -171,6 +171,11 @@ public static partial class BeyinYazma
         if (bitis is not null && TarihDenetle(bitis, out _, "bitis") is { } bitisTarihHatasi) return bitisTarihHatasi;
         if (Istege(girdi.SonrakiAdim, "sonrakiAdim", EnUzunAyrinti, out var sonraki) is { } sonrakiHatasi) return sonrakiHatasi;
         if (Istege(girdi.Olcut, "olcut", EnUzunAyrinti, out var olcut) is { } olcutHatasi) return olcutHatasi;
+        if (Istege(girdi.Oncelik, "oncelik", 10, out var oncelik) is { } oncelikHatasi) return oncelikHatasi;
+        if (oncelik is not (null or "yuksek" or "normal" or "dusuk"))
+            return YazmaYaniti.Sorun("oncelik", "Öncelik yuksek, normal ya da dusuk olmalı.");
+        if (Istege(girdi.BugunAl, "bugunAl", 10, out var bugunAl) is { } bugunHatasi) return bugunHatasi;
+        if (bugunAl is not null && TarihDenetle(bugunAl, out _, "bugunAl") is { } bugunTarihHatasi) return bugunTarihHatasi;
 
         komut = ["gorev", "ekle", $"--baslik={baslik}"];
         if (proje is not null) komut.Add($"--proje={proje}");
@@ -178,6 +183,8 @@ public static partial class BeyinYazma
         if (bitis is not null) komut.Add($"--bitis={bitis}");
         if (sonraki is not null) komut.Add($"--sonraki-adim={sonraki}");
         if (olcut is not null) komut.Add($"--olcut={olcut}");
+        // A normal one is not written: a task without a priority is normal.
+        if (oncelik is "yuksek" or "dusuk") komut.Add($"--oncelik={oncelik}");
         return null;
     }
 

@@ -43,6 +43,15 @@ public class IndexModel(
     [TempData]
     public string? EklenemeyenBitis { get; set; }
 
+    [TempData]
+    public string? EklenemeyenAdim { get; set; }
+
+    [TempData]
+    public bool EklenemeyenBugun { get; set; }
+
+    [TempData]
+    public bool EklenemeyenYuksek { get; set; }
+
     public static string Anahtar(IslerProjeDto p) => p.Kimlik ?? DigerAnahtari;
 
     // A task as its row shows it: its day in the grey line under the title, red when late.
@@ -83,14 +92,18 @@ public class IndexModel(
         return Don(await islemler.BugundenCikarAsync(Bugun, gorev!.Trim(), CancellationToken.None), "Bugün'den çıkarıldı");
     }
 
-    public async Task<IActionResult> OnPostGorevEkleAsync(string? baslik, string? bitis)
+    public async Task<IActionResult> OnPostGorevEkleAsync(string? baslik, string? bitis, string? adim, bool bugun, bool yuksek)
     {
-        var yanit = await BeyinYazma.GorevEkle(new GorevEkleGirdi(baslik, Ac, null, bitis, null, null), Istemci, Gunluk, CancellationToken.None);
+        var girdi = new GorevEkleGirdi(baslik, Ac, null, bitis, adim, null, yuksek ? "yuksek" : null, bugun ? Bugun.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null);
+        var yanit = await islemler.GorevEkleAsync(girdi, CancellationToken.None);
         // "Belirsiz" may have written it: nothing is put back into the form, so it is not sent twice.
         if (yanit.Tur is not (YazmaTuru.Tamam or YazmaTuru.Belirsiz))
-            (EklenemeyenBaslik, EklenemeyenBitis) = (baslik, bitis);
+            (EklenemeyenBaslik, EklenemeyenBitis, EklenemeyenAdim, EklenemeyenBugun, EklenemeyenYuksek) = (baslik, bitis, adim, bugun, yuksek);
 
-        return Don(yanit, "Görev eklendi");
+        if (yanit.Veri is GorevEklendiDto { BugunHatasi: { } bugunHatasi })
+            return Reddet(bugunHatasi);
+
+        return Don(yanit, bugun ? "Görev eklendi, Bugün'de" : "Görev eklendi");
     }
 
     public async Task<IActionResult> OnPostGizleAsync(string? proje)

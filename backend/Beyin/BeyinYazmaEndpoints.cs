@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Kafamdakiler.Data;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Yapilacaklar;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Kafamdakiler.Beyin;
@@ -17,9 +18,13 @@ public static class BeyinYazmaEndpoints
         var gorev = app.MapGroup("/api/beyin/gorevler").WithTags("Beyin")
             .RequireAuthorization(BeyinPolicies.GorevYaz);
 
-        gorev.MapPost("/", (GorevEkleGirdi girdi, [FromHeader(Name = Anahtar)] string? anahtar, ClaimsPrincipal kullanici,
-                TekrarGuvenligi tekrar, BeyinIstemcisi b, ILogger<BeyinIstemcisi> log) =>
-            tekrar.CalistirAsync(kullanici, anahtar, "gorev-ekle", new { girdi }, () => BeyinYazma.GorevEkle(girdi, b, log, CancellationToken.None), CancellationToken.None));
+        // `bugunAl` also writes a to-do, so it asks for that permission too, before anything is written.
+        gorev.MapPost("/", async (GorevEkleGirdi girdi, [FromHeader(Name = Anahtar)] string? anahtar, ClaimsPrincipal kullanici,
+                TekrarGuvenligi tekrar, GunIslemleri islemler) =>
+            !string.IsNullOrWhiteSpace(girdi.BugunAl) && !GunEndpoints.IzinVar(kullanici, BeyinPolicies.PlanYaz)
+                ? Results.Problem(title: "Yetki yok", detail: "Bu işlem için gereken izin bu hesapta açık değil.", statusCode: StatusCodes.Status403Forbidden)
+                : await tekrar.CalistirAsync(
+                    kullanici, anahtar, "gorev-ekle", new { girdi }, () => islemler.GorevEkleAsync(girdi, CancellationToken.None), CancellationToken.None));
 
         gorev.MapPost("/{kimlik}/bitir", (string kimlik, [FromHeader(Name = Anahtar)] string? anahtar, ClaimsPrincipal kullanici,
                 TekrarGuvenligi tekrar, BeyinIstemcisi b, AppDbContext db, HatirlaticiAyari hatirlaticiAyari, TimeProvider saat, ILogger<BeyinIstemcisi> log) =>

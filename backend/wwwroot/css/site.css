@@ -4436,15 +4436,23 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
   min-height: 44px;
 }
 
-/* One row on a wide screen, the fields under each other on a phone; the two buttons always side by side. */
+/* Title and day in one row, the choices and the buttons in the last one; on a phone all under each other, the two buttons side by side. */
 .kd-gorev-ekle form {
-  grid-template-columns: minmax(0, 1fr) 11rem auto;
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) 12rem;
+  align-items: center;
   gap: 0.6rem 0.75rem;
 }
 
 .kd-gorev-ekle .form-control { min-height: 44px; }
-.kd-gorev-ekle-islem { display: flex; gap: 0.5rem; }
+.kd-gorev-ekle-islem { display: flex; gap: 0.5rem; justify-content: flex-end; }
+.kd-gorev-secenek { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.kd-gorev-secenek .kd-check { min-height: 44px; margin: 0; cursor: pointer; }
+.kd-gorev-secenek .form-check-input:not(:checked) { border-color: var(--kd-text-muted); }
+.kd-gorev-ayrinti { grid-column: 1 / -1; }
+.kd-gorev-ayrinti > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--kd-violet); cursor: pointer; list-style: none; }
+.kd-gorev-ayrinti > summary::-webkit-details-marker { display: none; }
+.kd-gorev-ayrinti > summary::before { content: "+"; margin-right: 0.4rem; }
+.kd-gorev-ayrinti[open] > summary { display: none; }
 .kd-gorev-ekle-islem .btn { padding-inline: 1.25rem; }
 .kd-gorev-ekle > summary { list-style: none; }
 .kd-gorev-ekle > summary::-webkit-details-marker { display: none; }
@@ -4456,6 +4464,7 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 
 @media (max-width: 575.98px) {
   .kd-gorev-ekle form { grid-template-columns: minmax(0, 1fr); }
+  .kd-gorev-ekle-islem { justify-content: stretch; }
   .kd-gorev-ekle-islem .btn { flex: 1 1 0; }
 }
 

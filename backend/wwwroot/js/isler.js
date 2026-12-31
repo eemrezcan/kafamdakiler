@@ -30,8 +30,15 @@
     var form = kutu.querySelector('form');
     var baslik = form.querySelector('[name="baslik"]');
     var vazgec = form.querySelector('[data-kd-vazgec]');
+    var ayrinti = form.querySelector('.kd-gorev-ayrinti');
+    // The heading goes away once it is open: the typing goes on in the field it opened.
+    ayrinti.querySelector('summary').addEventListener('click', function () {
+      setTimeout(function () { ayrinti.querySelector('input').focus(); }, 0);
+    });
     function kapat() {
-      form.querySelectorAll('[name="baslik"], [name="bitis"]').forEach(function (alan) { alan.value = ''; });
+      form.querySelectorAll('[name="baslik"], [name="bitis"], [name="adim"]').forEach(function (alan) { alan.value = ''; });
+      form.querySelectorAll('[type="checkbox"]').forEach(function (kutucuk) { kutucuk.checked = false; });
+      ayrinti.open = false;
       kutu.open = false;
       kutu.querySelector('summary').focus();
     }
