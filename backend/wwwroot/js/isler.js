@@ -23,3 +23,26 @@
     });
   });
 })();
+
+// "Görev ekle": opening it goes straight to the title, "Vazgeç" empties and closes it. Without JavaScript the heading closes it.
+(function () {
+  document.querySelectorAll('.kd-gorev-ekle').forEach(function (kutu) {
+    var form = kutu.querySelector('form');
+    var baslik = form.querySelector('[name="baslik"]');
+    var vazgec = form.querySelector('[data-kd-vazgec]');
+    function kapat() {
+      form.querySelectorAll('[name="baslik"], [name="bitis"]').forEach(function (alan) { alan.value = ''; });
+      kutu.open = false;
+      kutu.querySelector('summary').focus();
+    }
+    vazgec.hidden = false;
+    vazgec.addEventListener('click', kapat);
+    kutu.addEventListener('keydown', function (olay) {
+      if (olay.key === 'Escape' && kutu.open) kapat();
+    });
+    kutu.querySelector('summary').addEventListener('click', function () {
+      // The box opens after this click has been handled.
+      setTimeout(function () { if (kutu.open) baslik.focus(); }, 0);
+    });
+  });
+})();

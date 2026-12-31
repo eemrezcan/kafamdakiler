@@ -29,6 +29,8 @@
 :root,
 [data-bs-theme="light"] {
   /* Light: a stained tissue slide under white light. */
+  /* The browser's own parts (a date field's icon) follow the app's theme, not the device's; on a dark device the icon was white on white. */
+  color-scheme: light;
   --kd-violet: #5a3e9e;
   --kd-violet-rgb: 90, 62, 158;
   --kd-pink: #b8366f;
@@ -65,6 +67,7 @@
 }
 
 [data-bs-theme="dark"] {
+  color-scheme: dark;
   /* Dark: fluorescence imaging, a black field with glowing cells. */
   --kd-violet: #b6a8ef;
   --kd-violet-rgb: 182, 168, 239;
@@ -4433,12 +4436,29 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
   min-height: 44px;
 }
 
-.kd-gorev-ekle form { max-width: 28rem; }
+/* One row on a wide screen, the fields under each other on a phone; the two buttons always side by side. */
+.kd-gorev-ekle form {
+  grid-template-columns: minmax(0, 1fr) 11rem auto;
+  align-items: end;
+  gap: 0.6rem 0.75rem;
+}
+
 .kd-gorev-ekle .form-control { min-height: 44px; }
+.kd-gorev-ekle-islem { display: flex; gap: 0.5rem; }
+.kd-gorev-ekle-islem .btn { padding-inline: 1.25rem; }
 .kd-gorev-ekle > summary { list-style: none; }
 .kd-gorev-ekle > summary::-webkit-details-marker { display: none; }
 .kd-gorev-ekle[open] { flex: 1 0 100%; }
-.kd-gorev-ekle[open] > summary { margin-bottom: 0.75rem; }
+.kd-gorev-ekle[open] > summary { color: var(--kd-text); }
+.kd-gorev-ekle[open] > summary .kd-icon { display: none; }
+/* While a task is being written only its own buttons stand here. */
+.kd-gorev-ekle[open] ~ .kd-gizle { display: none; }
+
+@media (max-width: 575.98px) {
+  .kd-gorev-ekle form { grid-template-columns: minmax(0, 1fr); }
+  .kd-gorev-ekle-islem .btn { flex: 1 1 0; }
+}
+
 .kd-gizle { margin-left: auto; padding-inline: 0; color: var(--kd-text-muted); text-decoration: none; }
 .kd-gizle:hover { color: var(--kd-text); text-decoration: underline; }
 

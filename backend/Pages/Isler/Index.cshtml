@@ -112,7 +112,10 @@
                                     <span>Bitiş (isteğe bağlı)</span>
                                     <input class="form-control" id="bitis-@anahtar" type="date" name="bitis" value="@(eklenemeyen ? Model.EklenemeyenBitis : null)" />
                                 </label>
-                                <button type="submit" class="btn btn-primary">Ekle</button>
+                                <span class="kd-gorev-ekle-islem">
+                                    <button type="submit" class="btn btn-primary">Ekle</button>
+                                    <button type="button" class="btn btn-outline-primary" data-kd-vazgec hidden>Vazgeç</button>
+                                </span>
                             </form>
                         </details>
                         <button type="button" class="btn btn-link kd-gizle" popovertarget="gizle-@anahtar"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#eye-off"></use></svg>Bu projeyi gizle</button>
