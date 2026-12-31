@@ -31,12 +31,8 @@ public class IndexModel(
 
     public List<IzinDto> IzinListesi { get; private set; } = [];
 
-    // The mode of every kind of action the Asistan may suggest (K2.6).
+    // Every kind of suggestion and whether it is made at all (K-0044/m03).
     public List<EylemKipiDto> EylemKipleri { get; private set; } = [];
-
-    // One line for outside the "Gelişmiş" fold, like "Sor: 4 tür · Kendin yap: 1 tür".
-    public string EylemOzeti => string.Join(" · ", EylemKipleri.GroupBy(k => k.Kip).OrderBy(g => g.Key)
-        .Select(g => $"{EylemGorunum.KipAdi(g.Key)}: {g.Count()} tür"));
 
     public BeyinDurumDto BeyinDurumu { get; private set; } = new(false, null, 0);
 
@@ -166,7 +162,7 @@ public class IndexModel(
         if (await eylemler.KipAyarlaAsync(tur, yeniKip, EylemEndpoints.KullaniciId(User), ct) is null)
             return NotFound();
 
-        Bildirim = "Kip kaydedildi";
+        Bildirim = "Kaydedildi";
         return RedirectToPage();
     }
 

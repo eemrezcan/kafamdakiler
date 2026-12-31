@@ -60,14 +60,32 @@
 </section>
 
 <section class="kd-yonetim-blok" aria-labelledby="kip-baslik">
-    <h2 class="kd-eyebrow kd-section-title" id="kip-baslik">Asistan'ın önerileri</h2>
-    <p class="kd-muted">@(Model.EylemKipleri.Count == 0 ? "Eylem türü yok." : Model.EylemOzeti)</p>
+    <h2 class="kd-eyebrow kd-section-title" id="kip-baslik">Öneriler</h2>
+    <p class="kd-muted">Hiçbir öneri kendiliğinden uygulanmaz. Bir türden öneri istemiyorsan "Önerme" seç; istediğin zaman buradan geri açarsın.</p>
+
+    @foreach (var k in Model.EylemKipleri)
+    {
+        <div class="kd-izin">
+            <div class="kd-izin-metin">
+                <strong>@k.TurAdi</strong>
+                <span class="kd-muted">@EylemGorunum.KipAciklamasi(k.Kip)</span>
+            </div>
+            <form method="post" asp-page-handler="EylemKipi" class="kd-kip-secenek" role="group" aria-label="@k.TurAdi önerisi">
+                <input type="hidden" name="tur" value="@k.Tur" />
+                @foreach (var kip in Enum.GetValues<EylemKipi>())
+                {
+                    <button type="submit" name="kip" value="@kip" class="btn btn-sm @(k.Kip == kip ? "btn-primary" : "btn-outline-primary")"
+                            aria-pressed="@(k.Kip == kip ? "true" : "false")">@EylemGorunum.KipAdi(kip)</button>
+                }
+            </form>
+        </div>
+    }
 
     <details data-kd-acik-kal>
         <summary>Gelişmiş</summary>
 
         <h3 class="kd-eyebrow kd-section-title">Tek tek izinler</h3>
-        <p class="kd-muted">Yukarıdaki kartların arkasındaki ayrıntılı izinler.</p>
+        <p class="kd-muted">Yukarıdaki izin kartlarının arkasındaki ayrıntılı izinler.</p>
         @foreach (var izin in Model.IzinListesi)
         {
             <div class="kd-izin">
@@ -80,29 +98,6 @@
                     <input type="hidden" name="izin" value="@izin.Izin" />
                     <input type="hidden" name="acik" value="@((!izin.Acik).ToString().ToLowerInvariant())" />
                     <button type="submit" class="btn @(izin.Acik ? "btn-outline-primary" : "btn-primary")">@(izin.Acik ? "Kapat" : "Aç")</button>
-                </form>
-            </div>
-        }
-
-        <h3 class="kd-eyebrow kd-section-title">Eylem kipleri</h3>
-        <p class="kd-muted">
-            Her eylem türü için Asistan'ın ne yapabileceğini seç. Kendin yap seçilse bile başkasının yazdığı metinden çıkan öneriler onay bekler.
-        </p>
-
-        @foreach (var k in Model.EylemKipleri)
-        {
-            <div class="kd-izin">
-                <div class="kd-izin-metin">
-                    <strong>@k.TurAdi</strong>
-                    <span class="kd-muted">@EylemGorunum.KipAciklamasi(k.Kip)</span>
-                </div>
-                <form method="post" asp-page-handler="EylemKipi" class="kd-kip-secenek" role="group" aria-label="@k.TurAdi kipi">
-                    <input type="hidden" name="tur" value="@k.Tur" />
-                    @foreach (var kip in Enum.GetValues<EylemKipi>())
-                    {
-                        <button type="submit" name="kip" value="@kip" class="btn btn-sm @(k.Kip == kip ? "btn-primary" : "btn-outline-primary")"
-                                aria-pressed="@(k.Kip == kip ? "true" : "false")">@EylemGorunum.KipAdi(kip)</button>
-                    }
                 </form>
             </div>
         }

@@ -159,19 +159,16 @@ public sealed class TakvimEylemTests(UygulamaFabrikasi uygulama) : TakvimTestTab
     }
 
     [Fact]
-    public async Task InKendinYapMode_AnAddIsAppliedAtOnce_ButNotWhenItCameFromOutside()
+    public async Task AnAdd_WaitsForApproval_WhereverItCameFrom()
     {
         var fabrika = await BagliFabrikaAsync();
-        using (var kapsam = fabrika.Services.CreateScope())
-            await kapsam.ServiceProvider.GetRequiredService<EylemServisi>().KipAyarlaAsync("takvim-ekle", EylemKipi.KendinYap, null, Ct);
 
         var dis = await OnerAsync(fabrika, "takvim-ekle", new { baslik = "Dışarıdan", baslangic = Pzt10, bitis = Pzt11 }, disKaynak: true);
-        Assert.Equal(EylemDurumu.Bekliyor, dis.Durum);
-        Assert.Empty(Google.Canlilar("primary"));
-
         var ic = await OnerAsync(fabrika, "takvim-ekle", new { baslik = "İçeriden", baslangic = Pzt10, bitis = Pzt11 });
-        Assert.Equal(EylemDurumu.Uygulandi, ic.Durum);
-        Assert.Equal(["İçeriden"], Google.Canlilar("primary").Select(e => e.Baslik));
+
+        Assert.Equal(EylemDurumu.Bekliyor, dis.Durum);
+        Assert.Equal(EylemDurumu.Bekliyor, ic.Durum);
+        Assert.Empty(Google.Canlilar("primary"));
     }
 
     // takvim-ekle: apply

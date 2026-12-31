@@ -44,14 +44,14 @@ public static class YonetimEndpoints
                 : Results.ValidationProblem(new Dictionary<string, string[]> { ["yeniSifre"] = sonuc.Errors.Select(e => e.Description).ToArray() });
         });
 
-        // The mode of every action kind: sor (ask first, the default), kendinYap (apply at once, undo stays possible) or yasak (never suggest).
+        // The mode of every action kind: sor (suggest it, the person decides; the default) or yasak (never suggest).
         yonetim.MapGet("/eylem-izinleri", async (EylemServisi servis, CancellationToken ct) =>
             Results.Ok(await servis.KipleriGetirAsync(ct)));
 
         yonetim.MapPut("/eylem-izinleri/{tur}", async (string tur, EylemKipYazDto dto, EylemServisi servis, ClaimsPrincipal kullanici, CancellationToken ct) =>
         {
             if (!Enum.IsDefined(dto.Kip!.Value))
-                return Sorun("kip", "Kip sor, kendinYap ya da yasak olmalı.");
+                return Sorun("kip", "Kip sor ya da yasak olmalı.");
 
             return await servis.KipAyarlaAsync(tur, dto.Kip.Value, EylemEndpoints.KullaniciId(kullanici), ct) is { } kip
                 ? Results.Ok(kip)

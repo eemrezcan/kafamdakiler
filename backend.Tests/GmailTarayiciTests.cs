@@ -182,13 +182,13 @@ public sealed class GmailTarayiciTests(UygulamaFabrikasi uygulama) : TakvimTestT
     // The safety rule
 
     [Fact]
-    public async Task ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNotApplied_EvenWhenTheKindIsSetToKendinYap()
+    public async Task ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNeverAppliedByItself()
     {
         var fabrika = await BagliFabrikaAsync();
         await using (var db = YeniDb())
         {
             foreach (var tur in new[] { HatirlaticiKurTuru.Anahtar, TakvimEkleTuru.Anahtar, GorevEkleTuru.Anahtar })
-                db.EylemIzinleri.Add(new EylemIzni { Tur = tur, Kip = EylemKipi.KendinYap });
+                db.EylemIzinleri.Add(new EylemIzni { Tur = tur, Kip = EylemKipi.Sor });
             await db.SaveChangesAsync(Ct);
         }
 

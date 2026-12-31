@@ -83,11 +83,9 @@ public class EylemApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaF
     }
 
     [Theory]
-    // kip, outside source, expected: the order is Yasak, then outside source, then KendinYap, else Sor.
+    // kip, outside source, expected: Yasak keeps nothing, anything else waits; nothing is applied by itself (K-0044/m03).
     [InlineData("sor", false, "bekliyor")]
     [InlineData("sor", true, "bekliyor")]
-    [InlineData("kendinYap", false, "uygulandi")]
-    [InlineData("kendinYap", true, "bekliyor")]
     [InlineData("yasak", false, "atlandi")]
     [InlineData("yasak", true, "atlandi")]
     public async Task Suggestion_FollowsTheDecisionOrder(string kip, bool disKaynak, string beklenen)
@@ -111,15 +109,9 @@ public class EylemApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaF
                 Assert.Equal(EylemOlayi.YasakAtlandi, atlandi.Olay);
                 Assert.Contains("Yasak olduğu için atlandı", atlandi.Aciklama);
                 break;
-            case "bekliyor":
+            default:
                 Assert.Equal(EylemDurumu.Bekliyor, sonuc.Eylem!.Durum);
                 Assert.Null(await HatirlaticiAsync(baslik));
-                break;
-            default:
-                Assert.Equal(EylemDurumu.Uygulandi, sonuc.Eylem!.Durum);
-                Assert.Null(sonuc.Eylem.KararVerenId);
-                Assert.NotNull(await HatirlaticiAsync(baslik));
-                Assert.Contains(await db.EylemGunlukleri.Where(g => g.EylemId == sonuc.Eylem.Id).Select(g => g.Olay).ToListAsync(Ct), o => o == EylemOlayi.OtomatikUygulandi);
                 break;
         }
     }
@@ -127,7 +119,7 @@ public class EylemApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaF
     [Fact]
     public async Task FirstTime_WithoutAModeRow_AsksFirst()
     {
-        // A kind nobody has set a mode for (no row): the default is Sor, not KendinYap.
+        // A kind nobody has set a mode for (no row): it is suggested.
         var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
         await using var yeniFabrika = new YeniTurFabrikasi(uygulama);
         var kip = await OkuAsync(await GonderAsync(HttpMethod.Get, "/api/yonetim/eylem-izinleri", sahip, fabrika: yeniFabrika.Fabrika));
@@ -231,24 +223,21 @@ public class EylemApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaF
     }
 
     [Fact]
-    public async Task ThreeRejectionsInARow_TakeKendinYapBackToSor()
+    public async Task Rejections_AreCounted_AndNeverChangeWhetherAKindIsSuggested()
     {
         var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
-        await KipAyarlaAsync(sahip, "kendinYap");
+        await KipAyarlaAsync(sahip, "sor");
 
-        // Outside-source suggestions always wait, even in KendinYap; those are the ones that can be rejected.
         for (var i = 1; i <= 3; i++)
         {
-            Assert.Equal("kendinYap", await KipOkuAsync(sahip));
             var id = await BekleyenOlusturAsync(Baslik(), disKaynak: true);
             Assert.Equal(HttpStatusCode.OK, (await GonderAsync(HttpMethod.Post, $"/api/eylemler/{id}/reddet", sahip)).StatusCode);
         }
 
+        // K-0044/m06: the count of rejections is kept, the user alone turns a kind off.
         Assert.Equal("sor", await KipOkuAsync(sahip));
         using var db = uygulama.YeniDb();
-        Assert.Contains(await db.EylemGunlukleri.Where(g => g.Tur == Tur && g.Olay == EylemOlayi.KipDegisti).Select(g => g.Aciklama).ToListAsync(Ct),
-            a => a.Contains("KendinYap → Sor") && a.Contains("art arda 3 red"));
-        // From now on a suggestion from the user's own words waits too.
+        Assert.Equal(3, (await db.EylemIzinleri.AsNoTracking().SingleAsync(i => i.Tur == Tur, Ct)).ArdArdaRed);
         Assert.Equal(EylemDurumu.Bekliyor, (await OnerAsync(GecerliYuk(Baslik()))).Eylem!.Durum);
     }
 
@@ -256,16 +245,16 @@ public class EylemApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaF
     public async Task AnApproval_BreaksTheRunOfRejections()
     {
         var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
-        await KipAyarlaAsync(sahip, "kendinYap");
+        await KipAyarlaAsync(sahip, "sor");
 
-        foreach (var karar in new[] { "reddet", "reddet", "uygula", "reddet", "reddet" })
+        foreach (var karar in new[] { "reddet", "reddet", "uygula", "reddet" })
         {
             var id = await BekleyenOlusturAsync(Baslik(), disKaynak: true);
             Assert.Equal(HttpStatusCode.OK, (await GonderAsync(HttpMethod.Post, $"/api/eylemler/{id}/{karar}", sahip)).StatusCode);
         }
 
-        // 2 + approval + 2: never 3 in a row.
-        Assert.Equal("kendinYap", await KipOkuAsync(sahip));
+        using var db = uygulama.YeniDb();
+        Assert.Equal(1, (await db.EylemIzinleri.AsNoTracking().SingleAsync(i => i.Tur == Tur, Ct)).ArdArdaRed);
     }
 
     [Fact]
@@ -402,18 +391,20 @@ public class EylemApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaF
     {
         var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta);
 
-        var yanit = await GonderAsync(HttpMethod.Put, $"/api/yonetim/eylem-izinleri/{Tur}", sahip, new { kip = "KendinYap" });
+        var yanit = await GonderAsync(HttpMethod.Put, $"/api/yonetim/eylem-izinleri/{Tur}", sahip, new { kip = "Yasak" });
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
         var kip = await OkuAsync(yanit);
-        Assert.Equal("kendinYap", kip.GetProperty("kip").GetString());
+        Assert.Equal("yasak", kip.GetProperty("kip").GetString());
         Assert.Equal("Hatırlatıcı kur", kip.GetProperty("turAdi").GetString());
-        Assert.Equal("kendinYap", await KipOkuAsync(sahip));
+        Assert.Equal("yasak", await KipOkuAsync(sahip));
 
         Assert.Equal(HttpStatusCode.NotFound, (await GonderAsync(HttpMethod.Put, "/api/yonetim/eylem-izinleri/olmayan-tur", sahip, new { kip = "sor" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await GonderAsync(HttpMethod.Put, $"/api/yonetim/eylem-izinleri/{Tur}", sahip, new { kip = "belki" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await GonderAsync(HttpMethod.Put, $"/api/yonetim/eylem-izinleri/{Tur}", sahip, new { kip = 99 })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await GonderAsync(HttpMethod.Put, $"/api/yonetim/eylem-izinleri/{Tur}", sahip, new { })).StatusCode);
-        Assert.Equal("kendinYap", await KipOkuAsync(sahip));
+        // K-0044/m03: the mode that applied by itself is gone and cannot be set again.
+        Assert.Equal(HttpStatusCode.BadRequest, (await GonderAsync(HttpMethod.Put, $"/api/yonetim/eylem-izinleri/{Tur}", sahip, new { kip = "kendinYap" })).StatusCode);
+        Assert.Equal("yasak", await KipOkuAsync(sahip));
         await KipAyarlaAsync(sahip, "sor");
     }
 
@@ -452,7 +443,7 @@ public class EylemApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaF
 
             // The modes are the Sahip's alone, whatever the Asistan holds.
             Assert.Equal(HttpStatusCode.Forbidden, (await GonderAsync(HttpMethod.Get, "/api/yonetim/eylem-izinleri", asistan)).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await GonderAsync(HttpMethod.Put, $"/api/yonetim/eylem-izinleri/{Tur}", asistan, new { kip = "kendinYap" })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await GonderAsync(HttpMethod.Put, $"/api/yonetim/eylem-izinleri/{Tur}", asistan, new { kip = "yasak" })).StatusCode);
             Assert.Equal("sor", await KipOkuAsync(sahip));
         }
         finally
@@ -479,15 +470,9 @@ public class EylemApiTests(UygulamaFabrikasi uygulama) : IClassFixture<UygulamaF
         Assert.NotEqual(JsonValueKind.Null, kayit.GetProperty("hataMesaji").ValueKind);
         Assert.Equal(HttpStatusCode.Conflict, (await GonderAsync(HttpMethod.Post, $"/api/eylemler/{bekleyen.Eylem.Id}/uygula", sahip, fabrika: fabrika)).StatusCode);
 
-        // Automatic: the suggestion is stored and shown as Hatali, not lost.
-        await KipAyarlaAsync(sahip, "kendinYap", PatlayanTur.Anahtar, fabrika);
-        var otomatik = await OnerAsync(new { }, fabrika: fabrika, tur: PatlayanTur.Anahtar);
-        Assert.Equal(EylemSonucuTuru.Hata, otomatik.Tur);
-        Assert.Equal(EylemDurumu.Hatali, otomatik.Eylem!.Durum);
-
         using var db = uygulama.YeniDb();
         Assert.False(await db.Hatirlaticilar.AnyAsync(h => h.Baslik == PatlayanTur.YarimKalan, Ct));
-        Assert.Equal(2, await db.EylemGunlukleri.CountAsync(g => g.Tur == PatlayanTur.Anahtar && g.Olay == EylemOlayi.Hatali, Ct));
+        Assert.Equal(1, await db.EylemGunlukleri.CountAsync(g => g.Tur == PatlayanTur.Anahtar && g.Olay == EylemOlayi.Hatali, Ct));
     }
 
     // A second app on the same database with one more kind that always fails after touching the context.

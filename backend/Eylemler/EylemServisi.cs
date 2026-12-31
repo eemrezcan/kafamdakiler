@@ -23,19 +23,16 @@ public record EylemSonucu(EylemSonucuTuru Tur, Eylem? Eylem = null, string? Alan
     public bool Basarili => Tur == EylemSonucuTuru.Tamam;
 }
 
-// The rules of the approval queue and the permission modes (K2.6). The endpoints call these; the modules that suggest
+// The rules of the approval queue and the kinds' modes (K2.6, K-0044). The endpoints call these; the modules that suggest
 // actions (voice, Gmail, the assistant...) call OnerAsync. Nothing else creates an Eylem or applies one.
 public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saat, ILogger<EylemServisi> gunluk)
 {
-    // So many rejections of a kind in a row take KendinYap back to Sor.
-    public const int ArdArdaRedSiniri = 3;
-
     // The list endpoint never returns more than this.
     public const int ListeSiniri = 200;
 
     public const int YakalamaMetniEnUzun = 200;
 
-    // A suggestion arrives. The order of the checks is the safety rule: Yasak, then outside source, then KendinYap, else Sor.
+    // A suggestion arrives: dropped when its kind is Yasak, else it waits for the person. Nothing is applied here (K-0044/m01).
     public async Task<EylemSonucu> OnerAsync(EylemOnerisi oneri, CancellationToken ct)
     {
         if (OneriyiDenetle(oneri, out var bulunan) is { } hata)
@@ -60,18 +57,12 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         var eylem = Olustur(oneri, tur, simdi);
         db.Eylemler.Add(eylem);
         Gunluk(eylem.Id, tur.Ad, EylemOlayi.Onerildi, $"Öneri geldi ({eylem.Kaynak}): {eylem.Ozet}", null, simdi);
-        // Stored as Bekliyor first: if applying it fails, the suggestion and its log line are still there.
         await db.SaveChangesAsync(ct);
-
-        // A kind that cannot be undone is never applied by itself: "Kendin yap" promises an undo.
-        if (kip == EylemKipi.KendinYap && !eylem.DisKaynak && tur.GeriAlinabilir)
-            return await EtkiyiUygulaAsync(eylem, tur, null, otomatik: true, ct);
-
         return Tamam(eylem);
     }
 
     // A person's own request that they already approved where they made it (the voice preview, K2.4): it is stored and applied
-    // in one go. The kind's mode is not asked: the mode is about what the Asistan may do without asking, and here a person asked.
+    // in one go. The kind's mode is not asked: the mode is about what gets suggested, and here a person asked.
     // Everything else holds: the checks of a suggestion, the kind's own validation, the log, the undo information, and an effect that
     // fails leaves a Hatali action instead of nothing. The caller has checked that the person may do what the kind does.
     public async Task<EylemSonucu> OnayliUygulaAsync(EylemOnerisi oneri, Guid? kullanici, CancellationToken ct)
@@ -90,7 +81,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         Gunluk(eylem.Id, tur.Ad, EylemOlayi.Onerildi, $"Kullanıcı onayıyla geldi ({eylem.Kaynak}): {eylem.Ozet}", kullanici, simdi);
         await db.SaveChangesAsync(ct);
 
-        return await EtkiyiUygulaAsync(eylem, tur, kullanici, otomatik: false, ct);
+        return await EtkiyiUygulaAsync(eylem, tur, kullanici, ct);
     }
 
     public Task<EylemSonucu> UygulaAsync(Guid id, JsonElement? duzeltilmisYuk, Guid? kullanici, CancellationToken ct) =>
@@ -119,7 +110,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         if (await db.EylemIzinleri.FindAsync([tur.Ad], ct) is { } izin)
             izin.ArdArdaRed = 0;
 
-        return await EtkiyiUygulaAsync(eylem, tur, kullanici, otomatik: false, ct);
+        return await EtkiyiUygulaAsync(eylem, tur, kullanici, ct);
     }
 
     public Task<EylemSonucu> ReddetAsync(Guid id, bool birDahaOnerme, Guid? kullanici, CancellationToken ct) =>
@@ -142,15 +133,8 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         if (!kurulamamisti)
             izin.ArdArdaRed++;
         izin.GuncellemeAni = simdi;
-        if (birDahaOnerme)
-        {
-            if (izin.Kip != EylemKipi.Yasak)
-                KipDegistir(izin, EylemKipi.Yasak, "bir daha önerme seçildi", kullanici, simdi);
-        }
-        else if (izin.Kip == EylemKipi.KendinYap && izin.ArdArdaRed >= ArdArdaRedSiniri)
-        {
-            KipDegistir(izin, EylemKipi.Sor, $"art arda {ArdArdaRedSiniri} red", null, simdi);
-        }
+        if (birDahaOnerme && izin.Kip != EylemKipi.Yasak)
+            KipDegistir(izin, EylemKipi.Yasak, "bir daha önerme seçildi", kullanici, simdi);
 
         await YakalamaGecisleri.KararSonrasiAsync(db, eylem, simdi, ct);
         return await KaydetAsync(eylem, ct);
@@ -269,7 +253,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
 
     // The effect and the status change are saved together. If the effect throws, nothing of it is kept and the action
     // becomes Hatali, so a person sees it failed instead of it staying in the queue for ever.
-    private async Task<EylemSonucu> EtkiyiUygulaAsync(Eylem eylem, IEylemTuru tur, Guid? kullanici, bool otomatik, CancellationToken ct)
+    private async Task<EylemSonucu> EtkiyiUygulaAsync(Eylem eylem, IEylemTuru tur, Guid? kullanici, CancellationToken ct)
     {
         var simdi = saat.GetUtcNow();
         var onceki = eylem.Durum;
@@ -287,8 +271,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
             eylem.KararAni = simdi;
             eylem.UygulamaAni = simdi;
             eylem.KararVerenId = kullanici;
-            Gunluk(eylem.Id, eylem.Tur, otomatik ? EylemOlayi.OtomatikUygulandi : EylemOlayi.Uygulandi,
-                otomatik ? $"Kendiliğinden uygulandı: {eylem.Ozet}" : $"Uygulandı: {eylem.Ozet}", kullanici, simdi);
+            Gunluk(eylem.Id, eylem.Tur, EylemOlayi.Uygulandi, $"Uygulandı: {eylem.Ozet}", kullanici, simdi);
             await YakalamaGecisleri.KararSonrasiAsync(db, eylem, simdi, ct);
             await db.SaveChangesAsync(ct);
             return Tamam(eylem);
