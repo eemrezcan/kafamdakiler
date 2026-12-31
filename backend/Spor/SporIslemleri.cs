@@ -29,7 +29,7 @@ public static class SporIslemleri
     ];
 
     // A second request that raced the first one (the same client id, the same name): the unique index refused it.
-    private static bool Cakisti(DbUpdateException e) => e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+    internal static bool Cakisti(DbUpdateException e) => e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     public static HareketDto DtoYap(Hareket h) => new(
         h.Id, h.Ad, h.KasGrubu, h.Tur, h.TekDambil, AliskanlikIslemleri.Sade(h.ArtisAdimi), h.Not, h.Arsivlendi, h.CreatedAt);
@@ -117,6 +117,11 @@ public static class SporIslemleri
                 : $"“{ayni.Ad}” adında bir hareket zaten var."), ayni.Id);
         }
 
+        // The sets written so far are read by the type: reps, added weight or seconds.
+        if (hareket.Tur != dto.Tur
+            && await db.AntrenmanHareketleri.AnyAsync(a => a.HareketId == hareket.Id && a.Setler.Count > 0, ct))
+            return (Sonuc.Catisma("Seti olan hareketin türü değiştirilemez."), null);
+
         hareket.Ad = ad;
         hareket.AdAnahtari = anahtar;
         hareket.KasGrubu = kas;
@@ -128,11 +133,20 @@ public static class SporIslemleri
         return (Sonuc.Tamam, null);
     }
 
-    // No sets exist yet; the rule "an exercise with sets is archived, not deleted" comes with the set table.
-    public static async Task HareketSilAsync(AppDbContext db, Hareket hareket, CancellationToken ct)
+    // An exercise a workout or a planned day names is kept: it can be archived instead.
+    public static async Task<Sonuc> HareketSilAsync(AppDbContext db, Hareket hareket, CancellationToken ct)
     {
+        if (await db.AntrenmanHareketleri.AnyAsync(a => a.HareketId == hareket.Id, ct))
+            return Sonuc.Catisma("Antrenmanda kullanılan hareket silinmez; arşivleyebilirsin.");
+
+        var gun = await db.AntrenmanGunleri.Where(g => g.Hareketler.Any(h => h.HareketId == hareket.Id))
+            .OrderBy(g => g.Sira).Select(g => g.Ad).FirstOrDefaultAsync(ct);
+        if (gun is not null)
+            return Sonuc.Catisma($"Bu hareket “{gun}” gününde; önce günden çıkar ya da arşivle.");
+
         db.Hareketler.Remove(hareket);
         await db.SaveChangesAsync(ct);
+        return Sonuc.Tamam;
     }
 
     // Adds the sample exercises whose names are not taken yet; returns how many were added.

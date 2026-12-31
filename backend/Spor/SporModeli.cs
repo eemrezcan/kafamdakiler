@@ -43,6 +43,89 @@ public class Hareket
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+// A planned day ("Push 1"): what a workout of that day starts with. The days take turns in `Sira` order.
+public class AntrenmanGunu
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public string Ad { get; set; } = "";
+    public int Sira { get; set; }
+    public bool Arsivlendi { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public List<GunHareketi> Hareketler { get; set; } = [];
+}
+
+// One exercise of a planned day. For a timed exercise the reps targets are seconds.
+public class GunHareketi
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid GunId { get; set; }
+    public Guid HareketId { get; set; }
+    public Hareket? Hareket { get; set; }
+    public int Sira { get; set; }
+    public int SetSayisi { get; set; }
+    public int TekrarAlt { get; set; }
+    public int TekrarUst { get; set; }
+    public int IsinmaSayisi { get; set; }
+}
+
+// A workout. Until it is finished it is the one open workout, and nothing of it counts as history.
+public class Antrenman
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    // The day it belongs to (the day turns at 05:00).
+    public DateOnly Gun { get; set; }
+    // The planned day it was started from; null for a free workout.
+    public Guid? GunId { get; set; }
+    // The name the planned day had then: renaming the day later does not rewrite the past.
+    public string? GunAdi { get; set; }
+    // Both null for a workout written down afterwards without times.
+    public DateTimeOffset? Baslangic { get; set; }
+    public DateTimeOffset? Bitis { get; set; }
+    public bool Bitti { get; set; }
+    public string? Not { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public List<AntrenmanHareketi> Hareketler { get; set; } = [];
+}
+
+public class AntrenmanHareketi
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid AntrenmanId { get; set; }
+    public Guid HareketId { get; set; }
+    public Hareket? Hareket { get; set; }
+    public int Sira { get; set; }
+    // The targets this workout was started with (null: an exercise added by hand with no history).
+    public int? HedefSet { get; set; }
+    public int? TekrarAlt { get; set; }
+    public int? TekrarUst { get; set; }
+    public bool Atlandi { get; set; }
+    public List<AntrenmanSeti> Setler { get; set; } = [];
+}
+
+// One set. It was done only when it is confirmed (`OnayAni`): a prefilled set counts nowhere.
+public class AntrenmanSeti
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid AntrenmanHareketiId { get; set; }
+    public int Sira { get; set; }
+    public bool Isinma { get; set; }
+    public decimal? Kilo { get; set; }
+    public int? Tekrar { get; set; }
+    public int? Saniye { get; set; }
+    public DateTimeOffset? OnayAni { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public static class SporSinirlari
+{
+    public const int EnCokSet = 20;
+    public const int EnCokIsinma = 10;
+    public const int EnCokHedefTekrar = 100;
+    public const int EnCokTekrar = 1000;
+    public const int EnCokSaniye = 3600;
+    public const decimal EnCokKilo = 1000;
+}
+
 public static class SporModeli
 {
     public static void Kur(ModelBuilder builder)
@@ -56,6 +139,36 @@ public static class SporModeli
             e.Property(x => x.ArtisAdimi).HasPrecision(4, 2);
             e.Property(x => x.Not).HasMaxLength(500);
             e.HasIndex(x => x.AdAnahtari).IsUnique();
+        });
+
+        builder.Entity<AntrenmanGunu>(e =>
+        {
+            e.Property(x => x.Ad).HasMaxLength(60);
+            e.HasMany(x => x.Hareketler).WithOne().HasForeignKey(x => x.GunId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<GunHareketi>(e =>
+        {
+            e.HasOne(x => x.Hareket).WithMany().HasForeignKey(x => x.HareketId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<Antrenman>(e =>
+        {
+            e.Property(x => x.GunAdi).HasMaxLength(60);
+            e.Property(x => x.Not).HasMaxLength(500);
+            // A used day is archived, not deleted.
+            e.HasOne<AntrenmanGunu>().WithMany().HasForeignKey(x => x.GunId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Hareketler).WithOne().HasForeignKey(x => x.AntrenmanId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.Gun);
+            // At most one open workout at a time.
+            e.HasIndex(x => x.Bitti).IsUnique().HasFilter("\"Bitti\" = false");
+        });
+        builder.Entity<AntrenmanHareketi>(e =>
+        {
+            e.HasOne(x => x.Hareket).WithMany().HasForeignKey(x => x.HareketId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Setler).WithOne().HasForeignKey(x => x.AntrenmanHareketiId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<AntrenmanSeti>(e =>
+        {
+            e.Property(x => x.Kilo).HasPrecision(6, 2);
         });
     }
 }

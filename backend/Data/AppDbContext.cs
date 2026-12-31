@@ -54,6 +54,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     // The hidden rows of the other tables, worked out by one query (GizliKayitModeli).
     public DbSet<GizliKayit> GizliKayitlar => Set<GizliKayit>();
     public DbSet<Hareket> Hareketler => Set<Hareket>();
+    public DbSet<AntrenmanGunu> AntrenmanGunleri => Set<AntrenmanGunu>();
+    public DbSet<GunHareketi> GunHareketleri => Set<GunHareketi>();
+    public DbSet<Antrenman> Antrenmanlar => Set<Antrenman>();
+    public DbSet<AntrenmanHareketi> AntrenmanHareketleri => Set<AntrenmanHareketi>();
+    public DbSet<AntrenmanSeti> AntrenmanSetleri => Set<AntrenmanSeti>();
     public DbSet<KiloOlcumu> KiloOlcumleri => Set<KiloOlcumu>();
     public DbSet<KiloAyari> KiloAyarlari => Set<KiloAyari>();
 

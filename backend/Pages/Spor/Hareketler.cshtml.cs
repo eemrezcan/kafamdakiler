@@ -96,7 +96,14 @@ public class HareketlerModel(AppDbContext db) : PageModel
         if (hareket is null)
             return NotFound();
 
-        await SporIslemleri.HareketSilAsync(db, hareket, ct);
+        var sonuc = await SporIslemleri.HareketSilAsync(db, hareket, ct);
+        if (!sonuc.Basarili)
+        {
+            Hata = sonuc.Mesaj;
+            await YukleAsync(ct);
+            return Page();
+        }
+
         Bildirim = "Hareket silindi";
         return RedirectToPage();
     }
