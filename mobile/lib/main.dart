@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -47,6 +48,8 @@ import 'ui/surum/guncelleme_gerekli_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('tr');
+  // The font is in the app (assets/google_fonts): the first start without a connection looks the same.
+  GoogleFonts.config.allowRuntimeFetching = false;
   // Push (FCM) is optional: if Firebase cannot start the app goes on without it.
   final pushKaynagi = await pushKaynaginiHazirla(pushArkaPlanIsleyici);
 
