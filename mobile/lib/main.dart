@@ -22,10 +22,12 @@ import 'data/repositories/gun_repository.dart';
 import 'data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'data/repositories/hatirlatici_repository.dart';
 import 'data/repositories/isler_repository.dart';
+import 'data/repositories/kilo_repository.dart';
 import 'data/repositories/kronometre_repository.dart';
 import 'data/repositories/kullanici_repository.dart';
 import 'data/repositories/push_mesaj_isleyici.dart';
 import 'data/repositories/push_yoneticisi.dart';
+import 'data/repositories/spor_repository.dart';
 import 'data/repositories/surum_denetcisi.dart';
 import 'data/repositories/yakala_yonlendirici.dart';
 import 'data/repositories/yakalama_repository.dart';
@@ -63,6 +65,8 @@ Future<void> main() async {
   final hatirlaticilar = HatirlaticiRepository(api: api, db: db, esitleyici: esitleyici);
   final eylemler = EylemRepository(api: api, db: db, esitleyici: esitleyici);
   final kullanici = KullaniciRepository(api: api, db: db);
+  final spor = SporRepository(api: api, db: db, esitleyici: esitleyici);
+  final kilo = KiloRepository(api: api, db: db, esitleyici: esitleyici);
   final bildirimServisi = YerelBildirimServisi();
   final bildirimIzni = BildirimIzni(servis: bildirimServisi);
   final eylemBildirimleri = EylemBildirimYoneticisi(
@@ -156,6 +160,8 @@ Future<void> main() async {
     bildirimMerkezi: bildirimMerkezi,
     isler: isler,
     kronometre: KronometreRepository(db: db),
+    spor: spor,
+    kilo: kilo,
     surum: surum,
   ));
 }
@@ -181,6 +187,8 @@ class KafamdakilerApp extends StatefulWidget {
     required this.bildirimMerkezi,
     required this.isler,
     required this.kronometre,
+    required this.spor,
+    required this.kilo,
     required this.surum,
   });
 
@@ -202,6 +210,8 @@ class KafamdakilerApp extends StatefulWidget {
   final BildirimRepository bildirimMerkezi;
   final IslerRepository isler;
   final KronometreRepository kronometre;
+  final SporRepository spor;
+  final KiloRepository kilo;
   final SurumDenetcisi surum;
 
   @override
@@ -293,6 +303,8 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         ChangeNotifierProvider.value(value: widget.bildirimMerkezi),
         ChangeNotifierProvider.value(value: widget.isler),
         Provider.value(value: widget.kronometre),
+        ChangeNotifierProvider.value(value: widget.spor),
+        ChangeNotifierProvider.value(value: widget.kilo),
         ChangeNotifierProvider.value(value: widget.surum),
       ],
       child: MaterialApp.router(

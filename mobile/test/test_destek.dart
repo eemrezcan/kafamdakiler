@@ -84,6 +84,16 @@ class SahteApi extends ApiService {
     return ben_!;
   }
 
+  /// Answers of the workout and weight reads by path; a path without one is offline.
+  Map<String, Object?> olcumCevaplari = {};
+
+  @override
+  Future<Object?> olcumOku(String yol, {Map<String, dynamic>? sorgu}) async {
+    _kontrol(yol);
+    if (!olcumCevaplari.containsKey(yol)) throw DioException.connectionError(requestOptions: RequestOptions(path: yol), reason: 'offline');
+    return olcumCevaplari[yol];
+  }
+
   // Only recorded, never failed: the sign-in after a password change must not depend on the other switches.
   @override
   Future<GirisYaniti> girisYap(GirisIstegi istek) async {

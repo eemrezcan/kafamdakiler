@@ -151,15 +151,23 @@ class SahteOlcum {
       case ('GET', ['durum']):
         return jsonYanit(200, durum);
       case ('GET', ['gunler']):
-        return jsonYanit(200, o.queryParameters['arsiv'] == true ? const [] : gunler);
+        final arsivde = o.queryParameters['arsiv'] == true;
+        return jsonYanit(200, [for (final g in gunler) if (g['arsivlendi'] == arsivde) g]);
       case ('GET', ['gunler', final id, 'hazirlik']):
         return jsonYanit(200, hazirlik(id));
       case ('GET', ['hareketler']):
-        return jsonYanit(200, o.queryParameters['arsiv'] == true ? const [] : hareketler);
+        final arsivde = o.queryParameters['arsiv'] == true;
+        return jsonYanit(200, [for (final h in hareketler) if (h['arsivlendi'] == arsivde) h]);
       case ('GET', ['hareketler', final id, 'gecmis']):
         return jsonYanit(200, gecmisler[id] ?? const []);
       case ('GET', ['antrenmanlar']):
-        return jsonYanit(200, ozetler);
+        return jsonYanit(200, [...ozetler, for (final a in antrenmanlar.values) if (a['bitti'] == true) _ozet(a)]);
+      case ('GET', ['gunler', final id]):
+        final gun = gunler.where((g) => g['id'] == id).firstOrNull;
+        return gun == null ? _yok() : jsonYanit(200, gun);
+      case ('GET', ['hareketler', final id]):
+        final hareket = hareketler.where((h) => h['id'] == id).firstOrNull;
+        return hareket == null ? _yok() : jsonYanit(200, hareket);
       case ('GET', ['antrenmanlar', final id]):
         final a = antrenmanlar[id];
         return a == null ? _yok() : jsonYanit(200, a);
@@ -220,9 +228,82 @@ class SahteOlcum {
       case ('PUT', ['antrenmanlar', final id]):
         antrenmanlar[id]?.addAll(Map<String, dynamic>.from(o.data as Map));
         return jsonYanit(200, antrenmanlar[id]);
+      // Managing days and exercises.
+      case ('POST', ['gunler']):
+        final govde = _kopya(o.data as Map);
+        final gun = {...govde, 'sira': gunler.length + 1, 'arsivlendi': false, 'kullanildi': false};
+        gunler = [...gunler, _gunAdlari(gun)];
+        return jsonYanit(201, gun);
+      case ('PUT', ['gunler', 'sira']):
+        final idler = ((o.data as Map)['idler'] as List).cast<String>();
+        gunler = [for (final id in idler) gunler.firstWhere((g) => g['id'] == id)];
+        return jsonYanit(204, null);
+      case ('PUT', ['gunler', final id]):
+        final i = gunler.indexWhere((g) => g['id'] == id);
+        if (i < 0) return _yok();
+        gunler = [...gunler]..[i] = _gunAdlari({...gunler[i], ..._kopya(o.data as Map)});
+        return jsonYanit(200, gunler[i]);
+      case ('DELETE', ['gunler', final id]):
+        gunler = [for (final g in gunler) if (g['id'] != id) g];
+        return jsonYanit(204, null);
+      case ('POST', ['hareketler', 'ornekler']):
+        hareketler = [...hareketler, _hareket('o1', 'Squat', 'bacak')];
+        return jsonYanit(200, hareketler);
+      case ('POST', ['hareketler']):
+        final yeni = _kopya(o.data as Map);
+        if (hareketler.any((h) => h['ad'] == yeni['ad'])) return jsonYanit(409, {'detail': 'Bu adda bir hareket var.'});
+        hareketler = [...hareketler, yeni];
+        return jsonYanit(201, yeni);
+      case ('PUT', ['hareketler', final id]):
+        final i = hareketler.indexWhere((h) => h['id'] == id);
+        if (i < 0) return _yok();
+        hareketler = [...hareketler]..[i] = {...hareketler[i], ..._kopya(o.data as Map)};
+        return jsonYanit(200, hareketler[i]);
+      case ('DELETE', ['hareketler', final id]):
+        if (gunler.any((g) => (g['hareketler'] as List).any((h) => (h as Map)['hareketId'] == id))) {
+          return jsonYanit(409, {'detail': 'Bu hareket kullanılıyor; silinemez, arşivleyebilirsin.'});
+        }
+        hareketler = [for (final h in hareketler) if (h['id'] != id) h];
+        return jsonYanit(204, null);
+      case ('POST', ['antrenmanlar', _, 'gun-olarak-kaydet']):
+        return jsonYanit(201, gunler.first);
       default:
         return _yok();
     }
+  }
+
+  /// What the server adds to the rows of a day it was sent.
+  Map<String, dynamic> _gunAdlari(Map<String, dynamic> gun) => {
+        ...gun,
+        'hareketler': [
+          for (final (i, h) in (gun['hareketler'] as List? ?? const []).indexed)
+            {
+              'id': '${gun['id']}-${i + 1}',
+              ...(h as Map).cast<String, dynamic>(),
+              'hareketAdi': hareketler.firstWhere((x) => x['id'] == h['hareketId'])['ad'],
+              'tur': 'agirlik',
+              'hareketArsivlendi': false,
+            },
+        ],
+      };
+
+  Map<String, dynamic> _ozet(Map<String, dynamic> a) {
+    final onayli = [
+      for (final h in a['hareketler'] as List)
+        for (final s in (h as Map)['setler'] as List)
+          if ((s as Map)['onaylandi'] == true) s,
+    ];
+    return {
+      'id': a['id'],
+      'gun': a['gun'],
+      'gunAdi': gunler.where((g) => g['id'] == a['gunId']).firstOrNull?['ad'],
+      'baslangic': a['baslangic'],
+      'bitis': a['bitis'],
+      'bitti': true,
+      'hareketSayisi': (a['hareketler'] as List).length,
+      'setSayisi': onayli.length,
+      'hacim': onayli.fold<num>(0, (t, s) => t + ((s['kilo'] as num?) ?? 0) * ((s['tekrar'] as num?) ?? 0)),
+    };
   }
 
   /// What the server's answer adds to a row the phone sent.

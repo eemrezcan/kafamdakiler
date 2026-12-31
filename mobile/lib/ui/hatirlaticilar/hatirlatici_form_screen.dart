@@ -47,7 +47,11 @@ class _HatirlaticiFormScreenState extends State<HatirlaticiFormScreen> {
   @override
   void initState() {
     super.initState();
-    if (!_vm.duzenleme) _gun = istanbulGunu((widget.simdi ?? DateTime.now)());
+    if (!_vm.duzenleme) {
+      _gun = istanbulGunu((widget.simdi ?? DateTime.now)());
+      _baslik.text = _vm.ilkBaslik ?? '';
+      _tekrar = _vm.ilkTekrar ?? Tekrar.yok;
+    }
   }
 
   @override

@@ -8,6 +8,7 @@ import '../../data/repositories/kullanici_repository.dart';
 import '../../utils/metin.dart';
 import '../bugun/sayi_giris_dialog.dart';
 import '../core/widgets.dart';
+import '../olcum/olcum_bolumu.dart';
 import '../shell/ust_sag.dart';
 import 'aliskanlik_form_screen.dart';
 import 'aliskanlik_karti.dart';
@@ -16,9 +17,12 @@ import 'aliskanlik_liste_view_model.dart';
 /// The Alışkanlıklar tab (K-0024), the same order as the web page: the date, today's habits, the ones not planned today, the
 /// archive row and the + button. A card is held and dragged inside its section to reorder it. The archive is the same cards.
 class AliskanlikListeScreen extends StatelessWidget {
-  const AliskanlikListeScreen({super.key, required this.viewModel});
+  const AliskanlikListeScreen({super.key, required this.viewModel, this.olcum});
 
   final AliskanlikListeViewModel viewModel;
+
+  /// The Spor and Kilo cards under the habits (K-0048).
+  final OlcumOzetiViewModel? olcum;
 
   /// The words of the web; the button of the card itself takes the tick back, so the message carries no "Geri al".
   Future<void> _tik(BuildContext context, Aliskanlik a) async {
@@ -105,7 +109,7 @@ class AliskanlikListeScreen extends StatelessWidget {
     Widget kutu(Widget child) => SliverPadding(padding: kenar, sliver: SliverToBoxAdapter(child: child));
 
     return RefreshIndicator(
-      onRefresh: viewModel.yukle,
+      onRefresh: () => Future.wait([viewModel.yukle(), ?olcum?.yukle()]),
       child: OrtaGenislik(
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -155,6 +159,7 @@ class AliskanlikListeScreen extends StatelessWidget {
                   ),
                 ),
               )),
+            if (!viewModel.arsiv && olcum != null) kutu(OlcumBolumu(viewModel: olcum!)),
             // Room under the last row, so the + button never covers it.
             const SliverToBoxAdapter(child: SizedBox(height: 96)),
           ],

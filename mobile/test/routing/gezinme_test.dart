@@ -16,8 +16,10 @@ import 'package:kafamdakiler/data/repositories/gun_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_repository.dart';
 import 'package:kafamdakiler/data/repositories/isler_repository.dart';
+import 'package:kafamdakiler/data/repositories/kilo_repository.dart';
 import 'package:kafamdakiler/data/repositories/kronometre_repository.dart';
 import 'package:kafamdakiler/data/repositories/kullanici_repository.dart';
+import 'package:kafamdakiler/data/repositories/spor_repository.dart';
 import 'package:kafamdakiler/data/services/api_service.dart';
 import 'package:kafamdakiler/data/services/token_depo.dart';
 import 'package:kafamdakiler/routing/router.dart';
@@ -101,6 +103,8 @@ void main() {
           ChangeNotifierProvider<BildirimRepository>.value(value: ortam.bildirimMerkezi),
           ChangeNotifierProvider<IslerRepository>.value(value: ortam.isler),
           Provider<KronometreRepository>.value(value: KronometreRepository(db: ortam.db)),
+          ChangeNotifierProvider<SporRepository>.value(value: SporRepository(api: ortam.api, db: ortam.db, esitleyici: ortam.esitleyici)),
+          ChangeNotifierProvider<KiloRepository>.value(value: KiloRepository(api: ortam.api, db: ortam.db, esitleyici: ortam.esitleyici)),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
