@@ -56,6 +56,20 @@ const izinGruplari = [
     yazar: ['aliskanlik.yaz'],
   ),
   IzinGrubu(
+    id: 'spor',
+    ad: 'Spor',
+    aciklama: 'Spor kayıtlarını görür; yazarsa ekler, değiştirir, siler.',
+    okur: ['spor.oku'],
+    yazar: ['spor.yaz'],
+  ),
+  IzinGrubu(
+    id: 'kilo',
+    ad: 'Kilo',
+    aciklama: 'Kilo ölçümlerini görür; yazarsa ekler, değiştirir, siler.',
+    okur: ['kilo.oku'],
+    yazar: ['kilo.yaz'],
+  ),
+  IzinGrubu(
     id: 'hatirlatici',
     ad: 'Hatırlatıcılar',
     aciklama: 'Hatırlatıcıları görür; yazarsa ekler, değiştirir, yaptım ve ertele işaretler.',
