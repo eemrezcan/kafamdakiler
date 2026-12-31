@@ -159,7 +159,7 @@ ilgili: m06
 ```
 test: backend.Tests/GmailTarayiciTests.cs::TheCallToClaude_CarriesTheSubjectSenderDateAndBody_AsDataBetweenDelimiters_AndTheImportantEventRule
 test: backend.Tests/ClaudeIstemcisiTests.cs::EveryCall_CarriesTheFixedFlags_AndNothingElse
-test: backend.Tests/GmailTarayiciTests.cs::ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNotApplied_EvenWhenTheKindIsSetToKendinYap
+test: backend.Tests/GmailTarayiciTests.cs::ASuggestionFromAMail_IsQueuedAsAnOutsideSource_AndNeverAppliedByItself
 test: backend.Tests/EylemApiTests.cs::Suggestion_FollowsTheDecisionOrder
 kısmen: sınanmayan kısım kişisel verinin (kart numarası, IBAN, ad) Claude'a gitmemesi
 testlenemez: kişisel veri süzgeci finans ve ekstre hattına aittir ve o hat henüz yazılmamış; Gmail taramasında gönderen adı ve gövde veri olarak Claude'a gider (test gövdeyi ve göndereni gösterir), kararın 'ad' ibaresinin Gmail'i kapsayıp kapsamadığı hükümden okunamıyor

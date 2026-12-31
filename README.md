@@ -115,14 +115,23 @@ Under `/api/hatirlaticilar` (permissions `hatirlatici.oku` for reading, `hatirla
 Examples: `backend/Hatirlaticilar/hatirlaticilar.http`.
 
 ## Approval queue and Claude (K2.6)
-Anything Claude (or a voice command, the inbox, the briefing...) wants to do is first a suggestion in the approval queue (`Eylem`), never an action. Under `/api/eylemler` (permissions `eylem.oku` for reading, `eylem.onayla` for deciding; the Sahip always passes):
+Anything Claude (from a capture, a mail, the briefing...) wants to do is first a suggestion in the approval queue (`Eylem`); nothing is applied by itself (K-0044). Under `/api/eylemler` (permissions `eylem.oku` for reading, `eylem.onayla` for deciding; the Sahip always passes):
 
 - `GET /` pending actions, newest first (`?durum=uygulandi|reddedildi|geriAlindi|hatali` for the others), `GET /{id}`
 - `POST /{id}/uygula` approve, optionally with a corrected payload `{ "yuk": { ... } }` that is checked again; `POST /{id}/reddet` with `{ "birDahaOnerme": bool }`; `POST /{id}/geri-al` (409 unless the action was applied)
 
-There is no endpoint to add a suggestion: the other modules call `EylemServisi.OnerAsync`. Each kind of action has a mode, set by the Sahip with `GET/PUT /api/yonetim/eylem-izinleri[/{tur}]`: `sor` (default), `kendinYap` or `yasak`. A suggestion is checked in this order: `yasak` (dropped, only a log line), outside-source text (always waits), `kendinYap` (applied at once, undo stays possible), else it waits. "Never suggest again" on a rejection sets `yasak`; three rejections in a row take `kendinYap` back to `sor`. Examples: `backend/Eylemler/eylemler.http`.
+There is no endpoint to add a suggestion: the other modules call `EylemServisi.OnerAsync`. Each kind of action has a mode, set by the Sahip with `GET/PUT /api/yonetim/eylem-izinleri[/{tur}]`: `sor` (default) or `yasak`. A `yasak` kind is dropped with only a log line; everything else waits. "Never suggest again" on a rejection sets `yasak`; Yönetim turns it back on. Examples: `backend/Eylemler/eylemler.http`.
 
 Claude Code runs as a child process (`claude -p`) with no tools, no settings, no MCP servers and no session on disk, in an empty temp folder; the text goes through stdin and the answer must match a JSON schema or it is rejected. Settings (section `Claude`; on a server `Claude__Komut` and so on): `Komut` (path or name of `claude`; empty means off), `Model` (default `sonnet`), `ZamanAsimiSaniye`, `EsZamanliEnCok` (default 1), `GunlukEnCokCagri` (default 50, counted since the app started; Europe/Istanbul days).
+
+## Gmail scan
+With `Gmail:Acik` on and Google and Claude connected, the primary inbox is scanned (read only) and what it finds waits as suggestions. The Sahip picks the interval in Yönetim (15 min, 30 min, 1 h, 3 h or off) or starts a round with "Şimdi tara"; the choice is stored in the database and holds without a restart. Until one is chosen, `Gmail:AralikDakika` (15) decides. API: `GET` and `PUT /api/yonetim/gmail`, `POST /api/yonetim/gmail/tara`. Only one round runs at a time; the time and counts of the last round are kept in memory.
+
+## Morning briefing and weekly summary
+Both are the Sahip's to set, under "Brifing ve haftalık özet" (K-0049).
+
+- The briefing is one card on top of Bugün: the hour and one sentence, opening in place. "Bugünlük kapat" hides it on web and phone until the next day's one. API: `GET /api/brifing/bugun` (with `cumle` and `kapali`), `POST /api/brifing/bugun/kapat`, `GET` and `PUT /api/ayarlar/brifing`.
+- The weekly summary (`/Ozet`) lists what was not done, then what was done. It is ready on Sunday at 21:00 (Istanbul); Bugün then shows "Hafta bitti" until it is opened or Monday ends, and one notification is sent. The numbers are counted from the database, the same way as for the note written into the brain. API: `GET /api/ozet`, `GET /api/ozet/{yyyy-Www}`, `GET /api/ozet/kart`, `POST /api/ozet/{yyyy-Www}/acildi`, `GET` and `PUT /api/ayarlar/haftalik-ozet`.
 
 ## Migrations
 The schema is created with EF Core migrations (Identity tables, then habits). Apply them before the first run and after pulling new ones:
