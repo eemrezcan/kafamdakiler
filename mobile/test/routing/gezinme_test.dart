@@ -530,20 +530,32 @@ void main() {
     });
 
     testWidgets('the writes of İşler and of the tick are named by what they do', (tester) async {
-      ortam.api.cevrimdisi = true;
-      await uygulamayiAc(tester);
       final bugun = DateTime.utc(2026, 10, 31);
+      // The names show on what the server refused.
       await tester.runAsync(() async {
         await ortam.esitleyici.gunBugunCekKuyrugaAl(bugun, const BugunCekYaz(gorevKimligi: 'uye-girisi', baslik: 'Üye girişi'));
         await ortam.esitleyici.gunBugundenCikarKuyrugaAl(bugun, 'uye-girisi', baslik: 'Üye girişi');
         await ortam.esitleyici.gorevEkleKuyrugaAl(baslik: 'Afiş', proje: 'kitap-kulubu');
         await ortam.esitleyici.gunYaptimKuyrugaAl(bugun, 'g:uye-girisi', secim: TikSecimi.bugunluk, baslik: 'Üye girişi');
         await ortam.esitleyici.gunYaptimKuyrugaAl(bugun, 'g:ozgecmis', secim: TikSecimi.tamamen, baslik: 'Özgeçmiş taslağı');
+        ortam.api.gunYazmaHatasi = 409;
+        ortam.api.beyinYazmaKodlari = [409];
+        await ortam.esitleyici.gonder();
       });
+      await uygulamayiAc(tester);
       await profilAc(tester);
       await tester.tap(find.byKey(const ValueKey('profil-kuyruk')));
       await yerles(tester);
-      expect(find.text('5 kayıt gönderilmeyi bekliyor'), findsOneWidget);
+
+      for (final ad in [
+        'Bugüne alma: Üye girişi (2026-10-31)',
+        'Bugün\'den çıkarma: Üye girişi (2026-10-31)',
+        'Görev ekleme: Afiş',
+        'Bugünlük kapatma: Üye girişi (2026-10-31)',
+        'Görevi bitirme: Özgeçmiş taslağı (2026-10-31)',
+      ]) {
+        expect(find.text(ad, skipOffstage: false), findsOneWidget, reason: ad);
+      }
     });
 
     testWidgets('a write the server took without a clear answer (202) waits in the queue as "Dikkat" until it is read and dismissed', (tester) async {
