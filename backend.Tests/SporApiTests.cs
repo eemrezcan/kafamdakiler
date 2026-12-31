@@ -385,6 +385,7 @@ public sealed class SporApiTests(UygulamaFabrikasi uygulama) : OlcumTestTabani(u
 
         await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", new { hareketler = new[] { cift } }, HttpStatusCode.BadRequest);
         await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", new { hareketler = new object?[] { null } }, HttpStatusCode.BadRequest);
+        await IsteAsync(HttpMethod.Post, "/api/spor/gunler", new { ad = "x", hareketler = new object?[] { null } }, HttpStatusCode.BadRequest);
         var a = await BaslatAsync();
         await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(a)}/hareketler", cift, HttpStatusCode.BadRequest);
         var ilk = await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(a)}/hareketler",
