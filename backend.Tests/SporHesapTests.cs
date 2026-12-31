@@ -227,6 +227,9 @@ public sealed class SporHesapTests
         Assert.True(SporHesap.YapiDegisti(gun, [(Bench, 4, 1), (squat, 4, 0)]));
         Assert.True(SporHesap.YapiDegisti(gun, [(Bench, 3, 1)]));
         Assert.True(SporHesap.YapiDegisti(gun, [(Bench, 3, 1), (squat, 4, 0), (Guid.NewGuid(), 1, 0)]));
+        // Skipping is not a change; skipping and adding another one is.
+        Assert.False(SporHesap.YapiDegisti(gun, [(Bench, 3, 1)], [squat]));
+        Assert.True(SporHesap.YapiDegisti(gun, [(Bench, 3, 1), (Guid.NewGuid(), 1, 0)], [squat]));
     }
 
     [Fact]

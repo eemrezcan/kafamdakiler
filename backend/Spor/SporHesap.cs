@@ -157,13 +157,23 @@ public static class SporHesap
     public static DateTimeOffset BitisAni(DateTimeOffset basildi, DateTimeOffset sonOnay) =>
         basildi - sonOnay > UnutmaSuresi ? sonOnay : basildi;
 
-    // Whether the workout has other exercises or set counts than its planned day. Order does not count.
+    // Whether the workout has other exercises or set counts than its planned day. Order does not count, and neither does an
+    // exercise of the day that was skipped (`atlanan`).
     public static bool YapiDegisti(
         IEnumerable<(Guid HareketId, int SetSayisi, int IsinmaSayisi)> gun,
-        IEnumerable<(Guid HareketId, int SetSayisi, int IsinmaSayisi)> antrenman)
+        IEnumerable<(Guid HareketId, int SetSayisi, int IsinmaSayisi)> antrenman,
+        IEnumerable<Guid>? atlanan = null)
     {
-        static List<(Guid, int, int)> Sirali(IEnumerable<(Guid, int, int)> liste) => liste.Order().ToList();
-        return !Sirali(gun).SequenceEqual(Sirali(antrenman));
+        var beklenen = gun.ToList();
+        var yapilan = antrenman.ToList();
+        foreach (var id in atlanan ?? [])
+        {
+            var i = beklenen.FindIndex(g => g.HareketId == id);
+            if (i >= 0 && beklenen.Count(g => g.HareketId == id) > yapilan.Count(a => a.HareketId == id))
+                beklenen.RemoveAt(i);
+        }
+
+        return !beklenen.Order().SequenceEqual(yapilan.Order());
     }
 
     // Weight times reps over the sets that have both; a single dumbbell's weight counts twice.

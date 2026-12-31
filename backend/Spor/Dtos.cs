@@ -134,6 +134,9 @@ public class AntrenmanHareketiYazDto
     [Range(1, SporSinirlari.EnCokSaniye, ErrorMessage = "Hedef 1 ile 3600 arasında olmalı.")]
     public int? TekrarUst { get; set; }
 
+    // Skipped today: it stays in the planned day as it was.
+    public bool Atlandi { get; set; }
+
     // Left out: the server fills the sets from the history.
     public List<SetYazDto>? Setler { get; set; }
 }
@@ -152,6 +155,15 @@ public class AntrenmanBaslatDto
 
     // Given by a client that prepared the workout itself (offline), with its own ids; left out: the server prefills.
     public List<AntrenmanHareketiYazDto>? Hareketler { get; set; }
+
+    // Done and finished without a connection: written whole and closed at once, whatever else is open. Only confirmed sets stay.
+    public bool Bitti { get; set; }
+
+    // With `Bitti`: when "finish" was pressed; left out: now.
+    public DateTimeOffset? Bitis { get; set; }
+
+    // With `Bitti`: as on finishing, write the changed exercises and set counts back to the planned day.
+    public bool GunuGuncelle { get; set; }
 }
 
 public class AntrenmanGuncelleDto

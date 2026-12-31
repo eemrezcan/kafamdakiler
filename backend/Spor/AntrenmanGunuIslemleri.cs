@@ -90,7 +90,7 @@ public static class AntrenmanGunuIslemleri
         if (ad.Length > 60)
             return Sonuc.Gecersiz("ad", "Ad en çok 60 karakter olabilir.");
 
-        var istenen = dto.Hareketler ?? [];
+        var istenen = (dto.Hareketler ?? []).Where(h => h is not null).ToList();
         var idler = istenen.Select(h => h.HareketId ?? Guid.Empty).ToList();
         var hareketler = await db.Hareketler.AsNoTracking().Where(h => idler.Contains(h.Id)).ToDictionaryAsync(h => h.Id, ct);
         foreach (var h in istenen)

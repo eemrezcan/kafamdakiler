@@ -50,6 +50,11 @@ public static class AntrenmanIslemleri
     public static async Task<(Sonuc Sonuc, Guid Id, Guid? Acik, bool Yeni)> BaslatAsync(
         AppDbContext db, TimeProvider time, AntrenmanBaslatDto dto, CancellationToken ct)
     {
+        if (dto.Hareketler is { } gelen && KimlikHatasi(gelen) is { } kimlik)
+            return (kimlik, default, null, false);
+        if (dto.Bitti)
+            return await BitmisYazAsync(db, time, dto, ct);
+
         if (dto.Id is { } istenen && await db.Antrenmanlar.AnyAsync(a => a.Id == istenen, ct))
             return (Sonuc.Tamam, istenen, null, false);
 
@@ -58,10 +63,102 @@ public static class AntrenmanIslemleri
 
         var bugun = Bugun(time);
         var gun = dto.Gun ?? bugun;
-        if (gun > bugun)
-            return (Sonuc.Gecersiz("gun", "Gelecek bir güne antrenman yazılamaz."), default, null, false);
+        // A past workout has no times unless they are given.
+        var baslangic = dto.Baslangic?.ToUniversalTime() ?? (gun == bugun ? time.GetUtcNow() : null);
+        var (kurulus, antrenman) = await KurAsync(db, time, dto, gun, baslangic, null, ct);
+        if (!kurulus.Basarili)
+            return (kurulus, default, null, false);
+
+        db.Antrenmanlar.Add(antrenman!);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (SporIslemleri.Cakisti(e))
+        {
+            // Two starts at once: the same one again, another open workout, or a client id that is already taken.
+            db.ChangeTracker.Clear();
+            if (await db.Antrenmanlar.AnyAsync(a => a.Id == antrenman!.Id, ct))
+                return (Sonuc.Tamam, antrenman!.Id, null, false);
+            if (await AcikAsync(db, ct) is { } diger)
+                return (Sonuc.Catisma("Açık bir antrenman var; önce onu bitir ya da sil."), diger, diger, false);
+            return (Sonuc.Catisma(KimlikDolu), default, null, false);
+        }
+
+        return (Sonuc.Tamam, antrenman!.Id, null, true);
+    }
+
+    // A workout done and finished without a connection, written in one request. It does not touch another open workout; sent
+    // again it changes nothing, and if the same id is still open here (the start arrived, the rest did not) it takes its place.
+    private static async Task<(Sonuc Sonuc, Guid Id, Guid? Acik, bool Yeni)> BitmisYazAsync(
+        AppDbContext db, TimeProvider time, AntrenmanBaslatDto dto, CancellationToken ct)
+    {
+        if (dto.Id is { } istenen && await db.Antrenmanlar.AnyAsync(a => a.Id == istenen && a.Bitti, ct))
+            return (Sonuc.Tamam, istenen, null, false);
+
+        var simdi = time.GetUtcNow();
+        var an = dto.Bitis?.ToUniversalTime() ?? simdi;
+        if (an > simdi.AddMinutes(5))
+            return (Sonuc.Gecersiz("bitis", "Bitiş anı gelecekte olamaz."), default, null, false);
+
+        var gun = dto.Gun ?? (dto.Baslangic is { } b ? Beyin.GunSiniri.Bugun(b) : Bugun(time));
+        // A set confirmed without a time was done by the time "finish" was pressed.
+        var (kurulus, antrenman) = await KurAsync(db, time, dto, gun, dto.Baslangic?.ToUniversalTime(), an, ct);
+        if (!kurulus.Basarili)
+            return (kurulus, default, null, false);
+        if (!antrenman!.Hareketler.Any(h => h.Setler.Any(s => s.OnayAni is not null)))
+            return (Sonuc.Gecersiz("hareketler", "Onaylanmış set yok; antrenman kaydedilmez."), default, null, false);
+
+        var id = antrenman.Id;
+        antrenman.Bitti = true;
+        await using var islem = await db.Database.BeginTransactionAsync(ct);
+        var acikti = await db.Antrenmanlar.Where(a => a.Id == id && !a.Bitti).ExecuteDeleteAsync(ct);
+        db.Antrenmanlar.Add(antrenman);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (SporIslemleri.Cakisti(e))
+        {
+            await islem.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            return await db.Antrenmanlar.AnyAsync(a => a.Id == id && a.Bitti, ct)
+                ? (Sonuc.Tamam, id, null, false)
+                : (Sonuc.Catisma(KimlikDolu), default, null, false);
+        }
+
+        // Read back with its exercises and closed the same way as "finish" does it.
+        db.ChangeTracker.Clear();
+        await KapatAsync(db, (await BulAsync(db, id, ct))!, an, dto.GunuGuncelle, ct);
+        await db.SaveChangesAsync(ct);
+        await islem.CommitAsync(ct);
+        return (Sonuc.Tamam, id, null, acikti == 0);
+    }
+
+    private const string KimlikDolu = "Gönderilen kimliklerden biri kullanılmış.";
+
+    // An empty row, or the same id twice in one body, could not be written: said instead of failing.
+    private static Sonuc? KimlikHatasi(IReadOnlyCollection<AntrenmanHareketiYazDto> hareketler)
+    {
+        if (hareketler.Any(h => h is null || h.Setler?.Any(s => s is null) == true))
+            return Sonuc.Gecersiz("hareketler", "Listede boş bir satır var.");
+
+        var satirlar = hareketler.Where(h => h.Id is not null).Select(h => h.Id!.Value).ToList();
+        var setler = hareketler.SelectMany(h => h.Setler ?? []).Where(s => s.Id is not null).Select(s => s.Id!.Value).ToList();
+        return satirlar.Distinct().Count() == satirlar.Count && setler.Distinct().Count() == setler.Count
+            ? null
+            : Sonuc.Gecersiz("hareketler", "Aynı kimlik iki kez gönderilmiş.");
+    }
+
+    // The workout as the request describes it, not saved: with the sets the client sent, else those of the planned day.
+    private static async Task<(Sonuc Sonuc, Antrenman? Antrenman)> KurAsync(
+        AppDbContext db, TimeProvider time, AntrenmanBaslatDto dto, DateOnly gun, DateTimeOffset? baslangic,
+        DateTimeOffset? onayVarsayilan, CancellationToken ct)
+    {
+        if (gun > Bugun(time))
+            return (Sonuc.Gecersiz("gun", "Gelecek bir güne antrenman yazılamaz."), null);
         if (dto.Not is { Length: > 500 })
-            return (Sonuc.Gecersiz("not", "Not en çok 500 karakter olabilir."), default, null, false);
+            return (Sonuc.Gecersiz("not", "Not en çok 500 karakter olabilir."), null);
 
         AntrenmanGunu? sablon = null;
         if (dto.GunId is { } gunId)
@@ -70,7 +167,7 @@ public static class AntrenmanIslemleri
                 .Include(g => g.Hareketler).ThenInclude(h => h.Hareket)
                 .FirstOrDefaultAsync(g => g.Id == gunId, ct);
             if (sablon is null)
-                return (Sonuc.Gecersiz("gunId", "Gün bulunamadı."), default, null, false);
+                return (Sonuc.Gecersiz("gunId", "Gün bulunamadı."), null);
         }
 
         var antrenman = new Antrenman
@@ -78,8 +175,7 @@ public static class AntrenmanIslemleri
             Gun = gun,
             GunId = sablon?.Id,
             GunAdi = sablon?.Ad,
-            // A past workout has no times unless they are given.
-            Baslangic = dto.Baslangic?.ToUniversalTime() ?? (gun == bugun ? time.GetUtcNow() : null),
+            Baslangic = baslangic,
             Not = string.IsNullOrWhiteSpace(dto.Not) ? null : dto.Not.Trim(),
             CreatedAt = time.GetUtcNow(),
         };
@@ -91,9 +187,9 @@ public static class AntrenmanIslemleri
             var sira = 0;
             foreach (var h in verilen)
             {
-                var (sonuc, satir) = await VerilenHareketAsync(db, time, antrenman, h, ++sira, ct);
+                var (sonuc, satir) = await VerilenHareketAsync(db, time, antrenman, h, ++sira, onayVarsayilan, ct);
                 if (!sonuc.Basarili)
-                    return (sonuc, default, null, false);
+                    return (sonuc, null);
                 antrenman.Hareketler.Add(satir!);
             }
         }
@@ -102,23 +198,7 @@ public static class AntrenmanIslemleri
             antrenman.Hareketler = await SablondanAsync(db, sablon, antrenman, ct);
         }
 
-        db.Antrenmanlar.Add(antrenman);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException e) when (SporIslemleri.Cakisti(e))
-        {
-            // Two starts at once: the same one again, another open workout, or a client id used twice in the body.
-            db.ChangeTracker.Clear();
-            if (await db.Antrenmanlar.AnyAsync(a => a.Id == antrenman.Id, ct))
-                return (Sonuc.Tamam, antrenman.Id, null, false);
-            if (await AcikAsync(db, ct) is { } diger)
-                return (Sonuc.Catisma("Açık bir antrenman var; önce onu bitir ya da sil."), diger, diger, false);
-            return (Sonuc.Catisma("Gönderilen kimliklerden biri kullanılmış."), default, null, false);
-        }
-
-        return (Sonuc.Tamam, antrenman.Id, null, true);
+        return (Sonuc.Tamam, antrenman);
     }
 
     // The exercises and sets a workout of the planned day starts with, filled from the history. Archived exercises are left out.
@@ -158,7 +238,8 @@ public static class AntrenmanIslemleri
 
     // An exercise a client prepared itself, with its sets.
     private static async Task<(Sonuc, AntrenmanHareketi?)> VerilenHareketAsync(
-        AppDbContext db, TimeProvider time, Antrenman antrenman, AntrenmanHareketiYazDto dto, int sira, CancellationToken ct)
+        AppDbContext db, TimeProvider time, Antrenman antrenman, AntrenmanHareketiYazDto dto, int sira,
+        DateTimeOffset? onayVarsayilan, CancellationToken ct)
     {
         if (await db.Hareketler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == dto.HareketId, ct) is not { } hareket)
             return (Sonuc.Gecersiz("hareketler", "Listede olmayan bir hareket var."), null);
@@ -166,7 +247,7 @@ public static class AntrenmanIslemleri
         var satir = new AntrenmanHareketi
         {
             AntrenmanId = antrenman.Id, HareketId = hareket.Id, Sira = sira,
-            HedefSet = dto.HedefSet, TekrarAlt = dto.TekrarAlt, TekrarUst = dto.TekrarUst,
+            HedefSet = dto.HedefSet, TekrarAlt = dto.TekrarAlt, TekrarUst = dto.TekrarUst, Atlandi = dto.Atlandi,
         };
         if (dto.Id is { } id)
             satir.Id = id;
@@ -183,7 +264,7 @@ public static class AntrenmanIslemleri
                 AntrenmanHareketiId = satir.Id, Sira = ++setSirasi, Isinma = s.Isinma == true, Kilo = s.Kilo,
                 Tekrar = hareket.Tur == HareketTuru.Sure ? null : s.Tekrar,
                 Saniye = hareket.Tur == HareketTuru.Sure ? s.Saniye : null,
-                OnayAni = s.Onaylandi == true ? s.OnayAni?.ToUniversalTime() ?? time.GetUtcNow() : null,
+                OnayAni = s.Onaylandi == true ? s.OnayAni?.ToUniversalTime() ?? onayVarsayilan ?? time.GetUtcNow() : null,
                 CreatedAt = time.GetUtcNow(),
             };
             if (s.Id is { } setId)
@@ -230,7 +311,12 @@ public static class AntrenmanIslemleri
         AntrenmanHareketi satir;
         if (dto.Setler is not null)
         {
-            var (sonuc, verilen) = await VerilenHareketAsync(db, time, antrenman, dto, sira, ct);
+            if (KimlikHatasi([dto]) is { } kimlik)
+                return (kimlik, null, false);
+            var mevcut = antrenman.Hareketler.SelectMany(h => h.Setler).Select(s => s.Id).ToHashSet();
+            if (dto.Setler.Any(s => s.Id is { } setId && mevcut.Contains(setId)))
+                return (Sonuc.Catisma(KimlikDolu), null, false);
+            var (sonuc, verilen) = await VerilenHareketAsync(db, time, antrenman, dto, sira, null, ct);
             if (!sonuc.Basarili)
                 return (sonuc, null, false);
             satir = verilen!;
@@ -364,6 +450,10 @@ public static class AntrenmanIslemleri
     {
         if (dto.Id is { } istenen && satir.Setler.FirstOrDefault(s => s.Id == istenen) is { } varOlan)
             return (Sonuc.Tamam, varOlan, false);
+
+        // The id of a set of another exercise of this workout.
+        if (dto.Id is { } dolu && antrenman.Hareketler.Any(h => h.Setler.Any(s => s.Id == dolu)))
+            return (Sonuc.Catisma(KimlikDolu), null, false);
 
         var isinma = dto.Isinma == true;
         if (Dolu(satir, isinma))
@@ -499,12 +589,13 @@ public static class AntrenmanIslemleri
         await db.SaveChangesAsync(ct);
     }
 
-    // Whether the exercises or set counts differ from the planned day as it is now.
+    // Whether the exercises or set counts differ from the planned day as it is now. Skipping one is not a change.
     public static bool YapiDegisti(Antrenman antrenman, AntrenmanGunu gun) => SporHesap.YapiDegisti(
         gun.Hareketler.Where(h => h.Hareket?.Arsivlendi != true).Select(h => (h.HareketId, h.SetSayisi, h.IsinmaSayisi)),
         antrenman.Hareketler.Where(h => !h.Atlandi)
             .Select(h => (h.HareketId, h.Setler.Count(s => !s.Isinma), h.Setler.Count(s => s.Isinma)))
-            .Where(h => h.Item2 + h.Item3 > 0));
+            .Where(h => h.Item2 + h.Item3 > 0),
+        antrenman.Hareketler.Where(h => h.Atlandi).Select(h => h.HareketId));
 
     public static Task<AntrenmanGunu?> SablonAsync(AppDbContext db, Guid? gunId, CancellationToken ct) =>
         gunId is null
@@ -525,23 +616,32 @@ public static class AntrenmanIslemleri
         if (an > simdi.AddMinutes(5))
             return (Sonuc.Gecersiz("an", "Bitiş anı gelecekte olamaz."), false, 0, false);
 
-        var setler = antrenman.Hareketler.SelectMany(h => h.Setler).ToList();
-        var onayli = setler.Where(s => s.OnayAni is not null).ToList();
         var atilan = antrenman.Hareketler.Where(h => !h.Atlandi).Sum(h => h.Setler.Count(s => s.OnayAni is null));
-        if (onayli.Count == 0)
+        if (!antrenman.Hareketler.Any(h => h.Setler.Any(s => s.OnayAni is not null)))
         {
             await SilAsync(db, antrenman, ct);
             return (Sonuc.Tamam, false, atilan, false);
         }
 
-        // The planned day is rewritten from the whole plan of today, before the unconfirmed sets are dropped.
+        var guncellendi = await KapatAsync(db, antrenman, an, dto.GunuGuncelle, ct);
+        await db.SaveChangesAsync(ct);
+        return (Sonuc.Tamam, true, atilan, guncellendi);
+    }
+
+    // Closes a tracked workout that has confirmed sets, without saving: the planned day is rewritten if asked (from the whole
+    // plan, before the unconfirmed sets go), then only what was done stays. Returns whether the day changed.
+    private static async Task<bool> KapatAsync(
+        AppDbContext db, Antrenman antrenman, DateTimeOffset an, bool gunuGuncelle, CancellationToken ct)
+    {
         var guncellendi = false;
-        if (dto.GunuGuncelle && await SablonAsync(db, antrenman.GunId, ct) is { } gun && YapiDegisti(antrenman, gun))
+        if (gunuGuncelle && await SablonAsync(db, antrenman.GunId, ct) is { } gun && YapiDegisti(antrenman, gun))
         {
-            GunuYaz(db, gun, antrenman.Hareketler.Where(h => !h.Atlandi).OrderBy(h => h.Sira));
+            GunuYaz(db, gun, antrenman.Hareketler.OrderBy(h => h.Sira).ToList());
             guncellendi = true;
         }
 
+        var setler = antrenman.Hareketler.SelectMany(h => h.Setler).ToList();
+        var sonOnay = setler.Max(s => s.OnayAni)!.Value;
         db.AntrenmanSetleri.RemoveRange(setler.Where(s => s.OnayAni is null));
         db.AntrenmanHareketleri.RemoveRange(antrenman.Hareketler.Where(h => h.Setler.All(s => s.OnayAni is null)));
 
@@ -549,19 +649,37 @@ public static class AntrenmanIslemleri
         // A past workout written down without a start gets no invented end.
         if (antrenman.Baslangic is { } basla)
         {
-            var bitis = SporHesap.BitisAni(an, onayli.Max(s => s.OnayAni!.Value));
+            var bitis = SporHesap.BitisAni(an, sonOnay);
             antrenman.Bitis = bitis < basla ? basla : bitis;
         }
 
-        await db.SaveChangesAsync(ct);
-        return (Sonuc.Tamam, true, atilan, guncellendi);
+        return guncellendi;
     }
 
-    // The day takes the exercises and set counts of the workout; targets it already has for an exercise stay.
-    private static void GunuYaz(AppDbContext db, AntrenmanGunu gun, IEnumerable<AntrenmanHareketi> satirlar)
+    // The day takes the exercises and set counts of the workout; targets it already has for an exercise stay. What was only
+    // left out today (skipped, or archived and so never started) stays in the day as it was, at its old place.
+    private static void GunuYaz(AppDbContext db, AntrenmanGunu gun, List<AntrenmanHareketi> satirlar)
     {
-        var eskiler = gun.Hareketler.ToList();
-        var yeniler = GunSatirlari(gun.Id, satirlar, eskiler);
+        var eskiler = gun.Hareketler.OrderBy(h => h.Sira).ToList();
+        var yeniler = GunSatirlari(gun.Id, satirlar.Where(h => !h.Atlandi), eskiler);
+        var atlanan = satirlar.Where(h => h.Atlandi).Select(h => h.HareketId).ToList();
+        for (var i = 0; i < eskiler.Count; i++)
+        {
+            var eski = eskiler[i];
+            var kalir = eski.Hareket?.Arsivlendi == true || atlanan.Remove(eski.HareketId);
+            // Skipped and added again: the new row already stands for it.
+            if (!kalir || yeniler.Count(y => y.HareketId == eski.HareketId) >= eskiler.Count(e => e.HareketId == eski.HareketId))
+                continue;
+
+            yeniler.Insert(Math.Min(i, yeniler.Count), new GunHareketi
+            {
+                GunId = gun.Id, HareketId = eski.HareketId, SetSayisi = eski.SetSayisi, TekrarAlt = eski.TekrarAlt,
+                TekrarUst = eski.TekrarUst, IsinmaSayisi = eski.IsinmaSayisi,
+            });
+        }
+
+        for (var i = 0; i < yeniler.Count; i++)
+            yeniler[i].Sira = i + 1;
         db.GunHareketleri.RemoveRange(eskiler);
         db.GunHareketleri.AddRange(yeniler);
     }

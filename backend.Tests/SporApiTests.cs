@@ -232,16 +232,16 @@ public sealed class SporApiTests(UygulamaFabrikasi uygulama) : OlcumTestTabani(u
         {
             var a = await BaslatAsync(push);
             var id = Id(a);
-            // One set more, one exercise skipped, one added.
+            // One set more, one exercise taken out, one added.
             var fazla = await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{id}/hareketler/{Id(Hareketler(a)[0])}/setler",
                 new { }, HttpStatusCode.Created);
             Assert.Equal(4, Setler(fazla).Length);
-            await IsteAsync(HttpMethod.Put, $"/api/spor/antrenmanlar/{id}/hareketler/{Id(Hareketler(a)[1])}", new { atlandi = true });
+            await IsteAsync(HttpMethod.Delete, $"/api/spor/antrenmanlar/{id}/hareketler/{Id(Hareketler(a)[1])}", beklenen: HttpStatusCode.NoContent);
             var ekli = await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{id}/hareketler", new { hareketId = dips }, HttpStatusCode.Created);
-            Assert.Equal(dipsSeti, Setler(ekli, 2).Length);
+            Assert.Equal(dipsSeti, Setler(ekli, 1).Length);
             Assert.True(ekli.GetProperty("yapiDegisti").GetBoolean());
             await OnaylaAsync(ekli, 0, 60, 8);
-            await OnaylaAsync(ekli, 0, null, 12, hareket: 2);
+            await OnaylaAsync(ekli, 0, null, 12, hareket: 1);
             return await OkuYolAsync($"/api/spor/antrenmanlar/{id}");
         }
 
@@ -261,6 +261,145 @@ public sealed class SporApiTests(UygulamaFabrikasi uygulama) : OlcumTestTabani(u
         var yeniGun = await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(ilk)}/gun-olarak-kaydet",
             new { ad = "Push kısa" }, HttpStatusCode.Created);
         Assert.Equal(1, yeniGun.GetProperty("hareketler")[0].GetProperty("setSayisi").GetInt32());
+    }
+
+    [Fact]
+    public async Task ASkippedExercise_DoesNotChangeTheDay_AndKeepsItsPlaceWhenTheDayIsUpdated()
+    {
+        await HazirlaAsync();
+        var bench = await HareketAsync("Bench");
+        var fly = await HareketAsync("Fly");
+        var row = await HareketAsync("Row", kas: "sirt");
+        var dips = await HareketAsync("Dips", kas: "triceps");
+        var push = await GunAsync("Push", Satir(bench), Satir(fly, set: 2, alt: 12, ust: 15, isinma: 1), Satir(row));
+
+        async Task<JsonElement> FlyAtlaAsync()
+        {
+            var a = await BaslatAsync(push);
+            var atlandi = await IsteAsync(HttpMethod.Put, $"/api/spor/antrenmanlar/{Id(a)}/hareketler/{Id(Hareketler(a)[1])}", new { atlandi = true });
+            Assert.False(atlandi.GetProperty("yapiDegisti").GetBoolean());
+            await OnaylaAsync(atlandi, 0, 60, 8);
+            return atlandi;
+        }
+
+        // Skipping alone: nothing to write back, also when asked to.
+        var yalniz = await FlyAtlaAsync();
+        Assert.False((await BitirAsync(Id(yalniz), gunuGuncelle: true)).GetProperty("gunGuncellendi").GetBoolean());
+
+        var a = await FlyAtlaAsync();
+        var ekli = await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(a)}/hareketler", new { hareketId = dips }, HttpStatusCode.Created);
+        Assert.True(ekli.GetProperty("yapiDegisti").GetBoolean());
+        Assert.True((await BitirAsync(Id(a), gunuGuncelle: true)).GetProperty("gunGuncellendi").GetBoolean());
+
+        var gun = (await OkuYolAsync($"/api/spor/gunler/{push}")).GetProperty("hareketler").EnumerateArray().ToArray();
+        Assert.Equal(["Bench", "Fly", "Row", "Dips"], gun.Select(h => h.GetProperty("hareketAdi").GetString()));
+        Assert.Equal(
+            (2, 12, 15, 1),
+            (gun[1].GetProperty("setSayisi").GetInt32(), gun[1].GetProperty("tekrarAlt").GetInt32(),
+                gun[1].GetProperty("tekrarUst").GetInt32(), gun[1].GetProperty("isinmaSayisi").GetInt32()));
+    }
+
+    // What a phone sends after a workout done without a connection.
+    private static object Bitmis(Guid id, Guid? gunId, Guid hareketId, DateTimeOffset basla, DateTimeOffset bitis,
+        bool gunuGuncelle = false, bool onayli = true) => new
+    {
+        id,
+        gunId,
+        baslangic = basla,
+        bitti = true,
+        bitis,
+        gunuGuncelle,
+        hareketler = new[]
+        {
+            new
+            {
+                id = Guid.CreateVersion7(), hareketId, tekrarAlt = 8, tekrarUst = 10, hedefSet = 2,
+                setler = new object[]
+                {
+                    new { id = Guid.CreateVersion7(), kilo = 60, tekrar = 8, onaylandi = onayli, onayAni = basla.AddMinutes(5) },
+                    new { id = Guid.CreateVersion7(), kilo = 60, tekrar = 8, onaylandi = false },
+                },
+            },
+        },
+    };
+
+    [Fact]
+    public async Task AWorkoutFinishedOffline_IsWrittenInOneRequest_BesideTheOpenOne()
+    {
+        await HazirlaAsync();
+        var bench = await HareketAsync("Bench");
+        var push = await GunAsync("Push", Satir(bench));
+        var acik = await BaslatAsync(push);
+        var id = Guid.CreateVersion7();
+        var basla = DateTimeOffset.UtcNow.AddHours(-30);
+        var govde = Bitmis(id, push, bench, basla, basla.AddHours(5), gunuGuncelle: true);
+
+        var yazildi = await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", govde, HttpStatusCode.Created);
+
+        Assert.True(yazildi.GetProperty("bitti").GetBoolean());
+        Assert.Equal("60x8✓", Yaz(yazildi));
+        // Forgotten open on the phone for five hours: it ended at its last set.
+        Assert.Equal(basla.AddMinutes(5), yazildi.GetProperty("bitis").GetDateTimeOffset(), TimeSpan.FromSeconds(1));
+        Assert.Equal(AntrenmanIslemleri.Bugun(new Sabit(basla)).ToString("yyyy-MM-dd"), yazildi.GetProperty("gun").GetString());
+        // Two planned sets against the day's three: written back, as asked.
+        Assert.Equal(2, (await OkuYolAsync($"/api/spor/gunler/{push}")).GetProperty("hareketler")[0].GetProperty("setSayisi").GetInt32());
+        // The open one is as it was.
+        var durum = await OkuYolAsync("/api/spor/durum");
+        Assert.Equal(Id(acik), Id(durum.GetProperty("acik")));
+        Assert.Equal(3, Setler(await OkuYolAsync($"/api/spor/antrenmanlar/{Id(acik)}")).Length);
+
+        // Sent again: the same record, unchanged.
+        Assert.Equal(id, Id(await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", govde)));
+        Assert.Equal(1, (await OkuYolAsync("/api/spor/antrenmanlar/" + id)).GetProperty("setSayisi").GetInt32());
+    }
+
+    [Fact]
+    public async Task AFinishedSend_TakesThePlaceOfTheSameOpenWorkout_AndNeedsAConfirmedSet()
+    {
+        await HazirlaAsync();
+        var bench = await HareketAsync("Bench");
+        var id = Guid.CreateVersion7();
+        var basla = DateTimeOffset.UtcNow.AddHours(-1);
+        // The start arrived, then the connection was gone.
+        await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", new { id }, HttpStatusCode.Created);
+
+        await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar",
+            Bitmis(id, null, bench, basla, basla.AddMinutes(10), onayli: false), HttpStatusCode.BadRequest);
+        Assert.False((await OkuYolAsync($"/api/spor/antrenmanlar/{id}")).GetProperty("bitti").GetBoolean());
+
+        var yazildi = await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", Bitmis(id, null, bench, basla, basla.AddMinutes(10)));
+
+        Assert.True(yazildi.GetProperty("bitti").GetBoolean());
+        Assert.Equal("60x8✓", Yaz(yazildi));
+        Assert.Equal(basla.AddMinutes(10), yazildi.GetProperty("bitis").GetDateTimeOffset(), TimeSpan.FromSeconds(1));
+        Assert.Equal(JsonValueKind.Null, (await OkuYolAsync("/api/spor/durum")).GetProperty("acik").ValueKind);
+    }
+
+    [Fact]
+    public async Task TheSameIdTwiceInOneBody_IsRefused_NotAServerError()
+    {
+        await HazirlaAsync();
+        var bench = await HareketAsync("Bench");
+        var id = Guid.CreateVersion7();
+        var cift = new { hareketId = bench, setler = new[] { new { id, kilo = 60, tekrar = 8 }, new { id, kilo = 60, tekrar = 8 } } };
+
+        await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", new { hareketler = new[] { cift } }, HttpStatusCode.BadRequest);
+        await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", new { hareketler = new object?[] { null } }, HttpStatusCode.BadRequest);
+        var a = await BaslatAsync();
+        await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(a)}/hareketler", cift, HttpStatusCode.BadRequest);
+        var ilk = await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(a)}/hareketler",
+            new { hareketId = bench, setler = new[] { new { id, kilo = 60, tekrar = 8 } } }, HttpStatusCode.Created);
+        var ikinci = await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(a)}/hareketler", new { hareketId = bench }, HttpStatusCode.Created);
+        await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(a)}/hareketler/{Id(Hareketler(ikinci)[1])}/setler",
+            new { id }, HttpStatusCode.Conflict);
+        await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(a)}/hareketler",
+            new { hareketId = bench, setler = new[] { new { id, kilo = 60, tekrar = 8 } } }, HttpStatusCode.Conflict);
+        Assert.Single(Setler(ilk));
+    }
+
+    private sealed class Sabit(DateTimeOffset an) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => an;
     }
 
     [Fact]
