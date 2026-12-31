@@ -266,10 +266,7 @@
         @if (tarama.SonSayilar is { } sayilar)
         {
             <div><dt>Son turda gelen</dt><dd>@sayilar.Gelen</dd></div>
-            <div><dt>Kuralla elenen</dt><dd>@sayilar.Elenen</dd></div>
-            <div><dt>Ucuz modele giden</dt><dd>@sayilar.SecmeyeGiden</dd></div>
             <div><dt>Önemli bulunan</dt><dd>@sayilar.Onemli</dd></div>
-            <div><dt>Çıkarıma giden</dt><dd>@sayilar.CikarmayaGiden</dd></div>
         }
     </dl>
     @if (tarama.SonSayilar?.Uyari is { } uyari)
@@ -289,7 +286,7 @@
     }
     else if (tarama.Suruyor)
     {
-        <p class="kd-muted" role="status">Tarama sürüyor. </p>
+        <p class="kd-muted" role="status">Tarama sürüyor.</p>
         <a href="/Yonetim#gmail-baslik" class="btn btn-outline-primary kd-durum-yenile">Durumu yenile</a>
     }
     else

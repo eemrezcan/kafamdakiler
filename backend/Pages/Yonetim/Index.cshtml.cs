@@ -27,7 +27,6 @@ public class IndexModel(
     // The cards (Kapalı / Okur / Okur ve yazar); the raw list below stays for "Gelişmiş".
     public List<GrupKarti> GrupKartlari { get; private set; } = [];
 
-
     public List<IzinDto> IzinListesi { get; private set; } = [];
 
     // Every kind of suggestion and whether it is made at all (K-0044/m03).
