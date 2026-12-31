@@ -2,6 +2,7 @@
 @using Kafamdakiler.Eylemler
 @using Kafamdakiler.Ozet
 @using Kafamdakiler.Yonetim
+@using Kafamdakiler.Takvim
 @model Kafamdakiler.Pages.Yonetim.IndexModel
 @{
     ViewData["Title"] = "Yönetim";
@@ -213,8 +214,8 @@
     }
     else
     {
-        @* The calendar and the mail work by themselves; the buttons are only for "now". *@
-        <p class="kd-muted">Takvim 5 dakikada bir kendiliğinden eşitlenir.@(g.Gmail == "acik" ? " Gmail 10 dakikada bir taranır; mailden çıkan öneriler onay bekler, sen onaylamadan hiçbir şey yapılmaz." : "")</p>
+        @* The calendar works by itself; the button is only for "now". *@
+        <p class="kd-muted">Takvim 5 dakikada bir kendiliğinden eşitlenir.</p>
         <dl class="kd-facts">
             <div>
                 <dt>Son eşitleme</dt>
@@ -224,23 +225,7 @@
                 <dt>Etkinlik</dt>
                 <dd>@g.EtkinlikSayisi</dd>
             </div>
-            @if (g.Gmail != "kapali")
-            {
-                <div>
-                    <dt>Gmail</dt>
-                    <dd>@(g.Gmail == "acik"
-                        ? $"Açık · {(g.GmailSonTarama is { } tarama ? "son tarama " + tarama.ToLocalTime().ToString("HH:mm") : "ilk tarama bekleniyor")} · {g.GmailIslenen} mail"
-                        : "İzin yok")</dd>
-                </div>
-            }
         </dl>
-        @if (g.Gmail == "izinYok")
-        {
-            <p class="kd-muted">Gmail'i okuyabilmesi için Google'a bir kez daha bağlanıp Gmail iznini onayla.</p>
-            <form method="post" asp-page-handler="GoogleBagla" class="mb-2">
-                <button type="submit" class="btn btn-primary">Gmail için yeniden bağla</button>
-            </form>
-        }
         <div class="kd-gun-actions">
             <form method="post" asp-page-handler="GoogleEsitle">
                 <button type="submit" class="btn btn-primary">Şimdi eşitle</button>
@@ -250,6 +235,68 @@
                 <button type="submit" class="btn btn-outline-primary">Bağlantıyı kes</button>
             </form>
         </div>
+    }
+</section>
+
+<section class="kd-yonetim-blok" aria-labelledby="gmail-baslik">
+    <h2 class="kd-eyebrow kd-section-title" id="gmail-baslik">Gmail</h2>
+    <p class="kd-muted">Gelen maillerden öneri çıkar. Öneriler onayını bekler; sen onaylamadan hiçbir şey yapılmaz.</p>
+
+    @{
+        var tarama = Model.Gmail;
+    }
+    <p class="kd-muted" id="gmail-aralik">Ne sıklıkla taransın?@(tarama.Secenekler.Contains(tarama.AralikDakika) ? "" : $" (şu an {tarama.AralikDakika} dakikada bir)")</p>
+    <form method="post" asp-page-handler="GmailAralik" class="kd-kip-secenek mb-3" role="group" aria-labelledby="gmail-aralik">
+        @foreach (var dk in tarama.Secenekler)
+        {
+            <button type="submit" name="aralikDakika" value="@dk" class="btn btn-sm @(tarama.AralikDakika == dk ? "btn-primary" : "btn-outline-primary")"
+                    aria-pressed="@(tarama.AralikDakika == dk ? "true" : "false")">@(dk switch { 0 => "Kapalı", < 60 => $"{dk} dk", _ => $"{dk / 60} sa" })</button>
+        }
+    </form>
+
+    <dl class="kd-facts">
+        <div>
+            <dt>Son tarama</dt>
+            <dd>@(tarama.SonTarama is { } an ? TakvimZamani.YerelAn(an).ToString("dd.MM HH:mm") : "Sunucu açıldığından beri taranmadı")</dd>
+        </div>
+        <div>
+            <dt>Toplam okunan mail</dt>
+            <dd>@tarama.OkunanMail</dd>
+        </div>
+        @if (tarama.SonSayilar is { } sayilar)
+        {
+            <div><dt>Son turda gelen</dt><dd>@sayilar.Gelen</dd></div>
+            <div><dt>Kuralla elenen</dt><dd>@sayilar.Elenen</dd></div>
+            <div><dt>Ucuz modele giden</dt><dd>@sayilar.SecmeyeGiden</dd></div>
+            <div><dt>Önemli bulunan</dt><dd>@sayilar.Onemli</dd></div>
+            <div><dt>Çıkarıma giden</dt><dd>@sayilar.CikarmayaGiden</dd></div>
+        }
+    </dl>
+    @if (tarama.SonSayilar?.Uyari is { } uyari)
+    {
+        <div class="kd-alert" role="alert">@uyari</div>
+    }
+
+    @if (tarama.Eksikler.Count > 0)
+    {
+        <p class="mb-2"><strong>Tarama için eksik olan:</strong> @string.Join(" ", tarama.Eksikler)</p>
+        @if (tarama.YenidenBaglanmali)
+        {
+            <form method="post" asp-page-handler="GoogleBagla">
+                <button type="submit" class="btn btn-primary">Gmail için yeniden bağla</button>
+            </form>
+        }
+    }
+    else if (tarama.Suruyor)
+    {
+        <p class="kd-muted" role="status">Tarama sürüyor. </p>
+        <a href="/Yonetim#gmail-baslik" class="btn btn-outline-primary kd-durum-yenile">Durumu yenile</a>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="GmailTara">
+            <button type="submit" class="btn btn-primary">Şimdi tara</button>
+        </form>
     }
 </section>
 
@@ -265,21 +312,6 @@
             </div>
         }
     </dl>
-    @if (Model.GmailSayilari is { } sayilar)
-    {
-        <p class="kd-muted">Son Gmail taraması:</p>
-        <dl class="kd-facts">
-            <div><dt>Gelen</dt><dd>@sayilar.Gelen</dd></div>
-            <div><dt>Elenen (kural)</dt><dd>@sayilar.Elenen</dd></div>
-            <div><dt>Ucuz modele giden</dt><dd>@sayilar.SecmeyeGiden</dd></div>
-            <div><dt>Önemli</dt><dd>@sayilar.Onemli</dd></div>
-            <div><dt>Çıkarıma giden</dt><dd>@sayilar.CikarmayaGiden</dd></div>
-        </dl>
-        @if (sayilar.Uyari is not null)
-        {
-            <div class="kd-alert" role="alert">@sayilar.Uyari</div>
-        }
-    }
 </section>
 
 @section Scripts {

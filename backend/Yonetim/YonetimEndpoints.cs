@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Kafamdakiler.Beyin;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
+using Kafamdakiler.Gmail;
 using Microsoft.AspNetCore.Identity;
 using static Kafamdakiler.Aliskanliklar.AliskanlikEndpoints;
 
@@ -42,6 +43,24 @@ public static class YonetimEndpoints
             return sonuc.Succeeded
                 ? Results.NoContent()
                 : Results.ValidationProblem(new Dictionary<string, string[]> { ["yeniSifre"] = sonuc.Errors.Select(e => e.Description).ToArray() });
+        });
+
+        // The mail scan: how often it runs, what the last round did, and "scan now" (202 started, 200 already running, 409 when
+        // something is missing; the sentences are in `eksikler`).
+        yonetim.MapGet("/gmail", async (GmailTaramaYonetimi gmail, CancellationToken ct) => Results.Ok(await gmail.DurumAsync(ct)));
+
+        yonetim.MapPut("/gmail", async (GmailTaramaAyariYazDto dto, GmailTaramaYonetimi gmail, CancellationToken ct) =>
+            await gmail.AralikAyarlaAsync(dto.AralikDakika, ct)
+                ? Results.Ok(await gmail.DurumAsync(ct))
+                : Sorun("aralikDakika", "Aralık 15, 30, 60 ya da 180 dakika olmalı; kapatmak için 0."));
+
+        yonetim.MapPost("/gmail/tara", async (GmailTaramaYonetimi gmail, CancellationToken ct) =>
+        {
+            var (basladi, eksikler) = await gmail.SimdiTaraAsync(ct);
+            if (eksikler.Count > 0)
+                return Results.Problem(title: "Tarama başlatılamadı", detail: string.Join(" ", eksikler), statusCode: StatusCodes.Status409Conflict);
+
+            return Results.Json(await gmail.DurumAsync(ct), statusCode: basladi ? StatusCodes.Status202Accepted : StatusCodes.Status200OK);
         });
 
         // The mode of every action kind: sor (suggest it, the person decides; the default) or yasak (never suggest).

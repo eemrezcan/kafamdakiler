@@ -711,6 +711,19 @@ namespace Kafamdakiler.Migrations
                     b.ToTable("GmailMesajlari");
                 });
 
+            modelBuilder.Entity("Kafamdakiler.Gmail.GmailTaramaAyari", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AralikDakika")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GmailTaramaAyarlari");
+                });
+
             modelBuilder.Entity("Kafamdakiler.Hatirlaticilar.Hatirlatici", b =>
                 {
                     b.Property<Guid>("Id")

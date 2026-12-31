@@ -1,4 +1,5 @@
 using Kafamdakiler.Claude;
+using Kafamdakiler.Data;
 using Kafamdakiler.Takvim;
 
 namespace Kafamdakiler.Gmail;
@@ -27,10 +28,11 @@ public class GmailTaramaDurumu
     }
 }
 
-// Every few minutes: the primary inbox is scanned. With Gmail switched off in the settings, or Google or Claude not set up, it does nothing
-// at all, quietly. The first round comes after one interval, not at start-up: a restart does not fire a burst of Claude calls.
+// Starts a scan round of the primary inbox when the chosen interval has passed (GmailTaramaAyari). With Gmail switched off in the
+// settings, or Google or Claude not set up, it does nothing at all, quietly.
 public class GmailTaramaServisi(
-    IServiceScopeFactory kapsamlar, GmailAyari ayar, TakvimAyari takvimAyari, ClaudeAyari claudeAyari, ILogger<GmailTaramaServisi> log) : BackgroundService
+    IServiceScopeFactory kapsamlar, GmailAyari ayar, TakvimAyari takvimAyari, ClaudeAyari claudeAyari, GmailTaramaKosucusu kosucu,
+    ILogger<GmailTaramaServisi> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -40,26 +42,28 @@ public class GmailTaramaServisi(
             return;
         }
 
-        using var zamanlayici = new PeriodicTimer(ayar.Aralik);
+        // How often the clock is looked at. The interval itself is read from the database every time, so a change needs no restart.
+        using var zamanlayici = new PeriodicTimer(TimeSpan.FromTicks(Math.Clamp(ayar.Aralik.Ticks, TimeSpan.TicksPerSecond, TimeSpan.TicksPerMinute)));
         while (await zamanlayici.WaitForNextTickAsync(ct))
         {
             try
             {
                 using var kapsam = kapsamlar.CreateScope();
-                var ozet = await kapsam.ServiceProvider.GetRequiredService<GmailTarayici>().TurAsync(ct);
-                if (ozet.ErisimSorunu is { } sorun)
-                    log.LogInformation("Gmail scan waits: {Sorun}.", sorun);
-                else if (ozet.SinirDoldu)
-                    log.LogInformation("Gmail scan stopped: a model's daily calls are nearly used up.");
-
-                if (ozet.Islenen + ozet.Atlanan + ozet.Basarisiz > 0)
-                    log.LogInformation("Gmail scan: {Read} read ({Suggested} suggestions), {Skipped} skipped, {Failed} failed (will retry).", ozet.Islenen, ozet.Onerilen, ozet.Atlanan, ozet.Basarisiz);
+                var db = kapsam.ServiceProvider.GetRequiredService<AppDbContext>();
+                kosucu.VaktiGeldiyseBaslat(await GmailTaramaYonetimi.AralikAsync(db, ayar, ct));
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                log.LogError(e, "The Gmail scan round failed.");
+                log.LogError(e, "The Gmail scan interval could not be read.");
             }
         }
+    }
+
+    // A round that runs is cancelled with the application; wait for it to leave the database alone.
+    public override async Task StopAsync(CancellationToken ct)
+    {
+        await base.StopAsync(ct);
+        await kosucu.Tur.WaitAsync(ct);
     }
 }
 
@@ -70,6 +74,8 @@ public static class GmailServisleri
         services.AddSingleton(GmailAyari.Oku(config));
         services.AddSingleton<IGmailIstemcisi, GmailIstemcisi>();
         services.AddSingleton<GmailTaramaDurumu>();
+        services.AddSingleton<GmailTaramaKosucusu>();
+        services.AddScoped<GmailTaramaYonetimi>();
         services.AddScoped<GmailTarayici>();
         services.AddHostedService<GmailTaramaServisi>();
         return services;

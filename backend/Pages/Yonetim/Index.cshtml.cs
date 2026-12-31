@@ -19,7 +19,7 @@ namespace Kafamdakiler.Pages.Yonetim;
 // in YonetimIslemleri and GoogleBaglanti, shared with /api/yonetim and /api/google.
 public class IndexModel(
     AppDbContext db, UserManager<IdentityUser<Guid>> kullanicilar, BeyinIstemcisi beyin, BeyinAyari ayar, EylemServisi eylemler,
-    GoogleBaglanti googleBaglanti, TakvimEsitleyici esitleyici, ClaudeIstemcisi claude, GmailTaramaDurumu gmailDurumu, HaftalikOzetYazici haftalikOzet,
+    GoogleBaglanti googleBaglanti, TakvimEsitleyici esitleyici, ClaudeIstemcisi claude, GmailTaramaYonetimi gmail, HaftalikOzetYazici haftalikOzet,
     BildirimServisi bildirimler, PushDurumu pushDurumu) : PageModel
 {
     public record GrupKarti(IzinGruplari.Grup Grup, GrupKipi Kip);
@@ -35,10 +35,11 @@ public class IndexModel(
 
     public BeyinDurumDto BeyinDurumu { get; private set; } = new(false, null, 0);
 
-    // Today's Claude calls per model against their caps, and what the last Gmail scan did with the mail it met.
+    // Today's Claude calls per model against their caps.
     public IReadOnlyList<ClaudeKullanimi> ClaudeKullanimi { get; private set; } = [];
 
-    public GmailTaramaSayilari? GmailSayilari { get; private set; }
+    // The mail scan: interval, state and what the last round did with the mail it met.
+    public GmailTaramaDto Gmail { get; private set; } = new(0, GmailTaramaYonetimi.Secenekler, false, null, null, 0, [], false);
 
     // The last weekly summary note written to the brain (null: none yet).
     public HaftalikOzetKaydi? SonOzet { get; private set; }
@@ -108,7 +109,7 @@ public class IndexModel(
         BeyinDurumu = await YonetimIslemleri.BeyinDurumuAsync(db, beyin, ayar, ct);
         GoogleDurumu = await googleBaglanti.DurumAsync(ct);
         ClaudeKullanimi = claude.Kullanim();
-        GmailSayilari = gmailDurumu.SonSayilar;
+        Gmail = await gmail.DurumAsync(ct);
         SonOzet = await haftalikOzet.SonKayitAsync(ct);
         PushBilgisi = new(bildirimler.PushAcik, await bildirimler.CihazSayisiAsync(ct), pushDurumu.Son);
     }
@@ -161,6 +162,25 @@ public class IndexModel(
             return NotFound();
 
         Bildirim = "Kaydedildi";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostGmailAralikAsync(int? aralikDakika, CancellationToken ct)
+    {
+        if (!await gmail.AralikAyarlaAsync(aralikDakika, ct))
+            return BadRequest();
+
+        Bildirim = "Kaydedildi";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostGmailTaraAsync(CancellationToken ct)
+    {
+        var (basladi, eksikler) = await gmail.SimdiTaraAsync(ct);
+        if (eksikler.Count > 0)
+            Hata = string.Join(" ", eksikler);
+        else
+            Bildirim = basladi ? "Tarama başladı" : "Tarama zaten sürüyor";
         return RedirectToPage();
     }
 

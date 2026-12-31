@@ -2696,7 +2696,7 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Yönetim: the three modes of a kind as a row of buttons. */
+/* Yönetim: a few choices as a row of buttons. */
 .kd-kip-secenek {
   display: flex;
   flex-wrap: wrap;
@@ -2705,6 +2705,13 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 }
 
 .kd-kip-secenek .btn {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.kd-durum-yenile {
+  display: inline-flex;
+  align-items: center;
   min-height: 2.75rem;
 }
 

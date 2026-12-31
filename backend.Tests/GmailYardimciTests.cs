@@ -185,7 +185,7 @@ public class GmailYardimciTests
     {
         var varsayilan = GmailAyari.Oku(Ayarlar());
         Assert.False(varsayilan.Acik);
-        Assert.Equal((TimeSpan.FromMinutes(10), 3, 4000), (varsayilan.Aralik, varsayilan.IlkBakisGunu, varsayilan.EnUzunGovde));
+        Assert.Equal((TimeSpan.FromMinutes(15), 3, 4000), (varsayilan.Aralik, varsayilan.IlkBakisGunu, varsayilan.EnUzunGovde));
 
         var ayar = GmailAyari.Oku(Ayarlar(("Gmail:Acik", "true"), ("Gmail:AralikDakika", "30"), ("Gmail:IlkBakisGunu", "7"), ("Gmail:EnUzunGovde", "2000")));
         Assert.True(ayar.Acik);

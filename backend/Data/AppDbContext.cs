@@ -49,6 +49,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BirakilanMadde> BirakilanMaddeler => Set<BirakilanMadde>();
     public DbSet<Yapilacak> Yapilacaklar => Set<Yapilacak>();
     public DbSet<GunAyarlari> GunAyarlari => Set<GunAyarlari>();
+    public DbSet<GmailTaramaAyari> GmailTaramaAyarlari => Set<GmailTaramaAyari>();
     public DbSet<AsistanMesaji> AsistanMesajlari => Set<AsistanMesaji>();
     public DbSet<GizliProje> GizliProjeler => Set<GizliProje>();
     // The hidden rows of the other tables, worked out by one query (GizliKayitModeli).
@@ -299,6 +300,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             e.HasKey(x => new { x.Tarih, x.MaddeId, x.KullaniciId });
             e.Property(x => x.MaddeId).HasMaxLength(120);
+        });
+
+        builder.Entity<GmailTaramaAyari>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
         });
 
         builder.Entity<GunAyarlari>(e =>

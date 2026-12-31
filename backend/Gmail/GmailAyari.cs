@@ -9,8 +9,8 @@ public class GmailAyari
 
     public bool Acik { get; init; }
 
-    // How often the background scan runs.
-    public TimeSpan Aralik { get; init; } = TimeSpan.FromMinutes(10);
+    // How often the background scan runs until the Sahip chooses another interval on the management page (GmailTaramaAyari).
+    public TimeSpan Aralik { get; init; } = TimeSpan.FromMinutes(15);
 
     // How far back the scan looks (`newer_than:Nd`). Mail older than this is never read, not even on the first run.
     public int IlkBakisGunu { get; init; } = 3;
@@ -41,7 +41,7 @@ public class GmailAyari
         return new GmailAyari
         {
             Acik = bolum.GetValue("Acik", false),
-            Aralik = TimeSpan.FromMinutes(Math.Max(0.05, bolum.GetValue("AralikDakika", 10.0))),
+            Aralik = TimeSpan.FromMinutes(Math.Max(0.05, bolum.GetValue("AralikDakika", 15.0))),
             IlkBakisGunu = Math.Clamp(bolum.GetValue("IlkBakisGunu", 3), 1, 30),
             EnUzunGovde = Math.Clamp(bolum.GetValue("EnUzunGovde", 4000), 200, 20000),
             EngellenenGonderenler = GonderenleriOku(bolum),
