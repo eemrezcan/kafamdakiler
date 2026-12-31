@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:kafamdakiler/config/app_theme.dart';
 import 'package:kafamdakiler/data/models/ben.dart';
 import 'package:kafamdakiler/data/models/spor.dart';
+import 'package:kafamdakiler/data/repositories/aliskanlik_repository.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
 import 'package:kafamdakiler/data/repositories/kilo_repository.dart';
 import 'package:kafamdakiler/data/repositories/kullanici_repository.dart';
@@ -16,6 +17,8 @@ import 'package:kafamdakiler/data/services/api_service.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
 import 'package:kafamdakiler/data/services/ekran_tutucu.dart';
 import 'package:kafamdakiler/routing/router.dart';
+import 'package:kafamdakiler/ui/aliskanliklar/aliskanlik_liste_screen.dart';
+import 'package:kafamdakiler/ui/aliskanliklar/aliskanlik_liste_view_model.dart';
 import 'package:kafamdakiler/ui/olcum/olcum_bolumu.dart';
 import 'package:provider/provider.dart';
 
@@ -653,6 +656,31 @@ void main() {
       await bekle(tester);
       expect(find.text('Antrenmana devam et'), findsOneWidget);
       ozet.dispose();
+      await kapat(tester);
+    });
+
+    testWidgets('the Alışkanlıklar tab carries the section under its habits', (tester) async {
+      gecmisKilolar();
+      final aliskanliklar = AliskanlikRepository(
+        api: SahteApi(aliskanliklar: [ornekAliskanlik()]),
+        db: db,
+        esitleyici: esitleyici,
+        simdi: () => an,
+      );
+      final liste = AliskanlikListeViewModel(repo: aliskanliklar, esitleyici: esitleyici);
+      await ac(tester, null, kok: (c) {
+        ozet = OlcumOzetiViewModel(spor: spor, kilo: kilo, kullanici: kullanici)..yukle();
+        liste.yukle();
+        return AliskanlikListeScreen(viewModel: liste, olcum: ozet);
+      });
+      expect(tester.takeException(), isNull);
+      await ekranGoruntusu(tester, 'aliskanliklar');
+      await bul(tester, find.text('Grafik ve geçmiş'));
+      expect(find.text('ÖLÇÜM'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Spor')).dy, greaterThan(tester.getTopLeft(find.text('Arşiv')).dy));
+      await ekranGoruntusu(tester, 'aliskanliklar-olcum');
+      ozet.dispose();
+      liste.dispose();
       await kapat(tester);
     });
 

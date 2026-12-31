@@ -386,6 +386,7 @@ ilgili: m15
 ```
 test: backend.Tests/SporSayfalariTests.cs::AWorkout_FromTheDayToTheHistory_WithoutJavaScript
 test: mobile/test/ui/olcum_ekran_test.dart::both cards, the quick entry and starting the day from the card
+test: mobile/test/ui/olcum_ekran_test.dart::the Alışkanlıklar tab carries the section under its habits
 test: mobile/test/routing/yetki_test.dart::workout and weight screens open only with their read permission (K-0048)
 
 ## k12 - Hareket ayarları
