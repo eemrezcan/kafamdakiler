@@ -63,6 +63,12 @@
   var pencere = document.getElementById('aliskanlik-penceresi');
   if (!pencere) return;
   pencere.addEventListener('shown.bs.modal', function () { pencere.querySelector('[name="Input.Ad"]').focus(); });
+  // On its own page "Vazgeç" is a plain link to the list; in the window it only closes the window.
+  pencere.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-kd-vazgec]')) return;
+    e.preventDefault();
+    window.bootstrap.Modal.getOrCreateInstance(pencere).hide();
+  });
 
   pencere.addEventListener('submit', function (e) {
     var form = e.target;
