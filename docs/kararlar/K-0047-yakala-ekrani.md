@@ -101,7 +101,12 @@ durum: guncel
 tarih: 2026-12-31
 ilgili: m01
 ```
-testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+test: backend.Tests/YakalamaOkumaApiTests.cs::Saving_DoesNotCallClaude_AndTheReadingOpensSuggestions_FromAnOutsideSource
+test: backend.Tests/YakalamaOkumaApiTests.cs::TheBackgroundReader_PicksUpWhatWaitsAtStart_AndSavingDoesNotWaitForClaude
+test: backend.Tests/YakalamaOkumaApiTests.cs::TheDailyCap_LeavesTheRestWaiting_UntilTheNextDay
+test: backend.Tests/YakalamaOkumaApiTests.cs::WithoutClaude_TheCaptureJustWaits
+test: backend.Tests/YakalamaOkumaApiTests.cs::AFailedReading_IsTriedAgainLaterEachTime_AndEndsAsOkunamadi
+kısmen: sınanmayan kısım ekranlardır
 
 ## k02 - İşlenenler ve geri alma
 ```yaml
@@ -110,7 +115,11 @@ durum: guncel
 tarih: 2026-12-31
 ilgili: m02
 ```
-testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+test: backend.Tests/YakalamaOkumaApiTests.cs::Kur_TheCaptureIsDone_OnlyWhenNothingOfItWaits
+test: backend.Tests/YakalamaOkumaApiTests.cs::Yoksay_KeepsTheCaptureInTheList_UnlessSomethingElseOfItWasSetUp
+test: backend.Tests/YakalamaOkumaApiTests.cs::Undo_BringsTheCaptureBack_AndItIsNotReadAgain
+test: backend.Tests/YakalamaOkumaApiTests.cs::IslendiAndGeriKoy_SayTheSameTwice_AndAPutBackCaptureIsNotReadAgain
+kısmen: sınanmayan kısım ekranlardır
 
 ## k03 - Fotoğraf ve "Claude baksın" anahtarı
 ```yaml
@@ -119,7 +128,10 @@ durum: guncel
 tarih: 2026-12-31
 ilgili: m03
 ```
-testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+test: backend.Tests/YakalamaOkumaApiTests.cs::APhotoAlone_GoesToClaudeAsAPicture
+test: backend.Tests/YakalamaOkumaApiTests.cs::APhotoThatCannotBeOpened_LeavesTheTextAlone_AndWithoutTextItIsOkunamadi
+test: backend.Tests/YakalamaOkumaApiTests.cs::TheSwitchOff_NothingEverGoesToClaude
+kısmen: sınanmayan kısım ekranlardır
 
 ## k04 - Sesin telefonda yazıya dönmesi
 ```yaml

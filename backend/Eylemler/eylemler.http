@@ -1,5 +1,5 @@
 ### Approval queue scenario: list what waits, approve, correct and approve, reject, undo, and the mode settings.
-### There is no request that adds a suggestion: the voice, Gmail and assistant modules make them inside the app
+### There is no request that adds a suggestion: the voice, Gmail, capture and assistant modules make them inside the app
 ### (EylemServisi.OnerAsync). To get something to approve while trying this by hand, call OnerAsync from a test or a scratch endpoint.
 ### Run the requests top to bottom (VS Code REST Client or Rider HTTP Client).
 ### Fill the seed account values from user-secrets: Seed:SahipEmail / Seed:SahipPassword
@@ -32,7 +32,9 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/eylemler
 Authorization: Bearer {{token}}
 
-### 4. One action: payload, summary, source, reason, confidence
+### 4. One action: payload, summary, source, reason, confidence. A suggestion drawn from a capture (source "yakala") also carries
+### "yakalamaId" and the start of its text in "yakalamaMetni"; approving the last one moves the capture to "islendi", undoing one
+### brings it back.
 GET {{host}}/api/eylemler/{{eylemId}}
 Authorization: Bearer {{token}}
 
