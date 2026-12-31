@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Kafamdakiler.Gizlilik;
 
 namespace Kafamdakiler.Beyin;
 
@@ -28,9 +29,12 @@ public record BeyinSonucu(BeyinDurumu Durum, JsonElement? Veri = null, string? H
 }
 
 // Calls `beyin.py <command> --json --vault <vault>` as a child process. No shell: every argument is one list item,
-// so text and paths never get re-parsed.
-public class BeyinIstemcisi(BeyinAyari ayar)
+// so text and paths never get re-parsed. It is the only door to the brain, so hiding a project (K-0046/m04) is done here: no reader
+// of tasks or project names can go around it.
+public class BeyinIstemcisi(BeyinAyari ayar, IGizliProjeKaynagi gizli)
 {
+    public const string GizlilikOkunamadi = "gizlilik-okunamadi";
+
     public bool Bagli => ayar.Acik && File.Exists(ayar.Komut) && Directory.Exists(ayar.Vault);
 
     // `argumanlar` are the command words and options. `konumsal` are positional values (a task id, a note path):
@@ -40,6 +44,42 @@ public class BeyinIstemcisi(BeyinAyari ayar)
         if (!Bagli)
             return new BeyinSonucu(BeyinDurumu.BagliDegil, Mesaj: "Beyin bağlı değil.");
 
+        var komut = argumanlar.ToList();
+        var degerler = konumsal?.ToList();
+        // Only the task and project commands can carry a hidden project's name or tasks.
+        if (komut is not ["gorev" or "proje", ..])
+            return await SurecAsync(komut, degerler, ct);
+
+        try
+        {
+            var projeler = await gizli.OkuAsync(ct);
+            if (projeler.Count == 0)
+                return await SurecAsync(komut, degerler, ct);
+
+            var suzgec = new GizliBeyinSuzgeci(projeler);
+            if (suzgec.Yasak(komut, degerler))
+                return new BeyinSonucu(BeyinDurumu.BeyinHatasi, HataKodu: "gizli", Mesaj: "Gizlenen bir projeye dokunan istek.");
+
+            var sonuc = await SurecAsync(komut, degerler, ct);
+            if (!sonuc.Basarili)
+                return sonuc;
+
+            if (suzgec.Suz(komut, sonuc.Veri!.Value, out var yeniGorevler) is not { } suzulen)
+                return new BeyinSonucu(BeyinDurumu.BozukCikti, Mesaj: "Beyin cevabı tanınan biçimde değil; gizlenenler ayıklanamadı.");
+
+            foreach (var proje in yeniGorevler)
+                await gizli.GorevEkleAsync(proje.Key, [.. proje], ct);
+            return sonuc with { Veri = suzulen };
+        }
+        catch (Exception e) when (e is System.Data.Common.DbException or InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            // What cannot be checked is not given out. Nothing was written: a write reads this before it runs.
+            return new BeyinSonucu(BeyinDurumu.BeyinHatasi, HataKodu: GizlilikOkunamadi, Mesaj: "Gizlenen projeler okunamadı: " + e.Message);
+        }
+    }
+
+    private async Task<BeyinSonucu> SurecAsync(List<string> argumanlar, List<string>? konumsal, CancellationToken ct)
+    {
         var bilgi = new ProcessStartInfo(ayar.Python)
         {
             RedirectStandardOutput = true,

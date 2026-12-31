@@ -11,8 +11,10 @@ using Kafamdakiler.Claude;
 using Kafamdakiler.Data;
 using Kafamdakiler.Dosyalar;
 using Kafamdakiler.Eylemler;
+using Kafamdakiler.Gizlilik;
 using Kafamdakiler.Gmail;
 using Kafamdakiler.Hatirlaticilar;
+using Kafamdakiler.Isler;
 using Kafamdakiler.Mobil;
 using Kafamdakiler.OpenApi;
 using Kafamdakiler.Ozet;
@@ -96,6 +98,8 @@ builder.Services.AddHostedService<YetimDosyaTemizleyici>();
 // The brain (K-0023): off when Beyin:Komut or Beyin:Vault is empty.
 var beyinAyari = BeyinAyari.Oku(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddSingleton(beyinAyari);
+// The brain client leaves out what the Sahip hid (K-0046/m04).
+builder.Services.AddSingleton<IGizliProjeKaynagi, GizliProjeKaynagi>();
 builder.Services.AddSingleton<BeyinIstemcisi>();
 // The day plan and task writes (K2.3a): the day's capacity setting and the Idempotency-Key guard.
 builder.Services.AddBeyinYazma(builder.Configuration);
@@ -121,6 +125,9 @@ builder.Services.AddScoped<HatirlaticiZinciriServisi>();
 builder.Services.AddScoped<GunGorunumuServisi>();
 builder.Services.AddScoped<TakvimAraligiServisi>();
 builder.Services.AddScoped<GunIslemleri>();
+// The tasks screen of K-0046: projects with their tasks, and hiding a project.
+builder.Services.AddScoped<IslerServisi>();
+builder.Services.AddScoped<GizliProjeIslemleri>();
 builder.Services.AddSingleton(TimeProvider.System);
 // Server to phone push (FCM): off while Firebase:AnahtarDosyasi is empty.
 builder.Services.AddBildirimler(builder.Configuration);
@@ -250,6 +257,7 @@ app.MapYonetimEndpoints();
 app.MapMobilEndpoints();
 app.MapBildirimEndpoints();
 app.MapGunEndpoints();
+app.MapIslerEndpoints();
 app.MapAyarEndpoints();
 
 app.Run();

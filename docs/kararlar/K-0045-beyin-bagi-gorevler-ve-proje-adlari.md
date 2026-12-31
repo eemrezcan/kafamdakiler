@@ -88,11 +88,21 @@ Aynı görev hem beyinde hem uygulamada tutulurdu.
 ## b01 - Gizli projenin adı ve görevleri ayırt edilemiyor
 ```yaml
 tur: b
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-12-30
 dayanak: olcum
+yerini-alan: K-0046/m04
 ```
 `proje liste` gizli işaretini vermiyor, `gorev liste` yalnız kendisi gizli olan görevi eliyor. Çözümü sunucu kurulumundan önce, İşler konuşulurken kararlaştırılır.
+
+## b02 - Not okumak ve beyinde aramak için bilgisayar gerekir
+```yaml
+tur: b
+durum: guncel
+tarih: 2026-12-30
+dayanak: kullanici
+```
+Telefonda bu soruların karşılığı yoktur.
 
 ## k01 - Dar bağın sınanması
 ```yaml
@@ -122,7 +132,9 @@ durum: guncel
 tarih: 2026-12-30
 ilgili: m03
 ```
-testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+test: backend.Tests/IslerSayfasiTests.cs::ThePage_ListsTheProjectsClosed_LateFirst_WithTheirTasksInside
+test: backend.Tests/IslerSayfasiTests.cs::BugunAl_PutsTheTaskOnToday_AndTheSameButtonTakesItOff
+kısmen: sınanmayan kısım mobil ekrandır
 
 ## k04 - Yalnız hatırlatmanın sınanması
 ```yaml

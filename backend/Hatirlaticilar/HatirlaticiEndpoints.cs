@@ -58,6 +58,10 @@ public static class HatirlaticiEndpoints
             if (dto.Id is { } id && await db.Hatirlaticilar.FindAsync([id], ct) is { } mevcut)
                 return Results.Ok(DtoYap(mevcut, simdi));
 
+            // Stored but not found above: it belongs to a hidden project (K-0046/m04). The retry is not told what it is.
+            if (dto.Id is { } gizliId && await db.Hatirlaticilar.IgnoreQueryFilters().AnyAsync(x => x.Id == gizliId, ct))
+                return Results.NotFound();
+
             var h = new Hatirlatici();
             if (dto.Id is { } yeniId)
                 h.Id = yeniId;

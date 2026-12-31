@@ -95,10 +95,14 @@ public sealed partial class TekrarGuvenligi(AppDbContext db, TimeProvider saat, 
         }
 
         var json = yanit.Json();
-        kayit.Durum = yanit.Tur == YazmaTuru.Belirsiz ? BeyinIslemiDurumu.Belirsiz : BeyinIslemiDurumu.Tamam;
-        kayit.DurumKodu = yanit.Durum;
-        kayit.Cevap = json;
-        await db.SaveChangesAsync(CancellationToken.None);
+        var durum = yanit.Tur == YazmaTuru.Belirsiz ? BeyinIslemiDurumu.Belirsiz : BeyinIslemiDurumu.Tamam;
+        // Written by the key, not through the tracked row: the write that just ran shares this context and may have cleared what it tracks
+        // (a lost race does), which would leave the claim `Calisiyor` for good.
+        await db.BeyinIslemleri.Where(x => x.KullaniciId == kayit.KullaniciId && x.Anahtar == kayit.Anahtar)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Durum, durum)
+                .SetProperty(x => x.DurumKodu, yanit.Durum)
+                .SetProperty(x => x.Cevap, json), CancellationToken.None);
         return new JsonCevabi(yanit.Durum, json);
     }
 

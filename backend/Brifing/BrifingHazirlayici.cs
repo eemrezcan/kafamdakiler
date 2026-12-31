@@ -87,6 +87,9 @@ public class BrifingHazirlayici(
             // Read again under the lock: the request that was ahead of this one has stored it by now.
             if (await GetirAsync(gun, ct) is { } mevcut)
                 return new BrifingSonucu(BrifingDurumu.Tamam, mevcut);
+            // Stored but not readable: it names something of a hidden project. It is kept, not replaced; "yenile" makes a new one.
+            if (await db.Brifingler.IgnoreQueryFilters().AnyAsync(b => b.Gun == gun, ct))
+                return new BrifingSonucu(BrifingDurumu.Bulunamadi, Mesaj: "Bu günün brifingi gizlenen bir projeye değiniyor; gösterilmiyor.");
 
             var uretim = await HazirlaAsync(gun, ct);
             if (uretim.Mesaj is not null)
@@ -123,7 +126,8 @@ public class BrifingHazirlayici(
         try
         {
             var gun = Bugun;
-            var satir = await db.Brifingler.FirstOrDefaultAsync(b => b.Gun == gun, ct);
+            // A hidden one is replaced like any other: the day has one row.
+            var satir = await db.Brifingler.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Gun == gun, ct);
             if (satir is { } mevcut && mevcut.YenilemeSayisi >= GundeEnCokYenileme)
                 return new BrifingSonucu(BrifingDurumu.SinirDoldu, Mesaj: $"Bir günde en çok {GundeEnCokYenileme} kez yenilenebilir.");
 

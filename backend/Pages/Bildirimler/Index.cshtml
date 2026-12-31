@@ -63,7 +63,11 @@ else
                         <div class="kd-gun-actions kd-bildirim-islem">
                             <form method="post" asp-page-handler="Yaptim" asp-route-id="@b.Id">
                                 <input type="hidden" name="donus" value="@donus" />
-                                <button type="submit" class="btn btn-primary btn-sm">Yaptım</button>
+                                <button type="@(satir.GorevSorusu is null ? "submit" : "button")" popovertarget="@(satir.GorevSorusu is null ? null : $"tik-{b.Id}")" class="btn btn-primary btn-sm">Yaptım</button>
+                                @if (satir.GorevSorusu is { } baslik)
+                                {
+                                    <partial name="_TikSorusu" model='new Kafamdakiler.Pages.TikSorusuModeli($"tik-{b.Id}", baslik)' />
+                                }
                             </form>
                             <form method="post" asp-page-handler="Ertele" asp-route-id="@b.Id">
                                 <input type="hidden" name="donus" value="@donus" />

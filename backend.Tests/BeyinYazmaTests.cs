@@ -19,7 +19,7 @@ public class BeyinYazmaTests : IDisposable
 
     private BeyinIstemcisi Bagli(TimeSpan? zamanAsimi = null) => _beyin.Istemci(zamanAsimi);
 
-    private static BeyinIstemcisi Kapali() => new(new BeyinAyari());
+    private static BeyinIstemcisi Kapali() => new(new BeyinAyari(), GizliYok.Tek);
 
     private static Task<(int Durum, JsonElement Govde)> Cevap(YazmaYaniti yanit) => BeyinOkumaTests.Oku(yanit.Sonuc(), Ct);
 

@@ -72,7 +72,7 @@ public class BeyinIstemcisiTests
     [Fact]
     public async Task NotConfigured_IsBagliDegil_WithoutStartingAnything()
     {
-        var sonuc = await new BeyinIstemcisi(new BeyinAyari()).CalistirAsync(Bos, TestContext.Current.CancellationToken);
+        var sonuc = await new BeyinIstemcisi(new BeyinAyari(), GizliYok.Tek).CalistirAsync(Bos, TestContext.Current.CancellationToken);
 
         Assert.Equal(BeyinDurumu.BagliDegil, sonuc.Durum);
         Assert.True(sonuc.GuvenleTekrarlanir);
@@ -84,8 +84,8 @@ public class BeyinIstemcisiTests
         using var beyin = new SahteBeyin("ok");
         var yok = Path.Combine(beyin.Klasor, "yok");
 
-        var komutYok = new BeyinIstemcisi(new BeyinAyari { Komut = yok, Vault = beyin.Vault });
-        var vaultYok = new BeyinIstemcisi(new BeyinAyari { Komut = beyin.Komut, Vault = yok });
+        var komutYok = new BeyinIstemcisi(new BeyinAyari { Komut = yok, Vault = beyin.Vault }, GizliYok.Tek);
+        var vaultYok = new BeyinIstemcisi(new BeyinAyari { Komut = beyin.Komut, Vault = yok }, GizliYok.Tek);
 
         Assert.False(komutYok.Bagli);
         Assert.False(vaultYok.Bagli);

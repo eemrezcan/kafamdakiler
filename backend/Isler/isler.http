@@ -1,0 +1,80 @@
+### Projects screen scenario (K-0046; VS Code REST Client or Rider HTTP Client). Run top to bottom.
+### Fill the seed account values from user-secrets: Seed:SahipEmail / Seed:SahipPassword
+### (and Seed:AsistanEmail / Seed:AsistanPassword for the 403 example). Do not commit real values.
+### The brain must be configured (README, "Brain"); the ids below are from the sample brain (`ornek-beyin/`).
+
+@host = http://localhost:5051
+@sahipEmail = <Seed:SahipEmail>
+@sahipSifre = <Seed:SahipPassword>
+@asistanEmail = <Seed:AsistanEmail>
+@asistanSifre = <Seed:AsistanPassword>
+@proje = kitap-kulubu
+@gorev = uye-girisi
+
+### 1. Log in as Sahip
+# @name login
+POST {{host}}/api/hesap/login
+Content-Type: application/json
+
+{ "email": "{{sahipEmail}}", "password": "{{sahipSifre}}" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### 2. Every project with its open, waiting and done tasks; late projects first, tasks of no project under "Diğer"
+GET {{host}}/api/isler
+Authorization: Bearer {{token}}
+
+### 3. "Bugüne al": the task gets a to-do on today's list (the task stays in the brain) -> 200 with the to-do
+POST {{host}}/api/gun/bugun/bugune-cek
+Authorization: Bearer {{token}}
+Idempotency-Key: isler-bugune-001
+Content-Type: application/json
+
+{ "gorevKimligi": "{{gorev}}" }
+
+### 4. Pressed again: the open to-dos of the task leave today -> { gorevKimligi, silinen }
+POST {{host}}/api/gun/bugun/bugunden-cikar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "gorevKimligi": "{{gorev}}" }
+
+### 5. Add a task to a project (the date is optional) -> 200 { kimlik }
+POST {{host}}/api/beyin/gorevler
+Authorization: Bearer {{token}}
+Idempotency-Key: isler-gorev-001
+Content-Type: application/json
+
+{ "baslik": "Davet metni yaz", "proje": "{{proje}}", "bitis": null }
+
+### 6. Tick a task for today only: today's work closes, the task stays open ("tamamen" would finish it in the brain)
+POST {{host}}/api/gun/bugun/yaptim
+Authorization: Bearer {{token}}
+Idempotency-Key: isler-yaptim-001
+Content-Type: application/json
+
+{ "kimlik": "g:{{gorev}}", "secim": "bugunluk" }
+
+### 7. Hide the project (Sahip only): it and what hangs on it leave every page, answer, notification and text sent to Claude
+PUT {{host}}/api/isler/gizlenenler/{{proje}}
+Authorization: Bearer {{token}}
+
+### 8. The hidden ones, the only place a hidden project's name shows
+GET {{host}}/api/isler/gizlenenler
+Authorization: Bearer {{token}}
+
+### 9. Bring it back -> 204; nothing was deleted
+DELETE {{host}}/api/isler/gizlenenler/{{proje}}
+Authorization: Bearer {{token}}
+
+### 10. The Assistant never hides or sees the hidden list -> 403
+# @name asistanLogin
+POST {{host}}/api/hesap/login
+Content-Type: application/json
+
+{ "email": "{{asistanEmail}}", "password": "{{asistanSifre}}" }
+
+###
+GET {{host}}/api/isler/gizlenenler
+Authorization: Bearer {{asistanLogin.response.body.accessToken}}

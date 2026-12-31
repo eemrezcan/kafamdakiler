@@ -94,8 +94,11 @@ public static class GunEndpoints
                 case EtkinlikOneki:
                     return Sorun("kimlik", "Takvim etkinliği için yaptım yok.");
                 case PlanOneki when !IzinVar(kullanici, BeyinPolicies.PlanYaz):
-                case GorevOneki when !IzinVar(kullanici, BeyinPolicies.GorevYaz):
                 case HatirlaticiOneki when !IzinVar(kullanici, HatirlaticiPolicies.Yaz):
+                // Finishing the task is a task write; closing it for today only writes the app's own to-do.
+                case GorevOneki when !IzinVar(kullanici, girdi.Secim == TikSecimi.Bugunluk ? BeyinPolicies.PlanYaz : BeyinPolicies.GorevYaz):
+                case PlanOneki or HatirlaticiOneki when girdi.Secim == TikSecimi.Tamamen && !IzinVar(kullanici, BeyinPolicies.GorevYaz):
+                case HatirlaticiOneki when girdi.Secim == TikSecimi.Bugunluk && !IzinVar(kullanici, BeyinPolicies.PlanYaz):
                     return Yasak();
                 case GorevOneki when girdi.Geri:
                     return Results.Problem(
@@ -106,7 +109,8 @@ public static class GunEndpoints
             }
 
             return await tekrar.CalistirAsync(kullanici, anahtar, "gun-yaptim", new { tarih, girdi },
-                () => islemler.YaptimAsync(gun, parca.Onek, parca.Deger, kimlik, girdi.Geri, BildirimEndpoints.KullaniciId(kullanici), ct, girdi.SureDk), CancellationToken.None);
+                () => islemler.YaptimAsync(
+                    gun, parca.Onek, parca.Deger, kimlik, girdi.Geri, BildirimEndpoints.KullaniciId(kullanici), ct, girdi.SureDk, girdi.Secim), CancellationToken.None);
         });
 
         // Carry an item to another day (`gun` in the body, the next day when it is left out): a to-do moves, a task gets a to-do on that day, a reminder is snoozed to tomorrow.
@@ -191,6 +195,17 @@ public static class GunEndpoints
 
             return await tekrar.CalistirAsync(kullanici, anahtar, "gun-bugune-cek", new { tarih, girdi },
                 () => islemler.BugunCekAsync(gun, girdi, ct), CancellationToken.None);
+        });
+
+        // "Bugünde" pressed again (K-0046/m05): the open to-dos of the task on that day go; the task stays in the brain.
+        girisli.MapPost("/bugunden-cikar", async (string tarih, BugundenCikarGirdisi girdi, ClaimsPrincipal kullanici, GunIslemleri islemler, TimeProvider saat, CancellationToken ct) =>
+        {
+            if (GunCoz(tarih, saat) is not { } gun)
+                return TarihHatasi;
+            if (!IzinVar(kullanici, BeyinPolicies.PlanYaz))
+                return Yasak();
+
+            return (await islemler.BugundenCikarAsync(gun, girdi.GorevKimligi!.Trim(), ct)).Sonuc();
         });
 
         // A new to-do, and a reminder for it when the body has one. Both are written together or not at all.

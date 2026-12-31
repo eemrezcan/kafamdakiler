@@ -4190,3 +4190,211 @@ button.kd-yaptim:focus-visible {
 .kd-fc-baslik { font-weight: 600; line-height: 1.2; }
 .kd-fc-saat { font-size: 0.75rem; line-height: 1.2; }
 .kd-fc .fc-timegrid-event-short .fc-event-main { display: flex; gap: 0.35rem; white-space: nowrap; }
+
+/* ---------- İşler (K-0046): projects that open in place ---------- */
+
+.kd-isler {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-bottom: 2rem;
+}
+
+.kd-isler > .kd-empty { margin: 0; }
+
+.kd-proje {
+  border: 1px solid var(--kd-line);
+  border-radius: 0.75rem;
+  background: var(--kd-surface-solid);
+  overflow: clip;
+  scroll-margin-top: 5rem;
+}
+
+/* A summary that opens something: a small triangle that turns. */
+.kd-acilir {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.kd-acilir::-webkit-details-marker,
+.kd-gorev-ayrinti > summary::-webkit-details-marker { display: none; }
+
+.kd-acilir::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-block: 0.28rem solid transparent;
+  border-left: 0.42rem solid var(--kd-text-muted);
+  transition: transform 0.15s ease;
+}
+
+details[open] > .kd-acilir::before { transform: rotate(90deg); }
+
+.kd-acilir:hover { background: rgba(var(--kd-violet-rgb), 0.05); }
+
+.kd-acilir:focus-visible,
+.kd-gorev-ayrinti > summary:focus-visible {
+  outline: 2px solid var(--kd-violet);
+  outline-offset: -2px;
+}
+
+.kd-proje-baslik { min-height: 3.5rem; }
+.kd-proje-ad { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.kd-proje-baslik > .kd-proje-ad { font-weight: 600; }
+
+.kd-proje-sayi {
+  flex: 0 0 auto;
+  color: var(--kd-text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.kd-proje > .kd-gorev,
+.kd-bolum,
+.kd-proje-alt { border-top: 1px solid var(--kd-line); }
+
+.kd-bolum > .kd-acilir { color: var(--kd-text-muted); }
+.kd-bolum > .kd-gorev { border-top: 1px solid var(--kd-line); }
+
+/* A task row is the day's row (.kd-is); it grows downwards when its details open, the button stays beside the title. */
+.kd-gorev { align-items: flex-start; }
+.kd-gorev.is-gecikmis { --kd-serit: var(--kd-danger); }
+.kd-gorev-ayrinti { flex: 1 1 auto; min-width: 0; }
+.kd-gorev-ayrinti > summary { width: 100%; list-style: none; }
+
+.kd-gorev-bilgi {
+  margin: 0;
+  padding: 0 0.8rem 0.75rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.kd-gorev-bilgi dt { margin-top: 0.4rem; color: var(--kd-text-muted); font-weight: 500; }
+.kd-gorev-bilgi dd { margin: 0; white-space: pre-line; }
+
+/* As tall as a closed row, so the button sits level with a title that stands alone. */
+.kd-gorev > .kd-satir-islem {
+  display: flex;
+  align-items: center;
+  height: 3.5rem;
+  padding: 0 0.55rem 0 0.5rem;
+}
+
+.kd-bugune {
+  min-width: 6.5rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--kd-line-strong);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--kd-violet);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kd-bugune:hover { border-color: var(--kd-violet); }
+.kd-bugune.is-bugunde { border-color: transparent; background: rgba(var(--kd-violet-rgb), 0.14); }
+
+/* Not a button: the task is on today by its day, so there is nothing to take off. */
+.kd-bugune.is-vakti {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  color: var(--kd-text-muted);
+}
+
+.kd-bugune:focus-visible {
+  outline: 2px solid var(--kd-violet);
+  outline-offset: 2px;
+}
+
+.kd-yapilanlar {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kd-yapilanlar li {
+  padding: 0.6rem 0.8rem;
+  border-top: 1px solid var(--kd-line);
+  color: var(--kd-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.kd-proje-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.8rem;
+}
+
+.kd-proje-alt .btn,
+.kd-soru .btn,
+.kd-gizlenenler .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.kd-gorev-ekle form { max-width: 28rem; }
+.kd-gorev-ekle .form-control { min-height: 44px; }
+.kd-gorev-ekle > summary { list-style: none; }
+.kd-gorev-ekle > summary::-webkit-details-marker { display: none; }
+.kd-gorev-ekle[open] { flex: 1 0 100%; }
+.kd-gorev-ekle[open] > summary { margin-bottom: 0.75rem; }
+.kd-gizle { margin-left: auto; color: var(--kd-text-muted); }
+
+.kd-gizlenenler > .kd-acilir { color: var(--kd-text-muted); border-radius: 0.5rem; }
+
+.kd-gizlenenler ul {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kd-gizlenenler li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.kd-gizlenenler li + li { border-top: 1px solid var(--kd-line); }
+
+/* ----- A question in a small window (the native popover: no script, closes with Esc or a tap outside) ----- */
+
+.kd-soru:popover-open {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.kd-soru {
+  width: min(22rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--kd-line-strong);
+  border-radius: 0.75rem;
+  background: var(--kd-surface-solid);
+  color: var(--kd-text);
+  box-shadow: var(--kd-shadow);
+  text-align: left;
+}
+
+.kd-soru::backdrop { background: rgba(5, 6, 10, 0.55); }
+.kd-soru form { display: grid; gap: 0.75rem; margin: 0; }
+.kd-soru p { margin: 0; }
+.kd-soru-baslik { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }

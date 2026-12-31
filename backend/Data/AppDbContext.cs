@@ -6,6 +6,7 @@ using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Dosyalar;
 using Kafamdakiler.Eylemler;
+using Kafamdakiler.Gizlilik;
 using Kafamdakiler.Gmail;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Ozet;
@@ -47,6 +48,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Yapilacak> Yapilacaklar => Set<Yapilacak>();
     public DbSet<GunAyarlari> GunAyarlari => Set<GunAyarlari>();
     public DbSet<AsistanMesaji> AsistanMesajlari => Set<AsistanMesaji>();
+    public DbSet<GizliProje> GizliProjeler => Set<GizliProje>();
+    // The hidden rows of the other tables, worked out by one query (GizliKayitModeli).
+    public DbSet<GizliKayit> GizliKayitlar => Set<GizliKayit>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -265,6 +269,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             // A day's list in its order, and the lookups by task (the done chain and "bugüne çek").
             e.HasIndex(x => new { x.Gun, x.Durum, x.Sira });
             e.HasIndex(x => x.GorevKimligi);
+            e.Property(x => x.GunlukKapanis).HasColumnType("jsonb");
+            // A "bugünlük" tick on a task or a reminder makes one row a day, whatever arrives twice.
+            e.HasIndex(x => new { x.Gun, x.GorevKimligi }).IsUnique().HasFilter("\"GunlukKapanis\" ->> 'yeni' = 'true'");
             // The estimate and the real time are minutes of one day at most; the estimate's giver is known only with an estimate.
             e.ToTable(t =>
             {
@@ -306,5 +313,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.DiskAdi).HasMaxLength(100);
             e.Property(x => x.IcerikTuru).HasMaxLength(50);
         });
+
+        // Hidden projects (K-0046/m04): the query filters of every table that can hold something of one.
+        GizliKayitModeli.Kur(builder, this);
     }
 }

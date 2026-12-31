@@ -59,6 +59,14 @@ Content-Type: application/json
 
 { "kimlik": "{{oge}}", "geri": true }
 
+### 4b2. An item that hangs on a task: `secim` answers "Tamamen mi, bugünlük mü?". `bugunluk` closes only today's work (the task stays
+### open, `geri: true` takes it back); `tamamen` finishes the task in the brain (`gorev.yaz`). Left out: what it did before.
+POST {{host}}/api/gun/{{gun}}/yaptim
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "kimlik": "g:veritabani-raporu", "secim": "bugunluk" }
+
 ### 4c. Carry an item to the next day, one endpoint for all kinds (m: the brain's devret, g: an item for the task tomorrow, h: snoozed to tomorrow)
 ### The answer is the item as it is on its new day (`oge.tarih`). An event (e:) cannot be carried -> 400.
 POST {{host}}/api/gun/{{gun}}/devret

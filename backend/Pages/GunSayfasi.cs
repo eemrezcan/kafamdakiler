@@ -31,6 +31,9 @@ public class HatirlaticiFormu
     public bool Israrli { get; set; }
 }
 
+// The question a tick asks on a task's item (_TikSorusu): the id of the popover and the item's title.
+public record TikSorusuModeli(string Kimlik, string Baslik);
+
 // The new-item form (K-0024, §4). Bound from `yeni.*` fields. `Oncelik` is yuksek, normal or dusuk (empty: the tied task's, else normal);
 // `GorevKimligi` is the brain task it is tied to (empty: none).
 public class YeniOgeFormu
@@ -158,7 +161,7 @@ public abstract class GunSayfasi(
     }
 
     // "Yaptım" on any row (m:, g:, h:); the same call as POST /api/gun/{tarih}/yaptim, chain included.
-    public async Task<IActionResult> OnPostYaptimAsync(string? tarih, string? kimlik, bool geri, int? sureDk)
+    public async Task<IActionResult> OnPostYaptimAsync(string? tarih, string? kimlik, bool geri, int? sureDk, TikSecimi? secim = null)
     {
         if (GunBul(tarih) is not { } gun)
             return DonusSonucu();
@@ -172,8 +175,8 @@ public abstract class GunSayfasi(
         if (sureDk is < 1 or > 1440)
             return Reddet("Gerçek süre 1 ile 1440 dakika arasında olmalı.");
 
-        var yanit = await islemler.YaptimAsync(gun, parca.Onek, parca.Deger, kimlik!.Trim(), geri, KullaniciId, CancellationToken.None, geri ? null : sureDk);
-        var sonuc = Don(yanit, geri ? "Yeniden açıldı" : "Yapıldı");
+        var yanit = await islemler.YaptimAsync(gun, parca.Onek, parca.Deger, kimlik!.Trim(), geri, KullaniciId, CancellationToken.None, geri ? null : sureDk, secim);
+        var sonuc = Don(yanit, geri ? "Yeniden açıldı" : secim == TikSecimi.Bugunluk ? "Bugünlük kapandı; görev açık" : "Yapıldı");
         if (yanit.Basarili && yanit.Veri is YaptimYanitiDto { } dto)
         {
             // What was done stays done; a step of the chain that did not go through is said, never hidden.

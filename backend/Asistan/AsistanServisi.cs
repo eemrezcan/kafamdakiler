@@ -88,6 +88,10 @@ public class AsistanServisi(
         {
             // Another request with this id claimed it between our read and our insert: it is the same input.
             db.Entry(satir).State = EntityState.Detached;
+            // Claimed, but not readable: the earlier run is about a project that has since been hidden (K-0046/m04).
+            if (!await db.AsistanMesajlari.AnyAsync(m => m.KullaniciId == kullaniciId && m.GirdiId == girdiId, ct))
+                return new(Hata: Results.NotFound());
+
             return await TekrarAsync(kullaniciId, girdiId, cevap: false, istenenCevap: null, ct);
         }
 
@@ -110,6 +114,12 @@ public class AsistanServisi(
         if (soruSatiri is null)
             return new(Hata: Results.NotFound());
 
+        // The input the question was about: hidden when it names a hidden project (K-0046/m04), and then it must not go to Claude again.
+        var ilk = await db.AsistanMesajlari.AsNoTracking().FirstOrDefaultAsync(
+            m => m.KullaniciId == kullaniciId && m.GirdiId == soruSatiri.GirdiId && m.Tur == AsistanMesajTuru.Kullanici && m.Kaynak != AsistanMesaji.CevapKaynagi, ct);
+        if (ilk is null)
+            return new(Hata: Results.NotFound());
+
         // The first answer claims the question; the same answer again gets the first one's result back.
         var simdi = saat.GetUtcNow();
         var alinan = await db.AsistanMesajlari.Where(m => m.Id == soruId && m.CevaplandiAni == null)
@@ -118,9 +128,6 @@ public class AsistanServisi(
             return await TekrarAsync(kullaniciId, soruSatiri.GirdiId, cevap: true, istenenCevap: metin, ct);
 
         var kayit = JsonSerializer.Deserialize<SoruKaydi>(soruSatiri.SoruJson!, Json)!;
-        var ilk = await db.AsistanMesajlari.AsNoTracking().FirstAsync(
-            m => m.KullaniciId == kullaniciId && m.GirdiId == soruSatiri.GirdiId && m.Tur == AsistanMesajTuru.Kullanici && m.Kaynak != AsistanMesaji.CevapKaynagi, ct);
-
         var cevapSatiri = new AsistanMesaji
         {
             KullaniciId = kullaniciId, Zaman = Sonra(soruSatiri.Zaman, 3), Tur = AsistanMesajTuru.Kullanici, Metin = metin, Kaynak = AsistanMesaji.CevapKaynagi, GirdiId = soruSatiri.GirdiId,

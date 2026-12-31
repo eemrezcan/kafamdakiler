@@ -120,8 +120,6 @@ public sealed partial class MenuSayfalariTests(UygulamaFabrikasi uygulama) : ICl
     [Theory]
     [InlineData("/Yakala", "Aklındakiler", "Yakala", "pencil",
         "Aklına geleni yazıyla, sesle ya da fotoğrafla buraya bırakacaksın. Bu ekran hazırlanıyor.")]
-    [InlineData("/Isler", "Projeler ve görevler", "İşler", "list-todo",
-        "Projelerin ve görevlerin burada duracak; istediğini bugüne alacaksın. Bu ekran hazırlanıyor.")]
     public async Task AScreenThatIsNotBuilt_SaysSo_WithNothingToPress(string yol, string ustSatir, string ad, string simge, string cumle)
     {
         var sayfa = await SayfaAsync(await SahipAsync(), yol);

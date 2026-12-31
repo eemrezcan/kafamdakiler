@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Kafamdakiler.Beyin;
+using Kafamdakiler.Gizlilik;
 
 namespace Kafamdakiler.Tests;
 
@@ -159,7 +160,7 @@ public sealed class SahteBeyin : IDisposable
         ZamanAsimi = zamanAsimi ?? TimeSpan.FromSeconds(20),
     };
 
-    public BeyinIstemcisi Istemci(TimeSpan? zamanAsimi = null) => new(Ayar(zamanAsimi));
+    public BeyinIstemcisi Istemci(TimeSpan? zamanAsimi = null) => new(Ayar(zamanAsimi), GizliYok.Tek);
 
     // One entry per call of the fake command.
     public List<JsonElement> Cagrilar()
@@ -178,4 +179,14 @@ public sealed class SahteBeyin : IDisposable
         if (Directory.Exists(Klasor))
             Directory.Delete(Klasor, recursive: true);
     }
+}
+
+// No project is hidden: what a test that builds the brain client by hand gives it.
+public sealed class GizliYok : IGizliProjeKaynagi
+{
+    public static readonly GizliYok Tek = new();
+
+    public Task<List<GizliProje>> OkuAsync(CancellationToken ct) => Task.FromResult(new List<GizliProje>());
+
+    public Task GorevEkleAsync(string projeKimligi, IReadOnlyCollection<string> gorevler, CancellationToken ct) => Task.CompletedTask;
 }

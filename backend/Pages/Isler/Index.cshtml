@@ -1,5 +1,7 @@
 @page
+@using Kafamdakiler.Isler
 @using Kafamdakiler.Pages
+@model Kafamdakiler.Pages.Isler.IndexModel
 @{
     ViewData["Title"] = "İşler";
 }
@@ -11,4 +13,145 @@
     </div>
 </div>
 
-<partial name="_BosEkran" model='new BosEkranModeli("list-todo", "Projelerin ve görevlerin burada duracak; istediğini bugüne alacaksın. Bu ekran hazırlanıyor.")' />
+@if (Model.YazmaHatasi is not null)
+{
+    <div class="kd-alert" role="alert">@Model.YazmaHatasi</div>
+}
+
+<div class="kd-isler">
+    @if (Model.BagliDegil)
+    {
+        <div class="kd-empty" role="status">
+            <p class="kd-empty-title">İkinci beyin bu bilgisayara bağlı değil.</p>
+            <p class="mb-0">Projeler ve görevler beyinden okunur; bağlanınca burada görünür.</p>
+        </div>
+    }
+    else if (Model.Sorun is not null)
+    {
+        <div class="kd-empty" role="status">
+            <p class="kd-empty-title">Projeler şu an okunamadı.</p>
+            <p class="mb-0">@Model.Sorun <a asp-page="/Isler/Index">Tekrar dene</a></p>
+        </div>
+    }
+    else if (Model.Isler!.Projeler.Count == 0)
+    {
+        <div class="kd-empty" role="status">
+            @if (Model.Gizlenenler.Count > 0)
+            {
+                <p class="kd-empty-title">Görünen proje yok.</p>
+                <p class="mb-0">Gizlediklerini aşağıdan geri açabilirsin.</p>
+            }
+            else
+            {
+                <p class="kd-empty-title">Henüz proje ya da görev yok.</p>
+                <p class="mb-0">Beyne proje ya da görev eklenince burada görünür.</p>
+            }
+        </div>
+    }
+    else
+    {
+        foreach (var p in Model.Isler.Projeler)
+        {
+            var anahtar = IndexModel.Anahtar(p);
+            var acikMi = Model.Ac == anahtar;
+            <details class="kd-proje" id="p-@anahtar" data-kd-acik="@anahtar" open="@acikMi">
+                <summary class="kd-acilir kd-proje-baslik">
+                    <span class="kd-proje-ad">@p.Ad</span>
+                    <span class="kd-proje-sayi">
+                        @if (p.GecikenSayisi > 0)
+                        {
+                            <span class="kd-oge-gecikme">@p.GecikenSayisi gecikti</span>
+                            @(" · ")
+                        }
+                        @(p.AcikSayisi > 0 ? $"{p.AcikSayisi} açık" : "açık görev yok")
+                    </span>
+                </summary>
+
+                @foreach (var g in p.Acik)
+                {
+                    <partial name="_Gorev" model="Model.Satir(g, anahtar)" />
+                }
+
+                @if (p.Bekleyen.Count > 0)
+                {
+                    <details class="kd-bolum" data-kd-acik="@anahtar/bekleyen">
+                        <summary class="kd-acilir"><span class="kd-proje-ad">Bekleyenler</span><span class="kd-proje-sayi">@p.Bekleyen.Count</span></summary>
+                        @foreach (var g in p.Bekleyen)
+                        {
+                            <partial name="_Gorev" model="Model.Satir(g, anahtar)" />
+                        }
+                    </details>
+                }
+
+                @if (p.Yapilan.Count > 0)
+                {
+                    <details class="kd-bolum" data-kd-acik="@anahtar/yapilan">
+                        <summary class="kd-acilir"><span class="kd-proje-ad">Yapılanlar</span><span class="kd-proje-sayi">@p.Yapilan.Count</span></summary>
+                        <ul class="kd-yapilanlar">
+                            @foreach (var g in p.Yapilan)
+                            {
+                                <li>@g.Baslik</li>
+                            }
+                        </ul>
+                    </details>
+                }
+
+                @if (p.Kimlik is not null)
+                {
+                    var eklenemeyen = acikMi && Model.EklenemeyenBaslik is not null;
+                    <div class="kd-proje-alt">
+                        <details class="kd-gorev-ekle" open="@eklenemeyen">
+                            <summary class="btn btn-outline-primary">Görev ekle</summary>
+                            <form method="post" asp-page-handler="GorevEkle" class="kd-yeni-oge">
+                                <input type="hidden" name="ac" value="@anahtar" />
+                                <label class="kd-hat-alan" for="ekle-@anahtar">
+                                    <span>Yeni görev</span>
+                                    <input class="form-control" id="ekle-@anahtar" name="baslik" value="@(eklenemeyen ? Model.EklenemeyenBaslik : null)" maxlength="200" required />
+                                </label>
+                                <label class="kd-hat-alan" for="bitis-@anahtar">
+                                    <span>Bitiş (isteğe bağlı)</span>
+                                    <input class="form-control" id="bitis-@anahtar" type="date" name="bitis" value="@(eklenemeyen ? Model.EklenemeyenBitis : null)" />
+                                </label>
+                                <button type="submit" class="btn btn-primary">Ekle</button>
+                            </form>
+                        </details>
+                        <button type="button" class="btn btn-link kd-gizle" popovertarget="gizle-@anahtar">Bu projeyi gizle</button>
+                    </div>
+                    <div class="kd-soru" id="gizle-@anahtar" popover role="dialog" aria-labelledby="gizle-@anahtar-baslik">
+                        <p class="kd-soru-baslik" id="gizle-@anahtar-baslik">@p.Ad gizlensin mi?</p>
+                        <p class="kd-muted">Adı, görevleri ve bu projeye bağlı yapılacaklar ile hatırlatıcılar hiçbir ekranda ve bildirimde görünmez. Hiçbir şey silinmez; aşağıdaki “Gizlenenler”den geri açarsın.</p>
+                        <form method="post" asp-page-handler="Gizle">
+                            <input type="hidden" name="proje" value="@p.Kimlik" />
+                            <input type="hidden" name="ac" value="@anahtar" />
+                            <button type="submit" class="btn btn-primary">Gizle</button>
+                        </form>
+                        <button type="button" class="btn btn-link" popovertarget="gizle-@anahtar" popovertargetaction="hide">Vazgeç</button>
+                    </div>
+                }
+            </details>
+        }
+    }
+
+    @if (Model.Gizlenenler.Count > 0)
+    {
+        <details class="kd-gizlenenler" data-kd-acik="_gizlenenler">
+            <summary class="kd-acilir">Gizlenenler · @Model.Gizlenenler.Count proje</summary>
+            <ul>
+                @foreach (var p in Model.Gizlenenler)
+                {
+                    <li>
+                        <span>@p.Ad</span>
+                        <form method="post" asp-page-handler="Goster">
+                            <input type="hidden" name="proje" value="@p.Kimlik" />
+                            <button type="submit" class="btn btn-outline-primary" aria-label="Geri aç: @p.Ad">Geri aç</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/isler.js" asp-append-version="true"></script>
+}

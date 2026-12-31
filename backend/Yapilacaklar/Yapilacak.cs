@@ -46,6 +46,8 @@ public class Yapilacak
     // The permanent id (slug) of the brain task it is tied to.
     public string? GorevKimligi { get; set; }
     public string? Proje { get; set; }
+    // Set when it was ticked "bugünlük" (K-0046/m03), its task left open: what the tick changed, for taking it back (jsonb).
+    public string? GunlukKapanis { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

@@ -102,9 +102,16 @@ else
                 @if (acik)
                 {
                     <form method="post" asp-page-handler="Yaptim" asp-route-id="@h.Id" asp-route-durum="@Model.Durum" asp-route-tur="@Model.Tur">
-                        <button type="submit" class="btn btn-primary btn-sm">
+                        @{
+                            var sor = h.GorevKimligi is not null && h.Tekrar == Tekrar.Yok;
+                        }
+                        <button type="@(sor ? "button" : "submit")" popovertarget="@(sor ? $"tik-{h.Id}" : null)" class="btn btn-primary btn-sm">
                             <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-check"></use></svg>Yaptım
                         </button>
+                        @if (sor)
+                        {
+                            <partial name="_TikSorusu" model='new Kafamdakiler.Pages.TikSorusuModeli($"tik-{h.Id}", h.Baslik)' />
+                        }
                     </form>
                     <form method="post" asp-page-handler="Ertele" asp-route-id="@h.Id" asp-route-durum="@Model.Durum" asp-route-tur="@Model.Tur">
                         <input type="hidden" name="sure" value="1s" />

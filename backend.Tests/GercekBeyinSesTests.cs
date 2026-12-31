@@ -27,7 +27,7 @@ public sealed class GercekBeyinSesTests : IDisposable
     {
         var ayar = TestAyari.GercekBeyin(_vault);
         Assert.True(OrnekBeyinKopyasi.HazirlaGerekirse(ayar));
-        return new BeyinIstemcisi(ayar);
+        return new BeyinIstemcisi(ayar, GizliYok.Tek);
     }
 
     private static JsonElement Yuk(object yuk) => JsonSerializer.SerializeToElement(yuk, JsonSerializerOptions.Web);
