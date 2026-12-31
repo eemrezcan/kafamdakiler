@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Kafamdakiler.Aliskanliklar;
 using Kafamdakiler.Data;
+using Kafamdakiler.Yakalamalar;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Eylemler;
@@ -31,6 +32,8 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
 
     // The list endpoint never returns more than this.
     public const int ListeSiniri = 200;
+
+    public const int YakalamaMetniEnUzun = 200;
 
     // A suggestion arrives. The order of the checks is the safety rule: Yasak, then outside source, then KendinYap, else Sor.
     public async Task<EylemSonucu> OnerAsync(EylemOnerisi oneri, CancellationToken ct)
@@ -90,11 +93,11 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         return await EtkiyiUygulaAsync(eylem, tur, kullanici, otomatik: false, ct);
     }
 
-    public async Task<EylemSonucu> UygulaAsync(Guid id, JsonElement? duzeltilmisYuk, Guid? kullanici, CancellationToken ct)
+    public Task<EylemSonucu> UygulaAsync(Guid id, JsonElement? duzeltilmisYuk, Guid? kullanici, CancellationToken ct) =>
+        SiraylaAsync(id, eylem => UygulaAsync(eylem, duzeltilmisYuk, kullanici, ct), ct);
+
+    private async Task<EylemSonucu> UygulaAsync(Eylem eylem, JsonElement? duzeltilmisYuk, Guid? kullanici, CancellationToken ct)
     {
-        var eylem = await db.Eylemler.FindAsync([id], ct);
-        if (eylem is null)
-            return new EylemSonucu(EylemSonucuTuru.Bulunamadi);
         if (eylem.Durum != EylemDurumu.Bekliyor)
             return Catisma($"Eylem '{DurumAdi(eylem.Durum)}' durumunda; yalnız bekleyen eylem uygulanabilir.");
         if (turler.Bul(eylem.Tur) is not { } tur)
@@ -117,11 +120,11 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         return await EtkiyiUygulaAsync(eylem, tur, kullanici, otomatik: false, ct);
     }
 
-    public async Task<EylemSonucu> ReddetAsync(Guid id, bool birDahaOnerme, Guid? kullanici, CancellationToken ct)
+    public Task<EylemSonucu> ReddetAsync(Guid id, bool birDahaOnerme, Guid? kullanici, CancellationToken ct) =>
+        SiraylaAsync(id, eylem => ReddetAsync(eylem, birDahaOnerme, kullanici, ct), ct);
+
+    private async Task<EylemSonucu> ReddetAsync(Eylem eylem, bool birDahaOnerme, Guid? kullanici, CancellationToken ct)
     {
-        var eylem = await db.Eylemler.FindAsync([id], ct);
-        if (eylem is null)
-            return new EylemSonucu(EylemSonucuTuru.Bulunamadi);
         if (eylem.Durum != EylemDurumu.Bekliyor)
             return Catisma($"Eylem '{DurumAdi(eylem.Durum)}' durumunda; yalnız bekleyen eylem reddedilebilir.");
 
@@ -144,14 +147,15 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
             KipDegistir(izin, EylemKipi.Sor, $"art arda {ArdArdaRedSiniri} red", null, simdi);
         }
 
+        await YakalamaGecisleri.KararSonrasiAsync(db, eylem, simdi, ct);
         return await KaydetAsync(eylem, ct);
     }
 
-    public async Task<EylemSonucu> GeriAlAsync(Guid id, Guid? kullanici, CancellationToken ct)
+    public Task<EylemSonucu> GeriAlAsync(Guid id, Guid? kullanici, CancellationToken ct) =>
+        SiraylaAsync(id, eylem => GeriAlAsync(eylem, kullanici, ct), ct);
+
+    private async Task<EylemSonucu> GeriAlAsync(Eylem eylem, Guid? kullanici, CancellationToken ct)
     {
-        var eylem = await db.Eylemler.FindAsync([id], ct);
-        if (eylem is null)
-            return new EylemSonucu(EylemSonucuTuru.Bulunamadi);
         if (eylem.Durum != EylemDurumu.Uygulandi)
             return Catisma($"Eylem '{DurumAdi(eylem.Durum)}' durumunda; yalnız uygulanmış eylem geri alınabilir.");
         if (turler.Bul(eylem.Tur) is not { } tur)
@@ -167,6 +171,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
             eylem.Durum = EylemDurumu.GeriAlindi;
             eylem.GeriAlmaAni = simdi;
             Gunluk(eylem.Id, eylem.Tur, EylemOlayi.GeriAlindi, $"Geri alındı: {eylem.Ozet}", kullanici, simdi);
+            await YakalamaGecisleri.KararSonrasiAsync(db, eylem, simdi, ct);
             return await KaydetAsync(eylem, ct);
         }
         catch (GeriAlmaCatismasiException e)
@@ -184,12 +189,19 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
 
     // Pending by default (newest first); any other status is sorted by when it was decided.
     public async Task<List<Eylem>> ListeAsync(EylemDurumu durum, CancellationToken ct) =>
-        await db.Eylemler.AsNoTracking().Where(e => e.Durum == durum)
+        await db.Eylemler.AsNoTracking().Include(e => e.Yakalama).Where(e => e.Durum == durum)
             .OrderByDescending(e => e.KararAni ?? e.CreatedAt).ThenByDescending(e => e.Id)
             .Take(ListeSiniri).ToListAsync(ct);
 
     public async Task<Eylem?> GetirAsync(Guid id, CancellationToken ct) =>
-        await db.Eylemler.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct);
+        await db.Eylemler.AsNoTracking().Include(e => e.Yakalama).FirstOrDefaultAsync(e => e.Id == id, ct);
+
+    // The capture's text for the answer of a decision; the lists load it with the query.
+    public async Task YakalamaYukleAsync(Eylem eylem, CancellationToken ct)
+    {
+        if (eylem.YakalamaId is not null && eylem.Yakalama is null)
+            await db.Entry(eylem).Reference(e => e.Yakalama).LoadAsync(ct);
+    }
 
     // Every registered kind with its mode; a kind without a row is Sor.
     public async Task<List<EylemKipiDto>> KipleriGetirAsync(CancellationToken ct)
@@ -232,14 +244,22 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         return new EylemDto(
             e.Id, e.Tur, turler.Bul(e.Tur)?.GorunenAd ?? e.Tur, yuk.RootElement.Clone(), e.Ozet, e.Kaynak, e.DisKaynak, e.Gerekce, e.Guven,
             e.Durum, geriAlma, e.HataMesaji, e.CreatedAt, e.KararAni, e.UygulamaAni, e.GeriAlmaAni, e.KararVerenId,
-            turler.Bul(e.Tur)?.GeriAlinabilir ?? true);
+            turler.Bul(e.Tur)?.GeriAlinabilir ?? true, e.YakalamaId, YakalamaOzeti(e.Yakalama?.Metin));
     }
+
+    // Enough of the capture to know which one it was.
+    private static string? YakalamaOzeti(string? metin) =>
+        metin is null || metin.Length <= YakalamaMetniEnUzun ? metin : metin[..YakalamaMetniEnUzun].TrimEnd() + "…";
 
     // The effect and the status change are saved together. If the effect throws, nothing of it is kept and the action
     // becomes Hatali, so a person sees it failed instead of it staying in the queue for ever.
     private async Task<EylemSonucu> EtkiyiUygulaAsync(Eylem eylem, IEylemTuru tur, Guid? kullanici, bool otomatik, CancellationToken ct)
     {
         var simdi = saat.GetUtcNow();
+        // Inside a capture's transaction a failed effect must not take the whole transaction with it.
+        var islem = db.Database.CurrentTransaction;
+        if (islem is not null)
+            await islem.CreateSavepointAsync("etki", ct);
         try
         {
             using var yuk = JsonDocument.Parse(eylem.Yuk);
@@ -251,6 +271,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
             eylem.KararVerenId = kullanici;
             Gunluk(eylem.Id, eylem.Tur, otomatik ? EylemOlayi.OtomatikUygulandi : EylemOlayi.Uygulandi,
                 otomatik ? $"Kendiliğinden uygulandı: {eylem.Ozet}" : $"Uygulandı: {eylem.Ozet}", kullanici, simdi);
+            await YakalamaGecisleri.KararSonrasiAsync(db, eylem, simdi, ct);
             await db.SaveChangesAsync(ct);
             return Tamam(eylem);
         }
@@ -263,6 +284,8 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         {
             gunluk.LogError(e, "Applying action {EylemId} ({Tur}) failed", eylem.Id, eylem.Tur);
             db.ChangeTracker.Clear();
+            if (islem is not null)
+                await islem.RollbackToSavepointAsync("etki", ct);
 
             var hatali = await db.Eylemler.FindAsync([eylem.Id], ct);
             if (hatali is null)
@@ -279,6 +302,28 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
             await db.SaveChangesAsync(ct);
             return new EylemSonucu(EylemSonucuTuru.Hata, hatali, Mesaj: e is EylemHatasi ? e.Message : "Eylem uygulanamadı.");
         }
+    }
+
+    // A decision on an action. One drawn from a capture takes the capture's row first: decisions on its siblings, an edit and a delete
+    // then go one at a time, so the capture's state is worked out from what is really there.
+    private async Task<EylemSonucu> SiraylaAsync(Guid id, Func<Eylem, Task<EylemSonucu>> karar, CancellationToken ct)
+    {
+        var eylem = await db.Eylemler.FindAsync([id], ct);
+        if (eylem is null)
+            return new EylemSonucu(EylemSonucuTuru.Bulunamadi);
+        if (eylem.YakalamaId is not { } yakalama)
+            return await karar(eylem);
+
+        await using var islem = await db.Database.BeginTransactionAsync(ct);
+        await YakalamaGecisleri.KilitleAsync(db, yakalama, ct);
+        // What another request did to it while this one waited for the row.
+        await db.Entry(eylem).ReloadAsync(ct);
+        if (db.Entry(eylem).State == EntityState.Detached)
+            return new EylemSonucu(EylemSonucuTuru.Bulunamadi);
+
+        var sonuc = await karar(eylem);
+        await islem.CommitAsync(ct);
+        return sonuc;
     }
 
     // The checks every suggestion passes, whoever made it: the refusal, or null with the kind it names.
@@ -308,6 +353,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         DisKaynak = oneri.DisKaynak,
         Gerekce = string.IsNullOrWhiteSpace(oneri.Gerekce) ? null : oneri.Gerekce.Trim(),
         Guven = oneri.Guven,
+        YakalamaId = oneri.YakalamaId,
         CreatedAt = simdi,
     };
 

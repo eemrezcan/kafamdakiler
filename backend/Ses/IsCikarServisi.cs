@@ -429,12 +429,22 @@ public class IsCikarServisi(
     // The fixed part of the call. The person's text is not in it: that goes as data.
     public static string Talimat(DateOnly bugun, IEnumerable<ProjeOzetDto> projeler)
     {
-        var projeSatirlari = projeler.Select(p => $"    - {Satir(p.Kimlik, 80)}: {Satir(p.Baslik, 80)}").ToList();
-
         return
             "Sen kişisel bir asistanın \"sesten iş çıkarma\" yardımcısısın. Kullanıcı bir şey söyledi ve telefon bunu yazıya çevirdi " +
             "(yazıda dikte hataları olabilir). Metinden yapılacak işleri çıkar. Hiçbir şey kaydedilmez: önerilerin kullanıcıya gösterilir, o seçer ve onaylar.\n\n" +
             TarihKurallari(bugun) +
+            TurKurallari(projeler) +
+            "Bir cümlede birden çok iş varsa ayrı öneriler yaz. Metinde olmayan iş uydurma; iş yoksa oneriler boş dizi olsun. " + $"En çok {EnCokOneri} öneri.\n" +
+            "kaynakParca: önerinin dayandığı cümle ya da cümle parçası, metinden olduğu gibi. guven: 0 ile 1 arasında bir sayı; tür ya da tarih konusunda emin değilsen düşük ver.";
+    }
+
+    // The four kinds and what each needs, for every call that draws them from a person's own words (voice, a capture); ends with a
+    // blank line.
+    public static string TurKurallari(IEnumerable<ProjeOzetDto> projeler)
+    {
+        var projeSatirlari = projeler.Select(p => $"    - {Satir(p.Kimlik, 80)}: {Satir(p.Baslik, 80)}").ToList();
+
+        return
             "Öneri türleri (tur):\n" +
             "- hatirlatici-kur: belirli bir güne (ve istenirse saate) bağlı hatırlatma (\"hatırlat\", \"unutma\", \"ara\", \"öde\"). gun zorunlu; saat ve tekrar " +
             "(yok, gunluk, haftalik, aylik, yillik) isteğe bağlı. baslik: kısa hatırlatma metni.\n" +
@@ -444,9 +454,7 @@ public class IsCikarServisi(
             $"  değilse alan ({string.Join(", ", BeyinYazma.AcikAlanlar)}). proje ve alandan tam biri verilir. bitis isteğe bağlı (yyyy-MM-dd).\n" +
             "- takvim-ekle: belirli bir gün ve saatte olacak bir toplantı, randevu ya da etkinlik (takvime yazılır). gun zorunlu; saat (başlangıç) söylendiyse yaz, " +
             "söylenmediyse boş bırak (tüm gün etkinlik olur); bitisSaati ve yer isteğe bağlı, söylenmediyse boş bırak. baslik: etkinliğin kısa adı. " +
-            "Başkasıyla ya da bir yerde buluşma olmayan, yalnız unutulmaması istenen şeyler hatirlatici-kur'dur.\n\n" +
-            "Bir cümlede birden çok iş varsa ayrı öneriler yaz. Metinde olmayan iş uydurma; iş yoksa oneriler boş dizi olsun. " + $"En çok {EnCokOneri} öneri.\n" +
-            "kaynakParca: önerinin dayandığı cümle ya da cümle parçası, metinden olduğu gibi. guven: 0 ile 1 arasında bir sayı; tür ya da tarih konusunda emin değilsen düşük ver.";
+            "Başkasıyla ya da bir yerde buluşma olmayan, yalnız unutulmaması istenen şeyler hatirlatici-kur'dur.\n\n";
     }
 
     // Today, the next days and how a spoken or written date becomes yyyy-MM-dd. Shared by every call that turns text into dates

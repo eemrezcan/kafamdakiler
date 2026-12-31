@@ -30,18 +30,25 @@ public static class EylemEndpoints
 
         // The body is optional: with a `yuk` it replaces the suggested payload (checked again) before applying.
         onayla.MapPost("/{id:guid}/uygula", async (Guid id, EylemServisi servis, ClaimsPrincipal kullanici, CancellationToken ct, EylemUygulaDto? dto = null) =>
-            Yanit(servis, await servis.UygulaAsync(id, dto?.Yuk, KullaniciId(kullanici), ct)));
+            await YanitAsync(servis, await servis.UygulaAsync(id, dto?.Yuk, KullaniciId(kullanici), ct), ct));
 
         onayla.MapPost("/{id:guid}/reddet", async (Guid id, EylemServisi servis, ClaimsPrincipal kullanici, CancellationToken ct, EylemReddetDto? dto = null) =>
-            Yanit(servis, await servis.ReddetAsync(id, dto?.BirDahaOnerme ?? false, KullaniciId(kullanici), ct)));
+            await YanitAsync(servis, await servis.ReddetAsync(id, dto?.BirDahaOnerme ?? false, KullaniciId(kullanici), ct), ct));
 
         // 409 unless the action was applied.
         onayla.MapPost("/{id:guid}/geri-al", async (Guid id, EylemServisi servis, ClaimsPrincipal kullanici, CancellationToken ct) =>
-            Yanit(servis, await servis.GeriAlAsync(id, KullaniciId(kullanici), ct)));
+            await YanitAsync(servis, await servis.GeriAlAsync(id, KullaniciId(kullanici), ct), ct));
     }
 
     internal static Guid? KullaniciId(ClaimsPrincipal kullanici) =>
         Guid.TryParse(kullanici.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+
+    private static async Task<IResult> YanitAsync(EylemServisi servis, EylemSonucu sonuc, CancellationToken ct)
+    {
+        if (sonuc.Basarili)
+            await servis.YakalamaYukleAsync(sonuc.Eylem!, ct);
+        return Yanit(servis, sonuc);
+    }
 
     private static IResult Yanit(EylemServisi servis, EylemSonucu sonuc) => sonuc.Tur switch
     {
