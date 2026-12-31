@@ -85,6 +85,9 @@ public class AntrenmanModel(AppDbContext db, TimeProvider saat) : PageModel
     {
         var a = await AntrenmanIslemleri.BulAsync(db, id, ct);
         var satir = a?.Hareketler.FirstOrDefault(h => h.Setler.Any(s => s.Id == setId));
+        // Deleted already (the button pressed twice): what was asked has happened.
+        if (a is not null && satir is null && islem == "sil")
+            return Don(id);
         if (a is null || satir is null)
             return NotFound();
 
@@ -213,9 +216,11 @@ public class AntrenmanModel(AppDbContext db, TimeProvider saat) : PageModel
 
     public async Task<IActionResult> OnPostCikarAsync(Guid id, Guid satirId, CancellationToken ct)
     {
-        var (_, satir) = await SatirAsync(id, satirId, ct);
-        if (satir is null)
+        var (a, satir) = await SatirAsync(id, satirId, ct);
+        if (a is null)
             return NotFound();
+        if (satir is null)
+            return Don(id);
 
         await AntrenmanIslemleri.HareketSilAsync(db, satir, ct);
         Bildirim = "Hareket çıkarıldı";
@@ -238,8 +243,9 @@ public class AntrenmanModel(AppDbContext db, TimeProvider saat) : PageModel
     // `onay`: the person has seen what will be left out and chose about the planned day.
     public async Task<IActionResult> OnPostBitirAsync(Guid id, bool onay, bool gunuGuncelle, CancellationToken ct)
     {
+        // Gone: finished without a done set by the first of two presses, or deleted.
         if (!await YukleAsync(id, ct))
-            return NotFound();
+            return RedirectToPage("Index");
         if (A.Bitti)
             return Don(id);
         if (!onay && (A.OnaysizSet > 0 || A.YapiDegisti || !A.Hareketler.Any(h => h.Setler.Any(s => s.Onaylandi))))
@@ -248,9 +254,10 @@ public class AntrenmanModel(AppDbContext db, TimeProvider saat) : PageModel
             return Page();
         }
 
-        var a = await AntrenmanIslemleri.BulAsync(db, id, ct);
+        if (await AntrenmanIslemleri.BulAsync(db, id, ct) is not { } a)
+            return RedirectToPage("Index");
         var (sonuc, kaydedildi, atilan, guncellendi) =
-            await AntrenmanIslemleri.BitirAsync(db, saat, a!, new BitirDto { GunuGuncelle = gunuGuncelle }, ct);
+            await AntrenmanIslemleri.BitirAsync(db, saat, a, new BitirDto { GunuGuncelle = gunuGuncelle }, ct);
         if (!sonuc.Basarili)
             return await ReddetAsync(id, sonuc.Mesaj!, ct);
         if (!kaydedildi)
@@ -283,7 +290,7 @@ public class AntrenmanModel(AppDbContext db, TimeProvider saat) : PageModel
             Gun = tarih, Not = not,
             Baslangic = An(tarih, baslaSaati),
             // An open workout has no end yet.
-            Bitis = a.Bitti ? An(tarih, bitisSaati) : null,
+            Bitis = a.Bitti ? BitisAni(tarih, baslaSaati, bitisSaati) : null,
         }, ct);
         if (!sonuc.Basarili)
             return await ReddetAsync(id, sonuc.Mesaj!, ct);
@@ -307,6 +314,12 @@ public class AntrenmanModel(AppDbContext db, TimeProvider saat) : PageModel
         ? HatirlaticiHesap.An(s.Hour < Beyin.GunSiniri.DonusSaati ? gun.AddDays(1) : gun, s)
         : null;
 
+    // Started before 05:00 and ended after it: the end is on the same calendar day as the start, not on the one before.
+    private static DateTimeOffset? BitisAni(DateOnly gun, TimeOnly? basla, TimeOnly? bitis) =>
+        basla is { } b && b.Hour < Beyin.GunSiniri.DonusSaati && bitis is { } s && s.Hour >= Beyin.GunSiniri.DonusSaati
+            ? HatirlaticiHesap.An(gun.AddDays(1), s)
+            : An(gun, bitis);
+
     public async Task<IActionResult> OnPostGunOlarakAsync(Guid id, string? ad, CancellationToken ct)
     {
         var a = await AntrenmanIslemleri.BulAsync(db, id, ct);
@@ -325,7 +338,7 @@ public class AntrenmanModel(AppDbContext db, TimeProvider saat) : PageModel
     {
         var a = await db.Antrenmanlar.FindAsync([id], ct);
         if (a is null)
-            return NotFound();
+            return RedirectToPage("Index");
 
         await AntrenmanIslemleri.SilAsync(db, a, ct);
         Bildirim = "Antrenman silindi";

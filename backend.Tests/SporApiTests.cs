@@ -638,6 +638,87 @@ public sealed class SporApiTests(UygulamaFabrikasi uygulama) : OlcumTestTabani(u
         Assert.Equal(2, gecmis.GetProperty("setler").GetArrayLength());
     }
 
+    [Fact]
+    public async Task ADayWithTheSameExerciseTwice_StartsEachRowWithItsOwnSets_AndUpdatesEachRow()
+    {
+        await HazirlaAsync();
+        var bench = await HareketAsync("Bench");
+        var push = await GunAsync("Push", Satir(bench, set: 2, alt: 4, ust: 6), Satir(bench, set: 2, alt: 12, ust: 15));
+        var ilk = await BaslatAsync(push, gunOnce: 3);
+        await OnaylaAsync(ilk, 0, 100, 5);
+        await OnaylaAsync(ilk, 1, 100, 5);
+        await OnaylaAsync(ilk, 0, 70, 12, hareket: 1);
+        await OnaylaAsync(ilk, 1, 70, 12, hareket: 1);
+        await BitirAsync(Id(ilk));
+
+        var sonraki = await BaslatAsync(push);
+
+        Assert.Equal("100x5 100x5", Yaz(sonraki));
+        Assert.Equal("70x12 70x12", Yaz(sonraki, 1));
+        Assert.Equal(70m, Sayi(Hareketler(sonraki)[1].GetProperty("gecenSefer").GetProperty("setler")[0], "kilo"));
+
+        // One more set in the light row, written back: each row keeps its own targets.
+        await IsteAsync(HttpMethod.Post, $"/api/spor/antrenmanlar/{Id(sonraki)}/hareketler/{Id(Hareketler(sonraki)[1])}/setler", new { }, HttpStatusCode.Created);
+        await OnaylaAsync(sonraki, 0, 100, 5);
+        await BitirAsync(Id(sonraki), gunuGuncelle: true);
+        var gun = (await OkuYolAsync($"/api/spor/gunler/{push}")).GetProperty("hareketler").EnumerateArray()
+            .Select(h => (h.GetProperty("setSayisi").GetInt32(), h.GetProperty("tekrarAlt").GetInt32(), h.GetProperty("tekrarUst").GetInt32()));
+        Assert.Equal([(2, 4, 6), (3, 12, 15)], gun);
+    }
+
+    [Fact]
+    public async Task AnExerciseAddedToAFinishedWorkout_NeedsWholeSets()
+    {
+        await HazirlaAsync();
+        var bench = await HareketAsync("Bench");
+        var biten = await YapAsync(await GunAsync("Push", Satir(bench)), 60, 8, 2);
+        var yol = $"/api/spor/antrenmanlar/{Id(biten)}/hareketler";
+
+        await IsteAsync(HttpMethod.Post, yol, new { hareketId = bench, setler = new[] { new { } } }, HttpStatusCode.BadRequest);
+        await IsteAsync(HttpMethod.Post, yol, new { hareketId = bench, setler = new[] { new { kilo = 50, tekrar = 10 } } }, HttpStatusCode.Created);
+
+        Assert.Equal(4, (await OkuYolAsync($"/api/spor/antrenmanlar/{Id(biten)}")).GetProperty("setSayisi").GetInt32());
+    }
+
+    [Fact]
+    public async Task FinishingTwiceAtOnce_ClosesItOnce_AndIsNotAnError()
+    {
+        await HazirlaAsync();
+        var push = await GunAsync("Push", Satir(await HareketAsync("Bench")));
+        var a = await BaslatAsync(push);
+        await OnaylaAsync(a, 0, 60, 8);
+        await using var bir = Uygulama.YeniDb();
+        await using var iki = Uygulama.YeniDb();
+        // Both presses read the open workout before either has written.
+        var ilk = (await AntrenmanIslemleri.BulAsync(bir, Id(a), Ct))!;
+        var ikinci = (await AntrenmanIslemleri.BulAsync(iki, Id(a), Ct))!;
+
+        var s1 = await AntrenmanIslemleri.BitirAsync(bir, TimeProvider.System, ilk, new BitirDto(), Ct);
+        var s2 = await AntrenmanIslemleri.BitirAsync(iki, TimeProvider.System, ikinci, new BitirDto(), Ct);
+
+        Assert.Equal((true, 2), (s1.Kaydedildi, s1.AtilanSet));
+        Assert.True(s2.Sonuc.Basarili && s2.Kaydedildi);
+        Assert.Equal("60x8✓", Yaz(await OkuYolAsync($"/api/spor/antrenmanlar/{Id(a)}")));
+    }
+
+    [Fact]
+    public async Task AWorkoutFinishedOffline_IsKept_WhenItsDayWasDeletedMeanwhile()
+    {
+        await HazirlaAsync();
+        var bench = await HareketAsync("Bench");
+        var push = await GunAsync("Push", Satir(bench));
+        await IsteAsync(HttpMethod.Delete, $"/api/spor/gunler/{push}", beklenen: HttpStatusCode.NoContent);
+        var basla = DateTimeOffset.UtcNow.AddHours(-3);
+
+        var kayit = await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar",
+            Bitmis(Guid.CreateVersion7(), push, bench, basla, basla.AddHours(1), gunuGuncelle: true), HttpStatusCode.Created);
+
+        Assert.Equal(JsonValueKind.Null, kayit.GetProperty("gunId").ValueKind);
+        Assert.Equal("60x8✓", Yaz(kayit));
+        // One that is only starting still says so.
+        await IsteAsync(HttpMethod.Post, "/api/spor/antrenmanlar", new { gunId = push }, HttpStatusCode.BadRequest);
+    }
+
     [Theory]
     [InlineData("/api/spor/durum")]
     [InlineData("/api/spor/gunler")]

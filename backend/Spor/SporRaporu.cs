@@ -53,7 +53,8 @@ public static class SporRaporu
         var hareketler = a.Hareketler.OrderBy(h => h.Sira).Select(h =>
         {
             var hareket = h.Hareket!;
-            var kaynak = SporHesap.Kaynak(gecmis, h.HareketId, a.GunId, once);
+            var satirNo = AntrenmanIslemleri.SatirNo(a.Hareketler, h);
+            var kaynak = SporHesap.Kaynak(gecmis, h.HareketId, a.GunId, once, satirNo);
             var gecen = kaynak.Count == 0
                 ? null
                 : new GecenSeferDto(
@@ -63,7 +64,7 @@ public static class SporRaporu
             // Offered only while there is a set it would change.
             Oneri? oneri = null;
             if (!a.Bitti && !h.Atlandi
-                && SporHesap.OneriBul(gecmis, h.HareketId, a.GunId, hareket.Tur, hareket.ArtisAdimi, h.TekrarAlt, h.TekrarUst, once) is { } o
+                && SporHesap.OneriBul(gecmis, h.HareketId, a.GunId, hareket.Tur, hareket.ArtisAdimi, h.TekrarAlt, h.TekrarUst, once, satirNo) is { } o
                 && h.Setler.Any(s => !s.Isinma && s.OnayAni is null && s.Kilo != o.Kilo))
                 oneri = o with { Kilo = Sade(o.Kilo)!.Value };
 

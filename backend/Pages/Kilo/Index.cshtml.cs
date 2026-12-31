@@ -3,6 +3,7 @@ using Kafamdakiler.Kilo;
 using Kafamdakiler.Olcum;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Pages.Kilo;
 
@@ -134,12 +135,8 @@ public class IndexModel(AppDbContext db, TimeProvider saat) : PageModel
 
     public async Task<IActionResult> OnPostSilAsync(Guid id, CancellationToken ct)
     {
-        var olcum = await db.KiloOlcumleri.FindAsync([id], ct);
-        if (olcum is null)
-            return NotFound();
-
-        db.KiloOlcumleri.Remove(olcum);
-        await db.SaveChangesAsync(ct);
+        // Already gone (the button pressed twice): what was asked has happened.
+        await db.KiloOlcumleri.Where(k => k.Id == id).ExecuteDeleteAsync(ct);
         Bildirim = "Ölçüm silindi";
         return Don();
     }

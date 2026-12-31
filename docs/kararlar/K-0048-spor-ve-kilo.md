@@ -396,3 +396,24 @@ tarih: 2026-12-31
 ilgili: m14
 ```
 test: backend.Tests/SporHesapTests.cs::MuscleGroups_GetTheirWeeklyAverage_AndThisWeek
+
+## m16 - Bir günde iki kez geçen hareketin her satırı kendi geçmişini okur
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-31
+dayanak: cikarim
+kavramlar: [spor-kaydı]
+karar-veren: claude
+```
+Hazır setler, "geçen sefer", öneri ve günü güncelleme satırın sırasıyla eşleşir: birinci satır birinciyi, ikinci satır ikinciyi okur. Geçmişte karşılığı olmayan satır birinciden başlar.
+
+## k15 - Aynı hareket iki kez
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-31
+ilgili: m16
+```
+test: backend.Tests/SporHesapTests.cs::AnExerciseDoneTwiceInOneWorkout_KeepsItsTwoRowsApart
+test: backend.Tests/SporApiTests.cs::ADayWithTheSameExerciseTwice_StartsEachRowWithItsOwnSets_AndUpdatesEachRow

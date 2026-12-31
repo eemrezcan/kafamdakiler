@@ -19,8 +19,10 @@ public readonly record struct AntrenmanAni(DateOnly Gun, DateTimeOffset An, Date
 }
 
 // One confirmed set of a finished workout, with what it needs from that workout. The only shape history comes in.
+// `SatirNo` tells the rows of an exercise done twice in one workout apart (5 heavy, then 12 light): 0 for its first row, 1 for the second.
 public record SetKaydi(
-    AntrenmanAni Antrenman, Guid? GunId, Guid HareketId, int? HedefSet, int Sira, bool Isinma, decimal? Kilo, int? Tekrar, int? Saniye);
+    AntrenmanAni Antrenman, Guid? GunId, Guid HareketId, int? HedefSet, int Sira, bool Isinma, decimal? Kilo, int? Tekrar, int? Saniye,
+    int SatirNo = 0);
 
 // The values a set starts with.
 public record SetDegeri(bool Isinma, decimal? Kilo, int? Tekrar, int? Saniye);
@@ -39,17 +41,21 @@ public static class SporHesap
 
     // The workout "geçen sefer" and the prefill come from: among those before `once` that did this exercise,
     // the latest one of the same planned day, else the latest one of all. Empty when it was never done.
-    public static List<SetKaydi> Kaynak(IEnumerable<SetKaydi> gecmis, Guid hareketId, Guid? gunId, AntrenmanAni? once)
+    // Each row of a repeated exercise reads the same row of the past; a row that is new reads the first one.
+    public static List<SetKaydi> Kaynak(IEnumerable<SetKaydi> gecmis, Guid hareketId, Guid? gunId, AntrenmanAni? once, int satirNo = 0)
     {
         var onceki = Onceki(gecmis, hareketId, once);
         if (onceki.Count == 0)
             return [];
 
         var ayniGun = gunId is null ? [] : onceki.Where(s => s.GunId == gunId).ToList();
-        var adaylar = ayniGun.Count > 0 ? ayniGun : onceki;
+        var adaylar = Satirinki(ayniGun.Count > 0 ? ayniGun : onceki, satirNo);
         var son = adaylar.Max(s => s.Antrenman);
         return adaylar.Where(s => s.Antrenman == son).OrderByDescending(s => s.Isinma).ThenBy(s => s.Sira).ToList();
     }
+
+    private static List<SetKaydi> Satirinki(List<SetKaydi> setler, int satirNo) =>
+        setler.Where(s => s.SatirNo == satirNo).ToList() is { Count: > 0 } kendi ? kendi : setler.Where(s => s.SatirNo == 0).ToList();
 
     private static List<SetKaydi> Onceki(IEnumerable<SetKaydi> gecmis, Guid hareketId, AntrenmanAni? once) =>
         gecmis.Where(s => s.HareketId == hareketId && (once is null || s.Antrenman.CompareTo(once.Value) < 0)).ToList();
@@ -59,11 +65,11 @@ public static class SporHesap
     // A set prefilled this way is not done until it is confirmed.
     public static List<SetDegeri> Doldur(
         IReadOnlyCollection<SetKaydi> gecmis, Guid hareketId, Guid? gunId, HareketTuru tur,
-        int isinmaSayisi, int setSayisi, int? tekrarAlt, AntrenmanAni? once)
+        int isinmaSayisi, int setSayisi, int? tekrarAlt, AntrenmanAni? once, int satirNo = 0)
     {
         var onceki = Onceki(gecmis, hareketId, once);
         var ayniGun = new List<SetKaydi>();
-        if (gunId is not null && onceki.Where(s => s.GunId == gunId).ToList() is { Count: > 0 } gunun)
+        if (gunId is not null && Satirinki(onceki.Where(s => s.GunId == gunId).ToList(), satirNo) is { Count: > 0 } gunun)
         {
             var son = gunun.Max(s => s.Antrenman);
             ayniGun = gunun.Where(s => s.Antrenman == son).ToList();
@@ -73,7 +79,7 @@ public static class SporHesap
         foreach (var (isinma, adet) in new[] { (true, isinmaSayisi), (false, setSayisi) })
         {
             var ayni = ayniGun.Where(s => s.Isinma == isinma).OrderBy(s => s.Sira).ToList();
-            var sonSet = onceki.Where(s => s.Isinma == isinma).OrderBy(s => s.Antrenman).ThenBy(s => s.Sira).LastOrDefault();
+            var sonSet = Satirinki(onceki.Where(s => s.Isinma == isinma).ToList(), satirNo).OrderBy(s => s.Antrenman).ThenBy(s => s.Sira).LastOrDefault();
             for (var i = 0; i < adet; i++)
             {
                 var kaynak = i < ayni.Count ? ayni[i] : sonSet;
@@ -95,12 +101,12 @@ public static class SporHesap
     // Down: the last three workouts of this day, at one top weight, each had a working set under the lower target.
     public static Oneri? OneriBul(
         IReadOnlyCollection<SetKaydi> gecmis, Guid hareketId, Guid? gunId, HareketTuru tur, decimal adim,
-        int? tekrarAlt, int? tekrarUst, AntrenmanAni? once)
+        int? tekrarAlt, int? tekrarUst, AntrenmanAni? once, int satirNo = 0)
     {
         if (tur == HareketTuru.Sure)
             return null;
 
-        var son = Kaynak(gecmis, hareketId, gunId, once).Where(s => !s.Isinma).ToList();
+        var son = Kaynak(gecmis, hareketId, gunId, once, satirNo).Where(s => !s.Isinma).ToList();
         if (son.Count == 0)
             return null;
 
@@ -115,7 +121,7 @@ public static class SporHesap
             return null;
 
         var sonUc = Onceki(gecmis, hareketId, once)
-            .Where(s => !s.Isinma && (gunId is null || s.GunId == gunId))
+            .Where(s => !s.Isinma && s.SatirNo == son[0].SatirNo && (gunId is null || s.GunId == gunId))
             .GroupBy(s => s.Antrenman)
             .OrderByDescending(g => g.Key)
             .Take(3)

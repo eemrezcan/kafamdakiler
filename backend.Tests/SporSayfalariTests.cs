@@ -253,6 +253,32 @@ public sealed partial class SporSayfalariTests(UygulamaFabrikasi uygulama) : ICl
         Assert.Contains("Henüz biten antrenman yok.", silindi.Sayfa);
     }
 
+    [Fact]
+    public async Task AWorkoutAcrossTheTurnOfTheDay_IsEdited_AndASecondPressOnDeleteIsNoError()
+    {
+        await HazirlaAsync();
+        var (_, gun) = await HareketVeGunAsync();
+        var dun = Bugun.AddDays(-2).ToString("yyyy-MM-dd");
+        var (adres, _) = await YazAsync("/Spor?handler=Baslat", new() { ["gunId"] = gun.ToString(), ["gun"] = dun });
+        var id = Guid.Parse(adres.Split('/')[^1]);
+        var setler = await SetlerAsync();
+
+        await YazAsync($"/Spor/Antrenman/{id}?handler=Set&setId={setler[2].Id}", new() { ["islem"] = "sil" });
+        await YazAsync($"/Spor/Antrenman/{id}?handler=Set&setId={setler[2].Id}", new() { ["islem"] = "sil" });
+        Assert.Equal(2, (await SetlerAsync()).Count);
+
+        await YazAsync($"/Spor/Antrenman/{id}?handler=Set&setId={setler[0].Id}", new() { ["kg"] = "40", ["tekrar"] = "8", ["islem"] = "onayla" });
+        await YazAsync($"/Spor/Antrenman/{id}?handler=Bitir", new() { ["onay"] = "true" });
+        var (_, sayfa) = await YazAsync($"/Spor/Antrenman/{id}?handler=Duzenle",
+            new() { ["gun"] = dun, ["basla"] = "04:40", ["bitis"] = "05:35", ["not"] = "erken" });
+
+        Assert.Contains("04:40–05:35 · 55 dk", sayfa);
+        Assert.Contains("erken", sayfa);
+
+        await YazAsync($"/Spor/Antrenman/{id}?handler=Sil");
+        Assert.Contains("Henüz biten antrenman yok.", (await YazAsync($"/Spor/Antrenman/{id}?handler=Sil")).Sayfa);
+    }
+
     [Theory]
     [InlineData("/Spor")]
     [InlineData("/Spor/Gunler")]

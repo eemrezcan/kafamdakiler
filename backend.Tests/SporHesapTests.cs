@@ -102,6 +102,22 @@ public sealed class SporHesapTests
     }
 
     [Fact]
+    public void AnExerciseDoneTwiceInOneWorkout_KeepsItsTwoRowsApart()
+    {
+        // Heavy first, light after; the light row is the second one.
+        List<SetKaydi> gecmis =
+            [.. Calisma(An(1), Push1, "100x10 100x10 100x10"), .. Calisma(An(1), Push1, "70x12 70x12 70x11").Select(s => s with { SatirNo = 1 })];
+
+        Assert.Equal("100x10 100x10 100x10", Yaz(Doldur(gecmis, Push1)));
+        Assert.Equal("70x12 70x12 70x11", Yaz(SporHesap.Doldur(gecmis, Bench, Push1, HareketTuru.Agirlik, 0, 3, 12, null, satirNo: 1)));
+        Assert.All(SporHesap.Kaynak(gecmis, Bench, Push1, null, 1), s => Assert.Equal(70, s.Kilo));
+        Assert.Equal(new Oneri(102.5m, true), SporHesap.OneriBul(gecmis, Bench, Push1, HareketTuru.Agirlik, 2.5m, 8, 10, null));
+        Assert.Null(SporHesap.OneriBul(gecmis, Bench, Push1, HareketTuru.Agirlik, 2.5m, 8, 12, null, 1));
+        // A third row was never there: it starts from the first one.
+        Assert.Equal("100x10", Yaz(SporHesap.Doldur(gecmis, Bench, Push1, HareketTuru.Agirlik, 0, 1, 8, null, satirNo: 2)));
+    }
+
+    [Fact]
     public void WarmupsAndWorkingSets_AreFilledSeparately()
     {
         List<SetKaydi> gecmis =

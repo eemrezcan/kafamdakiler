@@ -140,6 +140,8 @@ public sealed partial class OlcumSayfalariTests(UygulamaFabrikasi uygulama) : IC
 
         await PostAsync(tarayici, $"/Kilo?handler=Sil&id={id}", new());
         Assert.Empty(await KilolarAsync());
+        // The button pressed twice.
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(tarayici, $"/Kilo?handler=Sil&id={id}", new())).StatusCode);
     }
 
     [Fact]

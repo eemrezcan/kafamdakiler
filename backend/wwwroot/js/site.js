@@ -12,3 +12,23 @@ document.addEventListener('show.bs.modal', function (e) {
   if (hue) modal.style.setProperty('--kd-hue', hue);
   document.body.appendChild(modal);
 });
+
+// A form that writes is sent once: a second press while the first is on its way is dropped. The mark is set after the event, so a
+// form that a page's own script stops or sends itself stays usable; it is lifted after a while for one whose page does not change.
+document.addEventListener('submit', function (e) {
+  var form = e.target;
+  if (form.method !== 'post') return;
+  if (form.hasAttribute('data-kd-gonderildi')) {
+    e.preventDefault();
+    return;
+  }
+  setTimeout(function () {
+    if (e.defaultPrevented) return;
+    form.setAttribute('data-kd-gonderildi', '');
+    setTimeout(function () { form.removeAttribute('data-kd-gonderildi'); }, 8000);
+  }, 0);
+});
+// "Back" brings the page as it was left.
+window.addEventListener('pageshow', function () {
+  document.querySelectorAll('[data-kd-gonderildi]').forEach(function (f) { f.removeAttribute('data-kd-gonderildi'); });
+});
