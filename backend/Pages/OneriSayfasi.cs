@@ -91,9 +91,10 @@ public abstract class OneriSayfasi(EylemServisi eylemler, EylemTurleri turler) :
         var sonuc = await eylemler.UygulaAsync(oneri, OneriDuzeltme.Uygula(eylem, baslik, gun, saat), KullaniciId, CancellationToken.None);
         if (sonuc.Basarili)
         {
-            Kurulan = sonuc.Eylem!.Ozet;
+            var kurulan = sonuc.Eylem!;
+            Kurulan = OneriDuzeltme.KurulanMetni(kurulan);
             KurulanId = oneri;
-            KurulanGeriAlinir = GeriAlinabilir(sonuc.Eylem.Tur);
+            KurulanGeriAlinir = GeriAlinabilir(kurulan.Tur);
             return DonusSonucu(ac);
         }
 

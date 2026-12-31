@@ -46,7 +46,9 @@ public sealed class BildirimOneriSayfasiTests(UygulamaFabrikasi uygulama) : Oner
         var (_, sonra) = await IzleAsync(await PostAsync(Yol, "Kur",
             new() { ["oneri"] = id.ToString(), ["baslik"] = "Dişçiyi ara", ["gun"] = "2026-11-10", ["saat"] = "14:30" }));
 
-        Assert.Contains("Kuruldu: Ara", Duz(Ana(sonra)));
+        // The banner and the list say what was set up, not what was suggested.
+        Assert.Contains("Kuruldu: Dişçiyi ara (2026-11-10 14:30)", Duz(Ana(sonra)));
+        Assert.Contains("Son kurulanlar (1) Dişçiyi ara (2026-11-10 14:30)", Duz(Ana(sonra)));
         await using var db = YeniDb();
         var h = await db.Hatirlaticilar.SingleAsync(Ct);
         Assert.Equal(("Dişçiyi ara", new DateOnly(2026, 11, 10), (TimeOnly?)new TimeOnly(14, 30)), (h.Baslik, h.Gun, h.Saat));
@@ -114,8 +116,8 @@ public sealed class BildirimOneriSayfasiTests(UygulamaFabrikasi uygulama) : Oner
 
         var sayfa = Ana(await SayfaAsync(Yol));
         Assert.Contains("Son kurulanlar (2)", Duz(sayfa));
-        Assert.Contains("aria-label=\"Geri al: Geri al&#x131;n&#x131;r\"", sayfa);
-        Assert.DoesNotContain("aria-label=\"Geri al: G&#xFC;ne eklenir\"", sayfa);
+        Assert.Contains("aria-label=\"Geri al: Geri al&#x131;n&#x131;r (2026-11-08 10:00)\"", sayfa);
+        Assert.DoesNotContain("aria-label=\"Geri al: G&#xFC;ne", sayfa);
 
         var (_, sonra) = await IzleAsync(await PostAsync(Yol, "GeriAl", new() { ["oneri"] = hatirlatici.ToString() }));
         Assert.Contains("Son kurulanlar (1)", Duz(Ana(sonra)));

@@ -46,16 +46,17 @@
             <ul>
                 @foreach (var e in Model.Kurulanlar)
                 {
+                    var metin = OneriDuzeltme.KurulanMetni(e);
                     <li>
                         <div class="kd-capture-body">
-                            <p class="kd-capture-text">@e.Ozet</p>
+                            <p class="kd-capture-text">@metin</p>
                             <p class="kd-capture-meta"><time>@YakalamaGorunum.Zaman(e.UygulamaAni ?? e.CreatedAt)</time></p>
                         </div>
                         @if (Model.GeriAlinabilir(e.Tur))
                         {
                             <form method="post" asp-page-handler="GeriAl">
                                 <input type="hidden" name="oneri" value="@e.Id" />
-                                <button type="submit" class="btn btn-outline-primary" aria-label="Geri al: @e.Ozet">Geri al</button>
+                                <button type="submit" class="btn btn-outline-primary" aria-label="Geri al: @metin">Geri al</button>
                             </form>
                         }
                     </li>

@@ -44,6 +44,20 @@ public static class OneriDuzeltme
         }
     }
 
+    // What was set up, in one line. The queue's summary is written when the suggestion arrives, so after a correction it still says the old
+    // thing: when it no longer holds what the payload says, the line is made from the payload.
+    public static string KurulanMetni(Eylem e)
+    {
+        var a = Oku(e);
+        string[] parcalar = [a.Baslik ?? "", a.Gun ?? "", a.Saat ?? ""];
+        if (parcalar.All(p => e.Ozet.Contains(p, StringComparison.Ordinal)))
+            return e.Ozet;
+
+        var zaman = $"{a.Gun} {a.Saat}".Trim();
+        var baslik = string.IsNullOrEmpty(a.Baslik) ? e.Ozet : a.Baslik;
+        return zaman.Length == 0 ? baslik : $"{baslik} ({zaman})";
+    }
+
     // The payload with what the person changed; null when nothing differs, so the stored one is applied. A value left out (null) is not a
     // change; an emptied one is, and the kind's own check says whether it may be empty.
     public static JsonElement? Uygula(Eylem e, string? baslik, string? gun, string? saat)
