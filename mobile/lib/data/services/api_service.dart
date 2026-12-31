@@ -4,7 +4,6 @@ import 'package:dio/dio.dart';
 
 import '../../utils/aliskanlik_gunu.dart';
 import '../models/aliskanlik.dart';
-import '../models/asistan.dart';
 import '../models/bildirim_ogesi.dart';
 import '../models/ben.dart';
 import '../models/beyin.dart';
@@ -574,16 +573,6 @@ class ApiService {
 
   /// `POST /api/bildirimler/okundu`: all of them.
   Future<void> bildirimlerinHepsiOkundu() => _dio.post<void>('/api/bildirimler/okundu');
-
-  // ---- Assistant (sözleşme §7) ----
-  // The assistant has no screen on the phone; these two only send what an earlier version left in the queue.
-
-  /// `POST /api/asistan/girdi`. The same [AsistanGirdisi.id] again is applied once.
-  Future<void> asistanGirdi(AsistanGirdisi girdi) => _dio.post<void>('/api/asistan/girdi', data: girdi.toJson());
-
-  /// `POST /api/asistan/sorular/{id}/cevap`.
-  Future<void> asistanSoruCevap(String soruId, String cevap) =>
-      _dio.post<void>('/api/asistan/sorular/${Uri.encodeComponent(soruId)}/cevap', data: {'cevap': cevap});
 
   // ---- Helpers ----
 

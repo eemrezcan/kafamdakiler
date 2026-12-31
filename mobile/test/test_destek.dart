@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:drift/native.dart';
 import 'package:kafamdakiler/data/models/aliskanlik.dart';
-import 'package:kafamdakiler/data/models/asistan.dart';
 import 'package:kafamdakiler/data/models/bildirim_ogesi.dart';
 import 'package:kafamdakiler/data/models/ben.dart';
 import 'package:kafamdakiler/data/models/beyin.dart';
@@ -548,26 +547,8 @@ class SahteApi extends ApiService {
     okunduIstekleri.add('hepsi');
   }
 
-  // ---- Assistant: only what an earlier version left in the send queue ----
-
-  /// The inputs the fake server was sent, and the answers to questions as (question id, answer).
-  final List<AsistanGirdisi> asistanGirdileri = [];
-  final List<(String, String)> asistanCevaplari = [];
-
   /// The photo files uploaded, in order.
   final List<String> yuklenenDosyalar = [];
-
-  @override
-  Future<void> asistanGirdi(AsistanGirdisi girdi) async {
-    _gunYazma('asistanGirdi', '', girdi.id, girdi.toJson());
-    asistanGirdileri.add(girdi);
-  }
-
-  @override
-  Future<void> asistanSoruCevap(String soruId, String cevap) async {
-    _gunYazma('asistanCevap', '', soruId, {'cevap': cevap});
-    asistanCevaplari.add((soruId, cevap));
-  }
 
   // ---- Second brain ----
 

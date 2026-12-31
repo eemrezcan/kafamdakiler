@@ -108,8 +108,9 @@ class ProfilViewModel extends ChangeNotifier {
       BekleyenTur.gunBugundenCikar => 'Bugün\'den çıkarma${_ad(_govde(b)['baslik'])} (${b.tarih})',
       BekleyenTur.gunDundenAl => 'Dünden kalan: bugüne alma',
       BekleyenTur.gunSira => 'Yapılacak: sıra (${b.tarih})',
-      BekleyenTur.asistanGirdi => 'Asistan: girdi',
-      BekleyenTur.asistanCevap => 'Asistan: soruya cevap',
+      // One the server had already refused is not moved: its words are shown here, the only place they are left.
+      BekleyenTur.eskiAsistanGirdi => 'Eski asistana yazdığın not${b.hata == null ? '' : _ad((_govde(b)['girdi'] as Map?)?['metin'])}',
+      BekleyenTur.eskiAsistanCevap => 'Eski asistana verdiğin cevap',
       BekleyenTur.bildirimOkundu => 'Bildirim: okundu işareti',
       BekleyenTur.bildirimHepsiOkundu => 'Bildirimler: hepsi okundu işareti',
       BekleyenTur.antrenmanBaslat => 'Antrenman: başlatma',

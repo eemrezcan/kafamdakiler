@@ -179,8 +179,8 @@ void main() {
     expect(BekleyenTur.dundenBirak.index, 27);
     expect(BekleyenTur.ayarGunYaz.index, 28);
     expect(BekleyenTur.gunDevret.index, 29);
-    expect(BekleyenTur.asistanGirdi.index, 30);
-    expect(BekleyenTur.asistanCevap.index, 31);
+    expect(BekleyenTur.eskiAsistanGirdi.index, 30);
+    expect(BekleyenTur.eskiAsistanCevap.index, 31);
     expect(BekleyenTur.bildirimOkundu.index, 32);
     expect(BekleyenTur.bildirimHepsiOkundu.index, 33);
     expect(BekleyenTur.gunOgeDuzenle.index, 34);

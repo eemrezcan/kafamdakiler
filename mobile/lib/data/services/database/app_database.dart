@@ -131,14 +131,16 @@ enum BekleyenTur {
   /// [hedefId] is the row's typed id. The body keeps what the next day's list needs to show the row before it is sent.
   gunDevret,
 
-  // The assistant and the notification centre (M2). Appended last.
+  // The old assistant is gone and so are its endpoints: the slots stay, so the stored indexes of the others keep their meaning.
 
-  /// `POST /api/asistan/girdi` with an `AsistanGirdisi` body; the queue id is the input id, [hedefId] too. A photo waits as a
-  /// local path in `fotografYolu` and is uploaded first.
-  asistanGirdi,
+  /// Retired: `POST /api/asistan/girdi`, body `{"girdi": {"id", "metin"?, "fotografId"?, ...}, "fotografYolu"?}`. What an
+  /// earlier version left waiting is moved to a new capture, so nothing the person wrote is lost.
+  eskiAsistanGirdi,
 
-  /// `POST /api/asistan/sorular/{hedefId}/cevap` with `{"cevap"}`.
-  asistanCevap,
+  /// Retired: `POST /api/asistan/sorular/{hedefId}/cevap` with `{"cevap"}`. The question is gone: refused, with the answer shown.
+  eskiAsistanCevap,
+
+  // The notification centre (M2). Appended last.
 
   /// `POST /api/bildirimler/{hedefId}/okundu`.
   bildirimOkundu,
