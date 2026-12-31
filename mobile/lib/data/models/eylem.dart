@@ -51,6 +51,9 @@ class Eylem {
     this.geriAlmaAni,
     this.kararVerenId,
     this.geriAlinabilir = true,
+    this.yakalamaId,
+    this.yakalamaMetni,
+    this.yenidenDenenir = false,
   });
 
   /// Below this a suggestion is marked "not sure" (the same threshold as the web page).
@@ -81,9 +84,16 @@ class Eylem {
   /// False for a kind whose effect cannot be taken back (placing an inbox card): the screens show no "Geri al".
   final bool geriAlinabilir;
 
+  /// The capture it was drawn from, and enough of its text to know which one.
+  final String? yakalamaId;
+  final String? yakalamaMetni;
+
+  /// A failed one whose second try cannot leave a second copy (K-0044/m06).
+  final bool yenidenDenenir;
+
   bool get eminDegil => guven != null && guven! < guvenEsigi;
 
-  Eylem copyWith({EylemDurumu? durum, Map<String, dynamic>? yuk, DateTime? kararAni, DateTime? uygulamaAni, DateTime? geriAlmaAni}) => Eylem(
+  Eylem copyWith({EylemDurumu? durum, Map<String, dynamic>? yuk, DateTime? kararAni, DateTime? uygulamaAni, DateTime? geriAlmaAni, String? hataMesaji}) => Eylem(
         id: id,
         tur: tur,
         turAdi: turAdi,
@@ -95,13 +105,16 @@ class Eylem {
         guven: guven,
         durum: durum ?? this.durum,
         geriAlmaBilgisi: geriAlmaBilgisi,
-        hataMesaji: hataMesaji,
+        hataMesaji: hataMesaji ?? this.hataMesaji,
         createdAt: createdAt,
         kararAni: kararAni ?? this.kararAni,
         uygulamaAni: uygulamaAni ?? this.uygulamaAni,
         geriAlmaAni: geriAlmaAni ?? this.geriAlmaAni,
         kararVerenId: kararVerenId,
         geriAlinabilir: geriAlinabilir,
+        yakalamaId: yakalamaId,
+        yakalamaMetni: yakalamaMetni,
+        yenidenDenenir: yenidenDenenir,
       );
 
   factory Eylem.fromJson(Map<String, dynamic> json) => _$EylemFromJson(json);

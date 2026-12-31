@@ -167,6 +167,14 @@ enum BekleyenTur {
 
   /// `POST /api/gun/{tarih}/bugunden-cikar` with `{"gorevKimligi"}`; [hedefId] is the task id.
   gunBugundenCikar,
+
+  // The capture screen (K-0047). Appended last.
+
+  /// `POST /api/yakalamalar/{hedefId}/geri-koy`: back from "İşlenenler".
+  yakalamaGeriKoy,
+
+  /// `POST /api/yakalamalar/{hedefId}/yeniden-oku`: another try after "Okunamadı".
+  yakalamaYenidenOku,
 }
 
 /// Cache of `GET /api/yakalamalar` (`YakalamaDto` JSON, newest first), replaced as a whole.

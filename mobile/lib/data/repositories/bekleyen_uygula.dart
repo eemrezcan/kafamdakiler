@@ -118,7 +118,8 @@ Oge ogeyeBekleyenleriUygula(Oge oge, List<BekleyenIslemlerData> bekleyenler) {
 /// - A queued new capture is a row of its own ([YakalamaKonumu.telefonda]).
 /// - A queued edit shows the new content; a queued delete hides the row.
 /// - A capture that already went to the brain is never changed on the screen
-///   (the server would refuse the write anyway).
+///   (the server would refuse the write anyway); a finished one can still be
+///   deleted or taken back ("Geri koy").
 /// - A write the server refused ([BekleyenIslemlerData.hata]) is not applied;
 ///   its reason is attached to the row, so the list can show it.
 ///
@@ -137,37 +138,62 @@ List<YakalamaSatiri> yakalamalaraBekleyenleriUygula(
         konum: y.durum == YakalamaDurumu.bekliyor ? YakalamaKonumu.sunucuda : YakalamaKonumu.beyinde,
         islendi: y.durum == YakalamaDurumu.islendi,
         yakalandiAt: y.yakalandiAt,
+        claudeBaksin: y.claudeBaksin,
+        okuma: y.okuma,
+        islendiAt: y.islendiAt,
       ),
   };
 
-  YakalamaSatiri telefonda(BekleyenIslemlerData b, {String? hata}) {
-    final g = YakalamaGovde.fromJson(jsonDecode(b.govde) as Map<String, dynamic>);
-    return YakalamaSatiri(
-      id: b.hedefId,
-      metin: g.yaz.metin,
-      fotografId: g.yaz.fotografId,
-      fotografYolu: g.fotografYolu,
-      hedef: g.yaz.hedef,
-      konum: YakalamaKonumu.telefonda,
-      islendi: false,
-      yakalandiAt: g.yaz.yakalandiAt,
-      hata: hata,
-    );
-  }
+  YakalamaGovde govdesi(BekleyenIslemlerData b) => YakalamaGovde.fromJson(jsonDecode(b.govde) as Map<String, dynamic>);
 
   for (final b in bekleyenler) {
     final hedef = satirlar[b.hedefId];
     switch (b.tur) {
       case BekleyenTur.yakalamaEkle:
-        satirlar[b.hedefId] = telefonda(b, hata: b.hata);
+        final g = govdesi(b);
+        satirlar[b.hedefId] = YakalamaSatiri(
+          id: b.hedefId,
+          metin: g.yaz.metin,
+          fotografId: g.yaz.fotografId,
+          fotografYolu: g.fotografYolu,
+          hedef: g.yaz.hedef,
+          konum: YakalamaKonumu.telefonda,
+          islendi: false,
+          yakalandiAt: g.yaz.yakalandiAt,
+          claudeBaksin: g.yaz.claudeBaksin,
+          hata: b.hata,
+        );
       case BekleyenTur.yakalamaGuncelle when hedef != null && hedef.degistirilebilir:
-        satirlar[b.hedefId] = b.hata == null ? telefonda(b) : hedef.copyWith(hata: b.hata);
-      case BekleyenTur.yakalamaSil when hedef != null && hedef.degistirilebilir:
+        if (b.hata != null) {
+          satirlar[b.hedefId] = hedef.copyWith(hata: b.hata);
+          break;
+        }
+        final g = govdesi(b);
+        satirlar[b.hedefId] = hedef.copyWith(
+          metin: g.yaz.metin,
+          metinSil: g.yaz.metin == null,
+          fotografSil: g.yaz.fotografId == null && g.fotografYolu == null,
+          fotografId: g.yaz.fotografId,
+          fotografYolu: g.fotografYolu,
+          konum: YakalamaKonumu.telefonda,
+          claudeBaksin: g.yaz.claudeBaksin,
+          okumaSil: true,
+          icerikDegisti: g.icerikDegisti || hedef.icerikDegisti,
+        );
+      case BekleyenTur.yakalamaSil when hedef != null && hedef.silinebilir:
         if (b.hata == null) {
           satirlar.remove(b.hedefId);
         } else {
           satirlar[b.hedefId] = hedef.copyWith(hata: b.hata);
         }
+      case BekleyenTur.yakalamaGeriKoy when hedef != null && hedef.islendi:
+        satirlar[b.hedefId] = b.hata == null
+            ? hedef.copyWith(konum: YakalamaKonumu.telefonda, islendi: false, okumaSil: true)
+            : hedef.copyWith(hata: b.hata);
+      case BekleyenTur.yakalamaYenidenOku when hedef != null && hedef.degistirilebilir:
+        satirlar[b.hedefId] = b.hata == null
+            ? hedef.copyWith(konum: YakalamaKonumu.telefonda, okumaSil: true)
+            : hedef.copyWith(hata: b.hata);
       default:
         break;
     }
@@ -182,16 +208,23 @@ List<YakalamaSatiri> yakalamalaraBekleyenleriUygula(
 
 /// Lays the queued approval decisions over the server's (or cached) actions, in queue order, so an action approved,
 /// rejected or undone offline moves at once. A decision only counts when the action is in the state it needs
-/// (a waiting one can be approved or rejected, an applied one undone); the server would answer 409 otherwise.
+/// (a waiting or failed one can be approved or rejected, an applied one undone); the server would answer 409 otherwise.
+/// A capture deleted or rewritten on the phone takes its waiting and failed suggestions with it, as on the server.
 /// Each decision is applied at the moment it was queued ([BekleyenIslemlerData.olusturulma]).
 /// [bekleyenler] holds the unsent entries without the refused ones.
 List<Eylem> eylemlereBekleyenleriUygula(List<Eylem> sunucu, List<BekleyenIslemlerData> bekleyenler) {
   final harita = <String, Eylem>{for (final e in sunucu) e.id: e};
   for (final b in bekleyenler) {
+    if (b.tur == BekleyenTur.yakalamaSil ||
+        (b.tur == BekleyenTur.yakalamaGuncelle && (jsonDecode(b.govde) as Map<String, dynamic>)['icerikDegisti'] == true)) {
+      harita.removeWhere((_, e) => e.yakalamaId == b.hedefId && _karariBekler(e));
+      continue;
+    }
     final mevcut = harita[b.hedefId];
     if (mevcut == null) continue;
     switch (b.tur) {
-      case BekleyenTur.eylemUygula when mevcut.durum == EylemDurumu.bekliyor:
+      case BekleyenTur.eylemUygula
+          when mevcut.durum == EylemDurumu.bekliyor || (mevcut.durum == EylemDurumu.hatali && mevcut.yenidenDenenir):
         final yuk = (jsonDecode(b.govde) as Map<String, dynamic>)['yuk'] as Map<String, dynamic>?;
         harita[b.hedefId] = mevcut.copyWith(
           durum: EylemDurumu.uygulandi,
@@ -199,7 +232,7 @@ List<Eylem> eylemlereBekleyenleriUygula(List<Eylem> sunucu, List<BekleyenIslemle
           kararAni: b.olusturulma,
           uygulamaAni: b.olusturulma,
         );
-      case BekleyenTur.eylemReddet when mevcut.durum == EylemDurumu.bekliyor:
+      case BekleyenTur.eylemReddet when _karariBekler(mevcut):
         harita[b.hedefId] = mevcut.copyWith(durum: EylemDurumu.reddedildi, kararAni: b.olusturulma);
       case BekleyenTur.eylemGeriAl when mevcut.durum == EylemDurumu.uygulandi:
         harita[b.hedefId] = mevcut.copyWith(durum: EylemDurumu.geriAlindi, geriAlmaAni: b.olusturulma);
@@ -209,6 +242,9 @@ List<Eylem> eylemlereBekleyenleriUygula(List<Eylem> sunucu, List<BekleyenIslemle
   }
   return harita.values.toList();
 }
+
+/// Waiting, or failed and still to be dealt with.
+bool _karariBekler(Eylem e) => e.durum == EylemDurumu.bekliyor || e.durum == EylemDurumu.hatali;
 
 /// Lays the queued reminder writes over the server's (or cached) reminders, in queue order, so a reminder made,
 /// changed, done or snoozed offline shows at once. Each write is applied at the moment it was queued

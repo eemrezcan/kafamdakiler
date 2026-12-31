@@ -164,9 +164,10 @@ void main() {
 
       final liste = await repo.yerelListe();
       final kotu = liste.firstWhere((s) => s.metin == 'kötü');
-      expect(kotu.hata, startsWith('400'));
+      expect(kotu.hata, 'Hedef geçersiz.', reason: 'the words of the server, not its raw answer');
       expect(kotu.konum, YakalamaKonumu.telefonda);
-      expect(liste.where((s) => s.metin == 'iyi'), isEmpty, reason: 'the good one was sent and is gone from the queue');
+      final iyi = liste.firstWhere((s) => s.id != kotu.id);
+      expect(iyi.konum, YakalamaKonumu.sunucuda, reason: 'the good one was sent and stays listed from the phone copy');
       expect(await esitleyici.bekleyenler(), isEmpty);
 
       await esitleyici.gonder();
@@ -174,14 +175,15 @@ void main() {
 
       // Deleting the refused one removes it for good.
       await repo.sil(kotu.id);
-      expect(await repo.yerelListe(), isEmpty);
+      expect((await repo.yerelListe()).map((s) => s.id), [iyi.id]);
+      expect(await esitleyici.bekleyenler(reddedilenler: true), isEmpty);
     });
 
     test('a 4xx on the photo upload refuses the entry', () async {
       kur((istek) => istek.path == '/api/dosyalar' ? jsonYanit(400, {'title': 'bad'}) : jsonYanit(201, {}));
       await repo.yakala(fotografKaynagi: fotografOlustur().path);
       expect(await esitleyici.gonder(), 0);
-      expect((await repo.yerelListe()).single.hata, startsWith('400'));
+      expect((await repo.yerelListe()).single.hata, 'bad');
       expect(adapter.istekler.map((i) => i.path), ['/api/dosyalar']);
     });
 
@@ -353,7 +355,7 @@ void main() {
 
       final satir = (await repo.yerelListe()).single;
       expect(satir.id, 'y1');
-      expect(satir.hata, startsWith('409'));
+      expect(satir.hata, 'x');
     });
   });
 

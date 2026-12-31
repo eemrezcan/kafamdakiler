@@ -225,10 +225,10 @@ class ApiService {
     return _liste(yanit, Yakalama.fromJson);
   }
 
-  /// 201, or 200 with the existing capture when the same `id` was sent before.
-  Future<Yakalama> yakalamaOlustur(YakalamaYaz yaz) async {
+  /// 201, or 200 with the existing capture when the same `id` was sent before ([zatenVardi]).
+  Future<({Yakalama kayit, bool zatenVardi})> yakalamaOlustur(YakalamaYaz yaz) async {
     final yanit = await _dio.post<Map<String, dynamic>>('/api/yakalamalar', data: yaz.toJson());
-    return Yakalama.fromJson(yanit.data!);
+    return (kayit: Yakalama.fromJson(yanit.data!), zatenVardi: yanit.statusCode == 200);
   }
 
   /// 409 once the capture left `bekliyor`.
@@ -239,6 +239,18 @@ class ApiService {
 
   /// 409 once the capture left `bekliyor`; the server removes its photo too.
   Future<void> yakalamaSil(String id) => _dio.delete<void>('/api/yakalamalar/$id');
+
+  /// Back from "İşlenenler" to the list; saying it again changes nothing.
+  Future<Yakalama> yakalamaGeriKoy(String id) async {
+    final yanit = await _dio.post<Map<String, dynamic>>('/api/yakalamalar/$id/geri-koy');
+    return Yakalama.fromJson(yanit.data!);
+  }
+
+  /// Another try of the reading of one that could not be read.
+  Future<Yakalama> yakalamaYenidenOku(String id) async {
+    final yanit = await _dio.post<Map<String, dynamic>>('/api/yakalamalar/$id/yeniden-oku');
+    return Yakalama.fromJson(yanit.data!);
+  }
 
   // ---- Reminders ----
 
