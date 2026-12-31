@@ -245,7 +245,8 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         return tur.YenidenDenenir(yuk.RootElement);
     }
 
-    public EylemDto DtoYap(Eylem e)
+    // `yakalamaMetni`: the caller may read captures. Without it the text stays out, whoever may see the suggestion.
+    public EylemDto DtoYap(Eylem e, bool yakalamaMetni = false)
     {
         using var yuk = JsonDocument.Parse(e.Yuk);
         JsonElement? geriAlma = null;
@@ -258,7 +259,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         return new EylemDto(
             e.Id, e.Tur, turler.Bul(e.Tur)?.GorunenAd ?? e.Tur, yuk.RootElement.Clone(), e.Ozet, e.Kaynak, e.DisKaynak, e.Gerekce, e.Guven,
             e.Durum, geriAlma, e.HataMesaji, e.CreatedAt, e.KararAni, e.UygulamaAni, e.GeriAlmaAni, e.KararVerenId,
-            turler.Bul(e.Tur)?.GeriAlinabilir ?? true, e.YakalamaId, YakalamaOzeti(e.Yakalama?.Metin),
+            turler.Bul(e.Tur)?.GeriAlinabilir ?? true, e.YakalamaId, yakalamaMetni ? YakalamaOzeti(e.Yakalama?.Metin) : null,
             YenidenDenenir(e));
     }
 
@@ -311,6 +312,8 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
             if (hatali.Durum != onceki)
                 return Catisma("Eylem aynı anda başka bir istekle değiştirildi.");
 
+            // What was tried, a person's correction included: a second try must not fall back to the first suggestion.
+            hatali.Yuk = eylem.Yuk;
             hatali.Durum = EylemDurumu.Hatali;
             hatali.HataMesaji = e is EylemHatasi ? e.Message : "Uygulanırken beklenmeyen bir hata oluştu.";
             hatali.KararAni = simdi;

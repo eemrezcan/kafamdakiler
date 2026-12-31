@@ -768,6 +768,24 @@ public sealed class YakalamaOkumaApiTests(UygulamaFabrikasi uygulama) : TakvimTe
         Assert.Equal(HttpStatusCode.OK, (await GonderAsync(HttpMethod.Post, $"/api/yakalamalar/{id}/{uc}", asistan, o.Fabrika)).StatusCode);
     }
 
+    [Fact]
+    public async Task TheCapturesText_ComesWithASuggestion_OnlyForWhoMayReadCaptures()
+    {
+        var o = await HazirlaAsync();
+        Cevap(Hatirlatici("Ali'yi ara"));
+        await YakalaAsync(o, "yarın Ali'yi ara");
+        await OkutAsync(o);
+        var asistan = await GirisAsync(UygulamaFabrikasi.AsistanEposta, o.Fabrika);
+        await IzinAsync(o.Sahip, "eylem.oku", o.Fabrika);
+
+        Assert.Equal(JsonValueKind.Null, (await MetinAsync()).ValueKind);
+        await IzinAsync(o.Sahip, "yakalama.oku", o.Fabrika);
+        Assert.Equal("yarın Ali'yi ara", (await MetinAsync()).GetString());
+
+        async Task<JsonElement> MetinAsync() =>
+            (await OkuAsync(await GonderAsync(HttpMethod.Get, "/api/eylemler", asistan, o.Fabrika)))[0].GetProperty("yakalamaMetni");
+    }
+
     // Hidden projects (K-0046/m04)
 
     [Fact]

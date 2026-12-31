@@ -261,13 +261,28 @@ public sealed class YakalaSayfasiTests(UygulamaFabrikasi uygulama) : OneriSayfaT
     {
         await HazirlaAsync();
         var y = await YakalamaEkleAsync("görev aç");
-        var id = await OneriEkleAsync("Görev: fidan al", yakalama: y.Id);
+        var id = await OneriEkleAsync("Hatırlatıcı: fidan al (2026-11-08 10:00)", Hatirlatici("fidan al"), y.Id);
         await KurulamadiYapAsync(id);
 
         var metin = Duz(Ana(await SayfaAsync(Yol)));
 
-        Assert.Contains("Kurulamadı: Görev: fidan al Beyin cevap vermedi.", metin);
+        Assert.Contains("Kurulamadı: Hatırlatıcı: fidan al (2026-11-08 10:00) Beyin cevap vermedi.", metin);
         Assert.Contains("Metni düzenlersen yeniden okunur.", metin);
+    }
+
+    [Fact]
+    public async Task ACorrectedSuggestionThatFailed_ShowsTheCorrection_NotTheFirstSuggestion()
+    {
+        await HazirlaAsync();
+        var y = await YakalamaEkleAsync("pazar ara");
+        // The summary is the first suggestion's; the payload is what the person corrected before it failed.
+        var id = await OneriEkleAsync("Hatırlatıcı: ara (2026-11-08 10:00)", Hatirlatici("ara", "2026-11-12"), y.Id);
+        await KurulamadiYapAsync(id);
+
+        var metin = Duz(Ana(await SayfaAsync(Yol)));
+
+        Assert.Contains("Kurulamadı: ara (2026-11-12 10:00)", metin);
+        Assert.DoesNotContain("2026-11-08", metin);
     }
 
     [Fact]

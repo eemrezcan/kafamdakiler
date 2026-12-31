@@ -230,6 +230,24 @@ public sealed class TakvimEylemTests(UygulamaFabrikasi uygulama) : TakvimTestTab
     }
 
     [Fact]
+    public async Task ACorrectedMove_ThatFails_KeepsTheCorrection_ForTheSecondTry()
+    {
+        await TemizleAsync();
+        var fabrika = Fabrika();
+        var eylem = await OnerAsync(fabrika, "takvim-tasi", new { kimlik = "toplanti", baslangic = Pzt10, bitis = Pzt11 });
+        var duzeltilmis = new { kimlik = "toplanti", baslangic = "2026-11-12T10:00:00+03:00", bitis = "2026-11-12T11:00:00+03:00" };
+
+        var yanit = await GonderAsync(
+            HttpMethod.Post, $"/api/eylemler/{eylem.Id}/uygula", await GirisAsync(UygulamaFabrikasi.SahipEposta, fabrika), fabrika, new { yuk = duzeltilmis });
+
+        Assert.False(yanit.IsSuccessStatusCode);
+        var kayit = await EylemAlAsync(eylem.Id);
+        Assert.Equal(EylemDurumu.Hatali, kayit.Durum);
+        Assert.Contains("2026-11-12T10:00:00", kayit.Yuk);
+        Assert.DoesNotContain("2026-11-09", kayit.Yuk);
+    }
+
+    [Fact]
     public async Task Approving_AnAddWhenGoogleRefusesTheToken_FailsTheAction_AndTheModuleAsksToReconnect()
     {
         var fabrika = await BagliFabrikaAsync();

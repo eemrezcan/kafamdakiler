@@ -73,12 +73,13 @@ public sealed class BildirimOneriSayfasiTests(UygulamaFabrikasi uygulama) : Oner
     public async Task OneThatFailed_IsListed_AndYoksay_ClearsIt_WithoutCountingAgainstItsKind()
     {
         await HazirlaAsync();
-        var id = await OneriEkleAsync("Faturayı öde", kaynak: "gmail");
+        const string Ozet = "Hatırlatıcı: Faturayı öde (2026-11-08 10:00)";
+        var id = await OneriEkleAsync(Ozet, Hatirlatici("Faturayı öde"), kaynak: "gmail");
         await KurulamadiYapAsync(id, "Uygulanırken beklenmeyen bir hata oluştu.");
 
         var ana = Duz(Ana(await SayfaAsync(Yol)));
         Assert.Contains("Öneriler (0)", ana);
-        Assert.Contains("Kurulamadı: Faturayı öde Uygulanırken beklenmeyen bir hata oluştu. Gmail Yeniden dene Yoksay", ana);
+        Assert.Contains($"Kurulamadı: {Ozet} Uygulanırken beklenmeyen bir hata oluştu. Gmail Yeniden dene Yoksay", ana);
 
         var (_, sonra) = await IzleAsync(await PostAsync(Yol, "Yoksay", new() { ["oneri"] = id.ToString() }));
 
