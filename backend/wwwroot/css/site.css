@@ -167,6 +167,8 @@ body {
   --bs-btn-active-bg: rgba(var(--kd-violet-rgb), 0.14);
   --bs-btn-active-color: var(--kd-text);
   --bs-btn-active-border-color: var(--kd-text-muted);
+  --bs-btn-disabled-color: var(--kd-text-faint);
+  --bs-btn-disabled-border-color: var(--kd-line);
 }
 
 .form-control,
@@ -2659,6 +2661,9 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
   color: var(--kd-danger);
 }
 
+.kd-yonetim-blok > .kd-facts { margin-bottom: 1rem; }
+.kd-yonetim-blok > details > summary { display: list-item; min-height: 44px; padding: 0.6rem 0; }
+
 .kd-yonetim-blok .kd-capture {
   flex-wrap: wrap;
 }
@@ -4808,7 +4813,6 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 
 .kd-satir-islemleri form { margin: 0; }
 .kd-olcum-sayfa .btn.kd-sil { color: var(--kd-danger); }
-.kd-olcum-sayfa .btn-outline-primary { --bs-btn-disabled-color: var(--kd-text-faint); --bs-btn-disabled-border-color: var(--kd-line); }
 
 /* Workouts: a set is one row (number, weight, reps, done, delete), usable with a thumb. */
 .kd-olcum-ad { overflow-wrap: anywhere; }
