@@ -203,6 +203,7 @@ void main() {
         await tester.tap(anahtar(ad));
         await tester.pump();
       }
+      expect(tester.widget<TextField>(anahtar('gorev-adim')).focusNode!.hasFocus, isTrue, reason: 'typing goes on in the field just opened');
       await tester.enterText(anahtar('gorev-adim'), 'Tarih sor');
       await tester.ensureVisible(anahtar('gorev-kaydet'));
       await tester.tap(anahtar('gorev-kaydet'));

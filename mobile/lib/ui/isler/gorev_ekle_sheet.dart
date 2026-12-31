@@ -36,6 +36,7 @@ class _GorevEkle extends StatefulWidget {
 class _GorevEkleState extends State<_GorevEkle> {
   final _baslik = TextEditingController();
   final _adim = TextEditingController();
+  final _adimOdagi = FocusNode();
   DateTime? _bitis;
   var _bugunAl = false;
   var _yuksek = false;
@@ -45,6 +46,7 @@ class _GorevEkleState extends State<_GorevEkle> {
   void dispose() {
     _baslik.dispose();
     _adim.dispose();
+    _adimOdagi.dispose();
     super.dispose();
   }
 
@@ -129,7 +131,7 @@ class _GorevEkleState extends State<_GorevEkle> {
                 child: TextField(
                   key: const ValueKey('gorev-adim'),
                   controller: _adim,
-                  autofocus: true,
+                  focusNode: _adimOdagi,
                   maxLength: 300,
                   textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(labelText: 'Sonraki adım (isteğe bağlı)', hintText: 'İlk yapılacak küçük iş'),
@@ -141,7 +143,11 @@ class _GorevEkleState extends State<_GorevEkle> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   key: const ValueKey('gorev-ayrinti'),
-                  onPressed: () => setState(() => _ayrinti = true),
+                  onPressed: () {
+                    setState(() => _ayrinti = true);
+                    // The title holds the focus: `autofocus` would leave the typing there.
+                    _adimOdagi.requestFocus();
+                  },
                   icon: const Icon(LucideIcons.plus, size: 18),
                   label: const Text('Ayrıntı ekle'),
                 ),
