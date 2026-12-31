@@ -47,11 +47,11 @@ else
         {
             <a class="kd-hafta-bitti" asp-page="/Ozet" asp-route-hafta="@hafta.Hafta">
                 <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-calendar-check"></use></svg>
-                <span class="kd-ozet-metin">
+                <span class="kd-hafta-metin">
                     <strong>Hafta bitti</strong>
                     <span class="kd-muted">@Kafamdakiler.Pages.OlcumMetinleri.Tarih(hafta.Baslangic, tarih) – @Kafamdakiler.Pages.OlcumMetinleri.Tarih(hafta.Bitis, tarih) özeti hazır</span>
                 </span>
-                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
             </a>
         }
 

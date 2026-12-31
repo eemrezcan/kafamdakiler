@@ -2705,8 +2705,8 @@ a.kd-oturum-ad:hover { text-decoration: underline; }
 }
 
 .kd-kip-secenek .btn {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .kd-durum-yenile {
@@ -4973,8 +4973,8 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 0.75rem;
   border: 0;
   border-radius: 0.5rem;
@@ -4996,26 +4996,19 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 }
 
 .kd-brifing-alt form { margin: 0; }
-.kd-brifing-alt .btn { min-height: 2.75rem; }
+.kd-brifing-alt .btn { min-height: 44px; }
 .kd-brifing-alt .btn-link { color: var(--kd-violet); text-decoration: none; }
 
 /* Ayarlar: a switch with its label, a full-height row to press. */
-.kd-anahtar {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 2.75rem;
-  margin: 0;
-}
+.kd-kapasite-form .kd-anahtar { min-height: 44px; }
 
-.kd-anahtar .form-check-input {
+.kd-kapasite-form .kd-anahtar .form-check-input {
   width: 1.25rem;
   height: 1.25rem;
-  margin: 0;
 }
 
 /* ----- Weekly summary (/Ozet) and the "Hafta bitti" card of Bugün ----- */
-.kd-ozet-hafta {
+.kd-hafta-secici {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5023,41 +5016,41 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
   margin-bottom: 1rem;
 }
 
-.kd-ozet-hafta .btn {
+.kd-hafta-secici .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: 44px;
+  min-height: 44px;
   font-size: 1.25rem;
   line-height: 1;
 }
 
-.kd-ozet-hafta-adi { color: var(--kd-text-muted); font-variant-numeric: tabular-nums; }
+.kd-hafta-adi { color: var(--kd-text-muted); font-variant-numeric: tabular-nums; }
 
-.kd-ozet-sayilar {
+.kd-hafta-sayilar {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
-.kd-ozet-sayilar > div {
+.kd-hafta-sayilar > div {
   padding: 0.8rem 1rem;
   border: 1px solid var(--kd-line);
   border-radius: 0.6rem;
   background: var(--kd-surface-solid);
 }
 
-.kd-ozet-sayilar dt { color: var(--kd-text-muted); font-size: 0.85rem; font-weight: 500; }
+.kd-hafta-sayilar dt { color: var(--kd-text-muted); font-size: 0.85rem; font-weight: 500; }
 
-.kd-ozet-sayilar dd { margin: 0; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kd-hafta-sayilar dd { margin: 0; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.kd-ozet-liste { margin: 0; padding: 0; list-style: none; }
+.kd-hafta-liste { margin: 0; padding: 0; list-style: none; }
 
-.kd-ozet-liste > li + li { border-top: 1px solid var(--kd-line); }
+.kd-hafta-liste > li + li { border-top: 1px solid var(--kd-line); }
 
-.kd-ozet-satir {
+.kd-hafta-satir {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5068,13 +5061,13 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
   text-decoration: none;
 }
 
-a.kd-ozet-satir:hover strong { text-decoration: underline; }
+a.kd-hafta-satir:hover strong { text-decoration: underline; }
 
-.kd-ozet-satir form { flex: none; margin: 0; }
+.kd-hafta-satir form { flex: none; margin: 0; }
 
-.kd-ozet-satir .btn { min-height: 2.75rem; }
+.kd-hafta-satir .btn { min-height: 44px; }
 
-.kd-ozet-metin {
+.kd-hafta-metin {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -5082,14 +5075,14 @@ a.kd-ozet-satir:hover strong { text-decoration: underline; }
   overflow-wrap: anywhere;
 }
 
-.kd-ozet-metin .kd-muted { font-size: 0.85rem; }
+.kd-hafta-metin .kd-muted { font-size: 0.85rem; }
 
 /* The only chevron of the icon set points left. */
-.kd-ozet-ok { flex: none; color: var(--kd-text-muted); transform: rotate(180deg); }
+.kd-hafta-ok { flex: none; color: var(--kd-text-muted); transform: rotate(180deg); }
 
-.kd-ozet-isler { border-top: 1px solid var(--kd-line); }
+.kd-hafta-isler { border-top: 1px solid var(--kd-line); }
 
-.kd-ozet-isler > summary { display: list-item; min-height: 2.75rem; padding: 0.65rem 0; cursor: pointer; }
+.kd-hafta-isler > summary { display: list-item; min-height: 44px; padding: 0.65rem 0; cursor: pointer; }
 
 .kd-hafta-bitti {
   display: flex;

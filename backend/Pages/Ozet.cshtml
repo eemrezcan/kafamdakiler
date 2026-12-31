@@ -11,7 +11,7 @@
     var aralik = $"{OlcumMetinleri.Tarih(o.Baslangic, bugun)} – {OlcumMetinleri.Tarih(o.Bitis, bugun)}";
 }
 
-<div class="kd-ozet">
+<div class="kd-hafta-sayfa">
     <div class="kd-page-head kd-rise kd-c-violet">
         <div>
             <p class="kd-eyebrow">@ViewData["Title"]</p>
@@ -28,9 +28,9 @@
         <div class="kd-alert" role="alert">@Model.YazmaHatasi</div>
     }
 
-    <nav class="kd-ozet-hafta" aria-label="Hafta seçimi">
+    <nav class="kd-hafta-secici" aria-label="Hafta seçimi">
         <a class="btn btn-outline-primary" asp-page="/Ozet" asp-route-hafta="@o.OncekiHafta" aria-label="Önceki hafta">‹</a>
-        <span class="kd-ozet-hafta-adi">@o.Hafta.Split('-')[1].TrimStart('W').TrimStart('0'). hafta</span>
+        <span class="kd-hafta-adi">@o.Hafta.Split('-')[1].TrimStart('W').TrimStart('0'). hafta</span>
         @if (o.SonrakiHafta is not null)
         {
             <a class="btn btn-outline-primary" asp-page="/Ozet" asp-route-hafta="@o.SonrakiHafta" aria-label="Sonraki hafta">›</a>
@@ -51,7 +51,7 @@
     {
         @if (s.ToplamIs is not null || s.KitapGunu is not null || s.Antrenman is not null || s.OrtalamaKiloDegisimi is not null)
         {
-            <dl class="kd-ozet-sayilar">
+            <dl class="kd-hafta-sayilar">
                 @if (s.ToplamIs is not null)
                 {
                     <div><dt>Biten iş</dt><dd>@s.BitenIs / @s.ToplamIs</dd></div>
@@ -79,11 +79,11 @@
             }
             else
             {
-                <ul class="kd-ozet-liste">
+                <ul class="kd-hafta-liste">
                     @foreach (var i in o.Yapilmayanlar.Isler)
                     {
-                        <li class="kd-ozet-satir">
-                            <span class="kd-ozet-metin">
+                        <li class="kd-hafta-satir">
+                            <span class="kd-hafta-metin">
                                 <strong>@i.Baslik</strong>
                                 <span class="kd-muted">@OzetModel.GunAdi(i.Gun)@(i.ErtelemeSayisi > 0 ? $" · {i.ErtelemeSayisi} kez ertelendi" : "")</span>
                             </span>
@@ -99,24 +99,24 @@
                     @foreach (var a in o.Yapilmayanlar.Aliskanliklar)
                     {
                         <li>
-                            <a class="kd-ozet-satir" asp-page="/Aliskanliklar/Detay" asp-route-id="@a.Id">
-                                <span class="kd-ozet-metin">
+                            <a class="kd-hafta-satir" asp-page="/Aliskanliklar/Detay" asp-route-id="@a.Id">
+                                <span class="kd-hafta-metin">
                                     <strong>@a.Ad</strong>
                                     <span class="kd-muted">Alışkanlık · @a.Yapilan/@a.Hedef gün</span>
                                 </span>
-                                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+                                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
                             </a>
                         </li>
                     }
                     @foreach (var h in o.Yapilmayanlar.Hatirlaticilar)
                     {
                         <li>
-                            <a class="kd-ozet-satir" asp-page="/Hatirlaticilar/Duzenle" asp-route-id="@h.Id">
-                                <span class="kd-ozet-metin">
+                            <a class="kd-hafta-satir" asp-page="/Hatirlaticilar/Duzenle" asp-route-id="@h.Id">
+                                <span class="kd-hafta-metin">
                                     <strong>@h.Baslik</strong>
                                     <span class="kd-muted">Kaçan hatırlatıcı · @OzetModel.Zaman(h.An)</span>
                                 </span>
-                                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+                                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
                             </a>
                         </li>
                     }
@@ -129,48 +129,48 @@
             var y = o.Yapilanlar;
             <section class="kd-panel" aria-labelledby="ozet-yapilan">
                 <h2 class="kd-eyebrow" id="ozet-yapilan">Yapılanlar</h2>
-                <ul class="kd-ozet-liste">
+                <ul class="kd-hafta-liste">
                     @foreach (var a in y.Aliskanliklar)
                     {
                         <li>
-                            <a class="kd-ozet-satir" asp-page="/Aliskanliklar/Detay" asp-route-id="@a.Id">
-                                <span class="kd-ozet-metin">
+                            <a class="kd-hafta-satir" asp-page="/Aliskanliklar/Detay" asp-route-id="@a.Id">
+                                <span class="kd-hafta-metin">
                                     <strong>@a.Ad</strong>
                                     <span class="kd-muted">@a.Yapilan/@a.Hedef gün@(a.Toplam is { } toplam ? $" · toplam {Ondalik.Yaz(toplam)} {a.Birim}" : "")</span>
                                 </span>
-                                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+                                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
                             </a>
                         </li>
                     }
                     @foreach (var k in y.Kitaplar)
                     {
                         <li>
-                            <a class="kd-ozet-satir" asp-page="/Aliskanliklar/Raf" asp-route-aliskanlikId="@k.Id">
-                                <span class="kd-ozet-metin">
+                            <a class="kd-hafta-satir" asp-page="/Aliskanliklar/Raf" asp-route-aliskanlikId="@k.Id">
+                                <span class="kd-hafta-metin">
                                     <strong>@k.Ad</strong>
                                     <span class="kd-muted">@Ondalik.Yaz(k.Okunan) @k.Birim@(k.Bitenler.Count > 0 ? $" · biten: {string.Join(", ", k.Bitenler)}" : "")</span>
                                 </span>
-                                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+                                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
                             </a>
                         </li>
                     }
                     @if (y.Spor is { } spor)
                     {
                         <li>
-                            <a class="kd-ozet-satir" asp-page="/Spor/Index">
-                                <span class="kd-ozet-metin">
+                            <a class="kd-hafta-satir" asp-page="/Spor/Index">
+                                <span class="kd-hafta-metin">
                                     <strong>Spor</strong>
                                     <span class="kd-muted">@spor.Antrenman antrenman · @spor.Set set · @OlcumMetinleri.Hacim(spor.Hacim)</span>
                                 </span>
-                                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+                                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
                             </a>
                         </li>
                     }
                     @foreach (var t in y.Kilo)
                     {
                         <li>
-                            <a class="kd-ozet-satir" href="@(t.AliskanlikId is { } aliskanlik ? Url.Page("/Aliskanliklar/Detay", new { id = aliskanlik }) : Url.Page("/Kilo/Index"))">
-                                <span class="kd-ozet-metin">
+                            <a class="kd-hafta-satir" href="@(t.AliskanlikId is { } aliskanlik ? Url.Page("/Aliskanliklar/Detay", new { id = aliskanlik }) : Url.Page("/Kilo/Index"))">
+                                <span class="kd-hafta-metin">
                                     <strong>@t.Ad</strong>
                                     @if (t.Adet == 1)
                                     {
@@ -181,19 +181,19 @@
                                         <span class="kd-muted">@Ondalik.Yaz(t.Ilk) → @Ondalik.Yaz(t.Son) @t.Birim (@((t.Fark > 0 ? "+" : "") + Ondalik.Yaz(t.Fark)) @t.Birim)</span>
                                     }
                                 </span>
-                                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+                                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
                             </a>
                         </li>
                     }
                     @if (y.Hatirlaticilar is { } hat)
                     {
                         <li>
-                            <a class="kd-ozet-satir" asp-page="/Hatirlaticilar/Index">
-                                <span class="kd-ozet-metin">
+                            <a class="kd-hafta-satir" asp-page="/Hatirlaticilar/Index">
+                                <span class="kd-hafta-metin">
                                     <strong>Hatırlatıcılar</strong>
                                     <span class="kd-muted">@hat.Zamaninda zamanında · @hat.Gec geç · @hat.Ertelenen erteleme</span>
                                 </span>
-                                <svg class="kd-icon kd-ozet-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
+                                <svg class="kd-icon kd-hafta-ok" aria-hidden="true"><use href="/img/icons.svg#lucide-chevron-left"></use></svg>
                             </a>
                         </li>
                     }
@@ -201,13 +201,13 @@
 
                 @if (y.Isler.Count > 0)
                 {
-                    <details class="kd-ozet-isler">
+                    <details class="kd-hafta-isler">
                         <summary>Biten işler (@y.Isler.Count)</summary>
-                        <ul class="kd-ozet-liste">
+                        <ul class="kd-hafta-liste">
                             @foreach (var i in y.Isler)
                             {
-                                <li class="kd-ozet-satir">
-                                    <span class="kd-ozet-metin">
+                                <li class="kd-hafta-satir">
+                                    <span class="kd-hafta-metin">
                                         <span>@i.Baslik</span>
                                         <span class="kd-muted">@OzetModel.GunAdi(i.Gun)</span>
                                     </span>
