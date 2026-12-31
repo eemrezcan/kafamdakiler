@@ -414,11 +414,26 @@ class Esitleyici extends ChangeNotifier {
         govde: {'baslik': ?baslik},
       );
 
-  /// Queues a new task of the project [proje] in the brain; [bitis] is "2027-01-10".
-  Future<String> gorevEkleKuyrugaAl({required String baslik, required String proje, String? bitis}) {
+  /// Queues a new task of the project [proje] in the brain; [bitis] is "2027-01-10". [bugunAl] is the day it also goes on: the day it
+  /// was written, also when it is sent later.
+  Future<String> gorevEkleKuyrugaAl({
+    required String baslik,
+    required String proje,
+    String? bitis,
+    String? sonrakiAdim,
+    String? oncelik,
+    String? bugunAl,
+  }) {
     final id = _uuid.v7();
     return _kuyrugaAl(id: id, tur: BekleyenTur.beyinGorevEkle, hedefId: id, govde: {
-      'istek': {'baslik': baslik, 'proje': proje, 'bitis': ?bitis},
+      'istek': {
+        'baslik': baslik,
+        'proje': proje,
+        'bitis': ?bitis,
+        'sonrakiAdim': ?sonrakiAdim,
+        'oncelik': ?oncelik,
+        'bugunAl': ?bugunAl,
+      },
     });
   }
 

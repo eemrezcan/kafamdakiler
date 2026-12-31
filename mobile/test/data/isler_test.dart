@@ -10,6 +10,7 @@ import 'package:kafamdakiler/data/models/hatirlatici.dart';
 import 'package:kafamdakiler/data/models/isler.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
+import 'package:kafamdakiler/utils/aliskanlik_gunu.dart';
 
 import '../test_destek.dart';
 import 'kuyruk_destek.dart';
@@ -214,7 +215,7 @@ void main() {
       await ortam.isler.oku();
       ortam.api.cevrimdisi = true;
 
-      await ortam.isler.gorevEkle(proje: 'kitap-kulubu', baslik: 'Afişi hazırla', bitis: DateTime.utc(2027, 1, 10));
+      await ortam.isler.gorevEkle(proje: 'kitap-kulubu', gorev: YeniGorev(baslik: 'Afişi hazırla', bitis: DateTime.utc(2027, 1, 10)));
       final proje = (await ortam.isler.yerel())!.projeler.first;
       expect(proje.acik.last.baslik, 'Afişi hazırla');
       expect(proje.acik.last.yerel, isTrue);
@@ -224,6 +225,28 @@ void main() {
       await ortam.esitleyici.gonder();
       expect(ortam.api.beyinYazimlari.single.yol, contains('gorevler'));
       expect(ortam.api.beyinYazimlari.single.govde, {'baslik': 'Afişi hazırla', 'proje': 'kitap-kulubu', 'bitis': '2027-01-10'});
+    });
+
+    test('its next step, priority and "today" show while it waits and go out in the same write', () async {
+      await ortam.isler.oku();
+      ortam.api.cevrimdisi = true;
+      await ortam.isler.gorevEkle(
+        proje: 'kitap-kulubu',
+        gorev: const YeniGorev(baslik: 'Afiş', sonrakiAdim: 'Matbaayı ara', bugunAl: true, yuksek: true),
+      );
+
+      final gorev = (await ortam.isler.yerel())!.projeler.first.acik.last;
+      expect((gorev.sonrakiAdim, gorev.oncelik, gorev.bugunde), ('Matbaayı ara', 'yuksek', BugundeHali.yapilacak));
+
+      ortam.api.cevrimdisi = false;
+      await ortam.esitleyici.gonder();
+      expect(ortam.api.beyinYazimlari.single.govde, {
+        'baslik': 'Afiş',
+        'proje': 'kitap-kulubu',
+        'sonrakiAdim': 'Matbaayı ara',
+        'oncelik': 'yuksek',
+        'bugunAl': tarihMetni(ortam.gun.bugun),
+      });
     });
   });
 

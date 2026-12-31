@@ -73,6 +73,19 @@ class IslerGorev {
   Map<String, dynamic> toJson() => _$IslerGorevToJson(this);
 }
 
+/// What "Görev ekle" collects for a new task.
+class YeniGorev {
+  const YeniGorev({required this.baslik, this.bitis, this.sonrakiAdim, this.bugunAl = false, this.yuksek = false});
+
+  final String baslik;
+  final DateTime? bitis;
+  final String? sonrakiAdim;
+
+  /// It also goes on today's list.
+  final bool bugunAl;
+  final bool yuksek;
+}
+
 @JsonSerializable(explicitToJson: true)
 class IslerProje {
   const IslerProje({

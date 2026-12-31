@@ -127,8 +127,8 @@ class IslerViewModel extends ChangeNotifier {
     unawaited(_esitleyici.gonder());
   }
 
-  Future<void> gorevEkle({required String proje, required String baslik, DateTime? bitis}) async {
-    await _repo.gorevEkle(proje: proje, baslik: baslik, bitis: bitis);
+  Future<void> gorevEkle({required String proje, required YeniGorev gorev}) async {
+    await _repo.gorevEkle(proje: proje, gorev: gorev);
     unawaited(_esitleyici.gonder());
   }
 

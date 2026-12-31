@@ -471,6 +471,9 @@ Isler islereBekleyenleriUygula(Isler isler, List<BekleyenIslemlerData> bekleyenl
           kimlik: '${IslerGorev.yerelOnek}${b.id}',
           baslik: istek['baslik'] as String,
           durum: 'gelen',
+          oncelik: istek['oncelik'] as String?,
+          sonrakiAdim: istek['sonrakiAdim'] as String?,
+          bugunde: istek['bugunAl'] == null ? BugundeHali.yok : BugundeHali.yapilacak,
           bitis: bitis,
           gecikmeGun: bitis != null && bitis.isBefore(bugun) ? bugun.difference(bitis).inDays : null,
         ));

@@ -58,7 +58,7 @@ class _GorevSatiriState extends State<GorevSatiri> {
     final soluk = tema.colorScheme.onSurfaceVariant;
     final gun = _gun;
     final gecikti = _g.gecikmeGun != null;
-    final yazilar = [?gun, if (_g.oncelik == 'yuksek') 'yüksek öncelik', if (_g.yerel) 'gönderilecek'];
+    final yazilar = [?gun, if (_g.oncelik == 'yuksek') 'yüksek öncelik', if (_g.yerel) _g.bugunde == BugundeHali.yapilacak ? 'gönderilecek, Bugün\'e de alınacak' : 'gönderilecek'];
     final islem = _islem(context);
     return DecoratedBox(
       decoration: BoxDecoration(border: gecikti ? Border(left: BorderSide(color: tema.colorScheme.error, width: 4)) : null),

@@ -140,8 +140,14 @@ class IslerRepository extends ChangeNotifier {
         ?.tur;
   }
 
-  Future<void> gorevEkle({required String proje, required String baslik, DateTime? bitis}) =>
-      _esitleyici.gorevEkleKuyrugaAl(baslik: baslik, proje: proje, bitis: bitis == null ? null : tarihMetni(bitis));
+  Future<void> gorevEkle({required String proje, required YeniGorev gorev}) => _esitleyici.gorevEkleKuyrugaAl(
+        baslik: gorev.baslik,
+        proje: proje,
+        bitis: gorev.bitis == null ? null : tarihMetni(gorev.bitis!),
+        sonrakiAdim: gorev.sonrakiAdim,
+        oncelik: gorev.yuksek ? 'yuksek' : null,
+        bugunAl: gorev.bugunAl ? tarihMetni(_gun.bugun) : null,
+      );
 
   // Hiding (online only).
 

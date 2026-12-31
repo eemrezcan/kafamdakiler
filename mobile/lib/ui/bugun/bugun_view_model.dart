@@ -33,6 +33,9 @@ class BugunViewModel extends ChangeNotifier {
   bool get yukleniyor => _yukleniyor;
   bool _tekrar = false;
 
+  /// Set on dispose: a load that is still on its way (signing in rebuilds the screen) must not touch it any more.
+  var _kapandi = false;
+
   bool _cevrimdisi = false;
   bool get cevrimdisi => _cevrimdisi;
 
@@ -57,14 +60,14 @@ class BugunViewModel extends ChangeNotifier {
         final sonuc = await _repo.listele();
         _liste = sonuc.liste;
         _cevrimdisi = sonuc.cevrimdisi;
-      } while (_tekrar);
+      } while (_tekrar && !_kapandi);
     } on DioException catch (e) {
       _hata = e.response != null
           ? 'Alışkanlıklar alınamadı (sunucu hatası ${e.response!.statusCode}). Aşağı çekip tekrar dene.'
           : 'Alışkanlıklar alınamadı. İnternet bağlantını kontrol edip tekrar dene.';
     } finally {
       _yukleniyor = false;
-      notifyListeners();
+      if (!_kapandi) notifyListeners();
     }
   }
 
@@ -90,7 +93,7 @@ class BugunViewModel extends ChangeNotifier {
 
   Future<void> _yerelYenile() async {
     _liste = await _repo.yerelListe();
-    notifyListeners();
+    if (!_kapandi) notifyListeners();
   }
 
   void _dishaDegisti() => yukle();
@@ -103,6 +106,7 @@ class BugunViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _kapandi = true;
     _repo.removeListener(_dishaDegisti);
     _esitleyici.removeListener(_kuyrukDegisti);
     super.dispose();

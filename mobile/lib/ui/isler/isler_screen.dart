@@ -99,7 +99,7 @@ class IslerScreen extends StatelessWidget {
               ListTile(
                 key: ValueKey('gizli-${g.kimlik}'),
                 minTileHeight: 56,
-                contentPadding: const EdgeInsets.only(left: 12),
+                contentPadding: const EdgeInsets.only(left: islerGirintisi),
                 title: Text(g.ad),
                 trailing: Semantics(
                   label: 'Geri aç: ${g.ad}',
@@ -249,7 +249,7 @@ class _ProjeKarti extends StatelessWidget {
                         TextButton.icon(
                           key: ValueKey('gorev-ekle-$anahtar'),
                           style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
-                          onPressed: () => gorevEkleAc(context, viewModel: _vm, proje: p),
+                          onPressed: () => gorevEkleAc(context, viewModel: _vm, proje: p, bugunAlabilir: ekran.bugunAlabilir),
                           icon: const Icon(LucideIcons.plus, size: 18),
                           label: const Text('Görev ekle'),
                         ),

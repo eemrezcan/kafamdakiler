@@ -7,6 +7,7 @@ import 'package:kafamdakiler/data/models/isler.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
 import 'package:kafamdakiler/ui/isler/isler_screen.dart';
 import 'package:kafamdakiler/ui/isler/isler_view_model.dart';
+import 'package:kafamdakiler/utils/aliskanlik_gunu.dart';
 
 import '../test_destek.dart';
 
@@ -188,6 +189,33 @@ void main() {
       });
       expect(find.text('Deneme mülakatı ayarla'), findsOneWidget);
       expect(find.text('gönderilecek'), findsOneWidget);
+    });
+
+    testWidgets('a new task takes its next step, a high priority and a place on today', (tester) async {
+      await goster(tester);
+      await bas(tester, 'proje-baslik-staj-hazirligi');
+      ortam.api.cevrimdisi = true;
+      await bas(tester, 'gorev-ekle-staj-hazirligi');
+      await tester.enterText(anahtar('gorev-baslik'), 'Mülakat');
+      expect(anahtar('gorev-adim'), findsNothing);
+      for (final ad in ['gorev-bugun', 'gorev-yuksek', 'gorev-ayrinti']) {
+        await tester.ensureVisible(anahtar(ad));
+        await tester.tap(anahtar(ad));
+        await tester.pump();
+      }
+      await tester.enterText(anahtar('gorev-adim'), 'Tarih sor');
+      await tester.ensureVisible(anahtar('gorev-kaydet'));
+      await tester.tap(anahtar('gorev-kaydet'));
+      await bekle(tester);
+
+      expect((jsonDecode((await kuyruk(tester)).single.govde) as Map)['istek'], {
+        'baslik': 'Mülakat',
+        'proje': 'staj-hazirligi',
+        'sonrakiAdim': 'Tarih sor',
+        'oncelik': 'yuksek',
+        'bugunAl': tarihMetni(ortam.gun.bugun),
+      });
+      expect(find.text("yüksek öncelik · gönderilecek, Bugün'e de alınacak"), findsOneWidget);
     });
   });
 
