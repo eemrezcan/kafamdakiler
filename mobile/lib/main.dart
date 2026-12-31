@@ -26,6 +26,7 @@ import 'data/repositories/isler_repository.dart';
 import 'data/repositories/kilo_repository.dart';
 import 'data/repositories/kronometre_repository.dart';
 import 'data/repositories/kullanici_repository.dart';
+import 'data/repositories/ozet_repository.dart';
 import 'data/repositories/push_mesaj_isleyici.dart';
 import 'data/repositories/push_yoneticisi.dart';
 import 'data/repositories/spor_repository.dart';
@@ -88,6 +89,7 @@ Future<void> main() async {
     cihazAdi: 'Android',
   );
   final brifing = BrifingRepository(api: api, db: db);
+  final ozet = OzetRepository(api: api, db: db);
   final bildirimler = HatirlaticiBildirimYoneticisi(
     repo: hatirlaticilar,
     esitleyici: esitleyici,
@@ -162,6 +164,7 @@ Future<void> main() async {
     bildirimIzni: bildirimIzni,
     push: push,
     brifing: brifing,
+    ozet: ozet,
     beyin: beyin,
     gun: gun,
     bildirimMerkezi: bildirimMerkezi,
@@ -190,6 +193,7 @@ class KafamdakilerApp extends StatefulWidget {
     required this.bildirimIzni,
     required this.push,
     required this.brifing,
+    required this.ozet,
     required this.beyin,
     required this.gun,
     required this.bildirimMerkezi,
@@ -214,6 +218,7 @@ class KafamdakilerApp extends StatefulWidget {
   final BildirimIzni bildirimIzni;
   final PushYoneticisi push;
   final BrifingRepository brifing;
+  final OzetRepository ozet;
   final BeyinRepository beyin;
   final GunRepository gun;
   final BildirimRepository bildirimMerkezi;
@@ -311,6 +316,7 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         Provider.value(value: widget.bildirimler),
         ChangeNotifierProvider.value(value: widget.bildirimIzni),
         Provider.value(value: widget.brifing),
+        ChangeNotifierProvider.value(value: widget.ozet),
         Provider.value(value: widget.beyin),
         ChangeNotifierProvider.value(value: widget.gun),
         ChangeNotifierProvider.value(value: widget.bildirimMerkezi),

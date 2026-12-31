@@ -3,22 +3,32 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../data/models/brifing.dart';
+import '../../data/models/ozet.dart';
 import '../../data/repositories/brifing_repository.dart';
+import '../../data/repositories/ozet_repository.dart';
 import '../core/hata_metni.dart';
 
-/// The cards above Bugün's summary (K-0049): the morning briefing, closed or open.
+/// The cards above Bugün's summary (K-0049): the morning briefing, closed or open, and "Hafta bitti".
 class BugunKartlariViewModel extends ChangeNotifier {
   BugunKartlariViewModel({
     required this._brifingRepo,
     required this._okuyabilir,
     required this._sahip,
+    this._ozetRepo,
     bool donusteYenile = true,
   }) {
+    _ozetRepo?.addListener(_haftayiOku);
     // The app can stay in memory past midnight: the cards are read again when it comes back.
     if (donusteYenile) _donus = AppLifecycleListener(onResume: yukle);
   }
 
   final BrifingRepository _brifingRepo;
+
+  /// Without it there is no "Hafta bitti" card.
+  final OzetRepository? _ozetRepo;
+
+  HaftaKarti? _hafta;
+  HaftaKarti? get hafta => _hafta;
   final bool Function() _okuyabilir;
   final bool Function() _sahip;
   AppLifecycleListener? _donus;
@@ -48,6 +58,15 @@ class BugunKartlariViewModel extends ChangeNotifier {
     if (_atildi) return;
     _brifing = sonuc?.brifing;
     _cevrimdisi = sonuc?.cevrimdisi ?? false;
+    notifyListeners();
+    await _haftayiOku();
+  }
+
+  // The weekly summary is the Sahip's.
+  Future<void> _haftayiOku() async {
+    final kart = _sahip() ? await _ozetRepo?.kart() : null;
+    if (_atildi) return;
+    _hafta = kart;
     notifyListeners();
   }
 
@@ -89,6 +108,7 @@ class BugunKartlariViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _atildi = true;
+    _ozetRepo?.removeListener(_haftayiOku);
     _donus?.dispose();
     super.dispose();
   }

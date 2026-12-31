@@ -12,6 +12,7 @@ import '../../utils/aliskanlik_gunu.dart';
 import '../../data/models/brifing.dart';
 import '../brifing/brifing_karti.dart';
 import '../../utils/metin.dart';
+import '../../utils/olcum_metinleri.dart' show tarihAdi;
 import '../core/widgets.dart';
 import '../gun/gun_view_model.dart';
 import '../oturum/okuma_kaydi_sheet.dart';
@@ -181,6 +182,23 @@ class BugunScreen extends StatelessWidget {
             mesgul: kartlar!.mesgul,
             onYenile: kartlar!.yonetebilir ? () => _kartIslemi(context, kartlar!.yenile) : null,
             onKapat: kartlar!.yonetebilir ? () => _kartIslemi(context, kartlar!.bugunlukKapat) : null,
+          ),
+        ),
+      if (kartlar?.hafta case final hafta?)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              key: const ValueKey('hafta-bitti'),
+              minTileHeight: 56,
+              leading: const Icon(LucideIcons.calendarCheck),
+              title: const Text('Hafta bitti'),
+              subtitle: Text('${tarihAdi(hafta.baslangic, gun.tarih)} – ${tarihAdi(hafta.bitis, gun.tarih)} özeti hazır'),
+              trailing: const Icon(LucideIcons.chevronRight, size: 18),
+              onTap: () => context.push('${Rotalar.ozet}?hafta=${hafta.hafta}'),
+            ),
           ),
         ),
       Padding(

@@ -11,6 +11,7 @@ import '../../data/repositories/kullanici_repository.dart';
 import '../../routing/router.dart';
 import '../brifing/brifing_ayar_karti.dart';
 import '../bugun/bildirim_kapali_uyarisi.dart';
+import 'brifing_ozet_sheet.dart';
 import 'kapasite_sheet.dart';
 import 'profil_view_model.dart';
 
@@ -94,6 +95,16 @@ class ProfilSayfasi extends StatelessWidget {
             const Divider(),
             if (kullanici.sahip)
               ListTile(
+                key: const ValueKey('profil-ozet'),
+                minTileHeight: 56,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(LucideIcons.calendarCheck),
+                title: const Text('Haftalık özet'),
+                trailing: const Icon(LucideIcons.chevronRight),
+                onTap: () => _git(context, Rotalar.ozet),
+              ),
+            if (kullanici.sahip)
+              ListTile(
                 key: const ValueKey('profil-yonetim'),
                 minTileHeight: 56,
                 contentPadding: EdgeInsets.zero,
@@ -112,6 +123,16 @@ class ProfilSayfasi extends StatelessWidget {
                 subtitle: const Text('Bir günde yapılabilecek iş süresi'),
                 trailing: const Icon(LucideIcons.chevronRight),
                 onTap: () => kapasiteAc(kok),
+              ),
+            if (kullanici.sahip)
+              ListTile(
+                key: const ValueKey('profil-brifing'),
+                minTileHeight: 56,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(LucideIcons.sun),
+                title: const Text('Brifing ve haftalık özet'),
+                trailing: const Icon(LucideIcons.chevronRight),
+                onTap: () => brifingOzetAyarlariAc(kok),
               ),
             ListTile(
               key: const ValueKey('profil-bildirim'),

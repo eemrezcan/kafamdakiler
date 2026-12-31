@@ -28,6 +28,7 @@ import 'package:kafamdakiler/data/repositories/bildirim_repository.dart';
 import 'package:kafamdakiler/data/repositories/brifing_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'package:kafamdakiler/data/repositories/kullanici_repository.dart';
+import 'package:kafamdakiler/data/repositories/ozet_repository.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
 import 'package:kafamdakiler/data/repositories/gun_repository.dart';
 import 'package:kafamdakiler/data/repositories/eylem_repository.dart';
@@ -1044,6 +1045,7 @@ class TestOrtami {
     hatirlaticilar = HatirlaticiRepository(api: this.api, db: db, esitleyici: esitleyici);
     eylemler = EylemRepository(api: this.api, db: db, esitleyici: esitleyici);
     brifing = BrifingRepository(api: this.api, db: db, simdi: () => sabitAn);
+    ozet = OzetRepository(api: this.api, db: db, simdi: () => sabitAn);
     gun = GunRepository(api: this.api, db: db, esitleyici: esitleyici, simdi: () => sabitAn);
     bildirimMerkezi = BildirimRepository(api: this.api, db: db, esitleyici: esitleyici);
     isler = IslerRepository(
@@ -1068,6 +1070,7 @@ class TestOrtami {
   late final HatirlaticiRepository hatirlaticilar;
   late final EylemRepository eylemler;
   late final BrifingRepository brifing;
+  late final OzetRepository ozet;
   late final GunRepository gun;
   late final BildirimRepository bildirimMerkezi;
   late final IslerRepository isler;
@@ -1168,6 +1171,7 @@ Widget testSarmalayici(TestOrtami ortam, KullaniciRepository kullanici, Widget c
       ChangeNotifierProvider<IslerRepository>.value(value: ortam.isler),
       Provider<BeyinRepository>.value(value: ortam.beyin),
       Provider<BrifingRepository>.value(value: ortam.brifing),
+      ChangeNotifierProvider<OzetRepository>.value(value: ortam.ozet),
       ChangeNotifierProvider<BildirimIzni>.value(value: BildirimIzni(servis: SahteBildirimServisi())),
       Provider<HatirlaticiBildirimYoneticisi>.value(
         value: HatirlaticiBildirimYoneticisi(

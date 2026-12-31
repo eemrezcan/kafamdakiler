@@ -19,19 +19,19 @@ class BrifingAyari {
   /// "06:30".
   String get saatMetni => '${saat.toString().padLeft(2, '0')}:${dakika.toString().padLeft(2, '0')}';
 
-  /// How the server's part is kept on the phone: "06:30", or "kapali".
-  String get depolama => acik ? saatMetni : kapali;
+  /// How the server's part is kept on the phone: "06:30", or "kapali 06:30".
+  String get depolama => acik ? saatMetni : '$kapali $saatMetni';
 
   static const kapali = 'kapali';
 
   /// Reads the kept text; a missing or unusable value is the default (06:30, on).
   static BrifingAyari oku(String? metin, {bool bildirim = true}) {
-    final parcalar = (metin ?? '').split(':');
+    final acik = !(metin ?? '').startsWith(kapali);
+    final parcalar = (metin ?? '').split(' ').last.split(':');
     final s = parcalar.length == 2 ? int.tryParse(parcalar[0]) : null;
     final d = parcalar.length == 2 ? int.tryParse(parcalar[1]) : null;
-    if (metin == kapali) return BrifingAyari(acik: false, bildirim: bildirim);
-    if (s == null || d == null || s < 0 || s > 23 || d < 0 || d > 59) return BrifingAyari(bildirim: bildirim);
-    return BrifingAyari(saat: s, dakika: d, bildirim: bildirim);
+    if (s == null || d == null || s < 0 || s > 23 || d < 0 || d > 59) return BrifingAyari(acik: acik, bildirim: bildirim);
+    return BrifingAyari(acik: acik, saat: s, dakika: d, bildirim: bildirim);
   }
 }
 

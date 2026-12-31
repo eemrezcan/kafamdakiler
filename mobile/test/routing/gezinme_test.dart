@@ -11,6 +11,7 @@ import 'package:kafamdakiler/data/repositories/beyin_repository.dart';
 import 'package:kafamdakiler/data/repositories/bildirim_izni.dart';
 import 'package:kafamdakiler/data/repositories/bildirim_repository.dart';
 import 'package:kafamdakiler/data/repositories/brifing_repository.dart';
+import 'package:kafamdakiler/data/repositories/ozet_repository.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
 import 'package:kafamdakiler/data/repositories/gun_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
@@ -103,6 +104,7 @@ void main() {
             ),
           ),
           Provider<BrifingRepository>.value(value: ortam.brifing),
+          ChangeNotifierProvider<OzetRepository>.value(value: ortam.ozet),
           Provider<BeyinRepository>.value(value: ortam.beyin),
           ChangeNotifierProvider<GunRepository>.value(value: ortam.gun),
           ChangeNotifierProvider<BildirimRepository>.value(value: ortam.bildirimMerkezi),

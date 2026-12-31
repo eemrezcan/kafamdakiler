@@ -17,6 +17,7 @@ import '../data/repositories/isler_repository.dart';
 import '../data/repositories/kilo_repository.dart';
 import '../data/repositories/kronometre_repository.dart';
 import '../data/repositories/kullanici_repository.dart';
+import '../data/repositories/ozet_repository.dart';
 import '../data/repositories/spor_repository.dart';
 import '../data/repositories/yakala_taslagi.dart';
 import '../data/repositories/yakalama_repository.dart';
@@ -44,6 +45,8 @@ import '../ui/isler/isler_view_model.dart';
 import '../ui/kilo/kilo_screen.dart';
 import '../ui/kilo/kilo_view_model.dart';
 import '../ui/olcum/olcum_bolumu.dart';
+import '../ui/ozet/ozet_screen.dart';
+import '../ui/ozet/ozet_view_model.dart';
 import '../ui/giris/giris_view_model.dart';
 import '../ui/oturum/kronometre_view_model.dart';
 import '../ui/oturum/oturum_screen.dart';
@@ -100,6 +103,9 @@ abstract final class Rotalar {
   static const yonetim = '/yonetim';
 
   /// Workouts and weight, under Alışkanlıklar (K-0048): full-screen pages.
+  /// The weekly summary (K-0049), a full-screen page of the Sahip: from the profile sheet and Bugün's "Hafta bitti" card.
+  static const ozet = '/ozet';
+
   static const spor = '/spor';
   static const kilo = '/kilo';
 
@@ -166,6 +172,7 @@ final _yonetimRotalari = [
   RegExp(r'^/hatirlatici/yeni$'),
   RegExp(r'^/hatirlatici/[^/]+/duzenle$'),
   RegExp(r'^/yonetim$'),
+  RegExp(r'^/ozet$'),
 ];
 
 /// Where a visit to [konum] must be sent instead, or null to let it through.
@@ -337,6 +344,7 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
                       final kullanici = c.read<KullaniciRepository>();
                       return BugunKartlariViewModel(
                         brifingRepo: c.read<BrifingRepository>(),
+                        ozetRepo: c.read<OzetRepository>(),
                         okuyabilir: () => kullanici.brifingOkuyabilir,
                         sahip: () => kullanici.sahip,
                       )..yukle();
@@ -490,6 +498,18 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
         builder: (context, state) => _sayfa(
           (c) => YonetimViewModel(api: c.read<ApiService>())..yukle(),
           (vm) => YonetimScreen(viewModel: vm),
+        ),
+      ),
+      GoRoute(
+        path: Rotalar.ozet,
+        builder: (context, state) => _sayfa(
+          (c) => OzetViewModel(
+            repo: c.read<OzetRepository>(),
+            gun: c.read<GunRepository>(),
+            esitleyici: c.read<Esitleyici>(),
+            hafta: state.uri.queryParameters['hafta'],
+          )..yukle(),
+          (vm) => OzetScreen(viewModel: vm),
         ),
       ),
       GoRoute(
