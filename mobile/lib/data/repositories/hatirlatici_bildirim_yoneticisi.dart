@@ -54,6 +54,7 @@ class HatirlaticiBildirimYoneticisi {
     void Function(String rota)? rotayiAc,
   }) async {
     _repo.addListener(_yerelDegisti);
+    _esitleyici.addListener(_kuyrukDegisti);
     Future<void> yanitla(BildirimYaniti y) async {
       if (y.rota != null) {
         rotayiAc?.call(y.rota!);
@@ -75,9 +76,38 @@ class HatirlaticiBildirimYoneticisi {
     if (acilis != null) await yanitla(acilis);
   }
 
-  void durdur() => _repo.removeListener(_yerelDegisti);
+  void durdur() {
+    _repo.removeListener(_yerelDegisti);
+    _esitleyici.removeListener(_kuyrukDegisti);
+  }
 
   void _yerelDegisti() => unawaited(kur());
+
+  var _gorulenTik = 0;
+  var _gorulenGonderim = 0;
+
+  /// An answered tick moves reminders too (K-0046/m03): at once on the phone, and from the server's copy once it is sent.
+  void _kuyrukDegisti() {
+    final gonderim = _esitleyici.hatirlaticiGonderimi;
+    final tik = _esitleyici.tikDegisimi;
+    if (gonderim != _gorulenGonderim) {
+      unawaited(esitleVeKur());
+    } else if (tik != _gorulenTik) {
+      unawaited(kur());
+    }
+    _gorulenGonderim = gonderim;
+    _gorulenTik = tik;
+  }
+
+  /// Takes down the notifications shown for [idler] (a project was hidden) and plans again from fresh reminders.
+  Future<void> yenidenKur(Iterable<String> idler) async {
+    for (final id in idler) {
+      for (var n = 0; n <= enCokIsrarSayisi; n++) {
+        await _servis.bildirimiKapat(bildirimKimligi(id, israrNo: n));
+      }
+    }
+    await esitleVeKur();
+  }
 
   /// Sets the notifications up from the phone's copy (cache plus queue). No network. A call made while one is running
   /// makes it run once more afterwards.

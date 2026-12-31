@@ -14,6 +14,7 @@ import '../gun/gun_view_model.dart';
 import '../oturum/okuma_kaydi_sheet.dart';
 import '../gun/oge_sheet.dart';
 import '../gun/saat_cizelgesi.dart';
+import '../gun/tik.dart';
 import '../gun/yapilacak_formu.dart';
 import '../gun/yapilacak_satiri.dart';
 import '../shell/ust_sag.dart';
@@ -57,24 +58,6 @@ class BugunScreen extends StatelessWidget {
   Future<void> _sayiGir(BuildContext context, Aliskanlik a) async {
     final yeni = await sayiGirisDialogu(context, baslik: a.ad, mevcut: a.bugun?.miktar ?? 0, birim: a.birim);
     if (yeni != null) await viewModel.miktarYaz(a, yeni);
-  }
-
-  Future<void> _yaptim(BuildContext context, Yapilacak oge) async {
-    final mesaj = ScaffoldMessenger.of(context);
-    final geriAlinabilir = oge.tur != YapilacakTuru.gorev;
-    final yapiliyordu = oge.yapildi;
-    if (!await gun.yaptim(oge)) return;
-    mesaj
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(yapiliyordu ? '${oge.baslik}: işaret kaldırıldı' : '${oge.baslik}: yapıldı'),
-        // A finished task cannot be reopened from here (the server answers 409 "gorev-geri-alinamaz").
-        action: yapiliyordu || !geriAlinabilir
-            ? null
-            : SnackBarAction(label: 'Geri al', onPressed: () => gun.yaptim(oge.copyWith(durum: 'yapildi'))),
-        // With an action Flutter keeps the message until it is dismissed, over the + button.
-        persist: false,
-      ));
   }
 
   @override
@@ -194,7 +177,7 @@ class BugunScreen extends StatelessWidget {
             sliver: GunListesiSliver(
               ogeler: g.ogeler,
               onAc: (o) => ogeAc(context, viewModel: gun, oge: o, yazabilir: yazabilir),
-              onYaptim: yazabilir ? (o) => _yaptim(context, o) : null,
+              onYaptim: yazabilir ? (o) => tikAt(context, gun, o) : null,
               onYerDegistir: yazabilir ? gun.yerDegistir : null,
             ),
           ),

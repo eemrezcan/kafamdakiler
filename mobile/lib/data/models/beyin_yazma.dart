@@ -31,7 +31,8 @@ class BeyinYazmaSonucu {
   String? get uyari {
     switch (durum) {
       case BeyinYazmaDurumu.tamam:
-        return null;
+        // A new task that was written but could not be put on its day.
+        return govde['bugunHatasi'] as String?;
       case BeyinYazmaDurumu.belirsiz:
         return (govde['ayrinti'] as String?) ?? 'Sonuç belli değil; yazılmış olabilir. Günün planına bak.';
     }

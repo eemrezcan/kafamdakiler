@@ -16,6 +16,7 @@ import 'package:kafamdakiler/data/models/eylem.dart';
 import 'package:kafamdakiler/data/models/gun.dart';
 import 'package:kafamdakiler/data/models/gun_gorunum.dart';
 import 'package:kafamdakiler/data/models/hatirlatici.dart';
+import 'package:kafamdakiler/data/models/isler.dart';
 import 'package:kafamdakiler/data/models/oge.dart';
 import 'package:kafamdakiler/data/models/giris.dart';
 import 'package:kafamdakiler/data/models/oturum.dart';
@@ -32,6 +33,7 @@ import 'package:kafamdakiler/data/repositories/esitleyici.dart';
 import 'package:kafamdakiler/data/repositories/gun_repository.dart';
 import 'package:kafamdakiler/data/repositories/eylem_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_repository.dart';
+import 'package:kafamdakiler/data/repositories/isler_repository.dart';
 import 'package:kafamdakiler/data/repositories/yakalama_repository.dart';
 import 'package:kafamdakiler/data/services/api_service.dart';
 import 'package:kafamdakiler/data/services/bildirim_servisi.dart';
@@ -316,8 +318,12 @@ class SahteApi extends ApiService {
   /// When set, the day view's writes are refused with this status (a ProblemDetails body), like a 409 or a 400.
   int? gunYazmaHatasi;
 
+  /// The day's writes cannot reach the server while the rest still answers.
+  bool yazmalarKopuk = false;
+
   void _gunYazma(String tur, String tarih, String kimlik, Object? govde, [String? anahtar]) {
     _kontrol('gun:$tur');
+    if (yazmalarKopuk) throw DioException.connectionError(requestOptions: RequestOptions(path: tur), reason: 'offline');
     gunYazimlari.add((tur: tur, tarih: tarih, kimlik: kimlik, govde: govde, anahtar: anahtar));
     if (gunYazmaHatasi != null) {
       final istek = RequestOptions(path: tur);
@@ -352,10 +358,69 @@ class SahteApi extends ApiService {
   }
 
   @override
-  Future<YaptimYaniti> gunYaptim(String tarih, String kimlik, {bool geri = false, int? sureDk, required String anahtar}) async {
-    _gunYazma('yaptim', tarih, kimlik, {'geri': geri, 'sureDk': ?sureDk}, anahtar);
+  Future<YaptimYaniti> gunYaptim(String tarih, String kimlik, {bool geri = false, int? sureDk, TikSecimi? secim, required String anahtar}) async {
+    _gunYazma('yaptim', tarih, kimlik, {'geri': geri, 'sureDk': ?sureDk, 'secim': ?secim?.name}, anahtar);
+    await yaptimBekletici?.call();
+    // Like the server: "bugünlük" on a task row makes a to-do of the day and answers its `m:` id.
+    if (secim == TikSecimi.bugunluk && kimlik.startsWith('g:')) {
+      return YaptimYaniti(oge: Yapilacak(kimlik: bugunlukKimligi, tur: YapilacakTuru.plan, baslik: kimlik, durum: 'yapildi'));
+    }
     final oge = gunGorunumleri[tarih]?.ogeler.where((o) => o.kimlik == kimlik).firstOrNull;
-    return YaptimYaniti(oge: (oge ?? Yapilacak(kimlik: kimlik, tur: YapilacakTuru.plan, baslik: kimlik)).copyWith(durum: geri ? 'acik' : 'yapildi'));
+    return YaptimYaniti(oge: (oge ?? Yapilacak(kimlik: kimlik, tur: YapilacakTuru.plan, baslik: kimlik)).copyWith(durum: geri ? 'acik' : 'yapildi'), zincirHatasi: zincirHatasi);
+  }
+
+  /// What the server says when the tick is saved but the task was not finished.
+  String? zincirHatasi;
+
+  /// Runs while a tick is on its way, so a test can act between the send and the answer.
+  Future<void> Function()? yaptimBekletici;
+
+  /// The `m:` id a "bugünlük" tick on a task row answers.
+  String bugunlukKimligi = 'm:cccccc';
+
+  @override
+  Future<void> gunBugundenCikar(String tarih, String gorevKimligi, {required String anahtar}) async =>
+      _gunYazma('bugundenCikar', tarih, gorevKimligi, {'gorevKimligi': gorevKimligi}, anahtar);
+
+  // ---- Tasks screen (K-0046) ----
+
+  /// What `GET /api/isler` answers; hidden projects are left out like the server does. [islerHatasi] fails only that call.
+  Isler islerYaniti = Isler(tarih: sabitBugun);
+  int? islerHatasi;
+
+  /// The hidden projects of the fake server, id to name.
+  final Map<String, String> gizliProjeler = {};
+
+  @override
+  Future<Isler> isler() async {
+    _kontrol('isler');
+    if (islerHatasi != null) {
+      final istek = RequestOptions(path: 'isler');
+      throw DioException.badResponse(statusCode: islerHatasi!, requestOptions: istek, response: Response(requestOptions: istek, statusCode: islerHatasi));
+    }
+    return Isler(tarih: islerYaniti.tarih, projeler: [for (final p in islerYaniti.projeler) if (!gizliProjeler.containsKey(p.kimlik)) p]);
+  }
+
+  @override
+  Future<List<GizliProje>> gizlenenler() async {
+    _kontrol('gizlenenler');
+    return [for (final e in gizliProjeler.entries) GizliProje(kimlik: e.key, ad: e.value)];
+  }
+
+  @override
+  Future<void> projeGizle(String kimlik) async {
+    _kontrol('projeGizle:$kimlik');
+    gizliProjeler[kimlik] = islerYaniti.projeler.where((p) => p.kimlik == kimlik).firstOrNull?.ad ?? kimlik;
+    projeGizlendi?.call();
+  }
+
+  /// Runs right after the server hid a project.
+  void Function()? projeGizlendi;
+
+  @override
+  Future<void> projeGeriAc(String kimlik) async {
+    _kontrol('projeGeriAc:$kimlik');
+    gizliProjeler.remove(kimlik);
   }
 
   @override
@@ -894,6 +959,17 @@ class TestOrtami {
     brifing = BrifingRepository(db: db);
     gun = GunRepository(api: this.api, db: db, esitleyici: esitleyici, simdi: () => sabitAn);
     bildirimMerkezi = BildirimRepository(api: this.api, db: db, esitleyici: esitleyici);
+    isler = IslerRepository(
+      api: this.api,
+      db: db,
+      esitleyici: esitleyici,
+      gun: gun,
+      hatirlaticilar: hatirlaticilar,
+      bildirimler: bildirimMerkezi,
+      sahip: () => sahip,
+      okuyabilir: () => true,
+      bildirimleriYenidenKur: (idler) async => yenidenKurulanlar.add([...idler]),
+    );
   }
 
   final SahteApi api;
@@ -907,6 +983,13 @@ class TestOrtami {
   late final BrifingRepository brifing;
   late final GunRepository gun;
   late final BildirimRepository bildirimMerkezi;
+  late final IslerRepository isler;
+
+  /// What [isler] takes the signed-in user for.
+  bool sahip = true;
+
+  /// The reminder ids each re-planning of the notifications was asked with.
+  final List<List<String>> yenidenKurulanlar = [];
 
   /// Where the photo copies of the captures go in tests.
   final Directory fotografKlasoru = Directory.systemTemp.createTempSync('yakalama_test');
@@ -995,6 +1078,7 @@ Widget testSarmalayici(TestOrtami ortam, KullaniciRepository kullanici, Widget c
       ChangeNotifierProvider<AliskanlikRepository>.value(value: ortam.repo),
       ChangeNotifierProvider<GunRepository>.value(value: ortam.gun),
       ChangeNotifierProvider<BildirimRepository>.value(value: ortam.bildirimMerkezi),
+      ChangeNotifierProvider<IslerRepository>.value(value: ortam.isler),
       Provider<BeyinRepository>.value(value: ortam.beyin),
       Provider<BrifingRepository>.value(value: ortam.brifing),
       ChangeNotifierProvider<BildirimIzni>.value(value: BildirimIzni(servis: SahteBildirimServisi())),
@@ -1010,3 +1094,34 @@ Widget testSarmalayici(TestOrtami ortam, KullaniciRepository kullanici, Widget c
     child: child,
   );
 }
+
+/// İşler with the made-up projects of the contract notes: two projects and "Diğer".
+Isler ornekIsler() => Isler(tarih: sabitBugun, projeler: [
+      IslerProje(
+        kimlik: 'kitap-kulubu',
+        ad: 'Kitap Kulübü Sitesi',
+        acikSayisi: 3,
+        gecikenSayisi: 1,
+        acik: [
+          IslerGorev(kimlik: 'bulusma-takvimi', baslik: 'Buluşma takvimi sayfası', bitis: DateTime.utc(2026, 10, 29), gecikmeGun: 2, bugunde: BugundeHali.vakti),
+          const IslerGorev(kimlik: 'uye-girisi', baslik: 'Üye girişi', sonrakiAdim: 'Parola sıfırlama e-postası'),
+        ],
+        bekleyen: const [
+          IslerGorev(
+            kimlik: 'mobil-gorunum',
+            baslik: 'Mobil görünüm düzeltmeleri',
+            durum: 'bekliyor',
+            beklemeKosulu: 'Takvim sayfası bitince',
+            bekledigi: ['Buluşma takvimi sayfası'],
+          ),
+        ],
+        yapilan: const [IslerGorev(kimlik: 'okuma-listesi', baslik: 'Okuma listesi sayfası', durum: 'bitti')],
+      ),
+      const IslerProje(
+        kimlik: 'staj-hazirligi',
+        ad: 'Staj Hazırlığı',
+        acikSayisi: 1,
+        acik: [IslerGorev(kimlik: 'ozgecmis', baslik: 'Özgeçmiş taslağı', bugunde: BugundeHali.yapilacak)],
+      ),
+      const IslerProje(ad: 'Diğer', acikSayisi: 1, acik: [IslerGorev(kimlik: 'portfolyo', baslik: 'Portfolyoya iki proje ekle')]),
+    ]);

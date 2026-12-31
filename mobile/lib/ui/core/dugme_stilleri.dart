@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// The small buttons of dense places (cards in the feed, the "Dünden kaldı" strip): compact, small text. The visual height is 36;
-/// the theme's tap target padding keeps the touch area at 48 dp.
+/// The small buttons of dense places (cards in the feed, the "Dünden kaldı" strip): small text and a height of 36. The tap target
+/// padding keeps the touch area at 48 dp, which a compact density would shrink to 40.
 ButtonStyle kompaktDugme(BuildContext context) => ButtonStyle(
-      visualDensity: VisualDensity.compact,
+      visualDensity: VisualDensity.standard,
       minimumSize: const WidgetStatePropertyAll(Size(48, 36)),
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
       textStyle: WidgetStatePropertyAll(Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 13)),

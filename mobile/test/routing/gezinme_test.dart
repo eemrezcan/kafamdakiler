@@ -15,6 +15,7 @@ import 'package:kafamdakiler/data/repositories/esitleyici.dart';
 import 'package:kafamdakiler/data/repositories/gun_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_repository.dart';
+import 'package:kafamdakiler/data/repositories/isler_repository.dart';
 import 'package:kafamdakiler/data/repositories/kronometre_repository.dart';
 import 'package:kafamdakiler/data/repositories/kullanici_repository.dart';
 import 'package:kafamdakiler/data/services/api_service.dart';
@@ -37,7 +38,7 @@ class _SahteDepo implements TokenDepo {
   Future<void> temizle() async {}
 }
 
-/// The real router and the real shell with in-memory data: the five tabs (K-0043), the two screens that are not built yet, the
+/// The real router and the real shell with in-memory data: the five tabs (K-0043), the screen that is not built yet, the
 /// addresses of the screens that are gone, the bell and the profile sheet in the top bar and the pages above the tabs.
 void main() {
   late TestOrtami ortam;
@@ -64,11 +65,11 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> uygulamayiAc(WidgetTester tester, {String rol = 'Sahip'}) async {
+  Future<void> uygulamayiAc(WidgetTester tester, {String rol = 'Sahip', List<String> izinler = const []}) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    ortam.api.ben_ = Ben(id: 'u', email: 'x@y.z', roller: [rol]);
+    ortam.api.ben_ = Ben(id: 'u', email: 'x@y.z', roller: [rol], izinler: izinler);
     auth = AuthRepository(api: ortam.api, depo: _SahteDepo());
     kullanici = KullaniciRepository(api: ortam.api, db: ortam.db);
     await tester.runAsync(() async {
@@ -98,6 +99,7 @@ void main() {
           Provider<BeyinRepository>.value(value: ortam.beyin),
           ChangeNotifierProvider<GunRepository>.value(value: ortam.gun),
           ChangeNotifierProvider<BildirimRepository>.value(value: ortam.bildirimMerkezi),
+          ChangeNotifierProvider<IslerRepository>.value(value: ortam.isler),
           Provider<KronometreRepository>.value(value: KronometreRepository(db: ortam.db)),
         ],
         child: MaterialApp.router(routerConfig: router),
@@ -206,21 +208,34 @@ void main() {
           cumle: 'Aklına geleni yazıyla, sesle ya da fotoğrafla buraya bırakacaksın. Bu ekran hazırlanıyor.');
     });
 
-    testWidgets('İşler says nothing is there yet, with its own sentence', (tester) async {
-      await bosEkran(tester,
-          ad: 'İşler',
-          ustSatir: 'PROJELER VE GÖREVLER',
-          ikon: LucideIcons.listTodo,
-          cumle: 'Projelerin ve görevlerin burada duracak; istediğini bugüne alacaksın. Bu ekran hazırlanıyor.');
-    });
-
-    testWidgets('the Asistan account opens both too: there is nothing on them to protect', (tester) async {
+    testWidgets('the Asistan account opens it too: there is nothing on it to protect', (tester) async {
       await uygulamayiAc(tester, rol: 'Asistan');
-      for (final ad in ['Yakala', 'İşler']) {
-        await sekme(tester, ad);
-        expect(find.text('Henüz bir şey yok'), findsOneWidget, reason: ad);
-      }
+      await sekme(tester, 'Yakala');
+      expect(find.text('Henüz bir şey yok'), findsOneWidget);
     });
+  });
+
+  testWidgets('İşler is a tab with its own screen, for the Asistan too', (tester) async {
+    await uygulamayiAc(tester, rol: 'Asistan');
+
+    await sekme(tester, 'İşler');
+
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('PROJELER VE GÖREVLER')), findsOneWidget);
+    expect(find.byKey(const ValueKey('isler-bos')), findsOneWidget);
+    expect(find.byTooltip('Bildirimler'), findsOneWidget);
+    expect(find.byTooltip('Profil'), findsOneWidget);
+  });
+
+  testWidgets('İşler gives the Asistan only the buttons of its permissions', (tester) async {
+    ortam.api.islerYaniti = ornekIsler();
+    await uygulamayiAc(tester, rol: 'Asistan', izinler: ['beyin.oku', 'plan.yaz']);
+    await sekme(tester, 'İşler');
+    await tester.tap(find.byKey(const ValueKey('proje-baslik-kitap-kulubu')));
+    await bekle(tester);
+
+    expect(find.byKey(const ValueKey('bugune-al-uye-girisi')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gorev-ekle-kitap-kulubu')), findsNothing, reason: 'no gorev.yaz');
+    expect(find.byKey(const ValueKey('gizle-kitap-kulubu')), findsNothing, reason: 'only the Sahip hides');
   });
 
   group('the addresses of the screens that are gone (K-0043/m05)', () {
@@ -512,6 +527,35 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('profil-kuyruk')));
       await yerles(tester);
       expect(find.text('2 kayıt gönderilmeyi bekliyor'), findsOneWidget);
+    });
+
+    testWidgets('the writes of İşler and of the tick are named by what they do', (tester) async {
+      final bugun = DateTime.utc(2026, 10, 31);
+      // The names show on what the server refused.
+      await tester.runAsync(() async {
+        await ortam.esitleyici.gunBugunCekKuyrugaAl(bugun, const BugunCekYaz(gorevKimligi: 'uye-girisi', baslik: 'Üye girişi'));
+        await ortam.esitleyici.gunBugundenCikarKuyrugaAl(bugun, 'uye-girisi', baslik: 'Üye girişi');
+        await ortam.esitleyici.gorevEkleKuyrugaAl(baslik: 'Afiş', proje: 'kitap-kulubu');
+        await ortam.esitleyici.gunYaptimKuyrugaAl(bugun, 'g:uye-girisi', secim: TikSecimi.bugunluk, baslik: 'Üye girişi');
+        await ortam.esitleyici.gunYaptimKuyrugaAl(bugun, 'g:ozgecmis', secim: TikSecimi.tamamen, baslik: 'Özgeçmiş taslağı');
+        ortam.api.gunYazmaHatasi = 409;
+        ortam.api.beyinYazmaKodlari = [409];
+        await ortam.esitleyici.gonder();
+      });
+      await uygulamayiAc(tester);
+      await profilAc(tester);
+      await tester.tap(find.byKey(const ValueKey('profil-kuyruk')));
+      await yerles(tester);
+
+      for (final ad in [
+        'Bugüne alma: Üye girişi (2026-10-31)',
+        'Bugün\'den çıkarma: Üye girişi (2026-10-31)',
+        'Görev ekleme: Afiş',
+        'Bugünlük kapatma: Üye girişi (2026-10-31)',
+        'Görevi bitirme: Özgeçmiş taslağı (2026-10-31)',
+      ]) {
+        expect(find.text(ad, skipOffstage: false), findsOneWidget, reason: ad);
+      }
     });
 
     testWidgets('a write the server took without a clear answer (202) waits in the queue as "Dikkat" until it is read and dismissed', (tester) async {

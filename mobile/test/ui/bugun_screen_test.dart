@@ -10,6 +10,7 @@ import 'package:kafamdakiler/data/repositories/bildirim_izni.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
 import 'package:kafamdakiler/ui/bugun/bugun_screen.dart';
 import 'package:kafamdakiler/ui/bugun/bugun_view_model.dart';
+import 'package:kafamdakiler/ui/core/tik_sorusu.dart';
 import 'package:kafamdakiler/ui/gun/gun_view_model.dart';
 
 import '../test_destek.dart';
@@ -153,15 +154,110 @@ void main() {
       await goster(tester, gun: ornekGun(ogeler: [ornekYapilacak(kimlik: 'g:rapor', baslik: 'Raporu yaz', tahminDk: 60)]));
 
       await tester.tap(find.byKey(const ValueKey('yaptim-g:rapor')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tik-tamamen')));
       await bekle(tester);
 
       expect(find.text('Geri al'), findsNothing);
-      expect((await kuyruk(tester)).single.hedefId, 'g:rapor');
+      expect(find.text('Raporu yaz: yapıldı'), findsOneWidget);
+      final satir = (await kuyruk(tester)).single;
+      expect(satir.hedefId, 'g:rapor');
+      expect(satir.govde, contains('"secim":"tamamen"'));
     });
 
     testWidgets('an empty day says so', (tester) async {
       await goster(tester, gun: ornekGun());
       expect(find.byKey(const ValueKey('gun-bos')), findsOneWidget);
+    });
+  });
+
+  group('"Tamamen mi, bugünlük mü?" (K-0046/m03)', () {
+    final gorevSatiri = [ornekYapilacak(kimlik: 'g:rapor', baslik: 'Raporu yaz', tahminDk: 60)];
+
+    Future<void> kutu(WidgetTester tester, String kimlik) async {
+      await tester.tap(find.byKey(ValueKey('yaptim-$kimlik')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('cancel or a tap outside writes nothing and leaves the box open', (tester) async {
+      await goster(tester, gun: ornekGun(ogeler: gorevSatiri));
+
+      await kutu(tester, 'g:rapor');
+      await tester.tap(find.byKey(const ValueKey('tik-vazgec')));
+      await tester.pumpAndSettle();
+      await kutu(tester, 'g:rapor');
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      await bekle(tester);
+
+      expect(await kuyruk(tester), isEmpty);
+      expect(tester.widget<Checkbox>(find.byKey(const ValueKey('yaptim-g:rapor'))).value, isFalse);
+    });
+
+    testWidgets('"bugünlük" says the task stays open, and "Geri al" drops the unsent tick', (tester) async {
+      await goster(tester, gun: ornekGun(ogeler: gorevSatiri));
+
+      await kutu(tester, 'g:rapor');
+      await tester.tap(find.byKey(const ValueKey('tik-bugunluk')));
+      await bekle(tester);
+      expect((await kuyruk(tester)).single.govde, contains('"secim":"bugunluk"'));
+      expect(find.text('Raporu yaz: bugünlük kapandı; görev açık'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Geri al'));
+      await bekle(tester);
+
+      expect(await kuyruk(tester), isEmpty);
+      expect(tester.widget<Checkbox>(find.byKey(const ValueKey('yaptim-g:rapor'))).value, isFalse);
+    });
+
+    testWidgets('two quick taps ask once and write once', (tester) async {
+      await goster(tester, gun: ornekGun(ogeler: gorevSatiri));
+
+      await tester.tap(find.byKey(const ValueKey('yaptim-g:rapor')));
+      // The second tap lands while the question is coming up.
+      await tester.tap(find.byKey(const ValueKey('yaptim-g:rapor')), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tik-bugunluk')));
+      await tester.tap(find.byKey(const ValueKey('tik-bugunluk')), warnIfMissed: false);
+      await bekle(tester);
+      await tester.pumpAndSettle();
+
+      expect(await kuyruk(tester), hasLength(1));
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('a second call while the question is up answers nothing and opens no second one', (tester) async {
+      await goster(tester, gun: ornekGun(ogeler: gorevSatiri));
+      final context = tester.element(find.byType(BugunScreen));
+
+      final ilk = tikSorusu(context, 'Raporu yaz');
+      final ikinci = tikSorusu(context, 'Raporu yaz');
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tik-tamamen')));
+      await tester.pumpAndSettle();
+
+      expect(await ikinci, isNull);
+      expect(await ilk, TikSecimi.tamamen);
+    });
+
+    testWidgets('not asked for a to-do without a task', (tester) async {
+      await goster(tester, gun: ornekGun(ogeler: yedekIsler));
+
+      await tester.tap(find.byKey(const ValueKey('yaptim-m:cc22dd')));
+      await bekle(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect((await kuyruk(tester)).single.govde, isNot(contains('secim')));
+    });
+
+    test('a repeating reminder of a task is not asked, a one-off one is', () {
+      final satir = Yapilacak.fromJson({...ornekYapilacak(kimlik: 'h:h1').toJson(), 'gorevKimligi': 'rapor'});
+      expect(tikSorulur(Yapilacak.fromJson({...satir.toJson(), 'hatirlatici': const HatirlaticiOzet(id: 'h1', tekrar: Tekrar.gunluk).toJson()})), isFalse);
+      expect(tikSorulur(Yapilacak.fromJson({...satir.toJson(), 'hatirlatici': const HatirlaticiOzet(id: 'h1').toJson()})), isTrue);
+      expect(tikSorulur(satir.copyWith(durum: 'yapildi')), isFalse);
     });
   });
 
@@ -271,7 +367,9 @@ void main() {
       final al = tester.getRect(find.byKey(const ValueKey('dunden-al-ab12cd')));
       expect(baslik.right, lessThanOrEqualTo(birak.left));
       expect(birak.right, lessThanOrEqualTo(al.left));
-      expect(al.height, lessThanOrEqualTo(40));
+      expect(al.height, greaterThanOrEqualTo(48), reason: 'the touch area');
+      final gorunen = find.descendant(of: find.byKey(const ValueKey('dunden-al-ab12cd')), matching: find.byType(Material));
+      expect(tester.getSize(gorunen).height, lessThanOrEqualTo(40), reason: 'what is seen stays small');
       expect(find.descendant(of: bant, matching: find.byType(TextButton)), findsOneWidget);
       final stil = tester.widget<FilledButton>(find.byKey(const ValueKey('dunden-al-ab12cd'))).style!;
       expect(stil.backgroundColor!.resolve({}), isNot(Theme.of(tester.element(bant)).colorScheme.onSurface), reason: 'not the solid ink button');

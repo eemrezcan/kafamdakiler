@@ -10,6 +10,7 @@ import '../services/api_service.dart';
 import '../services/database/app_database.dart';
 import 'bekleyen_uygula.dart';
 import 'esitleyici.dart';
+import 'gizli_projeler.dart';
 
 /// One day of the day view and whether it is fresh from the server (`cevrimdisi` false) or the phone's last copy of it.
 typedef GunOkuma = ({GunGorunum gun, bool cevrimdisi});
@@ -37,6 +38,19 @@ class GunRepository extends ChangeNotifier {
   static const _ayarAnahtari = 'gun.kapasite';
 
   DateTime get simdi => _simdi();
+
+  /// The kept days were changed from outside, or a write about them was queued elsewhere (İşler).
+  void kopyaDegisti() => notifyListeners();
+
+  /// Moves when what the server shows changed without a write of the day (a project was hidden or brought back): the screens read
+  /// the day again.
+  int _sunucuSurumu = 0;
+  int get sunucuSurumu => _sunucuSurumu;
+
+  void sunucuDegisti() {
+    _sunucuSurumu++;
+    notifyListeners();
+  }
 
   /// Today by the rule shared with the brain (the day turns at 05:00).
   DateTime get bugun => aliskanlikGunu(_simdi());
@@ -70,7 +84,8 @@ class GunRepository extends ChangeNotifier {
     return _uygula(GunGorunum.fromJson(jsonDecode(satir.govde) as Map<String, dynamic>));
   }
 
-  Future<GunGorunum> _uygula(GunGorunum gun) async => gunGorunumuneBekleyenleriUygula(gun, await _esitleyici.bekleyenler());
+  Future<GunGorunum> _uygula(GunGorunum gun) async =>
+      gunGorunumuneBekleyenleriUygula(gun, await gizliAyikla(_db, await _esitleyici.bekleyenler()));
 
   /// The days of a range (at most 42) and the upcoming rows; kept per range, the cached copy offline.
   Future<({TakvimAraligi aralik, bool cevrimdisi})> takvim(DateTime baslangic, DateTime bitis) async {
@@ -98,10 +113,33 @@ class GunRepository extends ChangeNotifier {
   // Writes. Each goes to the phone's queue and returns; the caller asks [Esitleyici.gonder] to send.
 
   /// "Yaptım" on a row of [tarih] (or, with the row already done, taking it back). Events and rows not sent yet have none. [sureDk]
-  /// is the real time of a to-do ticked now.
-  Future<void> yaptim(DateTime tarih, Yapilacak oge, {int? sureDk}) async {
-    if (!oge.yapilabilir || oge.yerel) return;
-    await _esitleyici.gunYaptimKuyrugaAl(tarih, oge.kimlik, geri: oge.yapildi, sureDk: sureDk);
+  /// is the real time of a to-do ticked now, [secim] the answer when the tick asked. Returns the id of the tick queued or taken back,
+  /// or null when nothing changed: a row that has no tick, and a finished task (it cannot be opened again).
+  Future<String?> yaptim(DateTime tarih, Yapilacak oge, {int? sureDk, TikSecimi? secim}) async {
+    if (!oge.yapilabilir || oge.yerel) return null;
+    String? kayit;
+    if (!oge.yapildi) {
+      kayit = await _esitleyici.gunYaptimKuyrugaAl(tarih, oge.kimlik,
+          sureDk: sureDk, secim: secim, gorev: secim == null ? null : oge.gorevKimligi, baslik: secim == null ? null : oge.baslik);
+    } else {
+      final bekleyen = await _esitleyici.sonGunYaptim(tarih, oge.kimlik);
+      final govde = bekleyen == null ? null : jsonDecode(bekleyen.govde) as Map<String, dynamic>;
+      if (bekleyen != null && govde!['geri'] != true && govde['secim'] == TikSecimi.bugunluk.name) {
+        await _esitleyici.gunYaptimGeriAl(bekleyen.id);
+        kayit = bekleyen.id;
+      } else if (oge.tur == YapilacakTuru.gorev) {
+        return null;
+      } else {
+        kayit = await _esitleyici.gunYaptimKuyrugaAl(tarih, oge.kimlik, geri: true, sureDk: sureDk);
+      }
+    }
+    notifyListeners();
+    return kayit;
+  }
+
+  /// "Geri al" on the message of a "bugünlük" tick.
+  Future<void> yaptimGeriAl(String kayitId) async {
+    await _esitleyici.gunYaptimGeriAl(kayitId);
     notifyListeners();
   }
 

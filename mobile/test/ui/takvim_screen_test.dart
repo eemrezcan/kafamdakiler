@@ -59,6 +59,19 @@ void main() {
     ornekYapilacak(kimlik: 'm:aa11bb', baslik: 'E-kampüsü kontrol et', saat: '14:00', tahminDk: 15),
   ];
 
+  testWidgets('Takvim asks the same question on a row that hangs on a task', (tester) async {
+    ortam.api.gunGorunumleri['2026-10-31'] = ornekGun(ogeler: [ornekYapilacak(kimlik: 'g:rapor', baslik: 'Raporu yaz')]);
+    await goster(tester);
+
+    await tester.tap(find.byKey(const ValueKey('yaptim-g:rapor')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tamamen mi, bugünlük mü?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tik-bugunluk')));
+    await bekle(tester);
+
+    expect((await kuyruk(tester)).single.govde, contains('"secim":"bugunluk"'));
+  });
+
   group('the view model', () {
     test('the range of a week is Monday to Sunday; of a month 42 days from the Monday on or before the 1st', () {
       final hafta = takvimAraligiHesapla(TakvimGorunumu.hafta, DateTime.utc(2026, 10, 31));

@@ -199,10 +199,15 @@ YaptimYaniti _$YaptimYanitiFromJson(Map<String, dynamic> json) => YaptimYaniti(
   zincir:
       (json['zincir'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const [],
+  zincirHatasi: json['zincirHatasi'] as String?,
 );
 
 Map<String, dynamic> _$YaptimYanitiToJson(YaptimYaniti instance) =>
-    <String, dynamic>{'oge': instance.oge.toJson(), 'zincir': instance.zincir};
+    <String, dynamic>{
+      'oge': instance.oge.toJson(),
+      'zincir': instance.zincir,
+      'zincirHatasi': instance.zincirHatasi,
+    };
 
 TakvimSayilari _$TakvimSayilariFromJson(Map<String, dynamic> json) =>
     TakvimSayilari(

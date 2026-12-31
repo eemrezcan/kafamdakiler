@@ -108,7 +108,8 @@ enum BekleyenTur {
   // The day view of the UI revision (K-0024, `/api/gun`). The queue id doubles as the `Idempotency-Key` where the server
   // takes one; [BekleyenIslemler.tarih] is the day of the route. Appended last.
 
-  /// `POST /api/gun/{tarih}/yaptim` with `{"kimlik", "geri"}`; [hedefId] is the row's typed id (`m:`, `g:`, `h:`).
+  /// `POST /api/gun/{tarih}/yaptim` with `{"kimlik", "geri", "sureDk"?, "secim"?}`; [hedefId] is the row's typed id (`m:`, `g:`,
+  /// `h:`). The body also keeps what only the phone needs (see [Esitleyici]).
   gunYaptim,
 
   /// `POST /api/gun/{tarih}/ogeler` with a `YeniOgeYaz` body; [hedefId] is the queue id (the new row has no id yet).
@@ -161,6 +162,11 @@ enum BekleyenTur {
 
   /// `PUT /api/gun/{tarih}/sira` with `{"kimlikler": [...]}`; [hedefId] is the queue id.
   gunSira,
+
+  // The tasks screen (K-0046). Appended last.
+
+  /// `POST /api/gun/{tarih}/bugunden-cikar` with `{"gorevKimligi"}`; [hedefId] is the task id.
+  gunBugundenCikar,
 }
 
 /// Cache of `GET /api/yakalamalar` (`YakalamaDto` JSON, newest first), replaced as a whole.

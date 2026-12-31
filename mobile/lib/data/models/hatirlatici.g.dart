@@ -29,6 +29,8 @@ Hatirlatici _$HatirlaticiFromJson(Map<String, dynamic> json) => Hatirlatici(
   gunler: (json['gunler'] as List<dynamic>?)
       ?.map((e) => $enumDecode(_$HaftaGunuEnumMap, e))
       .toList(),
+  maddeId: json['maddeId'] as String?,
+  gorevKimligi: json['gorevKimligi'] as String?,
 );
 
 Map<String, dynamic> _$HatirlaticiToJson(Hatirlatici instance) =>
@@ -51,6 +53,8 @@ Map<String, dynamic> _$HatirlaticiToJson(Hatirlatici instance) =>
       'israrEnCok': instance.israrEnCok,
       'acil': instance.acil,
       'gunler': instance.gunler?.map((e) => _$HaftaGunuEnumMap[e]!).toList(),
+      'maddeId': instance.maddeId,
+      'gorevKimligi': instance.gorevKimligi,
     };
 
 const _$HatirlaticiTuruEnumMap = {

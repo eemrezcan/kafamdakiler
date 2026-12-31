@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:kafamdakiler/data/models/gun_gorunum.dart';
 import 'package:kafamdakiler/data/models/hatirlatici.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'package:kafamdakiler/data/services/bildirim_servisi.dart';
@@ -67,6 +68,32 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
     expect(servis.son.map((b) => b.baslik), ['Yeni']);
+  });
+
+  test('a hidden project: the shown notifications of its reminders are taken down and the plan leaves them out', () async {
+    ortam.api.hatirlaticilar = [ornekHatirlatici(id: 'gizli', baslik: 'Gizli'), ornekHatirlatici(id: 'kalan', baslik: 'Kalan')];
+    await yonetici.esitleVeKur();
+    ortam.api.hatirlaticilar = [ornekHatirlatici(id: 'kalan', baslik: 'Kalan')];
+
+    await yonetici.yenidenKur(['gizli']);
+
+    expect(servis.kapatilanlar, contains(bildirimKimligi('gizli', israrNo: 0)));
+    expect(servis.kapatilanlar, isNot(contains(bildirimKimligi('kalan', israrNo: 0))));
+    expect(servis.son.map((b) => b.baslik), ['Kalan']);
+  });
+
+  test('a waiting bugünlük tick of the task moves the notification of today at once, without the network', () async {
+    final bugunku = ornekHatirlatici(id: 'a', gun: DateTime.utc(2026, 10, 31), sonrakiAn: DateTime.utc(2026, 10, 31, 17));
+    ortam.api.hatirlaticilar = [Hatirlatici.fromJson({...bugunku.toJson(), 'gorevKimligi': 'uye-girisi'})];
+    await yonetici.esitleVeKur();
+    await yonetici.baslat(listeyiAc: () {});
+    expect(servis.son.single.an, DateTime.utc(2026, 10, 31, 17));
+    ortam.api.cevrimdisi = true;
+
+    await ortam.esitleyici.gunYaptimKuyrugaAl(DateTime.utc(2026, 10, 31), 'g:uye-girisi', secim: TikSecimi.bugunluk, gorev: 'uye-girisi');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(servis.son.single.an.isAfter(DateTime.utc(2026, 10, 31, 17)), isTrue);
   });
 
   test('a reminder marked done is dropped from the plan', () async {

@@ -94,6 +94,15 @@ class BildirimRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets the kept page: offline there is then nothing to show until it is read again.
+  Future<void> kopyayiSil() async {
+    await _db.delete(_db.bildirimOnbellek).go();
+    await (_db.delete(_db.ayarKayitlari)..where((t) => t.anahtar.equals(_okunduAnahtari))).go();
+  }
+
+  /// The kept page was changed from outside (a project was hidden).
+  void kopyaDegisti() => notifyListeners();
+
   Future<void> hepsiOkundu() async {
     await _esitleyici.bildirimHepsiOkunduKuyrugaAl();
     notifyListeners();

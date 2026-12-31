@@ -100,6 +100,9 @@ class HatirlaticiRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The kept copy was changed from outside (a project was hidden).
+  void kopyaDegisti() => notifyListeners();
+
   HatirlaticiYaz _idile(HatirlaticiYaz y, String id) => HatirlaticiYaz(
         id: id,
         baslik: y.baslik,

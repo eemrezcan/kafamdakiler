@@ -4,10 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../data/models/bildirim_ogesi.dart';
+import '../../data/models/gun_gorunum.dart';
 import '../../data/models/hatirlatici.dart';
 import '../../data/repositories/bildirim_repository.dart';
 import '../../data/repositories/esitleyici.dart';
 import '../../data/repositories/hatirlatici_repository.dart';
+import '../../utils/aliskanlik_gunu.dart';
 import '../../utils/hatirlatici_hesap.dart';
 
 /// The day heading a notification sits under.
@@ -135,11 +137,38 @@ class BildirimlerViewModel extends ChangeNotifier {
     unawaited(_esitleyici.gonder());
   }
 
-  /// "Yaptım" on a reminder's notification: the reminder is done and the notification is read.
-  Future<void> yaptim(BildirimOgesi b) async {
-    if (!b.hatirlaticiMi) return;
-    await _hatirlaticilar.yaptim(b.hedefKimligi!);
+  /// The reminder of [b] from the phone's copy (the notification itself does not name its task); read from the server when the copy
+  /// has none. `bilinmiyor` when neither can tell.
+  Future<({Hatirlatici? hatirlatici, bool bilinmiyor})> hatirlaticiBul(BildirimOgesi b) async {
+    final yerel = await _hatirlaticilar.getir(b.hedefKimligi!);
+    if (yerel != null) return (hatirlatici: yerel, bilinmiyor: false);
+    try {
+      final sonuc = await _hatirlaticilar.listele();
+      final h = sonuc.liste.where((h) => h.id == b.hedefKimligi).firstOrNull;
+      return (hatirlatici: h, bilinmiyor: h == null && sonuc.cevrimdisi);
+    } on DioException {
+      return (hatirlatici: null, bilinmiyor: true);
+    }
+  }
+
+  /// "Yaptım" on a reminder's notification: the reminder is done and the notification is read. With [secim] (a one-off tied to a
+  /// task asked first) it is the day view's tick; returns its queued id for "Geri al".
+  Future<String?> yaptim(BildirimOgesi b, {Hatirlatici? hatirlatici, TikSecimi? secim}) async {
+    if (!b.hatirlaticiMi) return null;
+    String? kayit;
+    if (secim == null) {
+      await _hatirlaticilar.yaptim(b.hedefKimligi!);
+    } else {
+      kayit = await _esitleyici.gunYaptimKuyrugaAl(aliskanlikGunu(_simdi()), 'h:${b.hedefKimligi}',
+          secim: secim, gorev: hatirlatici?.gorevKimligi, baslik: hatirlatici?.baslik);
+    }
     await okundu(b);
+    unawaited(_esitleyici.gonder());
+    return kayit;
+  }
+
+  Future<void> yaptimGeriAl(String kayitId) async {
+    await _esitleyici.gunYaptimGeriAl(kayitId);
     unawaited(_esitleyici.gonder());
   }
 

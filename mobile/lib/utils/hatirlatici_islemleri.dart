@@ -31,6 +31,8 @@ Hatirlatici hatirlaticiYazdan(HatirlaticiYaz yaz, DateTime simdi, {Hatirlatici? 
     israrEnCok: yaz.israrEnCok,
     acil: yaz.acil,
     gunler: yaz.gunler,
+    maddeId: mevcut?.maddeId,
+    gorevKimligi: mevcut?.gorevKimligi,
   );
 }
 

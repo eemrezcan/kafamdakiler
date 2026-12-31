@@ -40,18 +40,24 @@ Rol `GET /api/ben` ile okunur ve çevrimdışı açılış için saklanır. Seed
 
 ## Ekranlar
 
-Alt gezinme: **Bugün / Projeler / Yakalamalar / Profil**. "Yakala" düğmesi (yalnız Sahip) her sekmede durur; klavye açıkken (arama alanı) gizlenir.
+Alt gezinme: **Bugün / Takvim / Yakala / İşler / Alışkanlıklar** (K-0043). Her sekmenin üst çubuğunda bildirimler (zil) ve profil durur.
 
-- Bugün: üstte beynin gün planı (gün ileri ve geri, salt okunur; plan satırları, geciken görevler, toplam), altında bugünün alışkanlık kartları (tik, −/+, sayı girişi, kronometre, "Okumaya başla"). Biri açılamazsa öbürü çalışır.
-- Projeler: beynin projeleri; ayrıntıda durum, sıradaki adım, açık görevler, son günlük satırları
-- Yakalamalar: yakalama listesi; Yakala ekranında isteğe bağlı proje seçici (`Hedef` = `projects/<kimlik>`, düzenlerken de)
-- Profil: e-posta, rol, **Alışkanlıklar** (liste, detay: güç, seri, son 30 gün; form yalnız Sahip; raf: Devam / Sıradaki / Bitti / Bırakıldı, öğe detayı, oturum geçmişi), çevrimdışı kuyruk, gönderilemeyen kayıtlar, çıkış
+- Bugün: günün özeti ve yükü, dünden kalanlar, alışkanlık halkaları ve tek yapılacaklar listesi
+- Takvim: hafta ya da ay görünümü, seçilen günün listesi, yaklaşanlar, yeni yapılacak formu
+- Yakala: henüz boş
+- İşler (K-0046): projeler sunucunun sırasıyla, dokununca görevleri; altında kapalı "Bekleyenler" ve "Yapılanlar". "Bugüne al" ve geri çıkarma (`plan.yaz`), "Görev ekle" (`gorev.yaz`), "Bu projeyi gizle" ve "Gizlenenler" (yalnız Sahip). Liste `beyin.oku` ister.
+- Alışkanlıklar: liste, detay (güç, seri, son 30 gün), raf ve oturum geçmişi; form yalnız Sahip
+- Profil (sayfanın altından açılır): yönetim ve günlük kapasite (Sahip), bildirim ayarları, şifre, gönderim kuyruğu, çıkış
+
+Göreve bağlı bir işe tik atınca (Bugün, Takvim, bildirim listesi) "Tamamen mi, bugünlük mü?" sorulur. "Bugünlük" geri alınabilir, biten görev buradan yeniden açılamaz. Telefon bildirimindeki "Yaptım" sormaz.
 
 Beyinden yalnız görevler ve proje adları okunur (K-0045); arama ve not okuma uygulamada yoktur, eski `/ara` ve `/not` adresleri İşler'e gider.
 
 ## Çevrimdışı çalışma
 
-Yakalamalar da aynı kuyruktan geçer (metin, fotoğraf, proje). Günlük girişler (tik, sayı, kronometre, "nereye kadar") önce telefondaki SQLite veritabanına (drift) yazılır, ekran hemen güncellenir. Bekleyen kayıtlar bağlantı geri geldiğinde ve uygulama öne geldiğinde sunucuya gider. Sunucunun kalıcı olarak reddettiği kayıtlar Profil ekranında hatasıyla görünür. Alışkanlık/öğe oluşturma, düzenleme, silme ve fotoğraf yükleme çevrimiçi yapılır.
+Yakalamalar da aynı kuyruktan geçer (metin, fotoğraf, proje). Günlük girişler (tik, sayı, kronometre, "nereye kadar") önce telefondaki SQLite veritabanına (drift) yazılır, ekran hemen güncellenir. Tik sorusunun cevabı, bugüne alma, çıkarma ve görev ekleme de kuyruğa yazılır; İşler son okunan kopyayı bekleyen yazmalarla gösterir. Bekleyen kayıtlar bağlantı geri geldiğinde ve uygulama öne geldiğinde sunucuya gider. Sunucunun kalıcı olarak reddettiği kayıtlar Profil ekranında hatasıyla görünür. Alışkanlık/öğe oluşturma, düzenleme, silme, fotoğraf yükleme ve proje gizleme çevrimiçi yapılır.
+
+Proje gizlenince (uygulamadan ya da web'den; web'den yapılan bir sonraki eşitlemede) telefondaki kopyalardan çıkar ve o projenin kurulu bildirimleri kalkar. Kuyrukta bekleyen yazmalar silinmez.
 
 ## Kontroller
 
