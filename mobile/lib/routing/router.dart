@@ -10,6 +10,7 @@ import '../data/repositories/esitleyici.dart';
 import '../data/repositories/gun_repository.dart';
 import '../data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import '../data/repositories/hatirlatici_repository.dart';
+import '../data/repositories/isler_repository.dart';
 import '../data/repositories/kronometre_repository.dart';
 import '../data/repositories/kullanici_repository.dart';
 import '../data/services/api_service.dart';
@@ -30,6 +31,7 @@ import '../ui/giris/giris_screen.dart';
 import '../ui/hatirlaticilar/hatirlatici_form_screen.dart';
 import '../ui/hatirlaticilar/hatirlatici_form_view_model.dart';
 import '../ui/isler/isler_screen.dart';
+import '../ui/isler/isler_view_model.dart';
 import '../ui/giris/giris_view_model.dart';
 import '../ui/oturum/kronometre_view_model.dart';
 import '../ui/oturum/oturum_screen.dart';
@@ -231,7 +233,24 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
           ]),
           // İşler
           StatefulShellBranch(routes: [
-            GoRoute(path: Rotalar.isler, builder: (context, state) => const IslerScreen()),
+            GoRoute(
+              path: Rotalar.isler,
+              builder: (context, state) => _sayfa(
+                (c) {
+                  final kullanici = c.read<KullaniciRepository>();
+                  return IslerViewModel(repo: c.read<IslerRepository>(), esitleyici: c.read<Esitleyici>(), sahip: () => kullanici.sahip)..yukle();
+                },
+                (vm) => Builder(builder: (context) {
+                  final kullanici = context.watch<KullaniciRepository>();
+                  return IslerScreen(
+                    viewModel: vm,
+                    bugunAlabilir: kullanici.izinVar('plan.yaz'),
+                    ekleyebilir: kullanici.izinVar('gorev.yaz'),
+                    sahip: kullanici.sahip,
+                  );
+                }),
+              ),
+            ),
           ]),
           // Alışkanlıklar
           StatefulShellBranch(routes: [

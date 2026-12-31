@@ -21,6 +21,7 @@ import 'data/repositories/eylem_repository.dart';
 import 'data/repositories/gun_repository.dart';
 import 'data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'data/repositories/hatirlatici_repository.dart';
+import 'data/repositories/isler_repository.dart';
 import 'data/repositories/kronometre_repository.dart';
 import 'data/repositories/kullanici_repository.dart';
 import 'data/repositories/push_mesaj_isleyici.dart';
@@ -90,6 +91,17 @@ Future<void> main() async {
   final beyin = BeyinRepository(api: api);
   final gun = GunRepository(api: api, db: db, esitleyici: esitleyici);
   final bildirimMerkezi = BildirimRepository(api: api, db: db, esitleyici: esitleyici);
+  final isler = IslerRepository(
+    api: api,
+    db: db,
+    esitleyici: esitleyici,
+    gun: gun,
+    hatirlaticilar: hatirlaticilar,
+    bildirimler: bildirimMerkezi,
+    sahip: () => kullanici.sahip,
+    okuyabilir: () => kullanici.izinVar('beyin.oku'),
+    bildirimleriYenidenKur: bildirimler.yenidenKur,
+  );
   auth = AuthRepository(
     api: api,
     depo: depo,
@@ -142,6 +154,7 @@ Future<void> main() async {
     beyin: beyin,
     gun: gun,
     bildirimMerkezi: bildirimMerkezi,
+    isler: isler,
     kronometre: KronometreRepository(db: db),
     surum: surum,
   ));
@@ -166,6 +179,7 @@ class KafamdakilerApp extends StatefulWidget {
     required this.beyin,
     required this.gun,
     required this.bildirimMerkezi,
+    required this.isler,
     required this.kronometre,
     required this.surum,
   });
@@ -186,6 +200,7 @@ class KafamdakilerApp extends StatefulWidget {
   final BeyinRepository beyin;
   final GunRepository gun;
   final BildirimRepository bildirimMerkezi;
+  final IslerRepository isler;
   final KronometreRepository kronometre;
   final SurumDenetcisi surum;
 
@@ -215,6 +230,8 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         // (so turning it on in the settings clears the warning on Bugün). Before the sync: it does not need the network.
         await widget.bildirimIzni.denetle();
         await widget.esitleyici.gonder();
+        // A project hidden on the web leaves the phone's copies.
+        await widget.isler.esitle();
         // After the sync: refresh the reminders and set the notifications up again.
         await widget.bildirimler.esitleVeKur();
         // And hand the FCM token to the server if that has not worked yet (offline at sign-in).
@@ -274,6 +291,7 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         Provider.value(value: widget.beyin),
         ChangeNotifierProvider.value(value: widget.gun),
         ChangeNotifierProvider.value(value: widget.bildirimMerkezi),
+        ChangeNotifierProvider.value(value: widget.isler),
         Provider.value(value: widget.kronometre),
         ChangeNotifierProvider.value(value: widget.surum),
       ],

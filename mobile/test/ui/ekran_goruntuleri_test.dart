@@ -5,10 +5,14 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:kafamdakiler/config/app_theme.dart';
 import 'package:kafamdakiler/data/models/enums.dart';
 import 'package:kafamdakiler/data/models/gun_gorunum.dart';
+import 'package:kafamdakiler/data/models/isler.dart';
 import 'package:kafamdakiler/ui/bugun/bugun_screen.dart';
 import 'package:kafamdakiler/ui/bugun/bugun_view_model.dart';
+import 'package:kafamdakiler/ui/core/tik_sorusu.dart';
 import 'package:kafamdakiler/ui/gun/gun_view_model.dart';
 import 'package:kafamdakiler/ui/gun/yapilacak_formu.dart';
+import 'package:kafamdakiler/ui/isler/isler_screen.dart';
+import 'package:kafamdakiler/ui/isler/isler_view_model.dart';
 import 'package:kafamdakiler/ui/takvim/takvim_screen.dart';
 import 'package:kafamdakiler/ui/takvim/takvim_view_model.dart';
 
@@ -115,6 +119,127 @@ void main() {
     await tester.pumpAndSettle();
 
     await ekranGoruntusu(tester, 'form');
+  });
+
+  // K-0046: İşler and its two questions, light and dark, narrow and wide, at the normal and a larger text size. Each also checks
+  // that nothing overflows and every tap target is at least 48 dp.
+  group('İşler', () {
+    const uzunBaslik = 'Veritabanı dersinin dönem sonu raporunu yazıp hocaya e-postayla gönder ve teslim tarihini takvime işle';
+
+    Isler uzunlu() {
+      final ornek = ornekIsler();
+      return Isler(tarih: ornek.tarih, projeler: [
+        ornek.projeler[0],
+        const IslerProje(
+          kimlik: 'staj-hazirligi',
+          ad: 'Staj Hazırlığı',
+          acikSayisi: 2,
+          acik: [
+            IslerGorev(kimlik: 'rapor', baslik: uzunBaslik, oncelik: 'yuksek'),
+            IslerGorev(kimlik: 'ozgecmis', baslik: 'Özgeçmiş taslağı', bugunde: BugundeHali.yapilacak),
+          ],
+        ),
+        ornek.projeler[2],
+      ]);
+    }
+
+    Future<void> ciz(WidgetTester tester, {required ThemeData tema, required double en, required double yazi, required Widget Function() ekran}) async {
+      tester.view.physicalSize = Size(en, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = yazi;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final kullanici = (await tester.runAsync(() => testKullanicisi(ortam)))!;
+      await tester.pumpWidget(testSarmalayici(
+        ortam,
+        kullanici,
+        MaterialApp(
+          theme: tema,
+          debugShowCheckedModeBanner: false,
+          builder: (c, child) => EkranSarmalayici(child: child!),
+          home: ekran(),
+        ),
+      ));
+    }
+
+    Future<void> yerles(WidgetTester tester) async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    Future<void> denetle(WidgetTester tester, String ad) async {
+      expect(tester.takeException(), isNull, reason: ad);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: ad);
+      await ekranGoruntusu(tester, ad);
+    }
+
+    for (final (temaAdi, tema) in [('acik', AppTheme.light), ('koyu', AppTheme.dark)]) {
+      for (final (en, yazi) in [(360.0, 1.0), (360.0, 1.3), (412.0, 1.0), (412.0, 1.3)]) {
+        final son = '$temaAdi-${en.round()}-${(yazi * 10).round()}';
+
+        testWidgets('closed, open, the hide question and a long title ($son)', (tester) async {
+          ortam.api.islerYaniti = uzunlu();
+          ortam.api.gizliProjeler['eski-proje'] = 'Eski Proje';
+          final vm = IslerViewModel(repo: ortam.isler, esitleyici: ortam.esitleyici, sahip: () => true);
+          addTearDown(vm.dispose);
+          await ciz(tester, tema: tema, en: en, yazi: yazi, ekran: () => IslerScreen(viewModel: vm));
+          await tester.runAsync(vm.yukle);
+          await yerles(tester);
+          await denetle(tester, 'isler-kapali-$son');
+
+          Future<void> bas(String k) async {
+            await tester.ensureVisible(find.byKey(ValueKey(k)));
+            await tester.pump();
+            await tester.tap(find.byKey(ValueKey(k)));
+            await yerles(tester);
+          }
+
+          await bas('proje-baslik-kitap-kulubu');
+          await bas('gorev-uye-girisi');
+          await bas('bolum-kitap-kulubu/bekleyen');
+          await denetle(tester, 'isler-acik-$son');
+
+          await bas('gizle-kitap-kulubu');
+          await denetle(tester, 'isler-gizle-$son');
+          await tester.tap(find.text('Vazgeç'));
+          await yerles(tester);
+
+          await bas('proje-baslik-kitap-kulubu');
+          await bas('proje-baslik-staj-hazirligi');
+          await denetle(tester, 'isler-uzun-$son');
+        });
+
+        testWidgets('empty ($son)', (tester) async {
+          final vm = IslerViewModel(repo: ortam.isler, esitleyici: ortam.esitleyici, sahip: () => true);
+          addTearDown(vm.dispose);
+          await ciz(tester, tema: tema, en: en, yazi: yazi, ekran: () => IslerScreen(viewModel: vm));
+          await tester.runAsync(vm.yukle);
+          await yerles(tester);
+          await denetle(tester, 'isler-bos-$son');
+        });
+
+        testWidgets('the tick question ($son)', (tester) async {
+          await ciz(
+            tester,
+            tema: tema,
+            en: en,
+            yazi: yazi,
+            ekran: () => Scaffold(
+              body: Builder(
+                builder: (context) => Center(child: TextButton(key: const ValueKey('ac'), onPressed: () => tikSorusu(context, uzunBaslik), child: const Text('aç'))),
+              ),
+            ),
+          );
+          await tester.tap(find.byKey(const ValueKey('ac')));
+          await tester.pumpAndSettle();
+          await denetle(tester, 'tik-sorusu-$son');
+          await tester.tap(find.byKey(const ValueKey('tik-vazgec')));
+          await tester.pumpAndSettle();
+        });
+      }
+    }
   });
 
   group('Takvim', () {
