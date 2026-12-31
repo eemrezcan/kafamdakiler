@@ -1,5 +1,5 @@
 // The charts of the measuring screens. A <canvas data-kd-grafik="line|bar"> takes its numbers from the JSON script named after it
-// ("<id>-veri": ad, etiketler, degerler; a weight chart also noktalar: single weighings as faded dots, and hedef: a dashed line). Without JavaScript the box stays hidden; the same numbers are in the table under it.
+// ("<id>-veri": ad, etiketler, degerler; a weight chart also noktalar: single weighings as faded dots, and hedef: a dashed line; tamSayi: a count, so the axis has no fractions). Without JavaScript the box stays hidden; the same numbers are in the table under it.
 // Needs Chart.js and aliskanliklar.js (window.kdCharts, the theme colors).
 (function () {
   document.querySelectorAll('canvas[data-kd-grafik]').forEach(function (canvas) {
@@ -29,7 +29,7 @@
           interaction: { mode: 'index', intersect: false },
           scales: {
             x: { ticks: { color: c.text, maxTicksLimit: 6, maxRotation: 0 }, grid: { display: false } },
-            y: { beginAtZero: tur === 'bar', grace: '5%', ticks: { color: c.text }, grid: { color: c.line } }
+            y: { beginAtZero: tur === 'bar', grace: '5%', ticks: { color: c.text, precision: veri.tamSayi ? 0 : undefined }, grid: { color: c.line } }
           },
           plugins: { legend: { display: false } }
         }

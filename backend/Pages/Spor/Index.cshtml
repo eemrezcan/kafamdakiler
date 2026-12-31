@@ -115,7 +115,7 @@
             <div class="kd-chart kd-chart--kisa" data-kd-grafik-kutusu hidden>
                 <canvas id="kd-grafik-sayi" data-kd-grafik="bar" role="img" aria-label="Antrenman sayısı grafiği; sayılar aşağıdaki tabloda"></canvas>
             </div>
-            <script type="application/json" id="kd-grafik-sayi-veri">@Json.Serialize(new { ad = "Antrenman", etiketler, degerler = g.Noktalar.Select(n => n.AntrenmanSayisi) })</script>
+            <script type="application/json" id="kd-grafik-sayi-veri">@Json.Serialize(new { ad = "Antrenman", tamSayi = true, etiketler, degerler = g.Noktalar.Select(n => n.AntrenmanSayisi) })</script>
             <p class="kd-grafik-ad">Hacim (kg)</p>
             <div class="kd-chart" data-kd-grafik-kutusu hidden>
                 <canvas id="kd-grafik-hacim" data-kd-grafik="bar" role="img" aria-label="Hacim grafiği; sayılar aşağıdaki tabloda"></canvas>
