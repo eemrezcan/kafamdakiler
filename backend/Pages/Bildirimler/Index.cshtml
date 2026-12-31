@@ -41,7 +41,9 @@
     }
     @foreach (var e in Model.Kurulamayanlar)
     {
-        <partial name="_Kurulamadi" model="new KurulamayanOneri(e, Model.YenidenDenenir(e), Kafamdakiler.Pages.Bildirimler.IndexModel.KaynakMetni(e), null)" />
+        <div class="kd-oneri">
+            <partial name="_Kurulamadi" model="new KurulamayanOneri(e, Model.YenidenDenenir(e), Kafamdakiler.Pages.Bildirimler.IndexModel.KaynakMetni(e), null)" />
+        </div>
     }
     @if (Model.Kurulanlar.Count > 0)
     {

@@ -272,7 +272,7 @@ void main() {
 
       final yuk = jsonDecode(kararlar().last.split(':yuk=').last) as Map<String, dynamic>;
       expect(yuk, {'baslik': 'Diş hekimi', 'gun': '2030-01-01', 'saat': '10:00:00'});
-      expect(find.textContaining('Kuruldu: Diş hekimi (2030-01-01 10:00)'), findsOneWidget);
+      expect(find.textContaining('Kuruldu: Diş hekimi (1 Oca 2030 10:00)'), findsOneWidget);
     });
 
     testWidgets('a refused "Kur" says why and keeps what was typed', (tester) async {

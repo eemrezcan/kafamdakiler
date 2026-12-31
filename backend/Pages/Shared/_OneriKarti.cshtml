@@ -5,6 +5,7 @@
    there goes with Kur; "Bir daha önerme" asks first, in a popover (no script needed). *@
 @{
     var e = Model.Eylem;
+    var metin = OneriDuzeltme.Okunur(e.Ozet);
     var alanlar = Model.Alanlar();
     var gerekce = string.IsNullOrWhiteSpace(e.Gerekce) ? default : EylemGorunum.GerekceAyir(e.Gerekce);
     var id = e.Id.ToString("N");
@@ -16,7 +17,7 @@
             <span class="visually-hidden">@Model.TurAdi: </span>
         </span>
         <div class="kd-oneri-govde">
-            <p class="kd-oneri-ozet">@e.Ozet</p>
+            <p class="kd-oneri-ozet">@metin</p>
             @if (Model.Kaynak is not null)
             {
                 <p class="kd-muted kd-oneri-kaynak">
@@ -67,13 +68,13 @@
                 </details>
             }
         </form>
-        <button type="submit" form="kur-@id" class="btn btn-primary kd-oneri-kur-dugme" aria-label="Kur: @e.Ozet">Kur</button>
+        <button type="submit" form="kur-@id" class="btn btn-primary kd-oneri-kur-dugme" aria-label="Kur: @metin">Kur</button>
         <form method="post" asp-page-handler="Yoksay">
             <input type="hidden" name="oneri" value="@e.Id" />
             <input type="hidden" name="ac" value="@Model.Ac" />
-            <button type="submit" class="btn btn-outline-primary" aria-label="Yoksay: @e.Ozet">Yoksay</button>
+            <button type="submit" class="btn btn-outline-primary" aria-label="Yoksay: @metin">Yoksay</button>
         </form>
-        <button type="button" class="btn btn-link kd-oneri-diger" popovertarget="onerme-@id" aria-label="Diğer: @e.Ozet">
+        <button type="button" class="btn btn-link kd-oneri-diger" popovertarget="onerme-@id" aria-label="Diğer: @metin">
             <svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-ellipsis-vertical"></use></svg>
         </button>
     </div>

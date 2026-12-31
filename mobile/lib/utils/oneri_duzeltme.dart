@@ -51,11 +51,20 @@ OneriAlanlari oneriAlanlari(Eylem e) {
 /// the old thing: when it no longer holds what the payload says, the line is made from the payload.
 String kurulanMetni(Eylem e) {
   final a = oneriAlanlari(e);
-  if ([a.baslik ?? '', a.gun ?? '', a.saat ?? ''].every(e.ozet.contains)) return e.ozet;
+  if ([a.baslik ?? '', a.gun ?? '', a.saat ?? ''].every(e.ozet.contains)) return okunurMetin(e.ozet);
   final zaman = '${a.gun ?? ''} ${a.saat ?? ''}'.trim();
   final baslik = (a.baslik == null || a.baslik!.isEmpty) ? e.ozet : a.baslik!;
-  return zaman.isEmpty ? baslik : '$baslik ($zaman)';
+  return okunurMetin(zaman.isEmpty ? baslik : '$baslik ($zaman)');
 }
+
+const _aylar = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+final _gunDeseni = RegExp(r'\b\d{4}-\d{2}-\d{2}\b');
+
+/// A stored text with its days as a person reads them: "2027-01-12 10:00" becomes "12 Oca 2027 10:00".
+String okunurMetin(String metin) => metin.replaceAllMapped(_gunDeseni, (m) {
+      final gun = _gunCoz(m[0]!);
+      return gun == null ? m[0]! : '${gun.day} ${_aylar[gun.month - 1]} ${gun.year}';
+    });
 
 /// The payload with what the person changed; null when nothing differs, so the stored one is applied. A value left out
 /// (null) is not a change; an emptied one is, and the kind's own check says whether it may be empty.

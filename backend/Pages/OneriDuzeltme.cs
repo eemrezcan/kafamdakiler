@@ -1,14 +1,20 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Kafamdakiler.Eylemler;
 
 namespace Kafamdakiler.Pages;
 
 // "Düzelt" before Kur: the title, the day and the time of a suggestion, read from and written back into its payload. Which of the three a
 // kind has, and under which names, is all this knows; the corrected payload is checked by the kind itself when it is applied.
-public static class OneriDuzeltme
+public static partial class OneriDuzeltme
 {
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    [GeneratedRegex(@"\b\d{4}-\d{2}-\d{2}\b")]
+    private static partial Regex GunDeseni();
+
     public const string BaslikAlani = "baslik";
     public const string GunAlani = "gun";
     public const string SaatAlani = "saat";
@@ -51,12 +57,18 @@ public static class OneriDuzeltme
         var a = Oku(e);
         string[] parcalar = [a.Baslik ?? "", a.Gun ?? "", a.Saat ?? ""];
         if (parcalar.All(p => e.Ozet.Contains(p, StringComparison.Ordinal)))
-            return e.Ozet;
+            return Okunur(e.Ozet);
 
         var zaman = $"{a.Gun} {a.Saat}".Trim();
         var baslik = string.IsNullOrEmpty(a.Baslik) ? e.Ozet : a.Baslik;
-        return zaman.Length == 0 ? baslik : $"{baslik} ({zaman})";
+        return Okunur(zaman.Length == 0 ? baslik : $"{baslik} ({zaman})");
     }
+
+    // A stored text with its days as a person reads them: "2027-01-12 10:00" becomes "12 Oca 2027 10:00".
+    public static string Okunur(string metin) => GunDeseni().Replace(metin, m =>
+        DateOnly.TryParseExact(m.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var gun)
+            ? gun.ToString("d MMM yyyy", Tr)
+            : m.Value);
 
     // The payload with what the person changed; null when nothing differs, so the stored one is applied. A value left out (null) is not a
     // change; an emptied one is, and the kind's own check says whether it may be empty.

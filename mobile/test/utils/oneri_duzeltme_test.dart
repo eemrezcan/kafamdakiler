@@ -50,8 +50,9 @@ void main() {
 
   test('the "set up" line is the summary while it still holds, else it is made from the payload', () {
     final uyan = ornekEylem(ozet: 'A: 2030-01-01 10:00', yuk: {'baslik': 'A', 'gun': '2030-01-01', 'saat': '10:00:00'});
-    expect(kurulanMetni(uyan), 'A: 2030-01-01 10:00');
-    expect(kurulanMetni(uyan.copyWith(yuk: {'baslik': 'B', 'gun': '2030-01-02'})), 'B (2030-01-02)');
+    expect(kurulanMetni(uyan), 'A: 1 Oca 2030 10:00');
+    expect(kurulanMetni(uyan.copyWith(yuk: {'baslik': 'B', 'gun': '2030-01-02'})), 'B (2 Oca 2030)');
+    expect(okunurMetin('kod 2030-13-45, son 2030-08-05'), 'kod 2030-13-45, son 5 Ağu 2030', reason: 'only a real day is rewritten');
     expect(kurulanMetni(ornekEylem(tur: 'gorev-kapat', ozet: 'Kapat', yuk: {})), 'Kapat');
   });
 }

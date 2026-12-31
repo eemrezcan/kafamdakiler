@@ -223,7 +223,7 @@ class _OneriKartiState extends State<OneriKarti> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(e.ozet, style: tema.textTheme.bodyLarge),
+                  Text(okunurMetin(e.ozet), style: tema.textTheme.bodyLarge),
                   if (widget.kaynak != null) Text(widget.kaynak!, style: soluk),
                   if (baglanti != null)
                     TextButton(
@@ -239,7 +239,7 @@ class _OneriKartiState extends State<OneriKarti> {
             if (vm.onaylayabilir())
               PopupMenuButton<void>(
                 key: ValueKey('oneri-diger-${e.id}'),
-                tooltip: 'Diğer: ${e.ozet}',
+                tooltip: 'Diğer: ${okunurMetin(e.ozet)}',
                 enabled: !bekle,
                 icon: const Icon(LucideIcons.ellipsisVertical, size: 20),
                 style: IconButton.styleFrom(minimumSize: _dugmeBoyu),
@@ -289,7 +289,7 @@ class _OneriKartiState extends State<OneriKarti> {
             children: [
               if (alanlar.varMi)
                 _adli(
-                  'Düzelt: ${e.ozet}',
+                  'Düzelt: ${okunurMetin(e.ozet)}',
                   () => setState(() => _duzelt = !_duzelt),
                   OutlinedButton(
                     key: ValueKey('oneri-duzelt-${e.id}'),
@@ -298,12 +298,12 @@ class _OneriKartiState extends State<OneriKarti> {
                   ),
                 ),
               _adli(
-                'Kur: ${e.ozet}',
+                'Kur: ${okunurMetin(e.ozet)}',
                 bekle ? null : _kur,
                 FilledButton(key: ValueKey('oneri-kur-${e.id}'), onPressed: bekle ? null : _kur, child: const Text('Kur')),
               ),
               _adli(
-                'Yoksay: ${e.ozet}',
+                'Yoksay: ${okunurMetin(e.ozet)}',
                 bekle ? null : _yoksay,
                 OutlinedButton(
                   key: ValueKey('oneri-yoksay-${e.id}'),

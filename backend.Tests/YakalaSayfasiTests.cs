@@ -266,7 +266,7 @@ public sealed class YakalaSayfasiTests(UygulamaFabrikasi uygulama) : OneriSayfaT
 
         var metin = Duz(Ana(await SayfaAsync(Yol)));
 
-        Assert.Contains("Kurulamadı: Hatırlatıcı: fidan al (2026-11-08 10:00) Beyin cevap vermedi.", metin);
+        Assert.Contains("Kurulamadı: Hatırlatıcı: fidan al (8 Kas 2026 10:00) Beyin cevap vermedi.", metin);
         Assert.Contains("Metni düzenlersen yeniden okunur.", metin);
     }
 
@@ -281,8 +281,8 @@ public sealed class YakalaSayfasiTests(UygulamaFabrikasi uygulama) : OneriSayfaT
 
         var metin = Duz(Ana(await SayfaAsync(Yol)));
 
-        Assert.Contains("Kurulamadı: ara (2026-11-12 10:00)", metin);
-        Assert.DoesNotContain("2026-11-08", metin);
+        Assert.Contains("Kurulamadı: ara (12 Kas 2026 10:00)", metin);
+        Assert.DoesNotContain("8 Kas 2026", metin);
     }
 
     [Fact]

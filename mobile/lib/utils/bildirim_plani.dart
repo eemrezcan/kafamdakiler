@@ -6,6 +6,7 @@ import '../data/models/brifing.dart';
 import '../data/models/eylem.dart';
 import '../data/models/hatirlatici.dart';
 import 'hatirlatici_gorunum.dart';
+import 'oneri_duzeltme.dart';
 
 // Which notifications to set up for the reminders: pure logic, independent of the plugin (see
 // data/services/bildirim_servisi.dart for the thin wrapper that talks to Android). The whole plan is recomputed and
@@ -70,7 +71,7 @@ List<EylemBildirimi> eylemBildirimleriPlanla(List<Eylem> yeniler, {bool eylemler
       EylemBildirimi(
         id: eylemBildirimKimligi(e.id),
         eylemId: e.id,
-        baslik: e.ozet,
+        baslik: okunurMetin(e.ozet),
         govde: [e.turAdi, if (e.disKaynak) 'dış kaynak', if (e.eminDegil) 'emin değil', 'kurmanı bekliyor'].join(' · '),
         eylemler: eylemler && !e.disKaynak && !e.eminDegil,
       ),
