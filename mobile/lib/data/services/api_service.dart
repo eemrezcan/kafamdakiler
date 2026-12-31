@@ -4,7 +4,6 @@ import 'package:dio/dio.dart';
 
 import '../../utils/aliskanlik_gunu.dart';
 import '../models/aliskanlik.dart';
-import '../models/asistan.dart';
 import '../models/bildirim_ogesi.dart';
 import '../models/ben.dart';
 import '../models/beyin.dart';
@@ -447,6 +446,24 @@ class ApiService {
     return GoogleEsitlemeOzeti.fromJson(yanit.data!);
   }
 
+  // ---- Mail scan (Sahip only, /api/yonetim/gmail) ----
+
+  Future<GmailTarama> gmailDurumu() async {
+    final yanit = await _dio.get<Map<String, dynamic>>('/api/yonetim/gmail');
+    return GmailTarama.fromJson(yanit.data!);
+  }
+
+  Future<GmailTarama> gmailAraligiAyarla(int dakika) async {
+    final yanit = await _dio.put<Map<String, dynamic>>('/api/yonetim/gmail', data: {'aralikDakika': dakika});
+    return GmailTarama.fromJson(yanit.data!);
+  }
+
+  /// Starts a round (202), or answers that one already runs (200). 409 when something is missing (`detail`).
+  Future<GmailTarama> gmailTara() async {
+    final yanit = await _dio.post<Map<String, dynamic>>('/api/yonetim/gmail/tara');
+    return GmailTarama.fromJson(yanit.data!);
+  }
+
   // ---- Day view, calendar and settings of the UI revision (K-0024, docs-yerel/planlar/ui-revizyon/sozlesme.md) ----
 
   /// `GET /api/gun/{tarih}`: [tarih] is `yyyy-MM-dd` or `bugun`.
@@ -574,16 +591,6 @@ class ApiService {
 
   /// `POST /api/bildirimler/okundu`: all of them.
   Future<void> bildirimlerinHepsiOkundu() => _dio.post<void>('/api/bildirimler/okundu');
-
-  // ---- Assistant (sözleşme §7) ----
-  // The assistant has no screen on the phone; these two only send what an earlier version left in the queue.
-
-  /// `POST /api/asistan/girdi`. The same [AsistanGirdisi.id] again is applied once.
-  Future<void> asistanGirdi(AsistanGirdisi girdi) => _dio.post<void>('/api/asistan/girdi', data: girdi.toJson());
-
-  /// `POST /api/asistan/sorular/{id}/cevap`.
-  Future<void> asistanSoruCevap(String soruId, String cevap) =>
-      _dio.post<void>('/api/asistan/sorular/${Uri.encodeComponent(soruId)}/cevap', data: {'cevap': cevap});
 
   // ---- Helpers ----
 

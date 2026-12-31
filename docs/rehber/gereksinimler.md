@@ -72,7 +72,7 @@ Kaynak: `Proje kuralları (Flutter).pdf` (yolu `ders-kaynaklari.md` içinde), 20
 | M06 | Giriş Web API üzerinden (ör. JWT) ve en az iki rol | evet | Identity bearer token ve yenileme (K-0010, `mobile/lib/data/services/token_interceptor.dart`); Sahip ve Asistan |
 | M07 | **Mobilde yalnız yönetici rolüne açık, içeriğin yönetildiği yönetim ekranları** | evet | `mobile/lib/ui/yonetim/`; Sahip dışı kullanıcı rotadan geri çevrilir (`yetkiYonlendirme`, `mobile/lib/routing/router.dart`); API tarafı `/api/yonetim` yalnız Sahip |
 | M08 | Mobilde en az 5-6 ekran ve aralarında gezinme | evet | 5 sekme (Bugün, Takvim, Yakala, İşler, Alışkanlıklar) ve 20'den fazla ekran, go_router (`mobile/lib/routing/router.dart`) |
-| M09 | Arayüz farklı ekran boyutlarında düzgün | kısmen | Android telefonda denendi, sistem çubuğu payı (K-0024); tablet ve yatay ekran denenmedi |
+| M09 | Arayüz farklı ekran boyutlarında düzgün | evet | Emülatörde telefon dik ve yatay, 1600×2560 tablet dik ve yatay: beş ana ekranda taşma ve kayma yok (2026-12-31); ekran testleri dar, yatay, tablet ve büyük yazıda koşar; sistem çubuğu payı K-0024 |
 
 Tasarımda hazır UI paketleri serbest; değerlendirme işlevsellik ve mühendislik üzerinden. Yapay zekâ serbest, her kod ve soru açıklanabilmeli (S07).
 

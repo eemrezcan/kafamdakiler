@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kafamdakiler/data/repositories/yakalama_repository.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
@@ -18,38 +20,69 @@ void main() {
     await kuyrugaKoy(ortam.db, BekleyenTur.gelenIsle, 'kart', {'yol': 'x', 'baslik': 'x', 'etiketler': <String>[]});
     await kuyrugaKoy(ortam.db, BekleyenTur.gelenSil, 'kart', {});
     await kuyrugaKoy(ortam.db, BekleyenTur.eskiMaddeEkle, 'm1', {});
-    await kuyrugaKoy(ortam.db, BekleyenTur.asistanGirdi, null, {
+    await kuyrugaKoy(ortam.db, BekleyenTur.eskiAsistanGirdi, null, {
       'girdi': {'id': 'a1', 'metin': 'yarın fatura', 'kaynak': 'yazi'},
     });
-    await kuyrugaKoy(ortam.db, BekleyenTur.asistanCevap, 'soru1', {'cevap': 'evet'});
+    await kuyrugaKoy(ortam.db, BekleyenTur.eskiAsistanCevap, 'soru1', {'cevap': 'evet'});
     await gorevEkleKoy(ortam.db, baslik: 'Rapor', proje: 'okul');
   }
 
-  test('entries with nowhere to go are passed over, the rest is sent and nothing is refused', () async {
+  test('entries with nowhere to go are passed over, the rest is sent', () async {
     await eskiKayitlar();
     final yakalamalar = YakalamaRepository(api: ortam.api, db: ortam.db, esitleyici: ortam.esitleyici);
     await yakalamalar.yakala(metin: 'sonra gelen');
 
-    expect(await ortam.esitleyici.gonder(), 7);
+    await ortam.esitleyici.gonder();
 
-    expect(await ortam.esitleyici.bekleyenler(reddedilenler: true), isEmpty);
-    // The inbox entries made no call; what has an address went out, in order.
-    expect(ortam.api.asistanGirdileri.single.metin, 'yarın fatura');
-    expect(ortam.api.asistanCevaplari, [('soru1', 'evet')]);
+    expect(await ortam.esitleyici.bekleyenler(), isEmpty);
     expect(ortam.api.beyinYazimlari.single.yol, '/api/beyin/gorevler');
-    expect(ortam.api.cagrilar.last, 'yakalamaOlustur');
-    expect(ortam.api.cagrilar.where((c) => c.contains('gelen')), isEmpty);
+    expect(ortam.api.cagrilar.where((c) => c.contains('gelen') || c.contains('asistan')), isEmpty);
   });
 
-  test('offline they wait, and the profile sheet names each of them', () async {
+  test('a note typed to the old assistant becomes a capture Claude does not read, and the person is told', () async {
+    await eskiKayitlar();
+
+    await ortam.esitleyici.gonder();
+
+    final yakalama = ortam.api.yakalamalar.single;
+    expect(yakalama.metin, 'yarın fatura');
+    expect(yakalama.claudeBaksin, isFalse);
+    final uyari = (await ortam.esitleyici.uyarilar()).single;
+    expect(uyari.uyari, contains('Yakala\'ya kaydedildi: yarın fatura'));
+    // The answer has no question to go to: it stays on the phone, with its words, until the person deletes it.
+    final red = (await ortam.esitleyici.reddedilenler()).single;
+    expect(red.tur, BekleyenTur.eskiAsistanCevap);
+    expect(red.hata, contains('"evet"'));
+  });
+
+  test('its photo goes up with the capture and only then leaves the phone', () async {
+    final klasor = Directory.systemTemp.createTempSync('eski_asistan');
+    addTearDown(() => klasor.deleteSync(recursive: true));
+    final foto = File('${klasor.path}/a.jpg')..writeAsBytesSync([1, 2, 3]);
+    await kuyrugaKoy(ortam.db, BekleyenTur.eskiAsistanGirdi, null, {
+      'girdi': {'id': 'a2', 'kaynak': 'yazi'},
+      'fotografYolu': foto.path,
+    });
+
+    await ortam.esitleyici.gonder();
+
+    expect(ortam.api.yuklenenDosyalar, [foto.path]);
+    expect(ortam.api.yakalamalar.single.fotografId, isNotNull);
+    expect(foto.existsSync(), isFalse);
+  });
+
+  test('offline the note is moved at once and waits as a capture; the profile sheet names what waits', () async {
     await eskiKayitlar();
     ortam.api.cevrimdisi = true;
-    // The inbox and day plan entries need no network, so they leave the queue; the first that does stops the send.
-    expect(await ortam.esitleyici.gonder(), 3);
+    await ortam.esitleyici.gonder();
+
+    final turler = [for (final b in await ortam.esitleyici.bekleyenler()) b.tur];
+    expect(turler, contains(BekleyenTur.yakalamaEkle));
+    expect(turler, isNot(contains(BekleyenTur.eskiAsistanGirdi)));
 
     final vm = ProfilViewModel(repo: ortam.repo, esitleyici: ortam.esitleyici);
     addTearDown(vm.dispose);
     await vm.yukle();
-    expect(vm.bekleyen, 3);
+    expect(vm.uyarilar.single.baslik, 'Eski asistana yazdığın not');
   });
 }

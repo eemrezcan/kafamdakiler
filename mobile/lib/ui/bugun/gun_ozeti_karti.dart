@@ -7,9 +7,12 @@ import '../core/renkler.dart';
 /// The card at the top of Bugün (K-0024, K-0040): the day's summary (the briefing's first sentence, else one made of the counts) and the day's load, the open work against the
 /// capacity. Too much: "devret"; very little: the free time and a way to look at tomorrow.
 class GunOzetiKarti extends StatelessWidget {
-  const GunOzetiKarti({super.key, required this.gun, this.onDevret, this.onYarinaBak});
+  const GunOzetiKarti({super.key, required this.gun, this.onDevret, this.onYarinaBak, this.sayimla = false});
 
   final GunGorunum gun;
+
+  /// The briefing card is on the screen: the sentence is made of the counts, so its first card is not said twice.
+  final bool sayimla;
 
   /// "Bir kısmını devret"; null (nothing to carry, or someone who may not write) leaves the sentence plain.
   final VoidCallback? onDevret;
@@ -24,7 +27,7 @@ class GunOzetiKarti extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final yuk = gun.yuk;
-    final ozet = gun.ozet ?? (gun.acikSayi == 0 ? 'Bugün açık iş yok.' : 'Bugün ${gun.acikSayi} iş var.');
+    final ozet = (sayimla ? null : gun.ozet) ?? (gun.acikSayi == 0 ? 'Bugün açık iş yok.' : 'Bugün ${gun.acikSayi} iş var.');
     final zemin = Color.lerp(tema.colorScheme.surface, tema.colorScheme.primary, tema.brightness == Brightness.dark ? 0.12 : 0.08)!;
     return Card(
       color: zemin,
@@ -37,7 +40,9 @@ class GunOzetiKarti extends StatelessWidget {
               children: [
                 Icon(LucideIcons.sparkles, size: 14, color: tema.colorScheme.primary),
                 const SizedBox(width: 6),
-                Text('Günün özeti', key: const ValueKey('gun-ozet-baslik'), style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.primary, fontWeight: FontWeight.w600)),
+                Flexible(
+                  child: Text('Günün özeti', key: const ValueKey('gun-ozet-baslik'), style: tema.textTheme.labelMedium?.copyWith(color: tema.colorScheme.primary, fontWeight: FontWeight.w600)),
+                ),
               ],
             ),
             const SizedBox(height: 4),

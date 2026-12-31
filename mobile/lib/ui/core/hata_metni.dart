@@ -41,3 +41,12 @@ List<String> _dogrulamaMesajlari(Object? veri) {
 
 /// True when no server answer arrived (offline, timeout).
 bool cevrimdisiHata(Object hata) => hata is DioException && hata.response == null;
+
+/// Like [hataMetni], but a refusal that comes with its own sentence (`detail`) says that sentence: the server knows why.
+String sunucuHataMetni(Object hata, {String islem = 'İşlem tamamlanamadı'}) {
+  if (hata is DioException && hata.response?.statusCode != 401) {
+    final veri = hata.response?.data;
+    if (veri is Map && veri['detail'] is String) return veri['detail'] as String;
+  }
+  return hataMetni(hata, islem: islem);
+}

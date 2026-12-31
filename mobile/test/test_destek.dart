@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:drift/native.dart';
 import 'package:kafamdakiler/data/models/aliskanlik.dart';
-import 'package:kafamdakiler/data/models/asistan.dart';
 import 'package:kafamdakiler/data/models/bildirim_ogesi.dart';
 import 'package:kafamdakiler/data/models/ben.dart';
 import 'package:kafamdakiler/data/models/beyin.dart';
@@ -29,6 +28,7 @@ import 'package:kafamdakiler/data/repositories/bildirim_repository.dart';
 import 'package:kafamdakiler/data/repositories/brifing_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'package:kafamdakiler/data/repositories/kullanici_repository.dart';
+import 'package:kafamdakiler/data/repositories/ozet_repository.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
 import 'package:kafamdakiler/data/repositories/gun_repository.dart';
 import 'package:kafamdakiler/data/repositories/eylem_repository.dart';
@@ -86,6 +86,22 @@ class SahteApi extends ApiService {
 
   /// Answers of the workout and weight reads by path; a path without one is offline.
   Map<String, Object?> olcumCevaplari = {};
+
+  /// POSTs of the briefing answer from [olcumCevaplari] under "POST `<path>`"; a path without one is offline.
+  @override
+  Future<Object?> olcumGonder(String yol, Map<String, dynamic> govde) async {
+    _kontrol('POST $yol');
+    final anahtar = 'POST $yol';
+    if (!olcumCevaplari.containsKey(anahtar)) throw DioException.connectionError(requestOptions: RequestOptions(path: yol), reason: 'offline');
+    return olcumCevaplari[anahtar];
+  }
+
+  /// A PUT of a setting is stored and read back by [olcumOku].
+  @override
+  Future<Object?> olcumGuncelle(String yol, Map<String, dynamic> govde) async {
+    _kontrol('PUT $yol');
+    return olcumCevaplari[yol] = govde;
+  }
 
   @override
   Future<Object?> olcumOku(String yol, {Map<String, dynamic>? sorgu}) async {
@@ -548,26 +564,8 @@ class SahteApi extends ApiService {
     okunduIstekleri.add('hepsi');
   }
 
-  // ---- Assistant: only what an earlier version left in the send queue ----
-
-  /// The inputs the fake server was sent, and the answers to questions as (question id, answer).
-  final List<AsistanGirdisi> asistanGirdileri = [];
-  final List<(String, String)> asistanCevaplari = [];
-
   /// The photo files uploaded, in order.
   final List<String> yuklenenDosyalar = [];
-
-  @override
-  Future<void> asistanGirdi(AsistanGirdisi girdi) async {
-    _gunYazma('asistanGirdi', '', girdi.id, girdi.toJson());
-    asistanGirdileri.add(girdi);
-  }
-
-  @override
-  Future<void> asistanSoruCevap(String soruId, String cevap) async {
-    _gunYazma('asistanCevap', '', soruId, {'cevap': cevap});
-    asistanCevaplari.add((soruId, cevap));
-  }
 
   // ---- Second brain ----
 
@@ -721,6 +719,38 @@ class SahteApi extends ApiService {
     cagrilar.add('googleDurumu');
     if (googleDurumuHatali) throw DioException.connectionError(requestOptions: RequestOptions(path: 'google'), reason: 'offline');
     return googleDurum;
+  }
+
+  /// What `GET /api/yonetim/gmail` answers; `gmailTara` turns it into a running round.
+  GmailTarama gmail = const GmailTarama(aralikDakika: 15);
+
+  /// When set, "Şimdi tara" is refused with 409 and this sentence.
+  String? gmailEksik;
+
+  @override
+  Future<GmailTarama> gmailDurumu() async {
+    _kontrol('gmailDurumu');
+    return gmail;
+  }
+
+  @override
+  Future<GmailTarama> gmailAraligiAyarla(int dakika) async {
+    _kontrol('gmailAraligiAyarla:$dakika');
+    return gmail = GmailTarama(aralikDakika: dakika, secenekler: gmail.secenekler, okunanMail: gmail.okunanMail);
+  }
+
+  @override
+  Future<GmailTarama> gmailTara() async {
+    _kontrol('gmailTara');
+    if (gmailEksik != null) {
+      final istek = RequestOptions(path: 'gmail/tara');
+      throw DioException.badResponse(
+        statusCode: 409,
+        requestOptions: istek,
+        response: Response(requestOptions: istek, statusCode: 409, data: {'detail': gmailEksik}),
+      );
+    }
+    return gmail = GmailTarama(aralikDakika: gmail.aralikDakika, suruyor: true, okunanMail: gmail.okunanMail);
   }
 
   @override
@@ -1014,7 +1044,8 @@ class TestOrtami {
     beyin = BeyinRepository(api: this.api);
     hatirlaticilar = HatirlaticiRepository(api: this.api, db: db, esitleyici: esitleyici);
     eylemler = EylemRepository(api: this.api, db: db, esitleyici: esitleyici);
-    brifing = BrifingRepository(db: db);
+    brifing = BrifingRepository(api: this.api, db: db, simdi: () => sabitAn);
+    ozet = OzetRepository(api: this.api, db: db, simdi: () => sabitAn);
     gun = GunRepository(api: this.api, db: db, esitleyici: esitleyici, simdi: () => sabitAn);
     bildirimMerkezi = BildirimRepository(api: this.api, db: db, esitleyici: esitleyici);
     isler = IslerRepository(
@@ -1039,6 +1070,7 @@ class TestOrtami {
   late final HatirlaticiRepository hatirlaticilar;
   late final EylemRepository eylemler;
   late final BrifingRepository brifing;
+  late final OzetRepository ozet;
   late final GunRepository gun;
   late final BildirimRepository bildirimMerkezi;
   late final IslerRepository isler;
@@ -1139,6 +1171,7 @@ Widget testSarmalayici(TestOrtami ortam, KullaniciRepository kullanici, Widget c
       ChangeNotifierProvider<IslerRepository>.value(value: ortam.isler),
       Provider<BeyinRepository>.value(value: ortam.beyin),
       Provider<BrifingRepository>.value(value: ortam.brifing),
+      ChangeNotifierProvider<OzetRepository>.value(value: ortam.ozet),
       ChangeNotifierProvider<BildirimIzni>.value(value: BildirimIzni(servis: SahteBildirimServisi())),
       Provider<HatirlaticiBildirimYoneticisi>.value(
         value: HatirlaticiBildirimYoneticisi(

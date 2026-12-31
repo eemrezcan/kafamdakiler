@@ -26,6 +26,7 @@ import 'data/repositories/isler_repository.dart';
 import 'data/repositories/kilo_repository.dart';
 import 'data/repositories/kronometre_repository.dart';
 import 'data/repositories/kullanici_repository.dart';
+import 'data/repositories/ozet_repository.dart';
 import 'data/repositories/push_mesaj_isleyici.dart';
 import 'data/repositories/push_yoneticisi.dart';
 import 'data/repositories/spor_repository.dart';
@@ -87,7 +88,8 @@ Future<void> main() async {
     girisYapildi: () => auth.girisYapildi,
     cihazAdi: 'Android',
   );
-  final brifing = BrifingRepository(db: db);
+  final brifing = BrifingRepository(api: api, db: db);
+  final ozet = OzetRepository(api: api, db: db);
   final bildirimler = HatirlaticiBildirimYoneticisi(
     repo: hatirlaticilar,
     esitleyici: esitleyici,
@@ -162,6 +164,7 @@ Future<void> main() async {
     bildirimIzni: bildirimIzni,
     push: push,
     brifing: brifing,
+    ozet: ozet,
     beyin: beyin,
     gun: gun,
     bildirimMerkezi: bildirimMerkezi,
@@ -190,6 +193,7 @@ class KafamdakilerApp extends StatefulWidget {
     required this.bildirimIzni,
     required this.push,
     required this.brifing,
+    required this.ozet,
     required this.beyin,
     required this.gun,
     required this.bildirimMerkezi,
@@ -214,6 +218,7 @@ class KafamdakilerApp extends StatefulWidget {
   final BildirimIzni bildirimIzni;
   final PushYoneticisi push;
   final BrifingRepository brifing;
+  final OzetRepository ozet;
   final BeyinRepository beyin;
   final GunRepository gun;
   final BildirimRepository bildirimMerkezi;
@@ -243,6 +248,9 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
     },
   );
   late final EsitlemeTetikleyici _tetikleyici = EsitlemeTetikleyici(
+    donus: () {
+      if (widget.auth.girisYapildi) widget.esitleyici.tazele();
+    },
     gonder: () async {
       // At start, on return to the foreground and when connectivity comes back.
       unawaited(widget.surum.kontrolEt());
@@ -276,7 +284,8 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
           // A tap on a suggestion's notification: the waiting ones are on top of Bildirimler.
           if (widget.auth.girisYapildi) rotayiAc(_router, Rotalar.bildirimler);
         }, brifingiAc: () {
-          if (widget.auth.girisYapildi) _router.go(Rotalar.bugun);
+          // Bugün with the briefing open; the number makes a second tap count too.
+          if (widget.auth.girisYapildi) _router.go('${Rotalar.bugun}?brifing=${DateTime.now().millisecondsSinceEpoch}');
         }, rotayiAc: (rota) {
           // A tap on a notification of the server: the route it names (Bugün when it names none).
           if (widget.auth.girisYapildi) rotayiAc(_router, rota);
@@ -310,6 +319,7 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
         Provider.value(value: widget.bildirimler),
         ChangeNotifierProvider.value(value: widget.bildirimIzni),
         Provider.value(value: widget.brifing),
+        ChangeNotifierProvider.value(value: widget.ozet),
         Provider.value(value: widget.beyin),
         ChangeNotifierProvider.value(value: widget.gun),
         ChangeNotifierProvider.value(value: widget.bildirimMerkezi),

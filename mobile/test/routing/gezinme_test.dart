@@ -11,6 +11,7 @@ import 'package:kafamdakiler/data/repositories/beyin_repository.dart';
 import 'package:kafamdakiler/data/repositories/bildirim_izni.dart';
 import 'package:kafamdakiler/data/repositories/bildirim_repository.dart';
 import 'package:kafamdakiler/data/repositories/brifing_repository.dart';
+import 'package:kafamdakiler/data/repositories/ozet_repository.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
 import 'package:kafamdakiler/data/repositories/gun_repository.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
@@ -30,6 +31,7 @@ import 'package:provider/provider.dart';
 
 import '../data/kuyruk_destek.dart';
 import '../test_destek.dart';
+import '../ui/brifing_karti_test.dart' show ornekBrifing;
 
 class _SahteDepo implements TokenDepo {
   @override
@@ -103,6 +105,7 @@ void main() {
             ),
           ),
           Provider<BrifingRepository>.value(value: ortam.brifing),
+          ChangeNotifierProvider<OzetRepository>.value(value: ortam.ozet),
           Provider<BeyinRepository>.value(value: ortam.beyin),
           ChangeNotifierProvider<GunRepository>.value(value: ortam.gun),
           ChangeNotifierProvider<BildirimRepository>.value(value: ortam.bildirimMerkezi),
@@ -384,6 +387,40 @@ void main() {
     });
   });
 
+  group('the summary and the briefing from a notification (K-0049)', () {
+    testWidgets('a notification naming /ozet opens the summary page on top', (tester) async {
+      await uygulamayiAc(tester);
+
+      rotayiAc(router, '/ozet?hafta=2026-W43');
+      await bekle(tester);
+
+      expect(router.state.uri.toString(), '/ozet?hafta=2026-W43');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the Asistan account is turned away from /ozet', (tester) async {
+      await uygulamayiAc(tester, rol: 'Asistan');
+
+      router.go(Rotalar.ozet);
+      await bekle(tester);
+
+      expect(router.state.matchedLocation, Rotalar.aliskanliklar);
+    });
+
+    testWidgets('the morning notification lands on Bugün with the briefing open', (tester) async {
+      ortam.api.olcumCevaplari['/api/brifing/bugun'] = ornekBrifing();
+      await uygulamayiAc(tester);
+      await sekme(tester, 'Takvim');
+
+      router.go('${Rotalar.bugun}?brifing=1');
+      await bekle(tester);
+      await bekle(tester);
+
+      expect(secili(tester), 0);
+      expect(find.byKey(const ValueKey('brifing-is-onay')), findsOneWidget);
+    });
+  });
+
   group('the top bar', () {
     testWidgets('every tab has the bell and the profile button; search is in the top bar of none', (tester) async {
       await uygulamayiAc(tester);
@@ -474,6 +511,26 @@ void main() {
       expect(find.byKey(const ValueKey('profil-yonetim')), findsNothing, reason: 'the sheet closed');
     });
 
+    testWidgets('"Haftalık özet" opens the summary; "Brifing ve haftalık özet" opens its sheet (K-0049)', (tester) async {
+      await uygulamayiAc(tester);
+      await profilAc(tester);
+
+      await tester.tap(find.byKey(const ValueKey('profil-brifing')));
+      await yerles(tester);
+      // Like the capacity sheet, it opens on top of the profile sheet.
+      expect(find.text('Pazar 21:00\'de hazır olur; profil menüsündeki "Haftalık özet"ten her zaman açılır.').evaluate().length +
+          find.byKey(const ValueKey('ayar-hata')).evaluate().length, 1);
+      await tester.binding.handlePopRoute();
+      await yerles(tester);
+
+      await tester.tap(find.byKey(const ValueKey('profil-ozet')));
+      await yerles(tester);
+      expect(router.state.matchedLocation, Rotalar.ozet);
+      router.pop();
+      await yerles(tester);
+      expect(secili(tester), 0);
+    });
+
     testWidgets('the password row opens the password page', (tester) async {
       await uygulamayiAc(tester, rol: 'Asistan');
       await profilAc(tester);
@@ -507,7 +564,7 @@ void main() {
       expect(ortam.api.gunAyariYaniti.haftaSonuDk, 150);
     });
 
-    testWidgets('the notification settings: the permission, and the morning notification can be turned off with its hour kept', (tester) async {
+    testWidgets('the notification settings: the permission, and the morning notification can be turned off', (tester) async {
       await uygulamayiAc(tester);
       await profilAc(tester);
 
@@ -515,14 +572,12 @@ void main() {
       await yerles(tester);
 
       expect(find.byKey(const ValueKey('bildirim-izni-acik')), findsOneWidget);
-      expect(find.text('Brifing hazır olunca haber verir'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('brifing-saat')), matching: find.text('06:30')), findsOneWidget);
+      expect(find.text('Brifing saatinde (06:30) haber verir'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('brifing-bildirim')));
       await yerles(tester);
       expect(find.text('Kapalı'), findsOneWidget);
-      expect(find.byKey(const ValueKey('brifing-saat')), findsNothing);
-      expect((await tester.runAsync(ortam.brifing.ayar))!.acik, isFalse);
+      expect((await tester.runAsync(ortam.brifing.ayar))!.bildirim, isFalse);
     });
 
     testWidgets('the sending queue lists what waits and what the server refused', (tester) async {

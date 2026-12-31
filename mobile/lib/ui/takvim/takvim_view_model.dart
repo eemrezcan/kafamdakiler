@@ -35,13 +35,17 @@ int ayHaftaSayisi(DateTime secili) {
 /// day (the same day view as Bugün, [gun]) and what comes up in the next days.
 class TakvimViewModel extends ChangeNotifier {
   /// [baslangicGunu]: the day the tab opens on (a result's `/gun/{tarih}` address); today when none is given.
-  TakvimViewModel({required this._repo, required Esitleyici esitleyici, DateTime? baslangicGunu})
-      : gun = GunViewModel(repo: _repo, esitleyici: esitleyici, tarih: baslangicGunu),
+  TakvimViewModel({required this._repo, required this._esitleyici, DateTime? baslangicGunu})
+      : gun = GunViewModel(repo: _repo, esitleyici: _esitleyici, tarih: baslangicGunu),
+        _gorulenTazeleme = _esitleyici.tazelemeSayisi,
         _secili = baslangicGunu ?? _repo.bugun {
     _repo.addListener(_araligiTazele);
+    _esitleyici.addListener(_kuyrukDegisti);
   }
 
   final GunRepository _repo;
+  final Esitleyici _esitleyici;
+  int _gorulenTazeleme;
 
   /// The day list under the strip; follows [secili]. Made and disposed here, so one `yukle` loads both.
   final GunViewModel gun;
@@ -118,6 +122,12 @@ class TakvimViewModel extends ChangeNotifier {
     }
   }
 
+  void _kuyrukDegisti() {
+    if (_esitleyici.tazelemeSayisi == _gorulenTazeleme) return;
+    _gorulenTazeleme = _esitleyici.tazelemeSayisi;
+    _araligiTazele();
+  }
+
   /// A write elsewhere moved something: the dots are read again, quietly.
   void _araligiTazele() => unawaited(_araligiYukle());
 
@@ -161,6 +171,7 @@ class TakvimViewModel extends ChangeNotifier {
   void dispose() {
     _kapandi = true;
     _repo.removeListener(_araligiTazele);
+    _esitleyici.removeListener(_kuyrukDegisti);
     gun.dispose();
     super.dispose();
   }

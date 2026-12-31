@@ -139,6 +139,8 @@ class HatirlaticiBildirimYoneticisi {
     } on DioException {
       // Offline, or not allowed (403): the cache stays as it is.
     }
+    // The briefing's hour may have been changed on the web.
+    if (_brifingOkuyabilir()) await brifing?.esitle();
     await kur();
   }
 

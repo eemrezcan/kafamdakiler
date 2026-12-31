@@ -8,7 +8,11 @@ import '../../data/models/gun_gorunum.dart';
 import '../../data/repositories/bildirim_izni.dart';
 import '../../routing/router.dart';
 import '../../utils/aliskanlik_gorunum.dart';
+import '../../utils/aliskanlik_gunu.dart';
+import '../../data/models/brifing.dart';
+import '../brifing/brifing_karti.dart';
 import '../../utils/metin.dart';
+import '../../utils/olcum_metinleri.dart' show tarihAdi;
 import '../core/widgets.dart';
 import '../gun/gun_view_model.dart';
 import '../oturum/okuma_kaydi_sheet.dart';
@@ -20,6 +24,7 @@ import '../gun/yapilacak_satiri.dart';
 import '../shell/ust_sag.dart';
 import 'aliskanlik_seridi.dart';
 import 'bildirim_kapali_uyarisi.dart';
+import 'bugun_kartlari_view_model.dart';
 import 'bugun_view_model.dart';
 import 'devret_sheet.dart';
 import 'dunden_bandi.dart';
@@ -29,13 +34,29 @@ import 'sayi_giris_dialog.dart';
 /// The Bugün tab (K-0024, K-0040): the day's summary with its load, what yesterday left, today's habits as rings and the
 /// one list of things to do (plan items, tasks, reminders and events), each with its own "yaptım".
 class BugunScreen extends StatelessWidget {
-  const BugunScreen({super.key, required this.viewModel, required this.gun, this.bildirimIzni, this.yazabilir = true});
+  static final _dundenBasi = GlobalKey(debugLabel: 'dunden-basi');
+
+  const BugunScreen({
+    super.key,
+    required this.viewModel,
+    required this.gun,
+    this.kartlar,
+    this.bildirimIzni,
+    this.yazabilir = true,
+    this.brifingIstegi,
+  });
 
   /// The habit strip's data and writes.
   final BugunViewModel viewModel;
 
   /// The day view: the summary, the load, the left-overs and the list.
   final GunViewModel gun;
+
+  /// The briefing card; without it (tests) there is none.
+  final BugunKartlariViewModel? kartlar;
+
+  /// Set by a tap on the morning notification (a new value each time): the briefing comes open and the list starts at the top.
+  final String? brifingIstegi;
 
   /// The "Bildirimler kapalı" warning near the top; without it (tests) there is no warning.
   final BildirimIzni? bildirimIzni;
@@ -88,7 +109,7 @@ class BugunScreen extends StatelessWidget {
             )
           : null,
       body: ListenableBuilder(
-        listenable: Listenable.merge([viewModel, gun]),
+        listenable: Listenable.merge([viewModel, gun, ?kartlar]),
         builder: (context, _) {
           final g = gun.gun;
           if (g == null) {
@@ -96,7 +117,7 @@ class BugunScreen extends StatelessWidget {
             return BosDurum(metin: gun.hata ?? 'Gün alınamadı.', dugme: 'Tekrar dene', onPressed: gun.yukle);
           }
           return RefreshIndicator(
-            onRefresh: () => Future.wait([gun.yukle(), viewModel.yukle()]),
+            onRefresh: () => Future.wait([gun.yukle(), viewModel.yukle(), ?kartlar?.yukle()]),
             child: OrtaGenislik(child: _liste(context, g)),
           );
         },
@@ -104,10 +125,41 @@ class BugunScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _kartIslemi(BuildContext context, Future<String?> Function() islem) async {
+    final mesaj = ScaffoldMessenger.of(context);
+    final hata = await islem();
+    if (hata == null) return;
+    mesaj
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(hata)));
+  }
+
+  /// The one action of each row of the briefing, the same as the web's: a row whose action would do nothing has none.
+  BrifingIsi? _brifingIsi(BuildContext context, GunGorunum g, BrifingSatiri satir) => switch (satir.tur) {
+        'kapasite' when yazabilir && g.yuk.asimDk > 0 && devredilecekler(g).isNotEmpty => (ad: 'Taşı', yap: () => devretAc(context, viewModel: gun)),
+        'kalan' when yazabilir && g.dundenKalanlar.isNotEmpty => (
+            ad: 'Bak',
+            yap: () {
+              final hedef = _dundenBasi.currentContext;
+              if (hedef != null) Scrollable.ensureVisible(hedef, duration: const Duration(milliseconds: 250));
+            },
+          ),
+        'hatirlatici' => (
+            ad: 'Aç',
+            yap: () => yazabilir && satir.bagliKimlikler.length == 1
+                ? context.push('/hatirlatici/${satir.bagliKimlikler.single}/duzenle')
+                : context.go(Rotalar.takvim),
+          ),
+        'onay' => (ad: 'Öneriler', yap: () => context.push(Rotalar.bildirimler)),
+        'takvim' => (ad: 'Aç', yap: () => context.go('${Rotalar.takvim}?gun=${tarihMetni(gun.tarih)}')),
+        _ => null,
+      };
+
   Widget _liste(BuildContext context, GunGorunum g) {
     final tema = Theme.of(context);
     final planli = viewModel.planli;
     final devretAday = devredilecekler(g);
+    final brifing = kartlar?.brifing;
     final ustte = <Widget>[
       if (gun.cevrimdisi || viewModel.cevrimdisi)
         Padding(
@@ -118,14 +170,48 @@ class BugunScreen extends StatelessWidget {
           ),
         ),
       if (bildirimIzni != null) BildirimKapaliUyarisi(izin: bildirimIzni!),
+      if (brifing != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: BrifingKarti(
+            brifing: brifing,
+            acik: kartlar!.acik,
+            onAcKapat: kartlar!.acKapat,
+            isi: (satir) => _brifingIsi(context, g, satir),
+            cevrimdisi: kartlar!.cevrimdisi,
+            mesgul: kartlar!.mesgul,
+            onYenile: kartlar!.yonetebilir ? () => _kartIslemi(context, kartlar!.yenile) : null,
+            onKapat: kartlar!.yonetebilir ? () => _kartIslemi(context, kartlar!.bugunlukKapat) : null,
+          ),
+        ),
+      if (kartlar?.hafta case final hafta?)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              key: const ValueKey('hafta-bitti'),
+              minTileHeight: 56,
+              leading: const Icon(LucideIcons.calendarCheck),
+              title: const Text('Hafta bitti'),
+              subtitle: Text('${tarihAdi(hafta.baslangic, gun.tarih)} – ${tarihAdi(hafta.bitis, gun.tarih)} özeti hazır'),
+              trailing: const Icon(LucideIcons.chevronRight, size: 18),
+              onTap: () => context.push('${Rotalar.ozet}?hafta=${hafta.hafta}'),
+            ),
+          ),
+        ),
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: GunOzetiKarti(
           gun: g,
+          sayimla: brifing != null,
           onDevret: yazabilir && devretAday.isNotEmpty ? () => devretAc(context, viewModel: gun) : null,
           onYarinaBak: () => context.go(Rotalar.takvim),
         ),
       ),
+      // Where the briefing's "Bak" goes.
+      SizedBox.shrink(key: _dundenBasi),
       for (final d in g.dundenKalanlar)
         DundenBandi(
           dunden: d,
@@ -147,6 +233,8 @@ class BugunScreen extends StatelessWidget {
       Padding(padding: const EdgeInsets.only(bottom: 8), child: GorunumSecici(saatSaat: gun.saatSaat, onDegisti: (v) => gun.saatSaat = v)),
     ];
     return CustomScrollView(
+      // A new list after a tap on the notification: it starts at the top, where the briefing is.
+      key: ValueKey('bugun-liste-${brifingIstegi ?? ''}'),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(

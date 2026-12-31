@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:kafamdakiler/data/models/brifing.dart';
 import 'package:kafamdakiler/data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 import 'package:kafamdakiler/data/services/bildirim_servisi.dart';
+import 'package:kafamdakiler/data/services/database/app_database.dart';
 
 import '../test_destek.dart';
 
@@ -18,15 +18,32 @@ void main() {
   group('the setting', () {
     test('it starts as 06:30 on, and a written hour or "off" is read back', () async {
       expect((await ortam.brifing.ayar()).saatMetni, '06:30');
-      await ortam.brifing.ayarYaz(const BrifingAyari(saat: 7, dakika: 15));
+      await ortam.brifing.sunucuyaYaz(acik: true, saat: '07:15');
       expect((await ortam.brifing.ayar()).saatMetni, '07:15');
-      await ortam.brifing.ayarYaz(const BrifingAyari(acik: false));
+      await ortam.brifing.sunucuyaYaz(acik: false, saat: '07:15');
       expect((await ortam.brifing.ayar()).acik, isFalse);
+    });
+
+    test('an earlier version\'s hour stands until the server answers, and its "off" stays off', () async {
+      Future<void> eski(String deger) => ortam.db
+          .into(ortam.db.ayarKayitlari)
+          .insertOnConflictUpdate(AyarKayitlariCompanion.insert(anahtar: 'brifing.saat', deger: deger));
+      await eski('07:00');
+      expect((await ortam.brifing.ayar()).saatMetni, '07:00');
+      expect((await ortam.brifing.ayar()).bildirim, isTrue);
+
+      await eski('kapali');
+      expect((await ortam.brifing.ayar()).bildirim, isFalse);
+      // The server's answer does not turn the notification back on.
+      await ortam.brifing.sunucuyaYaz(acik: true, saat: '06:30');
+      expect((await ortam.brifing.ayar()).bildirim, isFalse);
+      await ortam.brifing.bildirimYaz(true);
+      expect((await ortam.brifing.ayar()).bildirim, isTrue);
     });
   });
 
   test('signing out clears the setting', () async {
-    await ortam.brifing.ayarYaz(const BrifingAyari(saat: 7, dakika: 0));
+    await ortam.brifing.sunucuyaYaz(acik: true, saat: '07:00');
     await ortam.db.hepsiniTemizle();
     expect((await ortam.brifing.ayar()).saatMetni, '06:30');
   });
@@ -59,18 +76,30 @@ void main() {
       expect(servis.son.first.an, DateTime.utc(2026, 11, 8, 3, 30));
     });
 
-    test('changing the hour and planning again moves it; turning it off takes it out', () async {
+    test('changing the hour and planning again moves it; turning either switch off takes it out', () async {
       final yonetici = yoneticiOlustur();
       await yonetici.kur();
       expect(servis.son.single.an, DateTime.utc(2026, 11, 8, 3, 30));
 
-      await ortam.brifing.ayarYaz(const BrifingAyari(saat: 8, dakika: 0));
+      await ortam.brifing.sunucuyaYaz(acik: true, saat: '08:00');
       await yonetici.kur();
       expect(servis.son.single.an, DateTime.utc(2026, 11, 8, 5));
 
-      await ortam.brifing.ayarYaz(const BrifingAyari(acik: false));
+      await ortam.brifing.bildirimYaz(false);
       await yonetici.kur();
       expect(servis.son, isEmpty);
+
+      await ortam.brifing.bildirimYaz(true);
+      await ortam.brifing.sunucuyaYaz(acik: false, saat: '08:00');
+      await yonetici.kur();
+      expect(servis.son, isEmpty);
+    });
+
+    test('an hour changed on the web arrives with the next sync', () async {
+      ortam.api.olcumCevaplari['/api/ayarlar/brifing'] = {'acik': true, 'saat': '09:15'};
+      final yonetici = yoneticiOlustur();
+      await yonetici.esitleVeKur();
+      expect(servis.son.single.an, DateTime.utc(2026, 11, 8, 6, 15));
     });
 
     test('a user who may not read the briefing, or no briefing wired in, gets none', () async {

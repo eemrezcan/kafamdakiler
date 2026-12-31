@@ -7,6 +7,7 @@ import '../data/repositories/aliskanlik_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/bildirim_izni.dart';
 import '../data/repositories/bildirim_repository.dart';
+import '../data/repositories/brifing_repository.dart';
 import '../data/repositories/esitleyici.dart';
 import '../data/repositories/eylem_repository.dart';
 import '../data/repositories/gun_repository.dart';
@@ -16,6 +17,7 @@ import '../data/repositories/isler_repository.dart';
 import '../data/repositories/kilo_repository.dart';
 import '../data/repositories/kronometre_repository.dart';
 import '../data/repositories/kullanici_repository.dart';
+import '../data/repositories/ozet_repository.dart';
 import '../data/repositories/spor_repository.dart';
 import '../data/repositories/yakala_taslagi.dart';
 import '../data/repositories/yakalama_repository.dart';
@@ -30,6 +32,7 @@ import '../ui/aliskanliklar/aliskanlik_liste_view_model.dart';
 import '../ui/bildirimler/bildirimler_screen.dart';
 import '../ui/bildirimler/bildirimler_view_model.dart';
 import '../ui/bugun/bugun_screen.dart';
+import '../ui/bugun/bugun_kartlari_view_model.dart';
 import '../ui/gun/gun_view_model.dart';
 import '../ui/takvim/takvim_screen.dart';
 import '../ui/takvim/takvim_view_model.dart';
@@ -42,6 +45,8 @@ import '../ui/isler/isler_view_model.dart';
 import '../ui/kilo/kilo_screen.dart';
 import '../ui/kilo/kilo_view_model.dart';
 import '../ui/olcum/olcum_bolumu.dart';
+import '../ui/ozet/ozet_screen.dart';
+import '../ui/ozet/ozet_view_model.dart';
 import '../ui/giris/giris_view_model.dart';
 import '../ui/oturum/kronometre_view_model.dart';
 import '../ui/oturum/oturum_screen.dart';
@@ -96,6 +101,9 @@ abstract final class Rotalar {
 
   /// The Sahip's management screen: opened from the profile sheet, a full-screen page.
   static const yonetim = '/yonetim';
+
+  /// The weekly summary (K-0049), a full-screen page of the Sahip: from the profile sheet and Bugün's "Hafta bitti" card.
+  static const ozet = '/ozet';
 
   /// Workouts and weight, under Alışkanlıklar (K-0048): full-screen pages.
   static const spor = '/spor';
@@ -164,6 +172,7 @@ final _yonetimRotalari = [
   RegExp(r'^/hatirlatici/yeni$'),
   RegExp(r'^/hatirlatici/[^/]+/duzenle$'),
   RegExp(r'^/yonetim$'),
+  RegExp(r'^/ozet$'),
 ];
 
 /// Where a visit to [konum] must be sent instead, or null to let it through.
@@ -264,6 +273,39 @@ OneriViewModel _oneriler(BuildContext c) {
   );
 }
 
+/// Opens the briefing card when the address asks for it (a tap on the morning notification).
+class _BugunSayfasi extends StatefulWidget {
+  const _BugunSayfasi({required this.brifingIstegi, required this.child});
+
+  final String? brifingIstegi;
+  final Widget child;
+
+  @override
+  State<_BugunSayfasi> createState() => _BugunSayfasiState();
+}
+
+class _BugunSayfasiState extends State<_BugunSayfasi> {
+  @override
+  void initState() {
+    super.initState();
+    _iste();
+  }
+
+  @override
+  void didUpdateWidget(_BugunSayfasi eski) {
+    super.didUpdateWidget(eski);
+    if (eski.brifingIstegi != widget.brifingIstegi) _iste();
+  }
+
+  // After the frame: the view model tells its listeners, which must not happen while the tree is being built.
+  void _iste() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.read<BugunKartlariViewModel>().acmaIste(widget.brifingIstegi);
+      });
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
   return GoRouter(
     initialLocation: Rotalar.bugun,
@@ -297,13 +339,30 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
                   ChangeNotifierProvider(
                     create: (c) => GunViewModel(repo: c.read<GunRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
                   ),
+                  ChangeNotifierProvider(
+                    create: (c) {
+                      final kullanici = c.read<KullaniciRepository>();
+                      return BugunKartlariViewModel(
+                        brifingRepo: c.read<BrifingRepository>(),
+                        ozetRepo: c.read<OzetRepository>(),
+                        esitleyici: c.read<Esitleyici>(),
+                        okuyabilir: () => kullanici.brifingOkuyabilir,
+                        sahip: () => kullanici.sahip,
+                      )..yukle();
+                    },
+                  ),
                 ],
                 child: Builder(
-                  builder: (context) => BugunScreen(
-                    viewModel: context.read<BugunViewModel>(),
-                    gun: context.read<GunViewModel>(),
-                    bildirimIzni: context.read<BildirimIzni>(),
-                    yazabilir: context.watch<KullaniciRepository>().sahip,
+                  builder: (context) => _BugunSayfasi(
+                    brifingIstegi: state.uri.queryParameters['brifing'],
+                    child: BugunScreen(
+                      viewModel: context.read<BugunViewModel>(),
+                      gun: context.read<GunViewModel>(),
+                      kartlar: context.read<BugunKartlariViewModel>(),
+                      brifingIstegi: state.uri.queryParameters['brifing'],
+                      bildirimIzni: context.read<BildirimIzni>(),
+                      yazabilir: context.watch<KullaniciRepository>().sahip,
+                    ),
                   ),
                 ),
               ),
@@ -394,6 +453,7 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
                       spor: c.read<SporRepository>(),
                       kilo: c.read<KiloRepository>(),
                       kullanici: c.read<KullaniciRepository>(),
+                      esitleyici: c.read<Esitleyici>(),
                     )..yukle(),
                   ),
                 ],
@@ -440,6 +500,18 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
         builder: (context, state) => _sayfa(
           (c) => YonetimViewModel(api: c.read<ApiService>())..yukle(),
           (vm) => YonetimScreen(viewModel: vm),
+        ),
+      ),
+      GoRoute(
+        path: Rotalar.ozet,
+        builder: (context, state) => _sayfa(
+          (c) => OzetViewModel(
+            repo: c.read<OzetRepository>(),
+            gun: c.read<GunRepository>(),
+            esitleyici: c.read<Esitleyici>(),
+            hafta: state.uri.queryParameters['hafta'],
+          )..yukle(),
+          (vm) => OzetScreen(viewModel: vm),
         ),
       ),
       GoRoute(

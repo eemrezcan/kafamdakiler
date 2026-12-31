@@ -3,8 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/models/eylem.dart';
-import '../../utils/eylem_gorunum.dart';
 import '../../data/models/yonetim.dart';
+import '../../utils/eylem_gorunum.dart';
 import '../core/widgets.dart';
 import 'asistan_sifre_dialog.dart';
 import 'izin_gruplari.dart';
@@ -32,16 +32,6 @@ class YonetimScreen extends StatelessWidget {
       builder: (context) => AsistanSifreDialog(gonder: viewModel.asistanSifresiniYenile),
     );
     if (yenilendi == true) _bildir(messenger, 'Asistan\'ın şifresi değişti, oturumları kapatıldı.');
-  }
-
-  /// One line for the modes of all kinds of action, e.g. "5 eylem türü: 4 Sor, 1 Yasak".
-  static String _kipOzeti(List<EylemKipDurumu> kipler) {
-    if (kipler.isEmpty) return 'Tanımlı eylem türü yok';
-    final parcalar = [
-      for (final kip in EylemKipi.values)
-        if (kipler.any((k) => k.kip == kip)) '${kipler.where((k) => k.kip == kip).length} ${eylemKipAdi(kip)}',
-    ];
-    return '${kipler.length} eylem türü: ${parcalar.join(', ')}';
   }
 
   @override
@@ -81,21 +71,21 @@ class YonetimScreen extends StatelessWidget {
                         _bildir(messenger, await viewModel.grupAyarla(grup, seviye));
                       },
                     ),
-                  Card(
-                    child: SwitchListTile(
-                      key: const ValueKey('anahtar-$asistanKullanIzni'),
-                      title: const Text('Asistan Claude\'u çağırabilsin'),
-                      subtitle: const Text('Metinden iş çıkarma, özetleme ve maddeleme için. Kendi başına bir şey kaydetmez.'),
-                      value: viewModel.acikIzinler.contains(asistanKullanIzni),
-                      onChanged: viewModel.izinMesgulMu(asistanKullanIzni)
-                          ? null
-                          : (acik) async {
-                              final messenger = ScaffoldMessenger.of(context);
-                              final izin = viewModel.izinler.where((i) => i.izin == asistanKullanIzni).firstOrNull;
-                              if (izin != null) _bildir(messenger, await viewModel.izinDegistir(izin, acik));
-                            },
-                    ),
+                  const _Baslik(
+                    'Öneriler',
+                    ipucu: 'Hiçbir öneri kendiliğinden uygulanmaz. Bir türden öneri istemiyorsan "Önerme" seç; istediğin zaman buradan geri açarsın.',
                   ),
+                  if (viewModel.eylemKipleri.isEmpty)
+                    const Padding(padding: EdgeInsets.all(8), child: Text('Tanımlı eylem türü yok.')),
+                  for (final k in viewModel.eylemKipleri)
+                    _KipKarti(
+                      kayit: k,
+                      mesgul: viewModel.kipMesgulMu(k.tur),
+                      onSec: (kip) async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        _bildir(messenger, await viewModel.kipDegistir(k, kip));
+                      },
+                    ),
                   const _Baslik('Google'),
                   _GoogleKarti(
                     viewModel: viewModel,
@@ -104,19 +94,14 @@ class YonetimScreen extends StatelessWidget {
                       _bildir(messenger, await viewModel.simdiEsitle());
                     },
                   ),
-                  const _Baslik('Eylem kipleri'),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(LucideIcons.listChecks),
-                      title: Text(_kipOzeti(viewModel.eylemKipleri)),
-                      subtitle: const Text('Ayrıntılar aşağıdaki "Gelişmiş" bölümünde.'),
-                    ),
-                  ),
+                  const _Baslik('Gmail', ipucu: 'Gelen maillerden öneri çıkar. Öneriler onayını bekler; sen onaylamadan hiçbir şey yapılmaz.'),
+                  _GmailKarti(viewModel: viewModel),
+                  const SizedBox(height: 8),
                   Card(
                     child: ExpansionTile(
                       key: const ValueKey('gelismis'),
                       title: const Text('Gelişmiş'),
-                      subtitle: const Text('Tek tek izinler ve eylem kipleri'),
+                      subtitle: const Text('Tek tek izinler'),
                       shape: const Border(),
                       collapsedShape: const Border(),
                       childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -133,21 +118,6 @@ class YonetimScreen extends StatelessWidget {
                                     final messenger = ScaffoldMessenger.of(context);
                                     _bildir(messenger, await viewModel.izinDegistir(izin, acik));
                                   },
-                          ),
-                        const _Baslik(
-                          'Asistan\'ın eylem kipleri',
-                          ipucu: 'Kendin yap seçilse bile başkasının yazdığı metinden çıkan öneriler onay bekler.',
-                        ),
-                        if (viewModel.eylemKipleri.isEmpty)
-                          const Padding(padding: EdgeInsets.all(8), child: Text('Tanımlı eylem türü yok.')),
-                        for (final k in viewModel.eylemKipleri)
-                          _KipKarti(
-                            kayit: k,
-                            mesgul: viewModel.kipMesgulMu(k.tur),
-                            onSec: (kip) async {
-                              final messenger = ScaffoldMessenger.of(context);
-                              _bildir(messenger, await viewModel.kipDegistir(k, kip));
-                            },
                           ),
                       ],
                     ),
@@ -214,6 +184,7 @@ class _IzinKarti extends StatelessWidget {
     final tema = Theme.of(context);
     return Card(
       key: ValueKey('grup-${grup.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -231,7 +202,7 @@ class _IzinKarti extends StatelessWidget {
               emptySelectionAllowed: true,
               segments: [
                 for (final s in [IzinSeviyesi.kapali, IzinSeviyesi.okur, IzinSeviyesi.okurYazar])
-                  ButtonSegment(value: s, label: Text(s.ad)),
+                  ButtonSegment(value: s, label: _tekSatir(s.ad)),
               ],
               selected: seviye == IzinSeviyesi.ozel ? const {} : {seviye},
               onSelectionChanged: mesgul
@@ -294,34 +265,110 @@ class _GoogleKarti extends StatelessWidget {
         subtitle: const Text('Bağlamak için web\'deki Yönetim sayfasını aç.'),
       );
     }
-    final gmail = google?.bagli == true && google!.gmail != 'kapali' ? _gmailSatiri(google) : null;
-    return Card(child: gmail == null ? satir : Column(mainAxisSize: MainAxisSize.min, children: [satir, const Divider(height: 1), gmail]));
+    return Card(child: satir);
+  }
+}
+
+/// The mail scan (the web's "Gmail" section): how often, the last scan, what it read, and "Şimdi tara".
+class _GmailKarti extends StatelessWidget {
+  const _GmailKarti({required this.viewModel});
+
+  final YonetimViewModel viewModel;
+
+  static String _aralikAdi(int dakika) => switch (dakika) {
+        0 => 'Kapalı',
+        < 60 => '$dakika dk',
+        _ => '${dakika ~/ 60} sa',
+      };
+
+  Future<void> _calistir(BuildContext context, Future<String?> Function() islem) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final mesaj = await islem();
+    if (mesaj == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(mesaj)));
   }
 
-  // Gmail rides on the same Google connection: on, or waiting for the permission (granted by connecting again on the web).
-  static Widget _gmailSatiri(GoogleDurum g) {
-    if (g.gmail == 'acik') {
-      final son = g.gmailSonTarama;
-      return ListTile(
-        key: const ValueKey('gmail-satiri'),
-        leading: const Icon(LucideIcons.mail),
-        title: const Text('Gmail açık'),
-        subtitle: Text(
-          '${son == null ? 'İlk tarama bekleniyor' : 'Son tarama: ${tarihSaatMetni(son)}'} · ${g.gmailIslenen} mail. '
-          'Mailden çıkan öneriler onay kuyruğuna düşer; sen onaylamadan hiçbir şey yapılmaz.',
+  Widget _bilgi(TextTheme yazi, String ad, String deger) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(ad, style: yazi.bodyMedium)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(deger, textAlign: TextAlign.end, style: yazi.titleSmall)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final gmail = viewModel.gmail;
+    if (gmail == null) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(LucideIcons.mail),
+          title: Text(viewModel.gmailOkunamadi ? 'Gmail durumu okunamadı' : 'Gmail durumu okunuyor'),
+          subtitle: const Text('Ekranı aşağı çekip yenile.'),
         ),
       );
     }
-    return const ListTile(
-      key: ValueKey('gmail-satiri'),
-      leading: Icon(LucideIcons.mailWarning),
-      title: Text('Gmail izni yok'),
-      subtitle: Text('Web\'deki Yönetim sayfasından "Gmail için yeniden bağla" de.'),
+    final soluk = tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
+    return Card(
+      key: const ValueKey('gmail-bolumu'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Ne sıklıkla taransın?${gmail.secenekler.contains(gmail.aralikDakika) ? '' : ' (şu an ${gmail.aralikDakika} dakikada bir)'}', style: soluk),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final dakika in gmail.secenekler)
+                  ChoiceChip(
+                    key: ValueKey('gmail-aralik-$dakika'),
+                    label: Text(_aralikAdi(dakika)),
+                    selected: gmail.aralikDakika == dakika,
+                    onSelected: viewModel.gmailMesgul ? null : (_) => _calistir(context, () => viewModel.gmailAraligiSec(dakika)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _bilgi(tema.textTheme, 'Son tarama', gmail.sonTarama == null ? 'Sunucu açıldığından beri taranmadı' : tarihSaatMetni(gmail.sonTarama!)),
+            _bilgi(tema.textTheme, 'Toplam okunan mail', '${gmail.okunanMail}'),
+            if (gmail.gelen != null) _bilgi(tema.textTheme, 'Son turda gelen', '${gmail.gelen}'),
+            if (gmail.onemli != null) _bilgi(tema.textTheme, 'Önemli bulunan', '${gmail.onemli}'),
+            if (gmail.uyari != null) Text(gmail.uyari!, style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.error)),
+            const SizedBox(height: 8),
+            if (gmail.eksikler.isNotEmpty) ...[
+              Text('Tarama için eksik olan: ${gmail.eksikler.join(' ')}', key: const ValueKey('gmail-eksik')),
+              if (gmail.yenidenBaglanmali) Text('Web\'deki Yönetim sayfasından "Gmail için yeniden bağla" de.', style: soluk),
+            ] else if (gmail.suruyor) ...[
+              const Text('Tarama sürüyor.'),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: viewModel.gmailYenile,
+                child: const Text('Durumu yenile'),
+              ),
+            ] else
+              FilledButton(
+                key: const ValueKey('gmail-tara'),
+                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: viewModel.gmailMesgul ? null : () => _calistir(context, viewModel.gmailSimdiTara),
+                child: const Text('Şimdi tara'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-/// One kind of action with its three modes as a segmented choice, and what the chosen mode means.
+/// One kind of action with its two modes as a segmented choice, and what the chosen mode means.
 class _KipKarti extends StatelessWidget {
   const _KipKarti({required this.kayit, required this.mesgul, required this.onSec});
 
@@ -334,6 +381,7 @@ class _KipKarti extends StatelessWidget {
     final tema = Theme.of(context);
     return Card(
       key: ValueKey('kip-${kayit.tur}'),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -344,7 +392,7 @@ class _KipKarti extends StatelessWidget {
             SegmentedButton<EylemKipi>(
               showSelectedIcon: false,
               segments: [
-                for (final kip in EylemKipi.values) ButtonSegment(value: kip, label: Text(eylemKipAdi(kip))),
+                for (final kip in EylemKipi.values) ButtonSegment(value: kip, label: _tekSatir(eylemKipAdi(kip))),
               ],
               selected: {kayit.kip},
               onSelectionChanged: mesgul ? null : (s) => onSec(s.first),
@@ -357,6 +405,9 @@ class _KipKarti extends StatelessWidget {
     );
   }
 }
+
+/// A segment's word on one line: with very large text it gets smaller instead of breaking inside the word.
+Widget _tekSatir(String metin) => FittedBox(fit: BoxFit.scaleDown, child: Text(metin, maxLines: 1, softWrap: false));
 
 class _BeyinKarti extends StatelessWidget {
   const _BeyinKarti({required this.durum});

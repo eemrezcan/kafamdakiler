@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../utils/aliskanlik_gunu.dart';
-import '../models/asistan.dart';
 import '../models/eylem.dart';
 import '../models/gun_gorunum.dart';
 import '../models/gun.dart';
@@ -55,6 +54,18 @@ class Esitleyici extends ChangeNotifier {
   /// Counts the sends that changed server state; screens reload when it moves.
   int _gonderimSayisi = 0;
   int get gonderimSayisi => _gonderimSayisi;
+
+  /// Counts the calls of [tazele], for the screens that read more than what they send.
+  int _tazelemeSayisi = 0;
+  int get tazelemeSayisi => _tazelemeSayisi;
+
+  /// The connection or the app is back: the open screens read the server again, so nobody has to pull down to be rid of
+  /// "Çevrimdışısın" or of yesterday's list.
+  void tazele() {
+    _tazelemeSayisi++;
+    _gonderimSayisi++;
+    notifyListeners();
+  }
 
   /// Queues "the total of [tarih] is [govde]" for a Sayac habit.
   Future<String> gunYazKuyrugaAl(String aliskanlikId, DateTime tarih, GunYaz govde) {
@@ -673,8 +684,6 @@ class Esitleyici extends ChangeNotifier {
         BekleyenTur.gunDundenAl ||
         BekleyenTur.gunSira ||
         BekleyenTur.gunBugundenCikar ||
-        BekleyenTur.asistanGirdi ||
-        BekleyenTur.asistanCevap ||
         BekleyenTur.bildirimOkundu ||
         BekleyenTur.bildirimHepsiOkundu =>
           true,
@@ -834,16 +843,10 @@ class Esitleyici extends ChangeNotifier {
         } on DioException catch (e) {
           if (e.response?.statusCode != 404) rethrow; // a name of the list was deleted meanwhile
         }
-      case BekleyenTur.asistanGirdi:
-        await _asistanGonder(islem, govde);
-      case BekleyenTur.asistanCevap:
-        try {
-          await _api.asistanSoruCevap(islem.hedefId, govde['cevap'] as String);
-        } on DioException catch (e) {
-          // 404 or 409: the question is gone or was answered elsewhere. Nothing left to do.
-          final kod = e.response?.statusCode;
-          if (kod != 404 && kod != 409) rethrow;
-        }
+      case BekleyenTur.eskiAsistanGirdi:
+        return _eskiAsistanNotunuTasi(govde);
+      case BekleyenTur.eskiAsistanCevap:
+        throw _KaliciHata('Eski asistan kalktı; "${govde['cevap']}" cevabı gönderilemedi.');
       case BekleyenTur.bildirimOkundu:
         try {
           await _api.bildirimOkundu(islem.hedefId);
@@ -939,21 +942,28 @@ class Esitleyici extends ChangeNotifier {
   /// (backend/Beyin/TekrarGuvenligi.cs): the entry works a moment later. A test on the mobile side keeps the words.
   static const _isleniyor = 'İstek işleniyor';
 
-  /// The assistant's input: uploads the photo first (once, its id goes into the queued body), then sends the input. A retry after
-  /// a failed send finds the photo id in the body and does not upload again; the input id is the same, so the server answers a
-  /// repeated send with the same answer.
-  Future<void> _asistanGonder(BekleyenIslemlerData islem, Map<String, dynamic> govde) async {
+  /// What an earlier version typed to the old assistant (its endpoint is gone) becomes a capture that waits for the person:
+  /// "Claude baksın" is off, so nothing of it is read unasked. The new entry is written in the transaction that marks the old
+  /// one sent, and the returned note says where the text went.
+  String _eskiAsistanNotunuTasi(Map<String, dynamic> govde) {
     final girdi = Map<String, dynamic>.from(govde['girdi'] as Map);
-    final yol = govde['fotografYolu'] as String?;
-    if (yol != null && girdi['fotografId'] == null) {
-      if (!File(yol).existsSync()) throw const _KaliciHata('Fotoğraf dosyası telefonda bulunamadı.');
-      final yuklenen = await _api.dosyaYukle(yol);
-      girdi['fotografId'] = yuklenen.id;
-      await (_db.update(_db.bekleyenIslemler)..where((t) => t.id.equals(islem.id)))
-          .write(BekleyenIslemlerCompanion(govde: Value(jsonEncode({...govde, 'girdi': girdi}))));
-    }
-    await _api.asistanGirdi(AsistanGirdisi.fromJson(girdi));
-    yerelDosyaSil(yol); // the server has the photo now
+    final metin = girdi['metin'] as String?;
+    final kimlik = _uuid.v7();
+    final yeni = YakalamaGovde(
+      yaz: YakalamaYaz(
+        id: kimlik,
+        metin: metin,
+        fotografId: girdi['fotografId'] as String?,
+        claudeBaksin: false,
+        yakalandiAt: _simdi(),
+      ),
+      fotografYolu: govde['fotografYolu'] as String?,
+    );
+    _onbellekIsi = () async {
+      await _kuyrugaAl(id: kimlik, tur: BekleyenTur.yakalamaEkle, hedefId: kimlik, govde: yeni.toJson());
+      _tekrarIstendi = true;
+    };
+    return 'Eski asistan kalktı; bu not Yakala\'ya kaydedildi${metin == null ? '.' : ': $metin'}';
   }
 
   /// Uploads the photo first (once), writes the returned id into the queued

@@ -59,6 +59,18 @@ void main() {
     ornekYapilacak(kimlik: 'm:aa11bb', baslik: 'E-kampüsü kontrol et', saat: '14:00', tahminDk: 15),
   ];
 
+  testWidgets('when the connection comes back the tab reads again by itself', (tester) async {
+    final vm = await goster(tester);
+    await tester.runAsync(vm.yukle);
+    await bekle(tester);
+    expect(find.textContaining('Çevrimdışısın'), findsWidgets);
+
+    ortam.api.cevrimdisi = false;
+    ortam.esitleyici.tazele();
+    await bekle(tester);
+    expect(find.textContaining('Çevrimdışısın'), findsNothing);
+  });
+
   testWidgets('Takvim asks the same question on a row that hangs on a task', (tester) async {
     ortam.api.gunGorunumleri['2026-10-31'] = ornekGun(ogeler: [ornekYapilacak(kimlik: 'g:rapor', baslik: 'Raporu yaz')]);
     await goster(tester);

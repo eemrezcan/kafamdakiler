@@ -9,9 +9,9 @@ import 'package:kafamdakiler/ui/yonetim/yonetim_view_model.dart';
 
 import '../test_destek.dart';
 
-/// Every permission the server lists (the groups' ones and the Claude switch); only [acik] are open.
+/// Every permission the server lists; only [acik] are open.
 List<Izin> tumIzinler({Set<String> acik = const {}}) => [
-      for (final k in [...izinGruplari.expand((g) => g.tumu), asistanKullanIzni]) Izin(izin: k, aciklama: '$k açıklaması', acik: acik.contains(k)),
+      for (final k in izinGruplari.expand((g) => g.tumu)) Izin(izin: k, aciklama: '$k açıklaması', acik: acik.contains(k)),
     ];
 
 void main() {
@@ -50,17 +50,21 @@ void main() {
     return vm;
   }
 
-  testWidgets('shows six cards, the Claude switch and a one-line summary; the raw keys wait in "Gelişmiş"', (tester) async {
+  testWidgets('shows the group cards and the suggestion kinds; the raw keys wait in "Gelişmiş"', (tester) async {
     await goster(tester);
 
     for (final grup in izinGruplari) {
       expect(find.byKey(ValueKey('grup-${grup.id}')), findsOneWidget);
     }
-    expect(find.text('Asistan Claude\'u çağırabilsin'), findsOneWidget);
-    expect(find.text('3 eylem türü: 2 Sor, 1 Yasak'), findsOneWidget);
-    // Collapsed: neither the keys nor the per-kind modes are built.
+    expect(find.text('Asistan Claude\'u çağırabilsin'), findsNothing);
+    // One kind of suggestion, two choices: it is offered or it is not.
+    expect(find.text('Öneriler'), findsOneWidget);
+    expect(find.byKey(const ValueKey('kip-plan-ekle')), findsOneWidget);
+    expect(find.text('Öner'), findsNWidgets(3));
+    expect(find.text('Önerme'), findsNWidgets(3));
+    expect(find.text('Kendin yap'), findsNothing);
+    // Collapsed: the keys are not built.
     expect(find.text('beyin.oku'), findsNothing);
-    expect(find.byKey(const ValueKey('kip-plan-ekle')), findsNothing);
     // Words an ordinary person does not need.
     expect(find.textContaining('403'), findsNothing);
     expect(find.textContaining('refresh token'), findsNothing);
@@ -71,7 +75,25 @@ void main() {
     expect(find.text('yakalama.oku'), findsOneWidget);
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('izin-beyin.oku'))).value, isFalse);
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('izin-yakalama.oku'))).value, isTrue);
-    expect(find.byKey(const ValueKey('kip-plan-ekle')), findsOneWidget);
+  });
+
+  testWidgets('"Önerme" turns a kind off and "Öner" turns it back on', (tester) async {
+    await goster(tester);
+    Finder dugme(String ad) => find.descendant(of: find.byKey(const ValueKey('kip-plan-ekle')), matching: find.text(ad));
+
+    await tester.tap(dugme('Önerme'));
+    await tester.pumpAndSettle();
+    expect(ortam.api.cagrilar, contains('eylemKipiAyarla:plan-ekle:yasak'));
+    expect(find.descendant(of: find.byKey(const ValueKey('kip-plan-ekle')), matching: find.text('Bu türde öneri hiç kaydedilmez.')), findsOneWidget);
+
+    await tester.tap(dugme('Öner'));
+    await tester.pumpAndSettle();
+    expect(ortam.api.cagrilar, contains('eylemKipiAyarla:plan-ekle:sor'));
+  });
+
+  test('a mode this version does not know reads as "Öner" instead of crashing', () {
+    final kayit = EylemKipDurumu.fromJson({'tur': 'x', 'turAdi': 'X', 'kip': 'kendinYap', 'ardArdaRed': 0});
+    expect(kayit.kip, EylemKipi.sor);
   });
 
   testWidgets('shows the brain; there is no send queue any more', (tester) async {
@@ -202,17 +224,6 @@ void main() {
       expect(izinCagrilari(), hasLength(1), reason: 'the rest are not sent after the first failure');
       expect(secili(tester, 'beyin'), {IzinSeviyesi.kapali});
     });
-
-    testWidgets('the Claude switch is its own permission', (tester) async {
-      await goster(tester);
-
-      await tester.tap(find.byKey(const ValueKey('anahtar-asistan.kullan')));
-      await tester.pump();
-      await tester.pump();
-
-      expect(ortam.api.cagrilar, contains('izinAyarla:asistan.kullan:true'));
-      expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('anahtar-asistan.kullan'))).value, isTrue);
-    });
   });
 
   group('Google Takvim', () {
@@ -245,8 +256,6 @@ void main() {
       await goster(tester);
       expect(find.textContaining('Henüz eşitlenmedi'), findsOneWidget);
       expect(find.textContaining('5 dakikada bir kendiliğinden'), findsOneWidget);
-      expect(find.byKey(const ValueKey('gmail-satiri')), findsNothing, reason: 'Gmail off on the server: no line');
-
       await tester.tap(find.text('Şimdi eşitle'));
       await tester.pump();
       await tester.pump();
@@ -254,24 +263,6 @@ void main() {
       expect(ortam.api.cagrilar, contains('googleEsitle'));
       expect(find.text('Takvim eşitlendi: 2 yeni, 1 silinen.'), findsOneWidget);
       expect(find.textContaining('Son eşitleme: 8 Kasım'), findsOneWidget);
-    });
-
-    testWidgets('Gmail on the same connection: on with its last scan, or waiting for the permission', (tester) async {
-      ortam.api.googleDurum = GoogleDurum(
-        durum: GoogleDurumu.bagli,
-        gmail: 'acik',
-        gmailSonTarama: DateTime.utc(2026, 11, 8, 12, 40),
-        gmailIslenen: 7,
-      );
-      await goster(tester);
-      expect(find.text('Gmail açık'), findsOneWidget);
-      expect(find.textContaining('7 mail'), findsOneWidget);
-      expect(find.textContaining('sen onaylamadan hiçbir şey yapılmaz'), findsOneWidget);
-
-      ortam.api.googleDurum = const GoogleDurum(durum: GoogleDurumu.bagli, gmail: 'izinYok');
-      await goster(tester);
-      expect(find.text('Gmail izni yok'), findsOneWidget);
-      expect(find.textContaining('Gmail için yeniden bağla'), findsOneWidget);
     });
 
     testWidgets('a sync Google refuses says to connect again on the web', (tester) async {
@@ -293,6 +284,66 @@ void main() {
       expect(find.text('Google Takvim durumu okunamadı'), findsOneWidget);
       expect(find.byKey(const ValueKey('grup-beyin')), findsOneWidget);
       expect(find.text('Beyin bağlı'), findsOneWidget);
+    });
+  });
+
+  group('Gmail', () {
+    testWidgets('shows the last scan and the numbers, only those', (tester) async {
+      ortam.api.gmail = GmailTarama.fromJson({
+        'aralikDakika': 60,
+        'secenekler': [15, 30, 60, 180, 0],
+        'sonTarama': '2026-11-08T12:40:00Z',
+        'sonSayilar': {'gelen': 9, 'elenen': 4, 'secmeyeGiden': 5, 'onemli': 2, 'cikarmayaGiden': 2},
+        'okunanMail': 70,
+        'eksikler': <String>[],
+      });
+      await goster(tester);
+
+      expect(find.textContaining('8 Kasım'), findsOneWidget);
+      for (final metin in ['Toplam okunan mail', '70', 'Son turda gelen', '9', 'Önemli bulunan', '2']) {
+        expect(find.text(metin), findsOneWidget);
+      }
+      expect(find.text('4'), findsNothing, reason: 'the filtered count is not shown');
+      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('gmail-aralik-60'))).selected, isTrue);
+      expect(find.text('3 sa'), findsOneWidget);
+      expect(find.text('Kapalı'), findsWidgets);
+      expect(tester.getSize(find.byKey(const ValueKey('gmail-aralik-15'))).height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('choosing an interval and "Şimdi tara" ask the server; a running round offers no second start', (tester) async {
+      await goster(tester);
+      expect(find.text('Sunucu açıldığından beri taranmadı'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('gmail-aralik-0')));
+      await tester.pumpAndSettle();
+      expect(ortam.api.cagrilar, contains('gmailAraligiAyarla:0'));
+      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('gmail-aralik-0'))).selected, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('gmail-tara')));
+      await tester.pumpAndSettle();
+      expect(ortam.api.cagrilar.where((c) => c == 'gmailTara'), hasLength(1));
+      expect(find.text('Tarama sürüyor.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gmail-tara')), findsNothing);
+      expect(find.text('Durumu yenile'), findsOneWidget);
+    });
+
+    testWidgets('what is missing is said instead of the button', (tester) async {
+      ortam.api.gmail = const GmailTarama(aralikDakika: 15, eksikler: ['Claude bağlı değil.'], yenidenBaglanmali: true);
+      await goster(tester);
+
+      expect(find.text('Tarama için eksik olan: Claude bağlı değil.'), findsOneWidget);
+      expect(find.textContaining('Gmail için yeniden bağla'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gmail-tara')), findsNothing);
+    });
+
+    testWidgets('a refused "Şimdi tara" shows the server\'s sentence', (tester) async {
+      await goster(tester);
+      ortam.api.gmailEksik = 'Google hesabı bağlı değil.';
+
+      await tester.tap(find.byKey(const ValueKey('gmail-tara')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Google hesabı bağlı değil.'), findsOneWidget);
     });
   });
 

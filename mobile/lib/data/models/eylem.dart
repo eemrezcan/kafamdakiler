@@ -18,12 +18,10 @@ enum EylemDurumu {
   hatali,
 }
 
-/// What the Asistan may do for a kind of action without asking.
+/// Whether a kind of action is suggested at all; nothing is ever applied by itself.
 enum EylemKipi {
   @JsonValue('sor')
   sor,
-  @JsonValue('kendinYap')
-  kendinYap,
   @JsonValue('yasak')
   yasak,
 }
@@ -66,7 +64,7 @@ class Eylem {
   final String ozet;
   final String kaynak;
 
-  /// Drawn from text someone else wrote: never applied by itself.
+  /// Drawn from text someone else wrote.
   final bool disKaynak;
   final String? gerekce;
 
@@ -128,6 +126,8 @@ class EylemKipDurumu {
 
   final String tur;
   final String turAdi;
+  /// A mode this version does not know reads as "suggest": the person still has to approve.
+  @JsonKey(unknownEnumValue: EylemKipi.sor)
   final EylemKipi kip;
   final int ardArdaRed;
 

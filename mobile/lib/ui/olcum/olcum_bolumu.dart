@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/repositories/esitleyici.dart';
 import '../../data/repositories/kilo_repository.dart';
 import '../../data/repositories/kullanici_repository.dart';
 import '../../data/repositories/spor_repository.dart';
@@ -17,11 +18,30 @@ typedef OlcumOzeti = ({SporGorunumu? spor, KiloGorunumu? kilo});
 
 /// The two cards under the habits (K-0048). A kind the user may not read is null.
 class OlcumOzetiViewModel extends OlcumViewModel<OlcumOzeti> {
-  OlcumOzetiViewModel({required SporRepository spor, required KiloRepository kilo, required KullaniciRepository kullanici})
+  OlcumOzetiViewModel({required SporRepository spor, required KiloRepository kilo, required KullaniciRepository kullanici, this._esitleyici})
       : _spor = spor,
         _kilo = kilo,
         _kullanici = kullanici,
-        super([spor, kilo, kullanici]);
+        _gorulenTazeleme = _esitleyici?.tazelemeSayisi ?? 0,
+        super([spor, kilo, kullanici]) {
+    _esitleyici?.addListener(_kuyrukDegisti);
+  }
+
+  final Esitleyici? _esitleyici;
+  int _gorulenTazeleme;
+
+  void _kuyrukDegisti() {
+    final sayi = _esitleyici!.tazelemeSayisi;
+    if (sayi == _gorulenTazeleme) return;
+    _gorulenTazeleme = sayi;
+    yukle();
+  }
+
+  @override
+  void dispose() {
+    _esitleyici?.removeListener(_kuyrukDegisti);
+    super.dispose();
+  }
 
   final SporRepository _spor;
   final KiloRepository _kilo;
@@ -135,7 +155,7 @@ class _SporKarti extends StatelessWidget {
       children: [
         Semantics(header: true, child: Text('Spor', style: Theme.of(context).textTheme.titleMedium)),
         const SizedBox(height: 4),
-        Soluk('${son == null ? 'Henüz antrenman yok.' : 'Son: ${son.gunAdi ?? 'Boş antrenman'} · ${tarihAdi(son.gun, viewModel.bugun)}'}'
+        Soluk(veri.bilinmiyor ? olcumBilinmiyor : '${son == null ? 'Henüz antrenman yok.' : 'Son: ${son.gunAdi ?? 'Boş antrenman'} · ${tarihAdi(son.gun, viewModel.bugun)}'}'
             ' · bu hafta ${veri.buHafta}'),
         const SizedBox(height: 12),
         if (acik != null)
@@ -204,7 +224,7 @@ class _KiloKartiState extends State<_KiloKarti> {
       children: [
         Semantics(header: true, child: Text('Kilo', style: Theme.of(context).textTheme.titleMedium)),
         const SizedBox(height: 4),
-        Soluk(son == null ? 'Henüz ölçüm yok.' : 'Son: ${kgMetni(son.kg)} · ${tarihAdi(son.gun, widget.viewModel.bugun)}'),
+        Soluk(son == null ? (widget.veri.bilinmiyor ? olcumBilinmiyor : 'Henüz ölçüm yok.') : 'Son: ${kgMetni(son.kg)} · ${tarihAdi(son.gun, widget.viewModel.bugun)}'),
         const SizedBox(height: 12),
         if (widget.yazabilir) ...[
           // The words stand above the field, as on the web: inside it they are cut off on a narrow phone.

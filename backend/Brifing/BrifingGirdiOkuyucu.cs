@@ -47,14 +47,23 @@ public class BrifingGirdiOkuyucu(AppDbContext db, GunAyari gunAyari)
         kapasite = acikTahmin > kapasiteDk ? new BrifingKapasitesi(acikTahmin, kapasiteDk, acikTahmin - kapasiteDk) : null;
 
         var ilk = gun.AddDays(-GunguvenligiGeriGun);
+        var birakilan = await SahibinBiraktiklariAsync(ct);
         kalan = (await db.Yapilacaklar.AsNoTracking().Where(y => y.Durum == YapilacakDurumu.Acik && y.Gun < gun && y.Gun >= ilk)
-                .OrderBy(y => y.Gun).ThenBy(y => y.Sira).Take(EnCokMadde).ToListAsync(ct))
-            .Select(Madde).ToList();
+                .OrderBy(y => y.Gun).ThenBy(y => y.Sira).ToListAsync(ct))
+            .Where(y => !birakilan.Contains(y.Id.ToString())).Take(EnCokMadde).Select(Madde).ToList();
 
         return new GirdiSonucu(new BrifingGirdisi(
             gun, toplam, yapildi, plan, kalan, await HatirlaticilariAlAsync(gun, ct), await BekleyenSayisiAsync(ct),
             await OnaylariAlAsync(ct), kapasite, await TakvimiAlAsync(gun, ct)));
     }
+
+    // What the Sahip let go of ("Bırak"): the day view does not show it any more, so the briefing must not count it. The briefing is the Sahip's.
+    private async Task<HashSet<string>> SahibinBiraktiklariAsync(CancellationToken ct) =>
+        (await (from b in db.BirakilanMaddeler
+                join ur in db.UserRoles on b.KullaniciId equals ur.UserId
+                join r in db.Roles on ur.RoleId equals r.Id
+                where r.Name == SeedData.OwnerRole
+                select b.MaddeId).ToListAsync(ct)).ToHashSet();
 
     // The briefing's day's events from the synced calendar (K2.3c): all-day ones first, then by the clock. With Google not connected
     // the table is empty and so is this. The id is the event's own, which the card links to.

@@ -182,6 +182,7 @@ class _Liste extends StatelessWidget {
 IconData _ikon(String? tur) => switch (tur) {
       'hatirlatici' => LucideIcons.bell,
       'asistan' => LucideIcons.sparkles,
+      'ozet' => LucideIcons.calendarCheck,
       'eylem' || 'onay' => LucideIcons.hourglass,
       'is' => LucideIcons.bot,
       'gorev' || 'dogrulama' => LucideIcons.listChecks,

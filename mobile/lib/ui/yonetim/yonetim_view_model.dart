@@ -59,6 +59,16 @@ class YonetimViewModel extends ChangeNotifier {
   bool _esitleniyor = false;
   bool get esitleniyor => _esitleniyor;
 
+  /// Null until the mail scan's state was read.
+  GmailTarama? _gmail;
+  GmailTarama? get gmail => _gmail;
+
+  bool _gmailOkunamadi = false;
+  bool get gmailOkunamadi => _gmailOkunamadi;
+
+  bool _gmailMesgul = false;
+  bool get gmailMesgul => _gmailMesgul;
+
   int _tur = 0;
   bool _atildi = false;
 
@@ -77,6 +87,7 @@ class YonetimViewModel extends ChangeNotifier {
       _eylemKipleri = kipler;
       _beyin = beyin;
       await _googleOku(tur);
+      await _gmailOku(tur);
     } on Object catch (e) {
       if (tur != _tur || _atildi) return;
       _hata = hataMetni(e, islem: 'Yönetim bilgileri okunamadı');
@@ -98,6 +109,54 @@ class YonetimViewModel extends ChangeNotifier {
     } on Object {
       if (tur != _tur || _atildi) return;
       _googleOkunamadi = true;
+    }
+  }
+
+  // Like the Google card: it must not take the rest of the screen down.
+  Future<void> _gmailOku(int tur) async {
+    try {
+      final gmail = await _api.gmailDurumu();
+      if (tur != _tur || _atildi) return;
+      _gmail = gmail;
+      _gmailOkunamadi = false;
+    } on Object {
+      if (tur != _tur || _atildi) return;
+      _gmailOkunamadi = true;
+    }
+  }
+
+  /// "Durumu yenile": only the mail scan is read again.
+  Future<void> gmailYenile() async {
+    await _gmailOku(_tur);
+    if (!_atildi) notifyListeners();
+  }
+
+  /// Returns a message for the user when it failed, null when it worked.
+  Future<String?> gmailAraligiSec(int dakika) => _gmailIslemi(() => _api.gmailAraligiAyarla(dakika), 'Aralık değiştirilemedi');
+
+  Future<String?> gmailSimdiTara() => _gmailIslemi(_api.gmailTara, 'Tarama başlatılamadı');
+
+  Future<String?> _gmailIslemi(Future<GmailTarama> Function() istek, String islem) async {
+    if (_gmailMesgul) return null;
+    _gmailMesgul = true;
+    notifyListeners();
+    try {
+      _gmail = await istek();
+      _gmailOkunamadi = false;
+      return null;
+    } on DioException catch (e) {
+      // 409: something is missing since the screen was read; the server says what, and the section is read again.
+      final veri = e.response?.data;
+      if (e.response?.statusCode == 409 && veri is Map && veri['detail'] is String) {
+        await _gmailOku(_tur);
+        return veri['detail'] as String;
+      }
+      return hataMetni(e, islem: islem);
+    } on Object catch (e) {
+      return hataMetni(e, islem: islem);
+    } finally {
+      _gmailMesgul = false;
+      if (!_atildi) notifyListeners();
     }
   }
 

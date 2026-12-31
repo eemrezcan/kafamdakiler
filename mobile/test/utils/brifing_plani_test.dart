@@ -46,13 +46,15 @@ void main() {
   });
 
   group('the stored setting', () {
-    test('a missing or unusable value is the default; "kapali" is off; an hour round-trips', () {
+    test('a missing or unusable value is the default; "kapali" is off and keeps the hour; an hour round-trips', () {
       expect(BrifingAyari.oku(null).saatMetni, '06:30');
       expect(BrifingAyari.oku('abc').saatMetni, '06:30');
       expect(BrifingAyari.oku('25:00').saatMetni, '06:30');
       expect(BrifingAyari.oku('kapali').acik, isFalse);
       expect(BrifingAyari.oku('07:05').saatMetni, '07:05');
-      expect(const BrifingAyari(acik: false).depolama, 'kapali');
+      expect(const BrifingAyari(acik: false).depolama, 'kapali 06:30');
+      expect(BrifingAyari.oku('kapali 07:05').saatMetni, '07:05');
+      expect(BrifingAyari.oku('kapali 07:05').acik, isFalse);
       expect(const BrifingAyari(saat: 7, dakika: 5).depolama, '07:05');
     });
   });

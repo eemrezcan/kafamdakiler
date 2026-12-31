@@ -90,7 +90,7 @@ class _SporScreenState extends State<SporScreen> {
     final gosterilen = _tumu ? veri.gecmis : veri.gecmis.take(20).toList();
     final baslik = Theme.of(context).textTheme.titleMedium;
     return [
-      Padding(padding: const EdgeInsets.only(bottom: 12), child: Soluk('Bu hafta ${veri.buHafta} antrenman')),
+      if (!veri.bilinmiyor) Padding(padding: const EdgeInsets.only(bottom: 12), child: Soluk('Bu hafta ${veri.buHafta} antrenman')),
       if (veri.cevrimdisi) const CevrimdisiNotu(),
       if (acik != null)
         Bolum(
@@ -133,7 +133,9 @@ class _SporScreenState extends State<SporScreen> {
                 OutlinedButton(onPressed: _basla, child: const Text('Boş antrenman başlat')),
               ],
             ] else ...[
-              const Soluk('Henüz antrenman günü yok. Bir gün kurarsan antrenman hareketleri ve setleriyle hazır gelir.'),
+              Soluk(veri.bilinmiyor
+                  ? olcumBilinmiyor
+                  : 'Henüz antrenman günü yok. Bir gün kurarsan antrenman hareketleri ve setleriyle hazır gelir.'),
               const SizedBox(height: 12),
               FilledButton(onPressed: () => _git('/spor/gunler'), child: const Text('Gün kur')),
               const SizedBox(height: 8),
@@ -166,7 +168,7 @@ class _SporScreenState extends State<SporScreen> {
       Bolum(
         baslik: 'Geçmiş',
         children: [
-          if (veri.gecmis.isEmpty) const Soluk('Henüz biten antrenman yok.'),
+          if (veri.gecmis.isEmpty) Soluk(veri.bilinmiyor ? olcumBilinmiyor : 'Henüz biten antrenman yok.'),
           for (final a in gosterilen)
             ListTile(
               key: ValueKey('antrenman-${a.id}'),

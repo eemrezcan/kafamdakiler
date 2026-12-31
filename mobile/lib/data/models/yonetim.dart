@@ -50,19 +50,11 @@ class GoogleDurum {
     required this.durum,
     this.sonEsitleme,
     this.etkinlikSayisi = 0,
-    this.gmail = 'kapali',
-    this.gmailSonTarama,
-    this.gmailIslenen = 0,
   });
 
   final String durum;
   final DateTime? sonEsitleme;
   final int etkinlikSayisi;
-
-  /// `kapali` (off on the server, or not connected), `izinYok` (connect again with the Gmail permission) or `acik`.
-  final String gmail;
-  final DateTime? gmailSonTarama;
-  final int gmailIslenen;
 
   bool get bagli => durum == GoogleDurumu.bagli;
 
@@ -70,9 +62,6 @@ class GoogleDurum {
         durum: json['durum'] as String? ?? GoogleDurumu.kapali,
         sonEsitleme: json['sonEsitleme'] == null ? null : DateTime.parse(json['sonEsitleme'] as String),
         etkinlikSayisi: json['etkinlikSayisi'] as int? ?? 0,
-        gmail: json['gmail'] as String? ?? 'kapali',
-        gmailSonTarama: json['gmailSonTarama'] == null ? null : DateTime.parse(json['gmailSonTarama'] as String),
-        gmailIslenen: json['gmailIslenen'] as int? ?? 0,
       );
 }
 
@@ -91,4 +80,53 @@ class GoogleEsitlemeOzeti {
         silinen: json['silinen'] as int? ?? 0,
         basarisiz: json['basarisiz'] as int? ?? 0,
       );
+}
+
+/// `GmailTaramaDto` (`/api/yonetim/gmail`): how often the mail is scanned and what the last round did. The phone keeps only
+/// what the management screen shows.
+class GmailTarama {
+  const GmailTarama({
+    required this.aralikDakika,
+    this.secenekler = const [15, 30, 60, 180, 0],
+    this.suruyor = false,
+    this.sonTarama,
+    this.gelen,
+    this.onemli,
+    this.uyari,
+    this.okunanMail = 0,
+    this.eksikler = const [],
+    this.yenidenBaglanmali = false,
+  });
+
+  /// 0: the clock never starts a round.
+  final int aralikDakika;
+  final List<int> secenekler;
+  final bool suruyor;
+
+  /// Both are empty after a server restart, until the next round.
+  final DateTime? sonTarama;
+  final int? gelen;
+  final int? onemli;
+  final String? uyari;
+  final int okunanMail;
+
+  /// Sentences saying what must be set up before a round can read mail; empty when nothing is missing.
+  final List<String> eksikler;
+  final bool yenidenBaglanmali;
+
+  factory GmailTarama.fromJson(Map<String, dynamic> json) {
+    final sayilar = json['sonSayilar'] as Map<String, dynamic>?;
+    return GmailTarama(
+      aralikDakika: json['aralikDakika'] as int? ?? 0,
+      secenekler: [for (final s in (json['secenekler'] as List?) ?? const []) s as int],
+      suruyor: json['suruyor'] == true,
+      sonTarama: json['sonTarama'] == null ? null : DateTime.parse(json['sonTarama'] as String),
+      gelen: sayilar?['gelen'] as int?,
+      onemli: sayilar?['onemli'] as int?,
+      uyari: sayilar?['uyari'] as String?,
+      okunanMail: json['okunanMail'] as int? ?? 0,
+      eksikler: [for (final e in (json['eksikler'] as List?) ?? const []) e as String],
+      yenidenBaglanmali: json['yenidenBaglanmali'] == true,
+    );
+  }
 }
