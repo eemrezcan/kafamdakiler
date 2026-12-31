@@ -664,6 +664,62 @@ public sealed class YakalamaOkumaApiTests(UygulamaFabrikasi uygulama) : TakvimTe
         Assert.Equal(HttpStatusCode.NoContent, (await GonderAsync(HttpMethod.Delete, $"/api/yakalamalar/{islenen}", o.Sahip, o.Fabrika)).StatusCode);
     }
 
+    // A decision racing an edit or a delete of the same capture: never an error of the server, never half of each.
+    [Theory]
+    [InlineData("uygula", "duzenle")]
+    [InlineData("uygula", "sil")]
+    [InlineData("reddet", "duzenle")]
+    [InlineData("reddet", "sil")]
+    public async Task ADecision_RacingAnEditOrADelete_EndsInOneOfTheTwoOrders(string karar, string ne)
+    {
+        for (var tekrar = 0; tekrar < 6; tekrar++)
+        {
+            var (o, id, bir, _) = await IkiOneriliAsync();
+            await using (var db = YeniDb())
+                await db.Hatirlaticilar.ExecuteDeleteAsync(Ct);
+
+            var digeri = ne == "duzenle"
+                ? GuncelleAsync(o, id, "yeni metin")
+                : GonderAsync(HttpMethod.Delete, $"/api/yakalamalar/{id}", o.Sahip, o.Fabrika);
+            var yanitlar = await Task.WhenAll(KararAsync(o, bir, karar), digeri);
+
+            var (kararKodu, digerKodu) = (yanitlar[0].StatusCode, yanitlar[1].StatusCode);
+            Assert.Contains(kararKodu, new[] { HttpStatusCode.OK, HttpStatusCode.NotFound });
+            Assert.Contains(digerKodu, new[] { HttpStatusCode.OK, HttpStatusCode.NoContent, HttpStatusCode.Conflict });
+            var eylemler = await EylemlerAsync();
+            await using var sonra = YeniDb();
+            var kurulan = await sonra.Hatirlaticilar.CountAsync(Ct);
+            Assert.Equal(karar == "uygula" && kararKodu == HttpStatusCode.OK ? 1 : 0, kurulan);
+            // Whatever won, a write that went through left nothing waiting behind, and a refused one left both or one of them.
+            if (digerKodu != HttpStatusCode.Conflict)
+                Assert.DoesNotContain(eylemler, e => e.Durum == EylemDurumu.Bekliyor);
+        }
+    }
+
+    [Fact]
+    public async Task AWildAnswer_IsCutAndCleaned_AndAForbiddenKindLeavesTheCaptureRead()
+    {
+        var o = await HazirlaAsync();
+        var cevaplar = new List<object> { Hatirlatici(new string('b', 500)), Hatirlatici("aynı"), Hatirlatici("aynı"), new { tur = "takvim-tasi", baslik = "x", kaynakParca = "x", guven = 0.5 } };
+        cevaplar.AddRange(Enumerable.Range(1, 30).Select(i => Hatirlatici($"iş {i}")));
+        Cevap([.. cevaplar]);
+        var id = await YakalaAsync(o, "çok iş");
+
+        await OkutAsync(o);
+
+        var eylemler = await EylemlerAsync();
+        // The first ten answers are looked at: a too long title, a repeat and a kind a capture may not suggest drop out.
+        Assert.Equal(7, eylemler.Count);
+        Assert.All(eylemler, e => Assert.Equal("hatirlatici-kur", e.Tur));
+
+        (await GonderAsync(HttpMethod.Put, "/api/yonetim/eylem-izinleri/hatirlatici-kur", o.Sahip, o.Fabrika, new { kip = "yasak" })).EnsureSuccessStatusCode();
+        Cevap(Hatirlatici("yasaklı"));
+        var yasakli = await YakalaAsync(o, "yasaklı iş");
+        await OkutAsync(o);
+        Assert.Equal(("bekliyor", "okundu", 0), Hal(await YakalamaAsync(o, yasakli)));
+        Assert.Equal(7, Hal(await YakalamaAsync(o, id)).Bekleyen);
+    }
+
     // The new endpoints
 
     [Fact]
