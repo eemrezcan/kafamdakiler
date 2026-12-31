@@ -61,29 +61,6 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         return Tamam(eylem);
     }
 
-    // A person's own request that they already approved where they made it (the voice preview, K2.4): it is stored and applied
-    // in one go. The kind's mode is not asked: the mode is about what gets suggested, and here a person asked.
-    // Everything else holds: the checks of a suggestion, the kind's own validation, the log, the undo information, and an effect that
-    // fails leaves a Hatali action instead of nothing. The caller has checked that the person may do what the kind does.
-    public async Task<EylemSonucu> OnayliUygulaAsync(EylemOnerisi oneri, Guid? kullanici, CancellationToken ct)
-    {
-        if (OneriyiDenetle(oneri, out var bulunan) is { } hata)
-            return hata;
-
-        var tur = bulunan!;
-        var dogrulama = await tur.DogrulaAsync(oneri.Yuk, ct);
-        if (!dogrulama.Basarili)
-            return new EylemSonucu(EylemSonucuTuru.Gecersiz, Alan: dogrulama.Alan, Mesaj: dogrulama.Mesaj);
-
-        var simdi = saat.GetUtcNow();
-        var eylem = Olustur(oneri, tur, simdi);
-        db.Eylemler.Add(eylem);
-        Gunluk(eylem.Id, tur.Ad, EylemOlayi.Onerildi, $"Kullanıcı onayıyla geldi ({eylem.Kaynak}): {eylem.Ozet}", kullanici, simdi);
-        await db.SaveChangesAsync(ct);
-
-        return await EtkiyiUygulaAsync(eylem, tur, kullanici, ct);
-    }
-
     public Task<EylemSonucu> UygulaAsync(Guid id, JsonElement? duzeltilmisYuk, Guid? kullanici, CancellationToken ct) =>
         SiraylaAsync(id, eylem => UygulaAsync(eylem, duzeltilmisYuk, kullanici, ct), ct);
 

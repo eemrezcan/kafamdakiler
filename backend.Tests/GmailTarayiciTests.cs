@@ -361,7 +361,7 @@ public sealed class GmailTarayiciTests(UygulamaFabrikasi uygulama) : TakvimTestT
     [Fact]
     public void TheVoiceCall_StillOffersAllFourKinds_AndNotThePersistentFields()
     {
-        using var sema = JsonDocument.Parse(Kafamdakiler.Ses.IsCikarServisi.Sema([]));
+        using var sema = JsonDocument.Parse(Kafamdakiler.Cikarma.IsCikarServisi.Sema([]));
         var alanlar = sema.RootElement.GetProperty("properties").GetProperty("oneriler").GetProperty("items").GetProperty("properties");
 
         Assert.Equal(4, alanlar.GetProperty("tur").GetProperty("enum").GetArrayLength());
@@ -488,8 +488,8 @@ public sealed class GmailTarayiciTests(UygulamaFabrikasi uygulama) : TakvimTestT
         Assert.Equal(sorgularOnce, _gmail.Sorgular.Count);
 
         // The person's own request still goes through.
-        var elle = await claude.SorAsync<Kafamdakiler.Ses.ClaudeIsCikarCevabi>(
-            new ClaudeIstegi("ses-is-cikar", "talimat", "metin", Kafamdakiler.Ses.IsCikarServisi.Sema([])), Ct);
+        var elle = await claude.SorAsync<Kafamdakiler.Cikarma.ClaudeIsCikarCevabi>(
+            new ClaudeIstegi("yakalama-is-cikar", "talimat", "metin", Kafamdakiler.Cikarma.IsCikarServisi.Sema([])), Ct);
         Assert.True(elle.Basarili);
 
         // The next day the cap is whole again.
@@ -717,10 +717,8 @@ public sealed class GmailTarayiciTests(UygulamaFabrikasi uygulama) : TakvimTestT
     {
         var ayar = Uygulama.Services.GetRequiredService<ClaudeAyari>();
 
-        Assert.Equal("haiku", ayar.ModelSec("ses-yeniden-yaz-ozet"));
-        Assert.Equal("haiku", ayar.ModelSec("ses-yeniden-yaz-madde"));
         Assert.Equal("sonnet", ayar.ModelSec("gelen-yerlestir")); // not measured on Haiku yet (2026-11-08)
-        Assert.Equal("sonnet", ayar.ModelSec("ses-is-cikar"));
+        Assert.Equal("sonnet", ayar.ModelSec("yakalama-is-cikar"));
         Assert.Equal("sonnet", ayar.ModelSec("gmail-cikar"));
         Assert.Equal("sonnet", ayar.ModelSec("brifing"));
         Assert.Equal(ayar.Model, ayar.ModelSec("baska-bir-istek"));

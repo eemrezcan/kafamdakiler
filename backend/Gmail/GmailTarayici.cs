@@ -4,7 +4,7 @@ using Kafamdakiler.Claude;
 using Kafamdakiler.Data;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
-using Kafamdakiler.Ses;
+using Kafamdakiler.Cikarma;
 using Kafamdakiler.Takvim;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +21,7 @@ public record GmailTurOzeti(int Islenen, int Atlanan, int Basarisiz, int Onerile
 
 // One round of the Gmail scan: list the new mail of the primary inbox, read the ones not seen before, ask Claude what in each of them
 // needs doing, and put the answers in the approval queue. A mail is someone else's text (K-0028/m06, kat 2 karar 7): it goes to Claude as
-// data only, Claude has no tools, every answer is checked by the very same rules as a spoken one (IsCikarServisi.Cevir), and what survives
+// data only, Claude has no tools, every answer is checked by the very same rules as a captured one (IsCikarServisi.Cevir), and what survives
 // is queued with DisKaynak = true, so nothing a mail says is ever applied by itself, whatever the kind's mode.
 public partial class GmailTarayici(
     AppDbContext db, IGmailIstemcisi gmail, GoogleErisimi erisim, ClaudeIstemcisi claude, IsCikarServisi donusum, EylemServisi eylemler,

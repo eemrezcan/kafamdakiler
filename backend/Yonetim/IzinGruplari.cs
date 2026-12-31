@@ -4,7 +4,6 @@ using Kafamdakiler.Brifing;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
 using Kafamdakiler.Kilo;
-using Kafamdakiler.Ses;
 using Kafamdakiler.Spor;
 using Kafamdakiler.Takvim;
 using Kafamdakiler.Yakalamalar;
@@ -20,8 +19,8 @@ public enum GrupKipi
     Ozel,
 }
 
-// The Asistan's permissions grouped by area for the Yönetim screens: eight cards with Kapalı / Okur / Okur ve yazar, and the
-// assistant switch on its own. Every permission of `Izinler.Tumu` falls in exactly one card, or is the switch (a test checks it).
+// The Asistan's permissions grouped by area for the Yönetim screens: eight cards with Kapalı / Okur / Okur ve yazar.
+// Every permission of `Izinler.Tumu` falls in exactly one card (a test checks it).
 // The mobile screen keeps the same table in Dart (mobile/lib/ui/yonetim/); change both together.
 public static class IzinGruplari
 {
@@ -30,9 +29,6 @@ public static class IzinGruplari
     {
         public IEnumerable<string> Hepsi => Okur.Concat(Yazar);
     }
-
-    // The one permission that is not in a card: it lets the Asistan call Claude (summaries, task extraction).
-    public const string AsistanAnahtari = SesPolicies.AsistanKullan;
 
     public static readonly IReadOnlyList<Grup> Tumu =
     [

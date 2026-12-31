@@ -44,19 +44,6 @@
             </form>
         </div>
     }
-
-    <div class="kd-izin">
-        <div class="kd-izin-metin">
-            <strong>Asistan Claude'u çağırabilsin</strong>
-            <span class="kd-muted">Metinden iş çıkarır, metni özetler ya da maddeler. Hiçbir şey kaydetmez.</span>
-        </div>
-        <span class="kd-status @(Model.AsistanAcik ? "is-bitti" : "is-birakildi")">@(Model.AsistanAcik ? "Açık" : "Kapalı")</span>
-        <form method="post" asp-page-handler="Izin">
-            <input type="hidden" name="izin" value="@IzinGruplari.AsistanAnahtari" />
-            <input type="hidden" name="acik" value="@((!Model.AsistanAcik).ToString().ToLowerInvariant())" />
-            <button type="submit" class="btn @(Model.AsistanAcik ? "btn-outline-primary" : "btn-primary")">@(Model.AsistanAcik ? "Kapat" : "Aç")</button>
-        </form>
-    </div>
 </section>
 
 <section class="kd-yonetim-blok" aria-labelledby="kip-baslik">

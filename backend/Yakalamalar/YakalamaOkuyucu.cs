@@ -4,7 +4,7 @@ using Kafamdakiler.Data;
 using Kafamdakiler.Dosyalar;
 using Kafamdakiler.Eylemler;
 using Kafamdakiler.Hatirlaticilar;
-using Kafamdakiler.Ses;
+using Kafamdakiler.Cikarma;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kafamdakiler.Yakalamalar;
@@ -14,7 +14,7 @@ public record YakalamaTurOzeti(int Okunan, int Basarisiz, int Onerilen, bool Sin
 
 // Reads the captures that wait (K-0047): Claude looks at the text and the photo and what it finds goes to the approval queue. A capture
 // can hold anything (a poster, a receipt, a pasted message), so it goes as data only, Claude has no tools, every answer passes the very
-// same checks as a spoken one (IsCikarServisi.Cevir) and is queued with DisKaynak = true: nothing is ever applied by itself.
+// same checks as one from a mail (IsCikarServisi.Cevir) and is queued with DisKaynak = true: nothing is ever applied by itself.
 // The suggestions and the "read" mark are written together under the capture's row lock, so a restart or a second round never writes
 // them twice, and a capture edited during the call gets nothing from its old content.
 public class YakalamaOkuyucu(

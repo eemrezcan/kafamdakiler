@@ -24,10 +24,9 @@ public class IndexModel(
 {
     public record GrupKarti(IzinGruplari.Grup Grup, GrupKipi Kip);
 
-    // The six cards (Kapalı / Okur / Okur ve yazar) and the assistant switch; the raw list below stays for "Gelişmiş".
+    // The cards (Kapalı / Okur / Okur ve yazar); the raw list below stays for "Gelişmiş".
     public List<GrupKarti> GrupKartlari { get; private set; } = [];
 
-    public bool AsistanAcik { get; private set; }
 
     public List<IzinDto> IzinListesi { get; private set; } = [];
 
@@ -105,7 +104,6 @@ public class IndexModel(
         IzinListesi = await YonetimIslemleri.IzinleriGetirAsync(kullanicilar);
         var acik = IzinListesi.Where(i => i.Acik).Select(i => i.Izin).ToHashSet();
         GrupKartlari = IzinGruplari.Tumu.Select(g => new GrupKarti(g, IzinGruplari.KipBul(g, acik))).ToList();
-        AsistanAcik = acik.Contains(IzinGruplari.AsistanAnahtari);
         EylemKipleri = await eylemler.KipleriGetirAsync(ct);
         BeyinDurumu = await YonetimIslemleri.BeyinDurumuAsync(db, beyin, ayar, ct);
         GoogleDurumu = await googleBaglanti.DurumAsync(ct);

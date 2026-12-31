@@ -1,5 +1,7 @@
 namespace Kafamdakiler.Asistan;
 
+// The old assistant is gone; its conversation table is kept (removing data is the user's call), so the model still has it.
+
 public enum AsistanMesajTuru { Kullanici, Sonuc, Soru }
 
 // One line of the assistant's conversation (K-0024, §7). A person's input is one `Kullanici` row, which also claims its client id

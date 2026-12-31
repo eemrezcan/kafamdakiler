@@ -445,72 +445,29 @@ public sealed class TakvimEylemTests(UygulamaFabrikasi uygulama) : TakvimTestTab
         Assert.Equal(EylemDurumu.Uygulandi, (await EylemAlAsync(eylem.Id)).Durum);
     }
 
-    // The voice path
+    // What the extraction core hands the queue (a capture or a mail suggested it): the hours it fills in reach Google as such.
 
     [Fact]
-    public async Task ByVoice_ACalendarSuggestion_NeedsTakvimYaz_AndTurnsIntoAnEventWhenHeld()
+    public async Task AnExtractedEvent_WithoutAnHour_IsAllDay_AndWithoutAnEndItLastsAnHour()
     {
         var fabrika = await BagliFabrikaAsync();
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, fabrika);
-        var asistan = await GirisAsync(UygulamaFabrikasi.AsistanEposta, fabrika);
-        await IzinAsync(sahip, "hatirlatici.yaz", fabrika);
-        var oneri = new { tur = "takvim-ekle", baslik = "Dişçi", gun = "2026-11-09", saat = "14:00", bitisSaati = "15:30", yer = "Klinik" };
-
-        // Another write permission opens the endpoint, but not this kind.
-        var yanit = await GonderAsync(HttpMethod.Post, "/api/is-cikar/uygula", asistan, fabrika, new { secilenler = new[] { oneri } });
-        Assert.Equal((HttpStatusCode)207, yanit.StatusCode);
-        Assert.Equal("izinYok", (await OkuAsync(yanit)).GetProperty("sonuclar")[0].GetProperty("durum").GetString());
-        Assert.Empty(Google.Canlilar("primary"));
-
-        await IzinAsync(sahip, "takvim.yaz", fabrika);
-        yanit = await GonderAsync(HttpMethod.Post, "/api/is-cikar/uygula", asistan, fabrika, new { secilenler = new[] { oneri } });
-        Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
-        var olusan = Assert.Single(Google.Canlilar("primary"));
-        Assert.Equal("Dişçi", olusan.Baslik);
-        Assert.Equal(new DateTimeOffset(2026, 11, 9, 14, 0, 0, TimeSpan.FromHours(3)), olusan.Baslangic!.An);
-        Assert.Equal(new DateTimeOffset(2026, 11, 9, 15, 30, 0, TimeSpan.FromHours(3)), olusan.Bitis!.An);
-        Assert.Equal("Klinik", olusan.Yer);
-    }
-
-    [Fact]
-    public async Task ByVoice_WithoutAnHour_ItIsAnAllDayEvent_AndWithoutAnEndItLastsAnHour()
-    {
-        var fabrika = await BagliFabrikaAsync();
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, fabrika);
-
-        var yanit = await GonderAsync(HttpMethod.Post, "/api/is-cikar/uygula", sahip, fabrika, new
+        foreach (var (baslik, saat) in new[] { ("Bayram", (string?)null), ("Kısa", "9:00") })
         {
-            secilenler = new object[]
+            Kafamdakiler.Cikarma.IsCikarServisi.Cevrilmis cevrilmis;
+            using (var kapsam = fabrika.Services.CreateScope())
             {
-                new { tur = "takvim-ekle", baslik = "Bayram", gun = "2026-11-10" },
-                new { tur = "takvim-ekle", baslik = "Kısa", gun = "2026-11-10", saat = "9:00" },
-            },
-        });
+                var oneri = new Kafamdakiler.Cikarma.IsOnerisi(TakvimEkleTuru.Anahtar, baslik, Gun: "2026-11-10", Saat: saat);
+                cevrilmis = kapsam.ServiceProvider.GetRequiredService<Kafamdakiler.Cikarma.IsCikarServisi>()
+                    .Cevir(oneri, new DateOnly(2026, 11, 7), new HashSet<string>(), "Yakalamadan").Sonuc!;
+            }
 
-        Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
+            var eylem = await OnerAsync(fabrika, TakvimEkleTuru.Anahtar, cevrilmis.Yuk);
+            Assert.Equal(HttpStatusCode.OK, (await SahipPostAsync(fabrika, $"/api/eylemler/{eylem.Id}/uygula")).StatusCode);
+        }
+
         var olaylar = Google.Canlilar("primary").ToDictionary(e => e.Baslik!);
         Assert.True(olaylar["Bayram"].Baslangic!.TumGun);
         Assert.Equal(new DateOnly(2026, 11, 11), olaylar["Bayram"].Bitis!.Gun);
         Assert.Equal(TimeSpan.FromHours(1), olaylar["Kısa"].Bitis!.An - olaylar["Kısa"].Baslangic!.An);
-    }
-
-    [Theory]
-    [InlineData("""{"tur":"takvim-ekle","baslik":"x","gun":"2026-11-01","saat":"10:00"}""", "geçmişte")]
-    [InlineData("""{"tur":"takvim-ekle","baslik":"x","saat":"10:00"}""", "Tarih belirtilmemiş")]
-    [InlineData("""{"tur":"takvim-ekle","baslik":"x","gun":"2026-11-10","saat":"25:00"}""", "Saat")]
-    [InlineData("""{"tur":"takvim-ekle","baslik":"x","gun":"2026-11-10","bitisSaati":"11:00"}""", "başlangıç saati")]
-    [InlineData("""{"tur":"takvim-ekle","baslik":"x","gun":"2026-11-10","saat":"11:00","bitisSaati":"10:00"}""", "sonra olmalı")]
-    [InlineData("""{"tur":"takvim-ekle","baslik":" ","gun":"2026-11-10","saat":"11:00"}""", "Başlık")]
-    public async Task ByVoice_ABadCalendarSuggestion_IsRefused_AndNothingIsWritten(string oneri, string neden)
-    {
-        var fabrika = await BagliFabrikaAsync();
-        var sahip = await GirisAsync(UygulamaFabrikasi.SahipEposta, fabrika);
-        var yanit = await GonderAsync(HttpMethod.Post, "/api/is-cikar/uygula", sahip, fabrika, new { secilenler = new[] { Json(oneri) } });
-
-        Assert.Equal((HttpStatusCode)207, yanit.StatusCode);
-        var sonuc = (await OkuAsync(yanit)).GetProperty("sonuclar")[0];
-        Assert.Equal("gecersiz", sonuc.GetProperty("durum").GetString());
-        Assert.Contains(neden, sonuc.GetProperty("mesaj").GetString());
-        Assert.Empty(Google.Canlilar("primary"));
     }
 }
