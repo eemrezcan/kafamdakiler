@@ -13,11 +13,12 @@ diger-sorular: []
 ## m01 - Spor ve kilo Alışkanlıklar altında "Ölçüm" bölümünde iki karttır
 ```yaml
 tur: m
-durum: guncel
+durum: yerini-aldi
 tarih: 2026-12-31
 dayanak: cikarim
 kavramlar: [spor-kaydı, kilo, alışkanlık]
 karar-veren: claude
+yerini-alan: K-0048/m15
 ```
 Ana menü beş sekme kalır (K-0043). Kartlardan `/Spor` ve `/Kilo` ekranlarına gidilir; son kilo ve sıradaki gün karttan girilip başlatılabilir.
 
@@ -164,14 +165,35 @@ karar-veren: claude
 ```
 Seçilen dönemin haftalık ortalaması ve bu hafta yazılır; "az" ya da "çok" hükmü ve hedef yoktur.
 
+## m15 - Spor ve kilo, kullanıcının seçimiyle Alışkanlıklar altındaki "Ölçüm" bölümünde iki karttır
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-31
+dayanak: kullanici
+kavramlar: [spor-kaydı, kilo, alışkanlık]
+karar-veren: kullanici
+```
+Ana menü beş sekme kalır (K-0043). Kartlardan `/Spor` ve `/Kilo` ekranlarına gidilir; son kilo ve sıradaki gün karttan girilip başlatılabilir.
+
 ## g01 - Salonda telefona en az dokunmak gerekir
+```yaml
+tur: g
+durum: yerini-aldi
+tarih: 2026-12-31
+dayanak: kullanici
+yerini-alan: K-0048/g02
+```
+Kullanıcının isteği: "günler tanımlayıp yeni antrenmanda hazır alanlar gelmeli, setleri tanımlı olmalı, ben sadece ağırlık kaydet ilerle demeliyim" (2026-12-31).
+
+## g02 - Kullanıcı günleri bir kez tanımlamak, setleri hazır bulmak ve yalnız ağırlığı yazıp ilerlemek istedi
 ```yaml
 tur: g
 durum: guncel
 tarih: 2026-12-31
 dayanak: kullanici
 ```
-Kullanıcının isteği: "günler tanımlayıp yeni antrenmanda hazır alanlar gelmeli, setleri tanımlı olmalı, ben sadece ağırlık kaydet ilerle demeliyim" (2026-12-31).
+Sohbet, 2026-12-31. Salonda telefona en az dokunmak gerekir.
 
 ## b01 - Önce gün kurmak gerekir ve hazır değerler yanlışlıkla onaylanabilir
 ```yaml
@@ -214,6 +236,17 @@ yeniden-ac: "Gün tanımlamadan çalışmak olağan hale gelirse"
 karar-veren: claude
 ```
 Günler aynı işi yapıyor; iki yol aynı yere çıkardı. Yerine "Gün olarak kaydet" var.
+
+## r04 - Setler arasında dinlenme sayacı
+```yaml
+tur: r
+durum: guncel
+tarih: 2026-12-31
+dayanak: kullanici
+yeniden-ac: "Kullanıcı isterse"
+karar-veren: kullanici
+```
+Tasarım sayaçsız hâliyle kaldı.
 
 ## k01 - Günler ve sıra
 ```yaml
@@ -331,7 +364,7 @@ test: backend.Tests/SporApiTests.cs::TheSameIdTwiceInOneBody_IsRefused_NotAServe
 tur: k
 durum: guncel
 tarih: 2026-12-31
-ilgili: m01
+ilgili: m15
 ```
 test: backend.Tests/SporSayfalariTests.cs::AWorkout_FromTheDayToTheHistory_WithoutJavaScript
 
