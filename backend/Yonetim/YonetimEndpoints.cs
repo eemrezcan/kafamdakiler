@@ -23,7 +23,15 @@ public static class YonetimEndpoints
             if (!Izinler.Gecerli(izin))
                 return Results.NotFound();
 
-            await YonetimIslemleri.IzinAyarlaAsync(kullanicilar, izin, dto.Acik!.Value);
+            try
+            {
+                await YonetimIslemleri.IzinAyarlaAsync(kullanicilar, izin, dto.Acik!.Value);
+            }
+            catch (EszamanliDegisiklikException hata)
+            {
+                return Results.Problem(title: "İzin değişmedi", detail: hata.Message, statusCode: StatusCodes.Status409Conflict);
+            }
+
             return Results.Ok((await YonetimIslemleri.IzinleriGetirAsync(kullanicilar)).Single(i => i.Izin == izin));
         });
 

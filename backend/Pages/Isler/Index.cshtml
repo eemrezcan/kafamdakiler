@@ -101,7 +101,7 @@
                     var eklenemeyen = acikMi && Model.EklenemeyenBaslik is not null;
                     <div class="kd-proje-alt">
                         <details class="kd-gorev-ekle" open="@eklenemeyen">
-                            <summary class="btn btn-outline-primary">Görev ekle</summary>
+                            <summary class="btn btn-outline-primary"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#lucide-plus"></use></svg>Görev ekle</summary>
                             <form method="post" asp-page-handler="GorevEkle" class="kd-yeni-oge">
                                 <input type="hidden" name="ac" value="@anahtar" />
                                 <label class="kd-hat-alan" for="ekle-@anahtar">
@@ -115,7 +115,7 @@
                                 <button type="submit" class="btn btn-primary">Ekle</button>
                             </form>
                         </details>
-                        <button type="button" class="btn btn-link kd-gizle" popovertarget="gizle-@anahtar">Bu projeyi gizle</button>
+                        <button type="button" class="btn btn-link kd-gizle" popovertarget="gizle-@anahtar"><svg class="kd-icon" aria-hidden="true"><use href="/img/icons.svg#eye-off"></use></svg>Bu projeyi gizle</button>
                     </div>
                     <div class="kd-soru" id="gizle-@anahtar" popover role="dialog" aria-labelledby="gizle-@anahtar-baslik">
                         <p class="kd-soru-baslik" id="gizle-@anahtar-baslik">@p.Ad gizlensin mi?</p>
