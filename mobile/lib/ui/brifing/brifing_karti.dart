@@ -45,6 +45,12 @@ class BrifingKarti extends StatelessWidget {
     return Card(
       key: const ValueKey('brifing-karti'),
       clipBehavior: Clip.antiAlias,
+      // The web's tint: a little of the accent over the surface.
+      color: Color.alphaBlend(tema.colorScheme.primary.withValues(alpha: 0.09), tema.colorScheme.surface),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: tema.colorScheme.primary.withValues(alpha: 0.28)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

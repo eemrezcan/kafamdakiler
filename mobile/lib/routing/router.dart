@@ -102,10 +102,10 @@ abstract final class Rotalar {
   /// The Sahip's management screen: opened from the profile sheet, a full-screen page.
   static const yonetim = '/yonetim';
 
-  /// Workouts and weight, under Alışkanlıklar (K-0048): full-screen pages.
   /// The weekly summary (K-0049), a full-screen page of the Sahip: from the profile sheet and Bugün's "Hafta bitti" card.
   static const ozet = '/ozet';
 
+  /// Workouts and weight, under Alışkanlıklar (K-0048): full-screen pages.
   static const spor = '/spor';
   static const kilo = '/kilo';
 

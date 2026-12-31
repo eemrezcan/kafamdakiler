@@ -34,7 +34,8 @@ class DundenBandi extends StatelessWidget {
                   TextSpan(children: [
                     const TextSpan(text: 'Dünden kaldı: '),
                     TextSpan(text: dunden.baslik, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    if (dunden.tahminDk != null) TextSpan(text: ' · ${sureMetni(dunden.tahminDk!)}'),
+                    if (dunden.tahminDk != null) // The time stays in one piece at the end of a line.
+                      TextSpan(text: ' ·\u00a0${sureMetni(dunden.tahminDk!).replaceAll(' ', '\u00a0')}'),
                   ]),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

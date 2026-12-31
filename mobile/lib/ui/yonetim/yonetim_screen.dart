@@ -184,6 +184,7 @@ class _IzinKarti extends StatelessWidget {
     final tema = Theme.of(context);
     return Card(
       key: ValueKey('grup-${grup.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -201,7 +202,7 @@ class _IzinKarti extends StatelessWidget {
               emptySelectionAllowed: true,
               segments: [
                 for (final s in [IzinSeviyesi.kapali, IzinSeviyesi.okur, IzinSeviyesi.okurYazar])
-                  ButtonSegment(value: s, label: Text(s.ad)),
+                  ButtonSegment(value: s, label: _tekSatir(s.ad)),
               ],
               selected: seviye == IzinSeviyesi.ozel ? const {} : {seviye},
               onSelectionChanged: mesgul
@@ -380,6 +381,7 @@ class _KipKarti extends StatelessWidget {
     final tema = Theme.of(context);
     return Card(
       key: ValueKey('kip-${kayit.tur}'),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -390,7 +392,7 @@ class _KipKarti extends StatelessWidget {
             SegmentedButton<EylemKipi>(
               showSelectedIcon: false,
               segments: [
-                for (final kip in EylemKipi.values) ButtonSegment(value: kip, label: Text(eylemKipAdi(kip))),
+                for (final kip in EylemKipi.values) ButtonSegment(value: kip, label: _tekSatir(eylemKipAdi(kip))),
               ],
               selected: {kayit.kip},
               onSelectionChanged: mesgul ? null : (s) => onSec(s.first),
@@ -403,6 +405,9 @@ class _KipKarti extends StatelessWidget {
     );
   }
 }
+
+/// A segment's word on one line: with very large text it gets smaller instead of breaking inside the word.
+Widget _tekSatir(String metin) => FittedBox(fit: BoxFit.scaleDown, child: Text(metin, maxLines: 1, softWrap: false));
 
 class _BeyinKarti extends StatelessWidget {
   const _BeyinKarti({required this.durum});
