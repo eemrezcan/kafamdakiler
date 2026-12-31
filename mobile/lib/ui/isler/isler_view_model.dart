@@ -26,8 +26,9 @@ IslerSorunu _sorun(DioException e) {
 /// The İşler tab (K-0046): the projects with their tasks, what is open on the screen, the hidden projects (Sahip) and the writes.
 class IslerViewModel extends ChangeNotifier {
   IslerViewModel({required this._repo, required this._esitleyici, required this._sahip})
-      : _gorulenGonderim = _esitleyici.gonderimSayisi {
-    _repo.addListener(_yerelYenile);
+      : _gorulenGonderim = _esitleyici.gonderimSayisi,
+        _gorulenEsitleme = _repo.esitlemeSayisi {
+    _repo.addListener(_repoDegisti);
     _esitleyici.addListener(_kuyrukDegisti);
   }
 
@@ -35,6 +36,7 @@ class IslerViewModel extends ChangeNotifier {
   final Esitleyici _esitleyici;
   final bool Function() _sahip;
   int _gorulenGonderim;
+  int _gorulenEsitleme;
   var _istekNo = 0;
   var _kapandi = false;
 
@@ -108,6 +110,16 @@ class IslerViewModel extends ChangeNotifier {
     _bildir();
   }
 
+  /// The app came back or the connection did: the list is read again; any other change only needs the kept copy.
+  void _repoDegisti() {
+    if (_repo.esitlemeSayisi == _gorulenEsitleme) {
+      unawaited(_yerelYenile());
+    } else {
+      _gorulenEsitleme = _repo.esitlemeSayisi;
+      unawaited(yukle());
+    }
+  }
+
   void _kuyrukDegisti() {
     if (_esitleyici.gonderimSayisi == _gorulenGonderim) {
       unawaited(_yerelYenile());
@@ -136,6 +148,8 @@ class IslerViewModel extends ChangeNotifier {
   Future<String?> gizle(IslerProje p) async {
     try {
       await _repo.gizle(p.kimlik!);
+    } on BekleyenYazmaVar {
+      return 'Bu projede gönderilmeyi bekleyen kayıt var; internet gelip gönderilince gizleyebilirsin.';
     } on DioException catch (e) {
       return cevrimdisiHata(e) ? 'Çevrimdışısın; projeyi gizlemek için internet gerekiyor.' : hataMetni(e, islem: 'Proje gizlenemedi');
     }
@@ -163,7 +177,7 @@ class IslerViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _kapandi = true;
-    _repo.removeListener(_yerelYenile);
+    _repo.removeListener(_repoDegisti);
     _esitleyici.removeListener(_kuyrukDegisti);
     super.dispose();
   }

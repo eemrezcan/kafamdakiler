@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,6 +36,9 @@ class Esitleyici extends ChangeNotifier {
   final AppDatabase _db;
   final DateTime Function() _simdi;
   bool _calisiyor = false;
+
+  /// Completes when the running send ends.
+  Completer<void>? _suren;
   bool _tekrarIstendi = false;
 
   /// The row id the last sent tick answered.
@@ -203,6 +207,7 @@ class Esitleyici extends ChangeNotifier {
       return 0;
     }
     _calisiyor = true;
+    final suren = _suren = Completer<void>();
     var gonderilen = 0;
     var degisti = false;
     try {
@@ -260,10 +265,17 @@ class Esitleyici extends ChangeNotifier {
       } while (_tekrarIstendi);
     } finally {
       _calisiyor = false;
+      suren.complete();
     }
     if (gonderilen > 0) _gonderimSayisi++;
     if (degisti) notifyListeners();
     return gonderilen;
+  }
+
+  /// [gonder], and when a send was already running also its end: afterwards everything queued before the call was tried.
+  Future<void> gonderVeBekle() async {
+    await gonder();
+    if (_calisiyor) await _suren?.future;
   }
 
   /// Marks the tick [id] as on its way and returns it; null when it was taken back meanwhile.
@@ -642,6 +654,8 @@ class Esitleyici extends ChangeNotifier {
           anahtar: islem.id,
         );
         _yaptimSonucu = yanit.oge.kimlik;
+        // The tick stands, but the task it should have finished is still open: Profil says so.
+        return yanit.zincirHatasi;
       case BekleyenTur.gunBugundenCikar:
         await _api.gunBugundenCikar(islem.tarih!, islem.hedefId, anahtar: islem.id);
       case BekleyenTur.gunOgeEkle:

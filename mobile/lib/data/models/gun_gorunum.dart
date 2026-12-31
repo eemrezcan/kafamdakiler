@@ -379,10 +379,13 @@ class GunGorunum {
 /// `POST /api/gun/{tarih}/yaptim` answer: the row as it is now and the ids that closed with it (the chain of §1.2).
 @JsonSerializable()
 class YaptimYaniti {
-  const YaptimYaniti({required this.oge, this.zincir = const []});
+  const YaptimYaniti({required this.oge, this.zincir = const [], this.zincirHatasi});
 
   final Yapilacak oge;
   final List<String> zincir;
+
+  /// The tick is saved, but something tied to it was not done (the task could not be finished in the brain).
+  final String? zincirHatasi;
 
   factory YaptimYaniti.fromJson(Map<String, dynamic> json) => _$YaptimYanitiFromJson(json);
   Map<String, dynamic> toJson() => _$YaptimYanitiToJson(this);

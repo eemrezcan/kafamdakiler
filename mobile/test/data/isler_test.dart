@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -9,6 +10,7 @@ import 'package:kafamdakiler/data/models/gun_gorunum.dart';
 import 'package:kafamdakiler/data/models/hatirlatici.dart';
 import 'package:kafamdakiler/data/models/isler.dart';
 import 'package:kafamdakiler/data/repositories/esitleyici.dart';
+import 'package:kafamdakiler/data/repositories/isler_repository.dart';
 import 'package:kafamdakiler/data/services/database/app_database.dart';
 import 'package:kafamdakiler/utils/aliskanlik_gunu.dart';
 
@@ -63,6 +65,14 @@ void main() {
       expect(gidenGovdeler(), [
         {'geri': false},
       ]);
+    });
+
+    test('"tamamen" whose task the brain did not finish leaves a warning', () async {
+      ortam.api.zincirHatasi = 'Bağlı görev bitirilemedi.';
+      await ortam.esitleyici.gunYaptimKuyrugaAl(sabitBugun, 'm:aa11bb', secim: TikSecimi.tamamen, gorev: 'ozgecmis', baslik: 'Özgeçmiş');
+      await ortam.esitleyici.gonder();
+
+      expect((await ortam.esitleyici.uyarilar()).single.uyari, 'Bağlı görev bitirilemedi.');
     });
 
     test('a second tap on the same answer queues nothing more', () async {
@@ -335,9 +345,44 @@ void main() {
       expect(cagrilar.indexOf('gun:bugunCek'), lessThan(cagrilar.indexOf('projeGizle:$gizli')));
     });
 
-    test('a write that could not be sent is kept and goes later, but is not shown', () async {
+    test('a send already running is waited for, so a task added just before is not refused', () async {
+      await doldur();
+      await ortam.esitleyici.gunYaptimKuyrugaAl(sabitBugun, 'g:uye-girisi', secim: TikSecimi.bugunluk, gorev: 'uye-girisi');
+      final basladi = Completer<void>();
+      final birak = Completer<void>();
+      ortam.api.yaptimBekletici = () {
+        basladi.complete();
+        return birak.future;
+      };
+      final gonderim = ortam.esitleyici.gonder();
+      await basladi.future;
+      await ortam.isler.gorevEkle(proje: gizli, gorev: const YeniGorev(baslik: 'Afiş'));
+
+      final gizleme = ortam.isler.gizle(gizli);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ortam.api.gizliProjeler, isEmpty);
+      birak.complete();
+      await gizleme;
+      await gonderim;
+
+      expect(ortam.api.beyinYazimlari, hasLength(1));
+      expect(ortam.api.gizliProjeler.keys, [gizli]);
+    });
+
+    test('a write about it that cannot be sent: the project is not hidden', () async {
+      await doldur();
       ortam.api.yazmalarKopuk = true;
-      await gizle();
+      await expectLater(ortam.isler.gizle(gizli), throwsA(isA<BekleyenYazmaVar>()));
+      expect(ortam.api.gizliProjeler, isEmpty);
+      expect(await kuyruk(), hasLength(1));
+    });
+
+    test('a write that could not be sent is kept and goes later, but is not shown', () async {
+      // Hidden on the web while the phone still had a write.
+      ortam.api.yazmalarKopuk = true;
+      await doldur();
+      ortam.api.gizliProjeler[gizli] = 'Kitap Kulübü Sitesi';
+      await ortam.isler.esitle();
       expect(await kuyruk(), hasLength(1));
       final gun = (await ortam.gun.yerel(sabitBugun))!;
       expect(gun.ogeler.map((o) => o.baslik), isNot(contains('Üye girişi')));

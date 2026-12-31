@@ -366,8 +366,11 @@ class SahteApi extends ApiService {
       return YaptimYaniti(oge: Yapilacak(kimlik: bugunlukKimligi, tur: YapilacakTuru.plan, baslik: kimlik, durum: 'yapildi'));
     }
     final oge = gunGorunumleri[tarih]?.ogeler.where((o) => o.kimlik == kimlik).firstOrNull;
-    return YaptimYaniti(oge: (oge ?? Yapilacak(kimlik: kimlik, tur: YapilacakTuru.plan, baslik: kimlik)).copyWith(durum: geri ? 'acik' : 'yapildi'));
+    return YaptimYaniti(oge: (oge ?? Yapilacak(kimlik: kimlik, tur: YapilacakTuru.plan, baslik: kimlik)).copyWith(durum: geri ? 'acik' : 'yapildi'), zincirHatasi: zincirHatasi);
   }
+
+  /// What the server says when the tick is saved but the task was not finished.
+  String? zincirHatasi;
 
   /// Runs while a tick is on its way, so a test can act between the send and the answer.
   Future<void> Function()? yaptimBekletici;

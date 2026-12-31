@@ -21,6 +21,11 @@ import 'hatirlatici_repository.dart';
 /// The last copy of İşler on the phone and whether it is fresh from the server.
 typedef IslerOkuma = ({Isler isler, bool cevrimdisi});
 
+/// A project cannot be hidden yet: writes about it still wait on the phone, and the server refuses them once it is hidden.
+class BekleyenYazmaVar implements Exception {
+  const BekleyenYazmaVar();
+}
+
 /// The tasks screen (K-0046): the projects and tasks of the brain with the last copy kept on the phone, the writes of the screen (all
 /// queued, so they work offline) and hiding a project (needs the network; the phone's copies are cleaned at once).
 class IslerRepository extends ChangeNotifier {
@@ -168,9 +173,15 @@ class IslerRepository extends ChangeNotifier {
     return liste;
   }
 
+  /// Throws [BekleyenYazmaVar] when a write about the project could not be sent.
   Future<void> gizle(String kimlik) async {
     // What still waits goes first: the server refuses writes about a hidden project.
-    await _esitleyici.gonder();
+    await _esitleyici.gonderVeBekle();
+    final projeler = (await _kopya())?.projeler ?? const <IslerProje>[];
+    final proje = {
+      kimlik: {for (final p in projeler) if (p.kimlik == kimlik) for (final g in p.gorevler) g.kimlik},
+    };
+    if ((await _esitleyici.bekleyenler()).any((b) => gizliKayit(b, proje))) throw const BekleyenYazmaVar();
     await _api.projeGizle(kimlik);
     await _temizle({kimlik});
   }
@@ -181,6 +192,10 @@ class IslerRepository extends ChangeNotifier {
     _gun.sunucuDegisti();
     await _bildirimleriYenidenKur(const []);
   }
+
+  /// Moves after each [esitle]: an open İşler tab reads the list again (the tab is kept alive, so it would stay on yesterday).
+  int _esitlemeSayisi = 0;
+  int get esitlemeSayisi => _esitlemeSayisi;
 
   /// After a sync: a project hidden elsewhere leaves the phone. A failed read changes nothing.
   Future<void> esitle() async {
@@ -193,6 +208,8 @@ class IslerRepository extends ChangeNotifier {
     } on DioException {
       // Offline or the server refused: the next sync tries again.
     }
+    _esitlemeSayisi++;
+    notifyListeners();
   }
 
   /// For the Asistan: the projects of the kept copy that the server no longer answers leave the phone, the ones that are back are

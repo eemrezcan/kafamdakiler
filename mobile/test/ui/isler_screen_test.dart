@@ -126,6 +126,16 @@ void main() {
       expect(ortam.api.cagrilar.where((c) => c == 'isler').length, greaterThan(once));
     });
 
+    testWidgets('the app comes back: the list is read again without pulling', (tester) async {
+      await goster(tester);
+      ortam.api.islerYaniti = Isler(tarih: sabitBugun, projeler: const [IslerProje(kimlik: 'yeni', ad: 'Yeni Proje')]);
+
+      await tester.runAsync(ortam.isler.esitle);
+      await bekle(tester);
+
+      expect(find.text('Yeni Proje'), findsOneWidget);
+    });
+
     testWidgets('no project and no task: it says so', (tester) async {
       ortam.api.islerYaniti = Isler(tarih: sabitBugun);
       await goster(tester);
