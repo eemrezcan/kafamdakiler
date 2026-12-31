@@ -88,6 +88,19 @@ public sealed partial class SporSayfalariTests(UygulamaFabrikasi uygulama) : ICl
     }
 
     [Fact]
+    public async Task ARefusedStep_LeavesItsFieldInSight()
+    {
+        await HazirlaAsync();
+        Assert.DoesNotContain("kd-ayrinti\" open", await SayfaAsync("/Spor/Hareketler"));
+
+        var sayfa = await RedAsync("/Spor/Hareketler?handler=Ekle",
+            new() { ["form.Ad"] = "Bench press", ["form.KasGrubu"] = "Gogus", ["form.Adim"] = "25" });
+
+        Assert.Contains("0,5 ile 20", sayfa);
+        Assert.Contains("kd-ayrinti\" open", sayfa);
+    }
+
+    [Fact]
     public async Task AWorkout_FromTheDayToTheHistory_WithoutJavaScript()
     {
         await HazirlaAsync();

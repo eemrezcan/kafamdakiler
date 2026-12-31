@@ -15,7 +15,8 @@
         }
     </select>
 </label>
-<details class="kd-ayrinti">
+@* Open whenever something under it differs from a new exercise, so a refused value is never hidden. *@
+<details class="kd-ayrinti" open="@(Model.Adim != "2,5" || Model.TekDambil || !string.IsNullOrEmpty(Model.Not) || Model.Tur != default)">
     <summary>Ayrıntı</summary>
     <label class="kd-hat-alan">
         <span>Tür</span>
