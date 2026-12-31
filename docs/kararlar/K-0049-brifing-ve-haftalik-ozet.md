@@ -124,6 +124,9 @@ tarih: 2026-12-31
 ilgili: m01
 ```
 test: backend.Tests/BrifingKartiTests.cs::Bugun_ShowsTheCard_OnlyWhenThereIsSomethingToSay_AndClosesAndComesBack
+test: mobile/test/ui/brifing_karti_test.dart::closed: the hour and one sentence; a tap opens a row per card with its one action
+test: mobile/test/ui/brifing_karti_test.dart::nothing to say, turned off or not made yet: no card
+test: mobile/test/routing/gezinme_test.dart::the morning notification lands on Bugün with the briefing open
 
 ## k02 - Özetin yerleşimi
 ```yaml
@@ -134,6 +137,8 @@ ilgili: m02
 ```
 test: backend.Tests/HaftalikOzetEkraniTests.cs::TheNumbersAndRows_ComeFromHabitsBooksWorkoutsWeightAndReminders
 test: backend.Tests/HaftalikOzetEkraniTests.cs::AnEmptyWeek_OfANewAccount_ShowsNoNumberNoRowAndNoCard
+test: mobile/test/ui/ozet_test.dart::what was left comes first, then what was done, with the four numbers; opening it is told
+test: mobile/test/ui/ozet_test.dart::a week without a record shows no number and no section
 
 ## k03 - Bugünlük kapat
 ```yaml
@@ -144,6 +149,8 @@ ilgili: m03
 ```
 test: backend.Tests/BrifingKartiTests.cs::TheApi_CarriesTheSentence_AndClosingForTheDay_HoldsUntilTheNextDaysBriefing
 test: backend.Tests/BrifingKartiTests.cs::ClosingWithoutABriefing_Is404_AndOnlyTheSahipMayCloseOrChangeTheSettings
+test: mobile/test/ui/brifing_karti_test.dart::"Bugünlük kapat" hides it; "Yenile" shows the new one
+test: mobile/test/ui/brifing_karti_test.dart::who may not manage it has no "Yenile" and no "Bugünlük kapat"
 
 ## k04 - Cümle ve ayarlar
 ```yaml
@@ -155,6 +162,7 @@ ilgili: m04
 test: backend.Tests/BrifingKartiTests.cs::EveryKindOfCard_IsCountedIntoOneSentence
 test: backend.Tests/BrifingKartiTests.cs::OneKindAlone_MakesItsOwnSentence
 test: backend.Tests/BrifingKartiTests.cs::TheSettings_ChooseTheHour_AndTurnTheBriefingOff
+test: mobile/test/data/brifing_test.dart::an hour changed on the web arrives with the next sync
 
 ## k05 - Hazır olma, kart ve bildirim
 ```yaml
@@ -167,6 +175,9 @@ test: backend.Tests/HaftalikOzetEkraniTests.cs::TheWeek_IsReadyOnSundayAt21_AndI
 test: backend.Tests/HaftalikOzetEkraniTests.cs::Bugun_ShowsTheWeekIsOverCard_UntilTheSummaryIsOpened
 test: backend.Tests/HaftalikOzetEkraniTests.cs::TheNotification_GoesOnceToTheSahip_WhenTheWeekIsReady
 test: backend.Tests/HaftalikOzetEkraniTests.cs::TheNotification_IsNotSent_WhenTurnedOffOrAlreadyOpened
+test: mobile/test/ui/ozet_test.dart::opens its week; it goes once that week was opened, also without a connection
+test: mobile/test/ui/ozet_test.dart::offline the kept card stays until the Monday after its week ends
+test: mobile/test/ui/ozet_test.dart::the Asistan has none and asks for none
 
 ## k06 - Hesap
 ```yaml
@@ -189,3 +200,4 @@ tarih: 2026-12-31
 ilgili: m07
 ```
 test: backend.Tests/HaftalikOzetEkraniTests.cs::BuguneAl_MovesTheToDoOnce_HoweverOftenItIsPressed
+test: mobile/test/ui/ozet_test.dart::"Bugüne al" moves the to-do through the queue, once

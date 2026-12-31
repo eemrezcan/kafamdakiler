@@ -31,6 +31,7 @@ import 'package:provider/provider.dart';
 
 import '../data/kuyruk_destek.dart';
 import '../test_destek.dart';
+import '../ui/brifing_karti_test.dart' show ornekBrifing;
 
 class _SahteDepo implements TokenDepo {
   @override
@@ -386,6 +387,40 @@ void main() {
     });
   });
 
+  group('the summary and the briefing from a notification (K-0049)', () {
+    testWidgets('a notification naming /ozet opens the summary page on top', (tester) async {
+      await uygulamayiAc(tester);
+
+      rotayiAc(router, '/ozet?hafta=2026-W43');
+      await bekle(tester);
+
+      expect(router.state.uri.toString(), '/ozet?hafta=2026-W43');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the Asistan account is turned away from /ozet', (tester) async {
+      await uygulamayiAc(tester, rol: 'Asistan');
+
+      router.go(Rotalar.ozet);
+      await bekle(tester);
+
+      expect(router.state.matchedLocation, Rotalar.aliskanliklar);
+    });
+
+    testWidgets('the morning notification lands on Bugün with the briefing open', (tester) async {
+      ortam.api.olcumCevaplari['/api/brifing/bugun'] = ornekBrifing();
+      await uygulamayiAc(tester);
+      await sekme(tester, 'Takvim');
+
+      router.go('${Rotalar.bugun}?brifing=1');
+      await bekle(tester);
+      await bekle(tester);
+
+      expect(secili(tester), 0);
+      expect(find.byKey(const ValueKey('brifing-is-onay')), findsOneWidget);
+    });
+  });
+
   group('the top bar', () {
     testWidgets('every tab has the bell and the profile button; search is in the top bar of none', (tester) async {
       await uygulamayiAc(tester);
@@ -474,6 +509,26 @@ void main() {
       await yerles(tester);
       expect(secili(tester), 1);
       expect(find.byKey(const ValueKey('profil-yonetim')), findsNothing, reason: 'the sheet closed');
+    });
+
+    testWidgets('"Haftalık özet" opens the summary; "Brifing ve haftalık özet" opens its sheet (K-0049)', (tester) async {
+      await uygulamayiAc(tester);
+      await profilAc(tester);
+
+      await tester.tap(find.byKey(const ValueKey('profil-brifing')));
+      await yerles(tester);
+      // Like the capacity sheet, it opens on top of the profile sheet.
+      expect(find.text('Pazar 21:00\'de hazır olur; profil menüsündeki "Haftalık özet"ten her zaman açılır.').evaluate().length +
+          find.byKey(const ValueKey('ayar-hata')).evaluate().length, 1);
+      await tester.binding.handlePopRoute();
+      await yerles(tester);
+
+      await tester.tap(find.byKey(const ValueKey('profil-ozet')));
+      await yerles(tester);
+      expect(router.state.matchedLocation, Rotalar.ozet);
+      router.pop();
+      await yerles(tester);
+      expect(secili(tester), 0);
     });
 
     testWidgets('the password row opens the password page', (tester) async {
