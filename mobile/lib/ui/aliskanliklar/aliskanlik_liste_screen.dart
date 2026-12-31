@@ -83,12 +83,14 @@ class AliskanlikListeScreen extends StatelessWidget {
               actions: const [UstSagDugmeleri()],
             ),
             floatingActionButton: sahip && !arsiv
-                ? FloatingActionButton(
-                    key: const ValueKey('aliskanlik-yeni'),
-                    heroTag: 'aliskanlik-yeni',
-                    tooltip: 'Yeni alışkanlık',
-                    onPressed: () => aliskanlikFormuAc(context),
-                    child: const Icon(LucideIcons.plus),
+                ? KlavyedeGizlenen(
+                    child: FloatingActionButton(
+                      key: const ValueKey('aliskanlik-yeni'),
+                      heroTag: 'aliskanlik-yeni',
+                      tooltip: 'Yeni alışkanlık',
+                      onPressed: () => aliskanlikFormuAc(context),
+                      child: const Icon(LucideIcons.plus),
+                    ),
                   )
                 : null,
             body: _govde(context, sahip),

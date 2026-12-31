@@ -36,6 +36,50 @@ class OrtaGenislik extends StatelessWidget {
       });
 }
 
+/// The floating "+" of a screen with a field in its list: away while the keyboard is open, where it would lie over the
+/// field's own button. It asks the view: inside the tab shell the keyboard's height is already taken from [MediaQuery].
+class KlavyedeGizlenen extends StatefulWidget {
+  const KlavyedeGizlenen({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<KlavyedeGizlenen> createState() => _KlavyedeGizlenenState();
+}
+
+class _KlavyedeGizlenenState extends State<KlavyedeGizlenen> with WidgetsBindingObserver {
+  bool _klavye = false;
+
+  void _bak() {
+    final acik = View.of(context).viewInsets.bottom > 0;
+    if (acik != _klavye) setState(() => _klavye = acik);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _klavye = View.of(context).viewInsets.bottom > 0;
+  }
+
+  @override
+  void didChangeMetrics() => _bak();
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _klavye ? const SizedBox.shrink() : widget.child;
+}
+
 /// The height of the floating "Yakala" button (an extended FAB) and the gap it keeps from the bottom bar.
 const double yakalaDugmesiYuksekligi = 56;
 const double yakalaDugmesiAraligi = 16;

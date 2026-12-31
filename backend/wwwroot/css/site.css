@@ -4117,8 +4117,10 @@ button.kd-yaptim:focus-visible {
   min-height: 0.6rem;
 }
 
-/* On the filled day the dots sit on a small light patch, so each colour still reads. */
+/* On the filled day the dots sit on a small patch, so each colour still reads; it is wider than one dot, because a lone
+   violet one would look like a hole in the violet cell. */
 .kd-ay-gun.is-secili .kd-ay-noktalar:has(.kd-nokta) {
+  min-width: 1.35rem;
   padding: 1px 3px;
   border-radius: 999px;
   background: var(--kd-surface-solid);
@@ -4745,6 +4747,7 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 .kd-olcum-soru p { margin: 0; }
 .kd-olcum-soru form { margin: 0; }
 .kd-olcum-bos { margin: 0; color: var(--kd-text-muted); }
+.kd-olcum-bos + .btn { margin-top: 0.75rem; }
 
 .kd-aralik {
   display: flex;
