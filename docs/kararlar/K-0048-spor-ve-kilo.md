@@ -258,6 +258,8 @@ ilgili: m03
 test: backend.Tests/SporHesapTests.cs::TheDaysTakeTurns
 test: backend.Tests/SporApiTests.cs::TheDaysTakeTurns_InTheStateOfTheDay
 test: backend.Tests/SporApiTests.cs::Days_AreAddedChangedOrderedAndArchived_AUsedOneStays
+test: mobile/test/data/spor_repository_test.dart::the turn moves on after a workout the server does not know yet
+test: mobile/test/ui/olcum_ekran_test.dart::days are reordered and archived
 
 ## k02 - Hazır antrenman ve onay
 ```yaml
@@ -269,6 +271,9 @@ ilgili: m02
 test: backend.Tests/SporApiTests.cs::StartingADay_BringsItsSetsReady_AndNothingCountsUntilConfirmed
 test: backend.Tests/SporApiTests.cs::OnlyOneWorkoutIsOpen_AndTheSameClientIdReturnsIt
 test: backend.Tests/SporSayfalariTests.cs::AWorkout_FromTheDayToTheHistory_WithoutJavaScript
+test: mobile/test/ui/olcum_ekran_test.dart::start, confirm, change the weight, finish: only the confirmed sets are sent
+test: mobile/test/ui/olcum_ekran_test.dart::a half done workout is there after the app is closed, and "Devam et" opens it
+test: mobile/test/ui/olcum_ekran_test.dart::a double tap on the check mark does not take the confirmation back
 
 ## k03 - Sayılan setler
 ```yaml
@@ -280,6 +285,7 @@ ilgili: m04
 test: backend.Tests/SporApiTests.cs::TheChart_CountsConfirmedWorkingSetsOfFinishedWorkouts
 test: backend.Tests/SporHesapTests.cs::Volume_IsWeightTimesReps_TwiceForOneDumbbell
 test: backend.Tests/SporHesapTests.cs::Warmups_AreNotJudged
+test: mobile/test/data/spor_repository_test.dart::the workout reaches the server before its sets, and an unconfirmed set never does
 
 ## k04 - Geçen sefer
 ```yaml
@@ -292,6 +298,7 @@ test: backend.Tests/SporHesapTests.cs::TheSameDaysLastWorkout_ComesFirst_SetBySe
 test: backend.Tests/SporHesapTests.cs::TwoWorkoutsOfOneDay_TheLaterOneWins
 test: backend.Tests/SporHesapTests.cs::ADeletedWorkout_HandsItsPlaceToTheOneBefore
 test: backend.Tests/SporApiTests.cs::APastWorkout_ChangesWhatLastTimeSays_AndMovingItAwayChangesItBack
+test: mobile/test/data/spor_repository_test.dart::"geçen sefer" shows offline and follows what was just done on the phone
 
 ## k05 - Öneri
 ```yaml
@@ -303,6 +310,7 @@ ilgili: m06
 test: backend.Tests/SporHesapTests.cs::AllSetsAtTheUpperTarget_WithOneWeight_SuggestsOneStepUp
 test: backend.Tests/SporHesapTests.cs::ThreeWorkoutsInARowUnderTheLowerTarget_SuggestOneStepDown
 test: backend.Tests/SporApiTests.cs::LastTime_FillsTheNextWorkout_AndACompleteOneSuggestsMore
+test: mobile/test/ui/olcum_ekran_test.dart::a workout: the suggestion, an exercise swapped, the note, the times, saving as a day, adding to a finished one
 
 ## k06 - Gün güncelleme
 ```yaml
@@ -313,6 +321,7 @@ ilgili: m07
 ```
 test: backend.Tests/SporApiTests.cs::ChangesDuringAWorkout_ReachTheDayOnlyWhenAsked
 test: backend.Tests/SporApiTests.cs::ASkippedExercise_DoesNotChangeTheDay_AndKeepsItsPlaceWhenTheDayIsUpdated
+test: mobile/test/ui/olcum_ekran_test.dart::the exercise menu, adding and removing exercises, and updating the day on finishing
 
 ## k07 - Kilo
 ```yaml
@@ -325,6 +334,9 @@ test: backend.Tests/KiloApiTests.cs::ASecondEntryOfADay_ReplacesTheNumber_AndSay
 test: backend.Tests/OlcumHesapTests.cs::Trend_OfAWeeklyWeighing_IsTheMeanOfTheFourWeeks_AndTheirDifference
 test: backend.Tests/OlcumHesapTests.cs::Trend_WithLessThanTwoWeeks_IsNotEnough
 test: backend.Tests/OlcumHesapTests.cs::ANumberMoreThanFivePercentAway_IsAskedAbout
+test: mobile/test/data/kilo_repository_test.dart::the same day written again stays one measurement
+test: mobile/test/data/kilo_repository_test.dart::a number more than 5% away from the one before asks first
+test: mobile/test/ui/olcum_ekran_test.dart::quick entry takes a comma, asks about a number far off and explains a wrong one
 
 ## k08 - Grafikler
 ```yaml
@@ -336,7 +348,9 @@ ilgili: m13
 test: backend.Tests/OlcumHesapTests.cs::Period_StartsTheDayAfterTheSameDayMonthsAgo
 test: backend.Tests/OlcumHesapTests.cs::Weeks_AndMonths_AreCutToThePeriodAtBothEnds
 test: backend.Tests/SporHesapTests.cs::MuscleGroups_GetTheirWeeklyAverage_AndThisWeek
-kısmen: mobil grafik ayrı iştir
+test: mobile/test/ui/olcum_ekran_test.dart::the four ranges, the picked one stays, an empty period says so
+test: mobile/test/ui/olcum_ekran_test.dart::offline: the last chart shows and says so, and a weighing is kept
+test: mobile/test/ui/olcum_ekran_test.dart::the workout chart: ranges, the empty sentence, the summary for a screen reader
 
 ## k09 - Bitirme
 ```yaml
@@ -347,6 +361,7 @@ ilgili: m08
 ```
 test: backend.Tests/SporApiTests.cs::Finishing_DropsUnconfirmedSets_AndAWorkoutWithoutAnyIsNotKept
 test: backend.Tests/SporApiTests.cs::AForgottenWorkout_EndsAtItsLastSet_AndTheTimesCanBeCorrected
+test: mobile/test/data/spor_repository_test.dart::finishing without a confirmed set keeps nothing
 
 ## k10 - Bağlantısız gönderim
 ```yaml
@@ -358,6 +373,9 @@ ilgili: m09
 test: backend.Tests/SporApiTests.cs::AWorkoutFinishedOffline_IsWrittenInOneRequest_BesideTheOpenOne
 test: backend.Tests/SporApiTests.cs::AFinishedSend_TakesThePlaceOfTheSameOpenWorkout_AndNeedsAConfirmedSet
 test: backend.Tests/SporApiTests.cs::TheSameIdTwiceInOneBody_IsRefused_NotAServerError
+test: mobile/test/data/spor_repository_test.dart::a workout done without a connection is sent once, whole, with its confirmed sets only
+test: mobile/test/data/spor_repository_test.dart::another open workout on the server does not stop this one
+test: mobile/test/data/olcum_rastgele_test.dart::a workout ends up on the server as it is on the phone
 
 ## k11 - Ölçüm bölümü
 ```yaml
@@ -367,6 +385,8 @@ tarih: 2026-12-31
 ilgili: m15
 ```
 test: backend.Tests/SporSayfalariTests.cs::AWorkout_FromTheDayToTheHistory_WithoutJavaScript
+test: mobile/test/ui/olcum_ekran_test.dart::both cards, the quick entry and starting the day from the card
+test: mobile/test/routing/yetki_test.dart::workout and weight screens open only with their read permission (K-0048)
 
 ## k12 - Hareket ayarları
 ```yaml
@@ -377,6 +397,7 @@ ilgili: m10
 ```
 test: backend.Tests/SporApiTests.cs::AnotherExerciseForToday_BringsItsOwnNumbers_UntilASetIsDone
 test: backend.Tests/SporHesapTests.cs::ATimedSet_HoldsSeconds_AndTheTargetIsSeconds
+test: mobile/test/ui/olcum_ekran_test.dart::exercises: add with details, a taken name, edit, archive, delete, the examples, offline
 
 ## k13 - Silinmeyen kayıtlar
 ```yaml
@@ -417,3 +438,4 @@ ilgili: m16
 ```
 test: backend.Tests/SporHesapTests.cs::AnExerciseDoneTwiceInOneWorkout_KeepsItsTwoRowsApart
 test: backend.Tests/SporApiTests.cs::ADayWithTheSameExerciseTwice_StartsEachRowWithItsOwnSets_AndUpdatesEachRow
+test: mobile/test/data/spor_repository_test.dart::each row of an exercise done twice reads its own row of the last time, offline too

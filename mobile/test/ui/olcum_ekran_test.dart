@@ -869,7 +869,7 @@ void main() {
       await kapat(tester);
     });
 
-    testWidgets('a workout: the suggestion, today\'s change, the note, the times, saving as a day, adding to a finished one', (tester) async {
+    testWidgets('a workout: the suggestion, an exercise swapped, the note, the times, saving as a day, adding to a finished one', (tester) async {
       await ac(tester, '/spor');
       await bas(tester, find.widgetWithText(FilledButton, 'Başlat'));
 
