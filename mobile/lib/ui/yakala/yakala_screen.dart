@@ -184,26 +184,29 @@ class _YakalaScreenState extends State<YakalaScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                key: const ValueKey('yakala-metin'),
-                controller: _metin,
-                focusNode: _odak,
-                minLines: 3,
-                maxLines: 8,
-                keyboardType: TextInputType.multiline,
-                textCapitalization: TextCapitalization.sentences,
-                // The limit is said, not enforced: a long shared text is not cut off without a word.
-                maxLength: yakalamaMetinSiniri,
-                maxLengthEnforcement: MaxLengthEnforcement.none,
-                buildCounter: (context, {required currentLength, required isFocused, maxLength}) =>
-                    currentLength > yakalamaMetinSiniri - 500 ? Text('$currentLength / $maxLength') : null,
-                decoration: const InputDecoration(hintText: 'Aklındakini yaz…'),
-                onChanged: (metin) {
-                  // What the person types wins over a sentence still on its way from the recognizer.
-                  unawaited(vm.dikteDurdur());
-                  vm.taslak.metinYaz(metin);
-                  if (_kutuHatasi != null) setState(() => _kutuHatasi = null);
-                },
+              Semantics(
+                container: true,
+                child: TextField(
+                  key: const ValueKey('yakala-metin'),
+                  controller: _metin,
+                  focusNode: _odak,
+                  minLines: 3,
+                  maxLines: 8,
+                  keyboardType: TextInputType.multiline,
+                  textCapitalization: TextCapitalization.sentences,
+                  // The limit is said, not enforced: a long shared text is not cut off without a word.
+                  maxLength: yakalamaMetinSiniri,
+                  maxLengthEnforcement: MaxLengthEnforcement.none,
+                  buildCounter: (context, {required currentLength, required isFocused, maxLength}) =>
+                      currentLength > yakalamaMetinSiniri - 500 ? Text('$currentLength / $maxLength') : null,
+                  decoration: const InputDecoration(hintText: 'Aklındakini yaz…'),
+                  onChanged: (metin) {
+                    // What the person types wins over a sentence still on its way from the recognizer.
+                    unawaited(vm.dikteDurdur());
+                    vm.taslak.metinYaz(metin);
+                    if (_kutuHatasi != null) setState(() => _kutuHatasi = null);
+                  },
+                ),
               ),
               if (_kutuHatasi != null)
                 Padding(

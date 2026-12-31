@@ -56,7 +56,9 @@ class Acilir extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final renk = Theme.of(context).colorScheme.primary;
+    // A node of its own: without it a reader takes the whole card it stands in for this button.
     return Semantics(
+      container: true,
       button: true,
       expanded: acik,
       child: InkWell(

@@ -233,6 +233,9 @@ class YakalaViewModel extends ChangeNotifier {
   static const izinYokMesaji =
       'Mikrofon izni verilmedi. Dikte için telefonun ayarlarından Kafamdakiler\'e mikrofon izni ver; yazarak devam edebilirsin.';
 
+  static const turkceYokMesaji =
+      'Telefondaki ses tanıma Türkçe bilmiyor. Telefon ayarlarından Türkçe ses tanımayı ekle; yazarak devam edebilirsin.';
+
   bool _hazirlaniyor = false;
   bool _dinliyor = false;
   bool get dinliyor => _dinliyor;
@@ -261,8 +264,7 @@ class YakalaViewModel extends ChangeNotifier {
       if (_kapandi) return;
       _dikteMesaji = switch (hazirlik) {
         DikteHazirlik.izinYok => izinYokMesaji,
-        DikteHazirlik.turkceYok =>
-          'Telefondaki ses tanıma Türkçe bilmiyor. Telefon ayarlarından Türkçe ses tanımayı ekle.',
+        DikteHazirlik.turkceYok => turkceYokMesaji,
         DikteHazirlik.kullanilamaz => 'Bu telefonda ses tanıma kullanılamıyor.',
         DikteHazirlik.hazir => null,
       };
@@ -287,7 +289,12 @@ class YakalaViewModel extends ChangeNotifier {
         onHata: (kod) {
           // Nothing was said: the listening just ends.
           if (oturum != _oturum || kod == 'error_no_match' || kod == 'error_speech_timeout') return;
-          _dikteMesaji = kod == 'error_permission' ? izinYokMesaji : 'Ses tanıma durdu ($kod). Tekrar dene.';
+          _dikteMesaji = switch (kod) {
+            'error_permission' => izinYokMesaji,
+            'error_language_not_supported' || 'error_language_unavailable' => turkceYokMesaji,
+            'error_network' || 'error_network_timeout' => 'Ses tanıma için bağlantı yok. Yazarak devam edebilirsin.',
+            _ => 'Ses tanıma durdu. Tekrar dene.',
+          };
           _dinliyor = false;
           _bildir();
         },
@@ -303,6 +310,10 @@ class YakalaViewModel extends ChangeNotifier {
 
   /// Also when the person types: what is still on its way from the recognizer must not overwrite it.
   Future<void> dikteDurdur() async {
+    if (_dikteMesaji != null) {
+      _dikteMesaji = null;
+      _bildir();
+    }
     if (!_dinliyor) return;
     _oturum++;
     _dinliyor = false;

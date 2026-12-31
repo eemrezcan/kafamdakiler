@@ -278,13 +278,16 @@ class _DuzenleFormuState extends State<_DuzenleFormu> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            key: const ValueKey('duzenle-metin'),
-            controller: _metin,
-            minLines: 3,
-            maxLines: 8,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Metin', alignLabelWithHint: true),
+          Semantics(
+            container: true,
+            child: TextField(
+              key: const ValueKey('duzenle-metin'),
+              controller: _metin,
+              minLines: 3,
+              maxLines: 8,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Metin', alignLabelWithHint: true),
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(

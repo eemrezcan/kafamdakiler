@@ -315,6 +315,23 @@ void main() {
       expect(find.text('Dikte'), findsOneWidget);
     });
 
+    testWidgets('a missing Turkish pack is said in words, not as a code, and goes when typing starts', (tester) async {
+      await goster(tester);
+
+      await bas(tester, anahtar('yakala-dikte'));
+      dikte.hata!('error_language_unavailable');
+      await tester.pump();
+
+      expect(find.textContaining('ses tanıma Türkçe bilmiyor'), findsOneWidget);
+      expect(find.textContaining('error_'), findsNothing);
+      await yaz(tester, 'elle');
+      await tester.pump();
+      expect(find.textContaining('ses tanıma Türkçe bilmiyor'), findsNothing);
+      await bas(tester, anahtar('yakala-kaydet'));
+      expect(api.yazilanYakalamalar.single.metin, 'elle');
+      vm.onde = false;
+    });
+
     testWidgets('a refused microphone is said and the text can still be saved', (tester) async {
       dikte.hazirlik = DikteHazirlik.izinYok;
       await goster(tester);
@@ -378,6 +395,9 @@ void main() {
       await goster(tester, boyut: const Size(400, 1400));
 
       await bas(tester, anahtar('duzenle-kapali'));
+      // The field is a node of its own for a screen reader, not the whole card.
+      final alan = tester.getSemantics(anahtar('duzenle-metin'));
+      expect(alan.rect.height, lessThanOrEqualTo(tester.getSize(anahtar('duzenle-metin')).height + 1));
       await tester.enterText(anahtar('duzenle-metin'), '  ');
       await bas(tester, anahtar('duzenle-kaydet'));
       expect(find.text('Yazı ya da fotoğraf ekle.'), findsOneWidget);
