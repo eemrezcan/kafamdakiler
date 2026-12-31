@@ -1,0 +1,95 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../../data/models/brifing.dart';
+import '../../data/repositories/brifing_repository.dart';
+import '../core/hata_metni.dart';
+
+/// The cards above Bugün's summary (K-0049): the morning briefing, closed or open.
+class BugunKartlariViewModel extends ChangeNotifier {
+  BugunKartlariViewModel({
+    required this._brifingRepo,
+    required this._okuyabilir,
+    required this._sahip,
+    bool donusteYenile = true,
+  }) {
+    // The app can stay in memory past midnight: the cards are read again when it comes back.
+    if (donusteYenile) _donus = AppLifecycleListener(onResume: yukle);
+  }
+
+  final BrifingRepository _brifingRepo;
+  final bool Function() _okuyabilir;
+  final bool Function() _sahip;
+  AppLifecycleListener? _donus;
+  var _atildi = false;
+
+  Brifing? _brifing;
+
+  /// Today's briefing when there is a card to show.
+  Brifing? get brifing => (_brifing?.gorunur ?? false) ? _brifing : null;
+
+  bool _cevrimdisi = false;
+  bool get cevrimdisi => _cevrimdisi;
+
+  bool _acik = false;
+  bool get acik => _acik;
+
+  bool _mesgul = false;
+  bool get mesgul => _mesgul;
+
+  /// "Yenile" and "Bugünlük kapat" are the Sahip's.
+  bool get yonetebilir => _sahip();
+
+  String? _acmaIstegi;
+
+  Future<void> yukle() async {
+    final sonuc = _okuyabilir() ? await _brifingRepo.bugunku() : null;
+    if (_atildi) return;
+    _brifing = sonuc?.brifing;
+    _cevrimdisi = sonuc?.cevrimdisi ?? false;
+    notifyListeners();
+  }
+
+  /// A tap on the morning notification: the card comes open. [istek] differs for every tap.
+  void acmaIste(String? istek) {
+    if (istek == null || istek == _acmaIstegi) return;
+    _acmaIstegi = istek;
+    _acik = true;
+    notifyListeners();
+    unawaited(yukle());
+  }
+
+  void acKapat() {
+    _acik = !_acik;
+    notifyListeners();
+  }
+
+  /// Returns a message for the person when it failed, null when it worked.
+  Future<String?> bugunlukKapat() => _yaz(_brifingRepo.kapat, 'Brifing kapatılamadı');
+
+  Future<String?> yenile() => _yaz(_brifingRepo.yenile, 'Brifing yenilenemedi');
+
+  Future<String?> _yaz(Future<Brifing> Function() istek, String islem) async {
+    if (_mesgul) return null;
+    _mesgul = true;
+    notifyListeners();
+    try {
+      _brifing = await istek();
+      _cevrimdisi = false;
+      return null;
+    } on Object catch (e) {
+      return sunucuHataMetni(e, islem: islem);
+    } finally {
+      _mesgul = false;
+      if (!_atildi) notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _atildi = true;
+    _donus?.dispose();
+    super.dispose();
+  }
+}

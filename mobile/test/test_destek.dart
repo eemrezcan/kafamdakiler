@@ -86,6 +86,22 @@ class SahteApi extends ApiService {
   /// Answers of the workout and weight reads by path; a path without one is offline.
   Map<String, Object?> olcumCevaplari = {};
 
+  /// POSTs of the briefing answer from [olcumCevaplari] under "POST `<path>`"; a path without one is offline.
+  @override
+  Future<Object?> olcumGonder(String yol, Map<String, dynamic> govde) async {
+    _kontrol('POST $yol');
+    final anahtar = 'POST $yol';
+    if (!olcumCevaplari.containsKey(anahtar)) throw DioException.connectionError(requestOptions: RequestOptions(path: yol), reason: 'offline');
+    return olcumCevaplari[anahtar];
+  }
+
+  /// A PUT of a setting is stored and read back by [olcumOku].
+  @override
+  Future<Object?> olcumGuncelle(String yol, Map<String, dynamic> govde) async {
+    _kontrol('PUT $yol');
+    return olcumCevaplari[yol] = govde;
+  }
+
   @override
   Future<Object?> olcumOku(String yol, {Map<String, dynamic>? sorgu}) async {
     _kontrol(yol);
@@ -1027,7 +1043,7 @@ class TestOrtami {
     beyin = BeyinRepository(api: this.api);
     hatirlaticilar = HatirlaticiRepository(api: this.api, db: db, esitleyici: esitleyici);
     eylemler = EylemRepository(api: this.api, db: db, esitleyici: esitleyici);
-    brifing = BrifingRepository(db: db);
+    brifing = BrifingRepository(api: this.api, db: db, simdi: () => sabitAn);
     gun = GunRepository(api: this.api, db: db, esitleyici: esitleyici, simdi: () => sabitAn);
     bildirimMerkezi = BildirimRepository(api: this.api, db: db, esitleyici: esitleyici);
     isler = IslerRepository(

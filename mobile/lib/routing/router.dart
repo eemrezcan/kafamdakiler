@@ -7,6 +7,7 @@ import '../data/repositories/aliskanlik_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/bildirim_izni.dart';
 import '../data/repositories/bildirim_repository.dart';
+import '../data/repositories/brifing_repository.dart';
 import '../data/repositories/esitleyici.dart';
 import '../data/repositories/eylem_repository.dart';
 import '../data/repositories/gun_repository.dart';
@@ -30,6 +31,7 @@ import '../ui/aliskanliklar/aliskanlik_liste_view_model.dart';
 import '../ui/bildirimler/bildirimler_screen.dart';
 import '../ui/bildirimler/bildirimler_view_model.dart';
 import '../ui/bugun/bugun_screen.dart';
+import '../ui/bugun/bugun_kartlari_view_model.dart';
 import '../ui/gun/gun_view_model.dart';
 import '../ui/takvim/takvim_screen.dart';
 import '../ui/takvim/takvim_view_model.dart';
@@ -264,6 +266,39 @@ OneriViewModel _oneriler(BuildContext c) {
   );
 }
 
+/// Opens the briefing card when the address asks for it (a tap on the morning notification).
+class _BugunSayfasi extends StatefulWidget {
+  const _BugunSayfasi({required this.brifingIstegi, required this.child});
+
+  final String? brifingIstegi;
+  final Widget child;
+
+  @override
+  State<_BugunSayfasi> createState() => _BugunSayfasiState();
+}
+
+class _BugunSayfasiState extends State<_BugunSayfasi> {
+  @override
+  void initState() {
+    super.initState();
+    _iste();
+  }
+
+  @override
+  void didUpdateWidget(_BugunSayfasi eski) {
+    super.didUpdateWidget(eski);
+    if (eski.brifingIstegi != widget.brifingIstegi) _iste();
+  }
+
+  // After the frame: the view model tells its listeners, which must not happen while the tree is being built.
+  void _iste() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.read<BugunKartlariViewModel>().acmaIste(widget.brifingIstegi);
+      });
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
   return GoRouter(
     initialLocation: Rotalar.bugun,
@@ -297,13 +332,28 @@ GoRouter routerOlustur(AuthRepository auth, KullaniciRepository kullanici) {
                   ChangeNotifierProvider(
                     create: (c) => GunViewModel(repo: c.read<GunRepository>(), esitleyici: c.read<Esitleyici>())..yukle(),
                   ),
+                  ChangeNotifierProvider(
+                    create: (c) {
+                      final kullanici = c.read<KullaniciRepository>();
+                      return BugunKartlariViewModel(
+                        brifingRepo: c.read<BrifingRepository>(),
+                        okuyabilir: () => kullanici.brifingOkuyabilir,
+                        sahip: () => kullanici.sahip,
+                      )..yukle();
+                    },
+                  ),
                 ],
                 child: Builder(
-                  builder: (context) => BugunScreen(
-                    viewModel: context.read<BugunViewModel>(),
-                    gun: context.read<GunViewModel>(),
-                    bildirimIzni: context.read<BildirimIzni>(),
-                    yazabilir: context.watch<KullaniciRepository>().sahip,
+                  builder: (context) => _BugunSayfasi(
+                    brifingIstegi: state.uri.queryParameters['brifing'],
+                    child: BugunScreen(
+                      viewModel: context.read<BugunViewModel>(),
+                      gun: context.read<GunViewModel>(),
+                      kartlar: context.read<BugunKartlariViewModel>(),
+                      brifingIstegi: state.uri.queryParameters['brifing'],
+                      bildirimIzni: context.read<BildirimIzni>(),
+                      yazabilir: context.watch<KullaniciRepository>().sahip,
+                    ),
                   ),
                 ),
               ),

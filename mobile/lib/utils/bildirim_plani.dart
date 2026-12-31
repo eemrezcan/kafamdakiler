@@ -85,10 +85,10 @@ const brifingBildirimYuku = 'brifing';
 const brifingBildirimKimligi = 8;
 
 /// The morning briefing's notification (K2.7): the next [ayar] hour in Istanbul time (UTC+3, no daylight saving), repeating
-/// every day at that hour so it keeps coming even if the app is not opened. Null when the person turned it off or may not read
-/// the briefing ([okuyabilir] false). Planned again with the rest after every sync and at every app start.
+/// every day at that hour so it keeps coming even if the app is not opened. Null when the briefing is off, this phone's
+/// notification is off or the person may not read the briefing ([okuyabilir] false). Planned again with the rest after every sync and at every app start.
 PlanliBildirim? brifingBildirimiPlanla(BrifingAyari ayar, DateTime simdi, {required bool okuyabilir}) {
-  if (!okuyabilir || !ayar.acik) return null;
+  if (!okuyabilir || !ayar.acik || !ayar.bildirim) return null;
   final an = simdi.toUtc();
   // The hour of the day in UTC, then the first such moment after [simdi].
   var sonraki = DateTime.utc(an.year, an.month, an.day, ayar.saat - 3, ayar.dakika);

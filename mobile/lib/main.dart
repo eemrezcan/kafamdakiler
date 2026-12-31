@@ -87,7 +87,7 @@ Future<void> main() async {
     girisYapildi: () => auth.girisYapildi,
     cihazAdi: 'Android',
   );
-  final brifing = BrifingRepository(db: db);
+  final brifing = BrifingRepository(api: api, db: db);
   final bildirimler = HatirlaticiBildirimYoneticisi(
     repo: hatirlaticilar,
     esitleyici: esitleyici,
@@ -276,7 +276,8 @@ class _KafamdakilerAppState extends State<KafamdakilerApp> {
           // A tap on a suggestion's notification: the waiting ones are on top of Bildirimler.
           if (widget.auth.girisYapildi) rotayiAc(_router, Rotalar.bildirimler);
         }, brifingiAc: () {
-          if (widget.auth.girisYapildi) _router.go(Rotalar.bugun);
+          // Bugün with the briefing open; the number makes a second tap count too.
+          if (widget.auth.girisYapildi) _router.go('${Rotalar.bugun}?brifing=${DateTime.now().millisecondsSinceEpoch}');
         }, rotayiAc: (rota) {
           // A tap on a notification of the server: the route it names (Bugün when it names none).
           if (widget.auth.girisYapildi) rotayiAc(_router, rota);

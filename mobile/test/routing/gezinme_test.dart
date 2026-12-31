@@ -507,7 +507,7 @@ void main() {
       expect(ortam.api.gunAyariYaniti.haftaSonuDk, 150);
     });
 
-    testWidgets('the notification settings: the permission, and the morning notification can be turned off with its hour kept', (tester) async {
+    testWidgets('the notification settings: the permission, and the morning notification can be turned off', (tester) async {
       await uygulamayiAc(tester);
       await profilAc(tester);
 
@@ -515,14 +515,12 @@ void main() {
       await yerles(tester);
 
       expect(find.byKey(const ValueKey('bildirim-izni-acik')), findsOneWidget);
-      expect(find.text('Brifing hazır olunca haber verir'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('brifing-saat')), matching: find.text('06:30')), findsOneWidget);
+      expect(find.text('Brifing saatinde (06:30) haber verir'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('brifing-bildirim')));
       await yerles(tester);
       expect(find.text('Kapalı'), findsOneWidget);
-      expect(find.byKey(const ValueKey('brifing-saat')), findsNothing);
-      expect((await tester.runAsync(ortam.brifing.ayar))!.acik, isFalse);
+      expect((await tester.runAsync(ortam.brifing.ayar))!.bildirim, isFalse);
     });
 
     testWidgets('the sending queue lists what waits and what the server refused', (tester) async {

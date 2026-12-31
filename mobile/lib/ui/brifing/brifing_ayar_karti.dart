@@ -6,8 +6,8 @@ import '../../data/models/brifing.dart';
 import '../../data/repositories/brifing_repository.dart';
 import '../../data/repositories/hatirlatici_bildirim_yoneticisi.dart';
 
-/// Daha fazla's briefing rows (K2.7): the morning notification, on or off, and at what hour. A change is kept on the
-/// phone and the notification plan is set up again at once. The briefing itself is the strip on Bugün.
+/// This phone's morning notification, on or off. It comes at the briefing's hour, which is the same setting as the web's
+/// ("Brifing ve haftalık özet").
 class BrifingAyarKarti extends StatefulWidget {
   const BrifingAyarKarti({super.key});
 
@@ -26,50 +26,30 @@ class _BrifingAyarKartiState extends State<BrifingAyarKarti> {
     });
   }
 
-  Future<void> _yaz(BrifingAyari yeni) async {
+  Future<void> _yaz(bool acik) async {
     final repo = context.read<BrifingRepository>();
     final bildirimler = context.read<HatirlaticiBildirimYoneticisi>();
-    setState(() => _ayar = yeni);
-    await repo.ayarYaz(yeni);
+    setState(() => _ayar = BrifingAyari(acik: _ayar.acik, saat: _ayar.saat, dakika: _ayar.dakika, bildirim: acik));
+    await repo.bildirimYaz(acik);
     // Turning it on asks for the notification permission (a no-op when it was given).
-    if (yeni.acik) await bildirimler.izinIste();
+    if (acik) await bildirimler.izinIste();
     await bildirimler.kur();
-  }
-
-  Future<void> _saatSec() async {
-    final secilen = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: _ayar.saat, minute: _ayar.dakika),
-      helpText: 'Brifing saati',
-    );
-    if (secilen == null) return;
-    await _yaz(BrifingAyari(saat: secilen.hour, dakika: secilen.minute));
   }
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Column(
-        children: [
-          SwitchListTile(
-            key: const ValueKey('brifing-bildirim'),
-            secondary: const Icon(LucideIcons.bellRing),
-            title: const Text('Sabah bildirimi'),
-            // The hour is on the row below; saying it here too only repeated it.
-            subtitle: Text(_ayar.acik ? 'Brifing hazır olunca haber verir' : 'Kapalı'),
-            value: _ayar.acik,
-            onChanged: (acik) => _yaz(BrifingAyari(acik: acik, saat: _ayar.saat, dakika: _ayar.dakika)),
-          ),
-          if (_ayar.acik)
-            ListTile(
-              key: const ValueKey('brifing-saat'),
-              minTileHeight: 56,
-              leading: const Icon(LucideIcons.clock),
-              title: const Text('Brifing saati'),
-              trailing: Text(_ayar.saatMetni, style: Theme.of(context).textTheme.titleMedium),
-              onTap: _saatSec,
-            ),
-        ],
+      child: SwitchListTile(
+        key: const ValueKey('brifing-bildirim'),
+        secondary: const Icon(LucideIcons.bellRing),
+        title: const Text('Sabah bildirimi'),
+        subtitle: Text(!_ayar.bildirim
+            ? 'Kapalı'
+            : _ayar.acik
+                ? 'Brifing saatinde (${_ayar.saatMetni}) haber verir'
+                : 'Brifing kapalı olduğu için bildirim gelmez'),
+        value: _ayar.bildirim,
+        onChanged: _yaz,
       ),
     );
   }
