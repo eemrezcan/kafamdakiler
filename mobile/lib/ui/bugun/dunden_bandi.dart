@@ -24,7 +24,7 @@ class DundenBandi extends StatelessWidget {
         margin: EdgeInsets.zero,
         color: zemin,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
+          padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
           child: Row(
             children: [
               Icon(LucideIcons.undo2, size: 16, color: tema.colorScheme.onSurfaceVariant),

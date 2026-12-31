@@ -148,6 +148,8 @@ class IslerScreen extends StatelessWidget {
 }
 
 /// One project: its name with "N gecikti · M açık", and when open its tasks, the two closed sections and the project's buttons.
+/// The four are told apart by ground and indent, as on the web: the open project's name on a tint, its tasks on the card, a section
+/// and the buttons on the page's own ground.
 class _ProjeKarti extends StatelessWidget {
   const _ProjeKarti({required this.ekran, required this.proje, required this.bugun});
 
@@ -166,6 +168,8 @@ class _ProjeKarti extends StatelessWidget {
     final cizgi = Divider(height: 1, color: tema.colorScheme.outlineVariant);
     final ekle = ekran.ekleyebilir && p.kimlik != null;
     final gizle = ekran.sahip && p.kimlik != null;
+    final zemin = tema.scaffoldBackgroundColor;
+    final soluk = tema.colorScheme.onSurfaceVariant;
 
     List<Widget> satirlar(List<IslerGorev> gorevler) => [
           for (final g in gorevler) ...[
@@ -194,6 +198,7 @@ class _ProjeKarti extends StatelessWidget {
               acik: acik,
               ad: p.ad,
               baslik: true,
+              zemin: acik ? tema.colorScheme.primary.withValues(alpha: 0.1) : null,
               sag: Text.rich(
                 TextSpan(children: [
                   if (p.gecikenSayisi > 0) ...[
@@ -216,7 +221,8 @@ class _ProjeKarti extends StatelessWidget {
                     key: ValueKey('bolum-$anahtar/$bolum'),
                     acik: _vm.acikMi('$anahtar/$bolum'),
                     ad: ad,
-                    sag: Text('${gorevler.length}', style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant)),
+                    zemin: zemin,
+                    sag: _Sayi(gorevler.length),
                     onTap: () => _vm.ac('$anahtar/$bolum'),
                   ),
                   if (_vm.acikMi('$anahtar/$bolum'))
@@ -225,28 +231,36 @@ class _ProjeKarti extends StatelessWidget {
                     else
                       for (final g in gorevler)
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(42, 4, 16, 8),
+                          padding: const EdgeInsets.fromLTRB(islerGirintisi, 10, 16, 10),
                           child: Text(g.baslik, style: TextStyle(color: tema.colorScheme.onSurfaceVariant)),
                         ),
                 ],
               if (ekle || gizle) ...[
                 cizgi,
-                Padding(
-                  padding: const EdgeInsets.all(8),
+                Container(
+                  color: zemin,
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   child: Wrap(
                     spacing: 8,
                     runSpacing: 4,
                     alignment: WrapAlignment.spaceBetween,
                     children: [
                       if (ekle)
-                        OutlinedButton.icon(
+                        TextButton.icon(
                           key: ValueKey('gorev-ekle-$anahtar'),
+                          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
                           onPressed: () => gorevEkleAc(context, viewModel: _vm, proje: p),
                           icon: const Icon(LucideIcons.plus, size: 18),
                           label: const Text('Görev ekle'),
                         ),
                       if (gizle)
-                        TextButton(key: ValueKey('gizle-$anahtar'), onPressed: () => ekran._gizle(context, p), child: const Text('Bu projeyi gizle')),
+                        TextButton.icon(
+                          key: ValueKey('gizle-$anahtar'),
+                          style: TextButton.styleFrom(foregroundColor: soluk, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                          onPressed: () => ekran._gizle(context, p),
+                          icon: const Icon(LucideIcons.eyeOff, size: 16),
+                          label: const Text('Bu projeyi gizle'),
+                        ),
                     ],
                   ),
                 ),
@@ -259,9 +273,27 @@ class _ProjeKarti extends StatelessWidget {
   }
 }
 
+/// How many tasks a section holds, on a small round ground.
+class _Sayi extends StatelessWidget {
+  const _Sayi(this.sayi);
+
+  final int sayi;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      constraints: const BoxConstraints(minWidth: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: ShapeDecoration(color: tema.colorScheme.primary.withValues(alpha: 0.12), shape: const StadiumBorder()),
+      child: Text('$sayi', textAlign: TextAlign.center, style: tema.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
 /// A tappable line with a chevron: a project, one of its sections, or the hidden list.
 class _Acilir extends StatelessWidget {
-  const _Acilir({super.key, required this.acik, required this.ad, required this.onTap, this.sag, this.baslik = false});
+  const _Acilir({super.key, required this.acik, required this.ad, required this.onTap, this.sag, this.baslik = false, this.zemin});
 
   final bool acik;
   final String ad;
@@ -271,33 +303,39 @@ class _Acilir extends StatelessWidget {
   /// A project's name is drawn as a title, the rest quietly.
   final bool baslik;
 
+  /// The ground of the line; the card's own when null.
+  final Color? zemin;
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final soluk = tema.colorScheme.onSurfaceVariant;
     return Semantics(
       expanded: acik,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
-            child: Row(
-              children: [
-                Icon(acik ? LucideIcons.chevronDown : LucideIcons.chevronRight, size: 18, color: soluk),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    ad,
-                    style: baslik
-                        ? tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)
-                        : tema.textTheme.bodyLarge?.copyWith(color: soluk),
+      child: Material(
+        color: zemin ?? Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: zemin == null || baslik ? 56 : 48),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+              child: Row(
+                children: [
+                  Icon(acik ? LucideIcons.chevronDown : LucideIcons.chevronRight, size: 18, color: soluk),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      ad,
+                      style: baslik
+                          ? tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)
+                          : tema.textTheme.bodyMedium?.copyWith(color: soluk, fontWeight: FontWeight.w600),
+                    ),
                   ),
-                ),
-                if (sag != null) ...[const SizedBox(width: 8), Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: sag))],
-              ],
+                  if (sag != null) ...[const SizedBox(width: 8), Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: sag))],
+                ],
+              ),
             ),
           ),
         ),

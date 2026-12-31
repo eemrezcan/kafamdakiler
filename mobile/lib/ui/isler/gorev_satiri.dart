@@ -5,6 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../data/models/isler.dart';
 import '../core/dugme_stilleri.dart';
 
+/// Where a project's name starts, after the chevron; its tasks stand in line with it.
+const islerGirintisi = 42.0;
+
 /// One task of a project: its title and, when there is something to say (its day, a high priority), one grey line; a tap shows the
 /// next step and what it waits for. At the right "Bugüne al"; "Bugünde ✓", which takes it off today's list again; or "Bugünde",
 /// nothing to press, when only its day puts it there (K-0046/m05).
@@ -73,7 +76,7 @@ class _GorevSatiriState extends State<GorevSatiri> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 56),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                        padding: const EdgeInsets.fromLTRB(islerGirintisi, 8, 8, 8),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,18 +97,18 @@ class _GorevSatiriState extends State<GorevSatiri> {
               if (islem != null) Padding(padding: const EdgeInsets.only(right: 12), child: islem),
             ],
           ),
-          if (_acik) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: _ayrinti(context)),
+          if (_acik) Padding(padding: const EdgeInsets.fromLTRB(islerGirintisi, 0, 16, 12), child: _ayrinti(context)),
         ],
       ),
     );
   }
 
   Widget? _islem(BuildContext context) {
-    final soluk = Theme.of(context).colorScheme.onSurfaceVariant;
+    final renk = Theme.of(context).colorScheme;
     Widget yazi(String? okunan) => Semantics(
           label: okunan,
           excludeSemantics: okunan != null,
-          child: Text('Bugünde', style: TextStyle(color: soluk)),
+          child: Text('Bugünde', style: TextStyle(color: renk.onSurfaceVariant)),
         );
     if (_g.yerel) return null;
     return switch (_g.bugunde) {
@@ -119,8 +122,11 @@ class _GorevSatiriState extends State<GorevSatiri> {
           onTap: () => _bugun(context, widget.onBugundenCikar, 'Bugün\'den çıkarıldı'),
           child: FilledButton.tonal(
             key: ValueKey('bugunde-${_g.kimlik}'),
-            // Compact density would shrink the touch area to 40 dp.
-            style: kompaktTonalDugme(context).copyWith(visualDensity: VisualDensity.standard),
+            // Filled, so it stands apart from "Bugüne al" at a glance.
+            style: kompaktDugme(context).copyWith(
+              backgroundColor: WidgetStatePropertyAll(renk.primary),
+              foregroundColor: WidgetStatePropertyAll(renk.surface),
+            ),
             onPressed: () => _bugun(context, widget.onBugundenCikar, 'Bugün\'den çıkarıldı'),
             // The check is an icon: not every font has the character.
             child: const Row(
@@ -136,7 +142,10 @@ class _GorevSatiriState extends State<GorevSatiri> {
           onTap: () => _bugun(context, widget.onBugunAl, 'Bugüne alındı'),
           child: OutlinedButton(
             key: ValueKey('bugune-al-${_g.kimlik}'),
-            style: kompaktDugme(context).copyWith(visualDensity: VisualDensity.standard),
+            style: kompaktDugme(context).copyWith(
+              foregroundColor: WidgetStatePropertyAll(renk.primary),
+              side: WidgetStatePropertyAll(BorderSide(color: renk.primary.withValues(alpha: 0.35))),
+            ),
             onPressed: () => _bugun(context, widget.onBugunAl, 'Bugüne alındı'),
             child: const Text('Bugüne al'),
           ),

@@ -367,7 +367,9 @@ void main() {
       final al = tester.getRect(find.byKey(const ValueKey('dunden-al-ab12cd')));
       expect(baslik.right, lessThanOrEqualTo(birak.left));
       expect(birak.right, lessThanOrEqualTo(al.left));
-      expect(al.height, lessThanOrEqualTo(40));
+      expect(al.height, greaterThanOrEqualTo(48), reason: 'the touch area');
+      final gorunen = find.descendant(of: find.byKey(const ValueKey('dunden-al-ab12cd')), matching: find.byType(Material));
+      expect(tester.getSize(gorunen).height, lessThanOrEqualTo(40), reason: 'what is seen stays small');
       expect(find.descendant(of: bant, matching: find.byType(TextButton)), findsOneWidget);
       final stil = tester.widget<FilledButton>(find.byKey(const ValueKey('dunden-al-ab12cd'))).style!;
       expect(stil.backgroundColor!.resolve({}), isNot(Theme.of(tester.element(bant)).colorScheme.onSurface), reason: 'not the solid ink button');
