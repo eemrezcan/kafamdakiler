@@ -98,10 +98,12 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
 
     private async Task<EylemSonucu> UygulaAsync(Eylem eylem, JsonElement? duzeltilmisYuk, Guid? kullanici, CancellationToken ct)
     {
-        if (eylem.Durum != EylemDurumu.Bekliyor)
+        if (eylem.Durum is not (EylemDurumu.Bekliyor or EylemDurumu.Hatali))
             return Catisma($"Eylem '{DurumAdi(eylem.Durum)}' durumunda; yalnız bekleyen eylem uygulanabilir.");
         if (turler.Bul(eylem.Tur) is not { } tur)
             return Catisma("Bu eylem türü artık tanınmıyor.");
+        if (eylem.Durum == EylemDurumu.Hatali && !YenidenDenenir(eylem))
+            return Catisma("Bu öneri yeniden denenemez: ilk deneme yarım kaldıysa aynı kayıt iki kez açılabilir.");
 
         // A corrected payload is checked like a new suggestion; so is the stored one (the rules may have changed).
         using var kayitli = JsonDocument.Parse(eylem.Yuk);
@@ -125,9 +127,11 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
 
     private async Task<EylemSonucu> ReddetAsync(Eylem eylem, bool birDahaOnerme, Guid? kullanici, CancellationToken ct)
     {
-        if (eylem.Durum != EylemDurumu.Bekliyor)
+        if (eylem.Durum is not (EylemDurumu.Bekliyor or EylemDurumu.Hatali))
             return Catisma($"Eylem '{DurumAdi(eylem.Durum)}' durumunda; yalnız bekleyen eylem reddedilebilir.");
 
+        // Clearing away one that failed says nothing about the kind: the person wanted it.
+        var kurulamamisti = eylem.Durum == EylemDurumu.Hatali;
         var simdi = saat.GetUtcNow();
         eylem.Durum = EylemDurumu.Reddedildi;
         eylem.KararAni = simdi;
@@ -135,7 +139,8 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         Gunluk(eylem.Id, eylem.Tur, EylemOlayi.Reddedildi, birDahaOnerme ? $"Reddedildi, bir daha önerme: {eylem.Ozet}" : $"Reddedildi: {eylem.Ozet}", kullanici, simdi);
 
         var izin = await IzinAsync(eylem.Tur, ct);
-        izin.ArdArdaRed++;
+        if (!kurulamamisti)
+            izin.ArdArdaRed++;
         izin.GuncellemeAni = simdi;
         if (birDahaOnerme)
         {
@@ -231,6 +236,15 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         return new EylemKipiDto(tur.Ad, tur.GorunenAd, izin.Kip, izin.ArdArdaRed);
     }
 
+    // A failed action whose second try cannot leave a second copy.
+    public bool YenidenDenenir(Eylem e)
+    {
+        if (e.Durum != EylemDurumu.Hatali || turler.Bul(e.Tur) is not { } tur)
+            return false;
+        using var yuk = JsonDocument.Parse(e.Yuk);
+        return tur.YenidenDenenir(yuk.RootElement);
+    }
+
     public EylemDto DtoYap(Eylem e)
     {
         using var yuk = JsonDocument.Parse(e.Yuk);
@@ -244,7 +258,8 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
         return new EylemDto(
             e.Id, e.Tur, turler.Bul(e.Tur)?.GorunenAd ?? e.Tur, yuk.RootElement.Clone(), e.Ozet, e.Kaynak, e.DisKaynak, e.Gerekce, e.Guven,
             e.Durum, geriAlma, e.HataMesaji, e.CreatedAt, e.KararAni, e.UygulamaAni, e.GeriAlmaAni, e.KararVerenId,
-            turler.Bul(e.Tur)?.GeriAlinabilir ?? true, e.YakalamaId, YakalamaOzeti(e.Yakalama?.Metin));
+            turler.Bul(e.Tur)?.GeriAlinabilir ?? true, e.YakalamaId, YakalamaOzeti(e.Yakalama?.Metin),
+            YenidenDenenir(e));
     }
 
     // Enough of the capture to know which one it was.
@@ -256,6 +271,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
     private async Task<EylemSonucu> EtkiyiUygulaAsync(Eylem eylem, IEylemTuru tur, Guid? kullanici, bool otomatik, CancellationToken ct)
     {
         var simdi = saat.GetUtcNow();
+        var onceki = eylem.Durum;
         // Inside a capture's transaction a failed effect must not take the whole transaction with it.
         var islem = db.Database.CurrentTransaction;
         if (islem is not null)
@@ -266,6 +282,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
             var bilgi = await tur.UygulaAsync(yuk.RootElement, new EylemBaglami(db, simdi), ct);
             eylem.Durum = EylemDurumu.Uygulandi;
             eylem.GeriAlmaBilgisi = bilgi.GetRawText();
+            eylem.HataMesaji = null;
             eylem.KararAni = simdi;
             eylem.UygulamaAni = simdi;
             eylem.KararVerenId = kullanici;
@@ -291,7 +308,7 @@ public class EylemServisi(AppDbContext db, EylemTurleri turler, TimeProvider saa
             if (hatali is null)
                 return new EylemSonucu(EylemSonucuTuru.Hata, Mesaj: "Eylem uygulanamadı.");
             // An effect outside the database (the brain) can fail on the second of two approvals at once while the first one went through.
-            if (hatali.Durum != EylemDurumu.Bekliyor)
+            if (hatali.Durum != onceki)
                 return Catisma("Eylem aynı anda başka bir istekle değiştirildi.");
 
             hatali.Durum = EylemDurumu.Hatali;

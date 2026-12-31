@@ -29,6 +29,9 @@ public class IndexModel(
     // How many wait in all; the list stops at EylemServisi.ListeSiniri.
     public int OneriSayisi { get; private set; }
 
+    // The ones that could not be set up, wherever they came from: without this list a mail's would show nowhere.
+    public List<Eylem> Kurulamayanlar { get; private set; } = [];
+
     public List<Eylem> Kurulanlar { get; private set; } = [];
     public const int SayfaBoyu = BildirimEndpoints.VarsayilanSatir;
 
@@ -53,6 +56,7 @@ public class IndexModel(
         OneriIletileriniOku();
         Oneriler = await Eylemler.ListeAsync(EylemDurumu.Bekliyor, ct);
         OneriSayisi = Oneriler.Count < EylemServisi.ListeSiniri ? Oneriler.Count : await db.Eylemler.CountAsync(e => e.Durum == EylemDurumu.Bekliyor, ct);
+        Kurulamayanlar = await Eylemler.ListeAsync(EylemDurumu.Hatali, ct);
         Kurulanlar = (await Eylemler.ListeAsync(EylemDurumu.Uygulandi, ct)).Take(SonKurulanSayisi).ToList();
 
         var sorgu = db.Bildirimler.AsNoTracking().Where(b => b.KullaniciId == kullanici);

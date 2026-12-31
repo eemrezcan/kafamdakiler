@@ -21,6 +21,9 @@ public class HatirlaticiKurTuru(HatirlaticiAyari ayar) : IEylemTuru
 
     public string GorunenAd => "Hatırlatıcı kur";
 
+    // The reminder is saved together with the action's state: a failed try left nothing.
+    public bool YenidenDenenir(JsonElement yuk) => true;
+
     public Sonuc Dogrula(JsonElement yuk) => Coz(yuk, out _);
 
     public Task<JsonElement> UygulaAsync(JsonElement yuk, EylemBaglami baglam, CancellationToken ct)

@@ -70,6 +70,41 @@ public sealed class BildirimOneriSayfasiTests(UygulamaFabrikasi uygulama) : Oner
     }
 
     [Fact]
+    public async Task OneThatFailed_IsListed_AndYoksay_ClearsIt_WithoutCountingAgainstItsKind()
+    {
+        await HazirlaAsync();
+        var id = await OneriEkleAsync("Faturayı öde", kaynak: "gmail");
+        await KurulamadiYapAsync(id, "Uygulanırken beklenmeyen bir hata oluştu.");
+
+        var ana = Duz(Ana(await SayfaAsync(Yol)));
+        Assert.Contains("Öneriler (0)", ana);
+        Assert.Contains("Kurulamadı: Faturayı öde Uygulanırken beklenmeyen bir hata oluştu. Gmail Yeniden dene Yoksay", ana);
+
+        var (_, sonra) = await IzleAsync(await PostAsync(Yol, "Yoksay", new() { ["oneri"] = id.ToString() }));
+
+        Assert.DoesNotContain("Kurulamadı", Duz(Ana(sonra)));
+        Assert.Equal(EylemDurumu.Reddedildi, (await EylemAsync(id)).Durum);
+        await using var db = YeniDb();
+        Assert.Equal(0, await db.EylemIzinleri.Where(i => i.Tur == HatirlaticiKurTuru.Anahtar).Select(i => i.ArdArdaRed).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task OneThatMayHaveLeftARecordOutside_IsNotTriedAgain()
+    {
+        await HazirlaAsync();
+        var id = await OneriEkleAsync("Koş", new { baslik = "Koş", alan = "spor" }, tur: GorevEkleTuru.Anahtar);
+        await KurulamadiYapAsync(id);
+
+        var ana = Duz(Ana(await SayfaAsync(Yol)));
+        Assert.Contains("Kurulamadı: Koş", ana);
+        Assert.DoesNotContain("Yeniden dene", ana);
+
+        var (_, sonra) = await IzleAsync(await PostAsync(Yol, "Kur", new() { ["oneri"] = id.ToString() }));
+        Assert.Contains("yeniden denenemez", Duz(Ana(sonra)));
+        Assert.Equal(EylemDurumu.Hatali, (await EylemAsync(id)).Durum);
+    }
+
+    [Fact]
     public async Task KurTwice_FromTwoTabs_SetsItUpOnce_AndSaysSo()
     {
         await HazirlaAsync();

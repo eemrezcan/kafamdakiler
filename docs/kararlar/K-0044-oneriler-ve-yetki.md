@@ -60,6 +60,16 @@ karar-veren: kullanici
 ```
 Varsayılan kapalıdır.
 
+## m06 - Kurulamayan öneri Öneriler'de görünür, yoksayılabilir ve çift kayıt açmayacaksa yeniden denenir
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-31
+dayanak: cikarim
+karar-veren: claude
+```
+Görev ekleme ve takvime ekleme yeniden denenmez. Kurulamayanı yoksaymak türün red sayısını artırmaz.
+
 ## g01 - Kullanıcı az seçenek ve tek karar yeri istedi
 ```yaml
 tur: g
@@ -68,6 +78,15 @@ tarih: 2026-12-23
 dayanak: kullanici
 ```
 Öneriler beş ayrı yere dağılmıştı (Asistan, Gelen, onay kuyruğu, iş kartları, brifing). Kullanıcı tek yer ve tek dokunuş istedi (sohbet, 2026-12-07 ve 2026-12-23). K-0038/r01'in yeniden açma koşulu gerçekleşmedi; kullanıcı asistanı sohbetten öneriye çevirdiği için hüküm değişti.
+
+## g02 - Yarım kalan deneme dışarıda kayıt bırakmış olabilir
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-12-31
+dayanak: cikarim
+```
+Görev ikinci beyne, etkinlik Google'a yazılır; yazıldıktan sonra kopan bir deneme yinelenirse aynı kayıt iki kez açılır. Uygulamanın kendi veritabanına yazan türlerde kayıt ve durum birlikte saklandığı için bu olmaz.
 
 ## r01 - Yalnız Gmail filtresiyle etiketlenen maillerin işlenmesi
 ```yaml
@@ -147,3 +166,16 @@ tarih: 2026-12-23
 ilgili: m05
 ```
 test: backend.Tests/HatirlaticiIsrarTests.cs::ABodyWithoutTheNewFields_IsNotPersistent_WithTheDefaults
+
+
+## k06 - Kurulamayan önerinin sınanması
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-31
+ilgili: m06
+```
+test: backend.Tests/BildirimOneriSayfasiTests.cs::OneThatFailed_IsListed_AndYoksay_ClearsIt_WithoutCountingAgainstItsKind
+test: backend.Tests/BildirimOneriSayfasiTests.cs::OneThatMayHaveLeftARecordOutside_IsNotTriedAgain
+test: backend.Tests/YakalaSayfasiTests.cs::ASuggestionThatFailed_CanBeTriedAgain_AndTheCaptureIsThenDone
+kısmen: sınanmayan kısım mobil ekrandır

@@ -36,6 +36,9 @@ public record OneriKarti(Eylem Eylem, string TurAdi, string? Kaynak, string? Ac,
     }
 }
 
+// One suggestion that could not be set up, with why. `YenidenDenenir`: a second try is offered.
+public record KurulamayanOneri(Eylem Eylem, bool YenidenDenenir, string? Kaynak, string? Ac);
+
 // The decisions on a suggestion from a page (K-0044/m02): the same EylemServisi as the API, so the rules live there. Shared by the
 // notification center and the capture screen; every write comes back to the page (post-redirect-get), so it works without JavaScript.
 public abstract class OneriSayfasi(EylemServisi eylemler, EylemTurleri turler) : PageModel
@@ -45,6 +48,8 @@ public abstract class OneriSayfasi(EylemServisi eylemler, EylemTurleri turler) :
     public string TurAdi(string tur) => turler.Bul(tur)?.GorunenAd ?? tur;
 
     public bool GeriAlinabilir(string tur) => turler.Bul(tur)?.GeriAlinabilir ?? false;
+
+    public bool YenidenDenenir(Eylem e) => eylemler.YenidenDenenir(e);
 
     [TempData]
     public string? Hata { get; set; }
@@ -82,7 +87,7 @@ public abstract class OneriSayfasi(EylemServisi eylemler, EylemTurleri turler) :
     {
         if (await eylemler.GetirAsync(oneri, ct) is not { } eylem)
             return Reddet("Bu öneri artık yok.", ac);
-        if (eylem.Durum != EylemDurumu.Bekliyor)
+        if (eylem.Durum is not (EylemDurumu.Bekliyor or EylemDurumu.Hatali))
             return Reddet(KararVerilmis, ac);
 
         var baslik = Alan(OneriDuzeltme.BaslikAlani);
@@ -131,7 +136,7 @@ public abstract class OneriSayfasi(EylemServisi eylemler, EylemTurleri turler) :
     {
         EylemSonucuTuru.Bulunamadi => Reddet("Bu öneri artık yok.", ac),
         // Two tabs, or the phone at the same moment: say it in the person's words, not the queue's.
-        EylemSonucuTuru.Catisma when await eylemler.GetirAsync(oneri, ct) is not { Durum: EylemDurumu.Bekliyor } => Reddet(KararVerilmis, ac),
+        EylemSonucuTuru.Catisma when await eylemler.GetirAsync(oneri, ct) is not { Durum: EylemDurumu.Bekliyor or EylemDurumu.Hatali } => Reddet(KararVerilmis, ac),
         _ => Reddet(sonuc.Mesaj ?? "İşlem yapılamadı.", ac),
     };
 

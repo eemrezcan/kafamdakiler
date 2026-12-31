@@ -1,0 +1,28 @@
+@using Kafamdakiler.Pages
+@model KurulamayanOneri
+@* A suggestion that could not be set up: why, a second try where it is safe, and Yoksay. *@
+@{
+    var e = Model.Eylem;
+}
+<div class="kd-kurulamayan" data-kd-kurulamayan="@e.Id">
+    <p><strong class="kd-durum-hata">Kurulamadı:</strong> @e.Ozet<br /><span class="kd-muted">@e.HataMesaji</span></p>
+    @if (Model.Kaynak is not null)
+    {
+        <p class="kd-muted kd-oneri-kaynak">@Model.Kaynak</p>
+    }
+    <div class="kd-oneri-islem">
+        @if (Model.YenidenDenenir)
+        {
+            <form method="post" asp-page-handler="Kur">
+                <input type="hidden" name="oneri" value="@e.Id" />
+                <input type="hidden" name="ac" value="@Model.Ac" />
+                <button type="submit" class="btn btn-outline-primary" aria-label="Yeniden dene: @e.Ozet">Yeniden dene</button>
+            </form>
+        }
+        <form method="post" asp-page-handler="Yoksay">
+            <input type="hidden" name="oneri" value="@e.Id" />
+            <input type="hidden" name="ac" value="@Model.Ac" />
+            <button type="submit" class="btn btn-outline-primary" aria-label="Yoksay: @e.Ozet">Yoksay</button>
+        </form>
+    </div>
+</div>

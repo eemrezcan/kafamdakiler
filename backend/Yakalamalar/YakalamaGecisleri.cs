@@ -53,7 +53,8 @@ public static class YakalamaGecisleri
     }
 
     // The suggestions that still wait are withdrawn (the capture changed or goes away). Nobody rejected them: the run of rejections
-    // of their kind is not touched. Failed ones are cut loose so they do not hold the new reading back. The caller saves.
+    // of their kind is not touched. Failed ones are closed and cut loose, so they neither hold the new reading back nor stay in the list of
+    // what could not be set up. The caller saves.
     public static async Task OnerileriKaldirAsync(AppDbContext db, Guid yakalamaId, CancellationToken ct)
     {
         var acik = await Onerileri(db, yakalamaId)
@@ -63,7 +64,7 @@ public static class YakalamaGecisleri
             if (e.Durum == EylemDurumu.Bekliyor)
                 db.Eylemler.Remove(e);
             else
-                e.YakalamaId = null;
+                (e.YakalamaId, e.Durum) = (null, EylemDurumu.Reddedildi);
         }
     }
 }

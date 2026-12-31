@@ -4581,6 +4581,9 @@ details[open] > .kd-acilir::before { transform: rotate(90deg); }
 .kd-yeniden { margin-top: 0.5rem; }
 .kd-kurulamadi { margin-top: 0.5rem; overflow-wrap: anywhere; }
 .kd-kurulamadi p { margin: 0 0 0.4rem; }
+.kd-kurulamayan { padding-block: 0.6rem; overflow-wrap: anywhere; }
+.kd-kurulamayan p { margin: 0 0 0.3rem; }
+.kd-kurulamayan .btn { min-height: 44px; }
 
 .kd-oneri-ac { margin-top: 0.5rem; }
 .kd-oneri-ac > summary { min-height: 44px; padding-inline: 0; color: var(--kd-violet); font-weight: 600; }

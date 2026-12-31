@@ -39,6 +39,10 @@
     {
         <partial name="_OneriKarti" model="new OneriKarti(e, Model.TurAdi(e.Tur), Kafamdakiler.Pages.Bildirimler.IndexModel.KaynakMetni(e), null, Model.Deneme)" />
     }
+    @foreach (var e in Model.Kurulamayanlar)
+    {
+        <partial name="_Kurulamadi" model="new KurulamayanOneri(e, Model.YenidenDenenir(e), Kafamdakiler.Pages.Bildirimler.IndexModel.KaynakMetni(e), null)" />
+    }
     @if (Model.Kurulanlar.Count > 0)
     {
         <details class="kd-islenenler" data-kd-acik="kurulanlar">

@@ -90,6 +90,14 @@ public abstract partial class OneriSayfaTestTabani(UygulamaFabrikasi uygulama) :
         return sonuc.Eylem!.Id;
     }
 
+    // As the queue leaves one whose effect failed.
+    protected async Task KurulamadiYapAsync(Guid id, string neden = "Beyin cevap vermedi.")
+    {
+        await using var db = YeniDb();
+        await db.Eylemler.Where(e => e.Id == id).ExecuteUpdateAsync(
+            s => s.SetProperty(e => e.Durum, EylemDurumu.Hatali).SetProperty(e => e.HataMesaji, neden), Ct);
+    }
+
     protected async Task GizleAsync(string ad)
     {
         await using var db = YeniDb();

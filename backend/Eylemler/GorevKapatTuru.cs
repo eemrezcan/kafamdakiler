@@ -31,6 +31,9 @@ public partial class GorevKapatTuru(BeyinIstemcisi beyin, ILogger<GorevKapatTuru
 
     public string GorunenAd => "Görevi kapat";
 
+    // A task that is closed cannot be closed a second time.
+    public bool YenidenDenenir(JsonElement yuk) => true;
+
     public Sonuc Dogrula(JsonElement yuk) => Coz(yuk, out _);
 
     public async Task<JsonElement> UygulaAsync(JsonElement yuk, EylemBaglami baglam, CancellationToken ct)

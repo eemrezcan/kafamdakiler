@@ -262,16 +262,45 @@ public sealed class YakalaSayfasiTests(UygulamaFabrikasi uygulama) : OneriSayfaT
         await HazirlaAsync();
         var y = await YakalamaEkleAsync("görev aç");
         var id = await OneriEkleAsync("Görev: fidan al", yakalama: y.Id);
-        await using (var db = YeniDb())
-        {
-            await db.Eylemler.Where(e => e.Id == id).ExecuteUpdateAsync(
-                s => s.SetProperty(e => e.Durum, EylemDurumu.Hatali).SetProperty(e => e.HataMesaji, "Beyin cevap vermedi."), Ct);
-        }
+        await KurulamadiYapAsync(id);
 
         var metin = Duz(Ana(await SayfaAsync(Yol)));
 
         Assert.Contains("Kurulamadı: Görev: fidan al Beyin cevap vermedi.", metin);
         Assert.Contains("Metni düzenlersen yeniden okunur.", metin);
+    }
+
+    [Fact]
+    public async Task ASuggestionThatFailed_CanBeTriedAgain_AndTheCaptureIsThenDone()
+    {
+        await HazirlaAsync();
+        var y = await YakalamaEkleAsync("cuma ara");
+        var id = await OneriEkleAsync("Cuma ara", yakalama: y.Id);
+        await KurulamadiYapAsync(id);
+        Assert.Contains("Yeniden dene Yoksay", Duz(Ana(await SayfaAsync(Yol))));
+
+        var (_, sonra) = await IzleAsync(await PostAsync(Yol, "Kur", new() { ["oneri"] = id.ToString(), ["ac"] = y.Id.ToString() }));
+
+        Assert.Contains("Kuruldu: Cuma ara", Duz(Ana(sonra)));
+        Assert.DoesNotContain("Kurulamadı", Duz(Ana(sonra)));
+        var e = await EylemAsync(id);
+        Assert.Equal((EylemDurumu.Uygulandi, (string?)null), (e.Durum, e.HataMesaji));
+        Assert.Equal(YakalamaDurumu.Islendi, (await SatirAsync(y.Id)).Durum);
+    }
+
+    [Fact]
+    public async Task EditingTheCapture_ClosesTheOneThatFailed()
+    {
+        await HazirlaAsync();
+        var y = await YakalamaEkleAsync("cuma ara");
+        var id = await OneriEkleAsync("Cuma ara", yakalama: y.Id);
+        await KurulamadiYapAsync(id);
+
+        await IzleAsync(await PostAsync(Yol, "Duzenle", new() { ["id"] = y.Id.ToString(), ["metin"] = "cumartesi ara", ["claudeBaksin"] = "true" }));
+
+        Assert.DoesNotContain("Kurulamadı", Duz(Ana(await SayfaAsync(Yol))));
+        Assert.DoesNotContain("Kurulamadı", Duz(Ana(await SayfaAsync("/Bildirimler"))));
+        Assert.Equal(EylemDurumu.Reddedildi, (await EylemAsync(id)).Durum);
     }
 
     [Fact]

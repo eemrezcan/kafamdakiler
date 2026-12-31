@@ -73,7 +73,7 @@
             <div class="kd-kurulamadi">
                 @foreach (var e in satir.Hatali)
                 {
-                    <p><strong class="kd-durum-hata">Kurulamadı:</strong> @e.Ozet<br /><span class="kd-muted">@e.HataMesaji</span></p>
+                    <partial name="_Kurulamadi" model="new KurulamayanOneri(e, sayfa.YenidenDenenir(e), null, y.Id.ToString())" />
                 }
                 @if (y.Durum == YakalamaDurumu.Bekliyor && y.ClaudeBaksin)
                 {
