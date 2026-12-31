@@ -28,6 +28,9 @@ public class IsCikarServisi(EylemTurleri turler)
     public static readonly string[] KuyrukTurleri =
         [HatirlaticiKurTuru.Anahtar, PlanEkleTuru.Anahtar, GorevEkleTuru.Anahtar, TakvimEkleTuru.Anahtar];
 
+    // The same without a calendar to write to.
+    public static readonly string[] TakvimsizTurler = [.. KuyrukTurleri.Where(t => t != TakvimEkleTuru.Anahtar)];
+
     private static readonly string[] Tekrarlar = Enum.GetNames<Tekrar>().Select(CamelCase).ToArray();
 
     // "9:00" is as good as "09:00": the person may have corrected it by hand.
@@ -237,9 +240,9 @@ public class IsCikarServisi(EylemTurleri turler)
         return null;
     }
 
-    // The four kinds and what each needs, for the call that reads a person's own words (a capture); ends with a
-    // blank line.
-    public static string TurKurallari(IEnumerable<ProjeOzetDto> projeler)
+    // The kinds and what each needs, for the call that reads a person's own words (a capture); ends with a blank line. Without a
+    // calendar to write to (`takvim` false) an appointment is a reminder: a calendar event would only be refused and lost.
+    public static string TurKurallari(IEnumerable<ProjeOzetDto> projeler, bool takvim = true)
     {
         var projeSatirlari = projeler.Select(p => $"    - {Satir(p.Kimlik, 80)}: {Satir(p.Baslik, 80)}").ToList();
 
@@ -251,9 +254,11 @@ public class IsCikarServisi(EylemTurleri turler)
             "- gorev-ekle: günü belli olmayan ya da uzun süren, kalıcı görev. Bir projeye aitse proje, yalnız şu listeden:\n" +
             (projeSatirlari.Count > 0 ? string.Join('\n', projeSatirlari) : "    (hiç proje yok; proje alanını kullanma)") + "\n" +
             $"  değilse alan ({string.Join(", ", BeyinYazma.AcikAlanlar)}). proje ve alandan tam biri verilir. bitis isteğe bağlı (yyyy-MM-dd).\n" +
-            "- takvim-ekle: belirli bir gün ve saatte olacak bir toplantı, randevu ya da etkinlik (takvime yazılır). gun zorunlu; saat (başlangıç) söylendiyse yaz, " +
-            "söylenmediyse boş bırak (tüm gün etkinlik olur); bitisSaati ve yer isteğe bağlı, söylenmediyse boş bırak. baslik: etkinliğin kısa adı. " +
-            "Başkasıyla ya da bir yerde buluşma olmayan, yalnız unutulmaması istenen şeyler hatirlatici-kur'dur.\n\n";
+            (takvim
+                ? "- takvim-ekle: belirli bir gün ve saatte olacak bir toplantı, randevu ya da etkinlik (takvime yazılır). gun zorunlu; saat (başlangıç) söylendiyse yaz, " +
+                  "söylenmediyse boş bırak (tüm gün etkinlik olur); bitisSaati ve yer isteğe bağlı, söylenmediyse boş bırak. baslik: etkinliğin kısa adı. " +
+                  "Başkasıyla ya da bir yerde buluşma olmayan, yalnız unutulmaması istenen şeyler hatirlatici-kur'dur.\n\n"
+                : "Saati belli bir toplantı, randevu ya da etkinlik de hatirlatici-kur'dur; saatini saat alanına, yerini başlığa yaz.\n\n");
     }
 
     // Today, the next days and how a spoken or written date becomes yyyy-MM-dd. Shared by every call that turns text into dates

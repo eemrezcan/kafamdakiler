@@ -161,6 +161,26 @@ public sealed class YakalamaOkumaApiTests(UygulamaFabrikasi uygulama) : TakvimTe
         Assert.Equal(1, Assert.Single(liste.EnumerateArray()).GetProperty("bekleyenOneri").GetInt32());
     }
 
+    // A calendar event with nowhere to be written would be refused after the answer and the appointment lost without a word.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheCalendarKind_IsOffered_OnlyWhileACalendarIsConnected(bool bagli)
+    {
+        await HazirlaAsync();
+        var fabrika = Fabrika(google: true, ek: b => b.UseSetting("Claude:Komut", _claude.Komut).UseSetting("Yakalama:ArkaPlandaOku", "false"));
+        if (bagli)
+            await BaglaAsync(fabrika);
+        var o = new Ortam(fabrika, await GirisAsync(UygulamaFabrikasi.SahipEposta, fabrika));
+        await YakalaAsync(o, "Yarın 15'te dişçiye git");
+
+        await OkutAsync(o);
+
+        Assert.Equal(bagli, Arguman("--json-schema").Contains("takvim-ekle"));
+        Assert.Equal(bagli, Arguman("--system-prompt").Contains("takvim-ekle"));
+        Assert.Contains("randevu", Arguman("--system-prompt"));
+    }
+
     [Fact]
     public async Task NothingIsAppliedByItself_EvenWhenTheKindIsSuggested()
     {
