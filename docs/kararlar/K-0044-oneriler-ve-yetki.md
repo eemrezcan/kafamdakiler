@@ -107,7 +107,11 @@ durum: guncel
 tarih: 2026-12-23
 ilgili: m02
 ```
-testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+test: backend.Tests/BildirimOneriSayfasiTests.cs::TheSection_IsOnTop_WithWhereEachCameFrom_AndTheBellCountsThem
+test: backend.Tests/BildirimOneriSayfasiTests.cs::Duzelt_ChangesTitleDayAndTime_BeforeKur
+test: backend.Tests/BildirimOneriSayfasiTests.cs::KurTwice_FromTwoTabs_SetsItUpOnce_AndSaysSo
+test: backend.Tests/BildirimOneriSayfasiTests.cs::AHiddenProject_HasNoSuggestionAnywhere_AndItsIdDecidesNothing
+kısmen: sınanmayan kısım mobil ekrandır
 
 
 ## k03 - Bir daha önerme ve geri alma
@@ -119,6 +123,8 @@ ilgili: m03
 ```
 test: backend.Tests/EylemApiTests.cs::Reject_WithNeverAgain_MakesTheKindYasak_ForGood
 test: backend.Tests/EylemApiTests.cs::Undo_ArchivesTheReminder_AndOnlyAnAppliedActionCanBeUndone
+test: backend.Tests/BildirimOneriSayfasiTests.cs::BirDahaOnerme_AsksFirst_AndForbidsTheKind
+test: backend.Tests/BildirimOneriSayfasiTests.cs::TheLastSetUp_CanBeTakenBack_WhenTheKindAllows
 kısmen: Kendin yap kipi kodda duruyor, Öneriler yapılırken kalkar
 
 

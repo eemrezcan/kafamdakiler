@@ -54,6 +54,16 @@ karar-veren: claude
 ```
 Kat 2 planındaki karar sürer; sunucuya ses gitmez.
 
+## m05 - Yazma kutusu üstte, liste altında; web ve mobil aynı düzen
+```yaml
+tur: m
+durum: guncel
+tarih: 2026-12-31
+dayanak: kullanici
+kavramlar: [yakalama]
+karar-veren: kullanici
+```
+
 ## g01 - Yakala'nın amacı aklındakini üç saniyede bırakıp devam etmektir
 ```yaml
 tur: g
@@ -62,6 +72,15 @@ tarih: 2026-12-31
 dayanak: cikarim
 ```
 Düğmeye basmak ya da fotoğraftaki tarihi elle yazmak bu amacı bozar. İşlenen yakalama listede kalırsa liste hallolmuş işlerle dolar.
+
+## g02 - Kaydedilen hemen kutunun altında görünür
+```yaml
+tur: g
+durum: guncel
+tarih: 2026-12-31
+dayanak: kullanici
+```
+Öbür ekranlarla aynı dil: girilen şey aynı ekranda, girildiği yerin altında listelenir.
 
 ## r01 - Önerinin yalnız düğmeyle çıkarılması
 ```yaml
@@ -85,6 +104,28 @@ karar-veren: kullanici
 ```
 Duyuru ve fiş gibi fotoğraflarda tarih elle yazılır.
 
+## r03 - Ekranda yalnız büyük bir yazma kutusu
+```yaml
+tur: r
+durum: guncel
+tarih: 2026-12-31
+dayanak: kullanici
+yeniden-ac: "Liste yazmayı zorlaştırırsa"
+karar-veren: kullanici
+```
+Liste ayrı sayfada kalır.
+
+## r04 - Liste üstte, yazma kutusu altta
+```yaml
+tur: r
+durum: guncel
+tarih: 2026-12-31
+dayanak: kullanici
+yeniden-ac: "Telefonda kutuya üstte ulaşmak zor gelirse"
+karar-veren: kullanici
+```
+En yeni kayıt altta kalır.
+
 ## b01 - Anahtarı kapatılmayan her yakalama Claude'a gider ve kredi harcar
 ```yaml
 tur: b
@@ -106,7 +147,9 @@ test: backend.Tests/YakalamaOkumaApiTests.cs::TheBackgroundReader_PicksUpWhatWai
 test: backend.Tests/YakalamaOkumaApiTests.cs::TheDailyCap_LeavesTheRestWaiting_UntilTheNextDay
 test: backend.Tests/YakalamaOkumaApiTests.cs::WithoutClaude_TheCaptureJustWaits
 test: backend.Tests/YakalamaOkumaApiTests.cs::AFailedReading_IsTriedAgainLaterEachTime_AndEndsAsOkunamadi
-kısmen: sınanmayan kısım ekranlardır
+test: backend.Tests/YakalaSayfasiTests.cs::AnUnreadableOne_CanBeTriedAgain
+test: backend.Tests/YakalaSayfasiTests.cs::TheListAlone_IsWhatTheRefreshGets_AndNothingIsMarkedOnceAllIsRead
+kısmen: sınanmayan kısım mobil ekrandır
 
 ## k02 - İşlenenler ve geri alma
 ```yaml
@@ -119,7 +162,8 @@ test: backend.Tests/YakalamaOkumaApiTests.cs::Kur_TheCaptureIsDone_OnlyWhenNothi
 test: backend.Tests/YakalamaOkumaApiTests.cs::Yoksay_KeepsTheCaptureInTheList_UnlessSomethingElseOfItWasSetUp
 test: backend.Tests/YakalamaOkumaApiTests.cs::Undo_BringsTheCaptureBack_AndItIsNotReadAgain
 test: backend.Tests/YakalamaOkumaApiTests.cs::IslendiAndGeriKoy_SayTheSameTwice_AndAPutBackCaptureIsNotReadAgain
-kısmen: sınanmayan kısım ekranlardır
+test: backend.Tests/YakalaSayfasiTests.cs::Kur_OnTheRow_MovesTheCaptureToIslenenler_AndItComesBack
+kısmen: sınanmayan kısım mobil ekrandır
 
 ## k03 - Fotoğraf ve "Claude baksın" anahtarı
 ```yaml
@@ -131,7 +175,9 @@ ilgili: m03
 test: backend.Tests/YakalamaOkumaApiTests.cs::APhotoAlone_GoesToClaudeAsAPicture
 test: backend.Tests/YakalamaOkumaApiTests.cs::APhotoThatCannotBeOpened_LeavesTheTextAlone_AndWithoutTextItIsOkunamadi
 test: backend.Tests/YakalamaOkumaApiTests.cs::TheSwitchOff_NothingEverGoesToClaude
-kısmen: sınanmayan kısım ekranlardır
+test: backend.Tests/YakalaSayfasiTests.cs::Save_PutsItAtTheTop_AndSaysWhetherClaudeGetsIt
+test: backend.Tests/YakalaSayfasiTests.cs::APhoto_ShowsSmallAndBig_AndCanBeTakenOff
+kısmen: sınanmayan kısım mobil ekrandır
 
 ## k04 - Sesin telefonda yazıya dönmesi
 ```yaml
@@ -141,3 +187,13 @@ tarih: 2026-12-31
 ilgili: m04
 ```
 testlenemez: henüz yazılmamış özellik; ekran yapılırken testi bağlanır
+
+## k05 - Kutunun üstte, listenin altta olması
+```yaml
+tur: k
+durum: guncel
+tarih: 2026-12-31
+ilgili: m05
+```
+test: backend.Tests/YakalaSayfasiTests.cs::TheScreen_HasTheBoxFirst_WithTheCursorInIt_AndSaysWhenThereIsNothing
+kısmen: sınanmayan kısım mobil ekrandır
