@@ -1,4 +1,3 @@
-using Kafamdakiler.Asistan;
 using Kafamdakiler.Bildirimler;
 using Kafamdakiler.Brifing;
 using Kafamdakiler.Data;
@@ -15,7 +14,6 @@ public static class GizliTur
     public const string Hatirlatici = "hatirlatici";
     public const string Eylem = "eylem";
     public const string EylemGunlugu = "gunluk";
-    public const string Mesaj = "mesaj";
     public const string Brifing = "brifing";
     public const string Bildirim = "bildirim";
 }
@@ -32,7 +30,7 @@ public class GizliKayit
 // The one place that says which rows of the database are hidden (K-0046/m04). Every read of these tables goes through the global query
 // filters below, so a new read cannot leave the filter out; when GizliProjeler cannot be read the query fails and nothing comes out.
 //
-// A to-do or a reminder is hidden by its link (project, task, or a hidden to-do). Stored texts (approval queue, assistant feed, briefing,
+// A to-do or a reminder is hidden by its link (project, task, or a hidden to-do). Stored texts (approval queue, briefing,
 // notifications) may quote a hidden item, so they are hidden when they carry the project's name or one of the hidden ids. A queue
 // row drawn from a capture is shown with that capture's text, so the text counts as the row's own. The name is
 // found the way GizliAd finds it (`ad` and `desen` below): change them together.
@@ -71,7 +69,6 @@ public static class GizliKayitModeli
                 concat_ws(' ', e."Ozet", e."Gerekce", e."Yuk"::text, e."GeriAlmaBilgisi"::text, y."Metin") AS "Metin"
                 FROM "Eylemler" e LEFT JOIN "Yakalamalar" y ON y."Id" = e."YakalamaId"
             UNION ALL SELECT 'gunluk', "Id"::text, NULL, "Aciklama" FROM "EylemGunlukleri"
-            UNION ALL SELECT 'mesaj', "Id"::text, NULL, concat_ws(' ', "Metin", "SonuclarJson"::text, "SoruJson"::text) FROM "AsistanMesajlari"
             UNION ALL SELECT 'brifing', NULL, "Gun", "Kartlar"::text FROM "Brifingler"
             UNION ALL SELECT 'bildirim', "Id"::text, NULL,
                 concat_ws(' ', "Baslik", "Metin", '"' || "HedefKimligi" || '"', "Anahtar", "Rota") FROM "Bildirimler"),
@@ -106,7 +103,6 @@ public static class GizliKayitModeli
         builder.Entity<HatirlaticiOlayi>().HasQueryFilter(o => !db.GizliKayitlar.Any(g => g.Tur == GizliTur.Hatirlatici && g.Kimlik == o.HatirlaticiId.ToString()));
         builder.Entity<Eylem>().HasQueryFilter(x => !db.GizliKayitlar.Any(g => g.Tur == GizliTur.Eylem && g.Kimlik == x.Id.ToString()));
         builder.Entity<EylemGunlugu>().HasQueryFilter(x => !db.GizliKayitlar.Any(g => g.Tur == GizliTur.EylemGunlugu && g.Kimlik == x.Id.ToString()));
-        builder.Entity<AsistanMesaji>().HasQueryFilter(x => !db.GizliKayitlar.Any(g => g.Tur == GizliTur.Mesaj && g.Kimlik == x.Id.ToString()));
         builder.Entity<GunlukBrifing>().HasQueryFilter(x => !db.GizliKayitlar.Any(g => g.Tur == GizliTur.Brifing && g.Gun == x.Gun));
         builder.Entity<Bildirim>().HasQueryFilter(x => !db.GizliKayitlar.Any(g => g.Tur == GizliTur.Bildirim && g.Kimlik == x.Id.ToString()));
     }
