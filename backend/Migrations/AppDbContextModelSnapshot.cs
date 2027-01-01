@@ -222,59 +222,6 @@ namespace Kafamdakiler.Migrations
                     b.ToTable("Oturumlar");
                 });
 
-            modelBuilder.Entity("Kafamdakiler.Asistan.AsistanMesaji", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset?>("CevaplandiAni")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("FotografId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("GirdiId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Kaynak")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<Guid>("KullaniciId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Metin")
-                        .HasMaxLength(5000)
-                        .HasColumnType("character varying(5000)");
-
-                    b.Property<string>("SonuclarJson")
-                        .HasColumnType("jsonb");
-
-                    b.Property<string>("SoruJson")
-                        .HasColumnType("jsonb");
-
-                    b.Property<string>("Tur")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateTimeOffset>("Zaman")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("KullaniciId", "GirdiId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_AsistanMesajlari_GirdiTalebi")
-                        .HasFilter("\"Tur\" = 'Kullanici' AND \"Kaynak\" <> 'cevap'");
-
-                    b.HasIndex("KullaniciId", "Zaman");
-
-                    b.ToTable("AsistanMesajlari");
-                });
-
             modelBuilder.Entity("Kafamdakiler.Ayarlar.GunAyarlari", b =>
                 {
                     b.Property<int>("Id")
@@ -663,7 +610,7 @@ namespace Kafamdakiler.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToSqlQuery("WITH proje AS (SELECT \"Kimlik\", \"Ad\" FROM \"GizliProjeler\"),\ngorev AS (SELECT unnest(\"Gorevler\") AS \"Kimlik\" FROM \"GizliProjeler\"),\nyapilacak AS (\n    SELECT y.\"Id\"::text AS \"Kimlik\" FROM \"Yapilacaklar\" y\n    WHERE y.\"Proje\" IN (SELECT \"Kimlik\" FROM proje) OR y.\"GorevKimligi\" IN (SELECT \"Kimlik\" FROM gorev)),\nhatirlatici AS (\n    SELECT h.\"Id\"::text AS \"Kimlik\" FROM \"Hatirlaticilar\" h\n    WHERE h.\"GorevKimligi\" IN (SELECT \"Kimlik\" FROM gorev) OR h.\"MaddeId\" IN (SELECT \"Kimlik\" FROM yapilacak)),\nad AS (\n    SELECT lower(translate(btrim(\"Ad\"), 'İIÇĞÖŞÜ', 'iıçğöşü')) AS \"Ad\" FROM proje WHERE btrim(\"Ad\") <> ''\n    UNION SELECT lower(translate(btrim(\"Ad\"), 'İÇĞÖŞÜ', 'içğöşü')) FROM proje WHERE btrim(\"Ad\") <> ''),\ndesen AS (\n    SELECT '(^|[^[:alnum:]])' || CASE\n        WHEN \"Ad\" ~ '[aeıioöuü][^ ]*[aeıioöuü][^ aeıioöuü]*[kptç]$'\n        THEN regexp_replace(left(\"Ad\", -1), '([^[:alnum:]])', '\\\\\\1', 'g')\n            || '(' || right(\"Ad\", 1) || '|' || translate(right(\"Ad\", 1), 'kptç', 'ğbdc') || '[aeıioöuü])'\n        ELSE regexp_replace(\"Ad\", '([^[:alnum:]])', '\\\\\\1', 'g') END AS \"Desen\"\n    FROM ad),\niz AS (\n    SELECT '\"' || \"Kimlik\" || '\"' AS \"Iz\" FROM proje\n    UNION SELECT 'projects/' || \"Kimlik\" || '/' FROM proje\n    UNION SELECT '\"' || \"Kimlik\" || '\"' FROM gorev\n    UNION SELECT 'g:' || \"Kimlik\" || '\"' FROM gorev\n    UNION SELECT 'görev: ' || \"Kimlik\" FROM gorev\n    UNION SELECT '/gorevler/' || \"Kimlik\" || '.md' FROM gorev\n    UNION SELECT \"Kimlik\" FROM yapilacak\n    UNION SELECT \"Kimlik\" FROM hatirlatici),\nmetin AS (\n    SELECT 'eylem' AS \"Tur\", e.\"Id\"::text AS \"Kimlik\", NULL::date AS \"Gun\",\n        concat_ws(' ', e.\"Ozet\", e.\"Gerekce\", e.\"Yuk\"::text, e.\"GeriAlmaBilgisi\"::text, y.\"Metin\") AS \"Metin\"\n        FROM \"Eylemler\" e LEFT JOIN \"Yakalamalar\" y ON y.\"Id\" = e.\"YakalamaId\"\n    UNION ALL SELECT 'gunluk', \"Id\"::text, NULL, \"Aciklama\" FROM \"EylemGunlukleri\"\n    UNION ALL SELECT 'mesaj', \"Id\"::text, NULL, concat_ws(' ', \"Metin\", \"SonuclarJson\"::text, \"SoruJson\"::text) FROM \"AsistanMesajlari\"\n    UNION ALL SELECT 'brifing', NULL, \"Gun\", \"Kartlar\"::text FROM \"Brifingler\"\n    UNION ALL SELECT 'bildirim', \"Id\"::text, NULL,\n        concat_ws(' ', \"Baslik\", \"Metin\", '\"' || \"HedefKimligi\" || '\"', \"Anahtar\", \"Rota\") FROM \"Bildirimler\"),\n-- A JSON column writes a line break as a backslash and a letter, which would glue the letter to the next word.\nsatir AS (SELECT \"Tur\", \"Kimlik\", \"Gun\", regexp_replace(\"Metin\", '\\\\[bfnrt]', ' ', 'g') AS \"Metin\" FROM metin),\nokunan AS (\n    SELECT \"Tur\", \"Kimlik\", \"Gun\",\n        lower(translate(\"Metin\", 'İIÇĞÖŞÜ', 'iıçğöşü')) AS \"Turkce\",\n        lower(translate(\"Metin\", 'İÇĞÖŞÜ', 'içğöşü')) AS \"Duz\"\n    FROM satir)\nSELECT 'yapilacak' AS \"Tur\", \"Kimlik\", NULL::date AS \"Gun\" FROM yapilacak\nUNION ALL SELECT 'hatirlatici', \"Kimlik\", NULL FROM hatirlatici\nUNION ALL SELECT m.\"Tur\", m.\"Kimlik\", m.\"Gun\" FROM okunan m\n    WHERE EXISTS (SELECT 1 FROM iz WHERE strpos(m.\"Duz\", iz.\"Iz\") > 0)\n        OR EXISTS (SELECT 1 FROM desen d WHERE m.\"Turkce\" ~ d.\"Desen\" OR m.\"Duz\" ~ d.\"Desen\")");
+                    b.ToSqlQuery("WITH proje AS (SELECT \"Kimlik\", \"Ad\" FROM \"GizliProjeler\"),\ngorev AS (SELECT unnest(\"Gorevler\") AS \"Kimlik\" FROM \"GizliProjeler\"),\nyapilacak AS (\n    SELECT y.\"Id\"::text AS \"Kimlik\" FROM \"Yapilacaklar\" y\n    WHERE y.\"Proje\" IN (SELECT \"Kimlik\" FROM proje) OR y.\"GorevKimligi\" IN (SELECT \"Kimlik\" FROM gorev)),\nhatirlatici AS (\n    SELECT h.\"Id\"::text AS \"Kimlik\" FROM \"Hatirlaticilar\" h\n    WHERE h.\"GorevKimligi\" IN (SELECT \"Kimlik\" FROM gorev) OR h.\"MaddeId\" IN (SELECT \"Kimlik\" FROM yapilacak)),\nad AS (\n    SELECT lower(translate(btrim(\"Ad\"), 'İIÇĞÖŞÜ', 'iıçğöşü')) AS \"Ad\" FROM proje WHERE btrim(\"Ad\") <> ''\n    UNION SELECT lower(translate(btrim(\"Ad\"), 'İÇĞÖŞÜ', 'içğöşü')) FROM proje WHERE btrim(\"Ad\") <> ''),\ndesen AS (\n    SELECT '(^|[^[:alnum:]])' || CASE\n        WHEN \"Ad\" ~ '[aeıioöuü][^ ]*[aeıioöuü][^ aeıioöuü]*[kptç]$'\n        THEN regexp_replace(left(\"Ad\", -1), '([^[:alnum:]])', '\\\\\\1', 'g')\n            || '(' || right(\"Ad\", 1) || '|' || translate(right(\"Ad\", 1), 'kptç', 'ğbdc') || '[aeıioöuü])'\n        ELSE regexp_replace(\"Ad\", '([^[:alnum:]])', '\\\\\\1', 'g') END AS \"Desen\"\n    FROM ad),\niz AS (\n    SELECT '\"' || \"Kimlik\" || '\"' AS \"Iz\" FROM proje\n    UNION SELECT 'projects/' || \"Kimlik\" || '/' FROM proje\n    UNION SELECT '\"' || \"Kimlik\" || '\"' FROM gorev\n    UNION SELECT 'g:' || \"Kimlik\" || '\"' FROM gorev\n    UNION SELECT 'görev: ' || \"Kimlik\" FROM gorev\n    UNION SELECT '/gorevler/' || \"Kimlik\" || '.md' FROM gorev\n    UNION SELECT \"Kimlik\" FROM yapilacak\n    UNION SELECT \"Kimlik\" FROM hatirlatici),\nmetin AS (\n    SELECT 'eylem' AS \"Tur\", e.\"Id\"::text AS \"Kimlik\", NULL::date AS \"Gun\",\n        concat_ws(' ', e.\"Ozet\", e.\"Gerekce\", e.\"Yuk\"::text, e.\"GeriAlmaBilgisi\"::text, y.\"Metin\") AS \"Metin\"\n        FROM \"Eylemler\" e LEFT JOIN \"Yakalamalar\" y ON y.\"Id\" = e.\"YakalamaId\"\n    UNION ALL SELECT 'gunluk', \"Id\"::text, NULL, \"Aciklama\" FROM \"EylemGunlukleri\"\n    UNION ALL SELECT 'brifing', NULL, \"Gun\", \"Kartlar\"::text FROM \"Brifingler\"\n    UNION ALL SELECT 'bildirim', \"Id\"::text, NULL,\n        concat_ws(' ', \"Baslik\", \"Metin\", '\"' || \"HedefKimligi\" || '\"', \"Anahtar\", \"Rota\") FROM \"Bildirimler\"),\n-- A JSON column writes a line break as a backslash and a letter, which would glue the letter to the next word.\nsatir AS (SELECT \"Tur\", \"Kimlik\", \"Gun\", regexp_replace(\"Metin\", '\\\\[bfnrt]', ' ', 'g') AS \"Metin\" FROM metin),\nokunan AS (\n    SELECT \"Tur\", \"Kimlik\", \"Gun\",\n        lower(translate(\"Metin\", 'İIÇĞÖŞÜ', 'iıçğöşü')) AS \"Turkce\",\n        lower(translate(\"Metin\", 'İÇĞÖŞÜ', 'içğöşü')) AS \"Duz\"\n    FROM satir)\nSELECT 'yapilacak' AS \"Tur\", \"Kimlik\", NULL::date AS \"Gun\" FROM yapilacak\nUNION ALL SELECT 'hatirlatici', \"Kimlik\", NULL FROM hatirlatici\nUNION ALL SELECT m.\"Tur\", m.\"Kimlik\", m.\"Gun\" FROM okunan m\n    WHERE EXISTS (SELECT 1 FROM iz WHERE strpos(m.\"Duz\", iz.\"Iz\") > 0)\n        OR EXISTS (SELECT 1 FROM desen d WHERE m.\"Turkce\" ~ d.\"Desen\" OR m.\"Duz\" ~ d.\"Desen\")");
                 });
 
             modelBuilder.Entity("Kafamdakiler.Gizlilik.GizliProje", b =>

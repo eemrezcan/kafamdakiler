@@ -68,7 +68,6 @@ public sealed class GizliProjeApiTests(UygulamaFabrikasi uygulama) : GunTestTaba
         await GunTemizleAsync();
         await using (var db = YeniDb())
         {
-            await db.AsistanMesajlari.ExecuteDeleteAsync(Ct);
             await db.Bildirimler.IgnoreQueryFilters().ExecuteDeleteAsync(Ct);
             await db.UserClaims.Where(c => c.ClaimType == "izin").ExecuteDeleteAsync(Ct);
         }
